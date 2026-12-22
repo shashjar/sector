@@ -22,8 +22,12 @@ test("an abbreviated reply is suggested separately from a verified aircraft matc
       groundSpeedKt: null, verticalRateFpm: null, squawk: null, positionAgeSec: 1,
     }], fetchedAt: Date.now(),
   } }));
-  await page.route("https://d.liveatc.net/**", (route) =>
-    route.fulfill({ path: "tests/fixtures/tone.mp3", contentType: "audio/mpeg" }));
+  let connected = false;
+  await page.route("https://d.liveatc.net/**", (route) => {
+    if (connected) return route.fulfill({ status: 404 });
+    connected = true;
+    return route.fulfill({ path: "tests/fixtures/tone.mp3", contentType: "audio/mpeg" });
+  });
   await page.goto("/");
   await expect(page.getByRole("switch", { name: "Transcribe" })).toBeChecked();
   await page.getByRole("combobox").fill("KSQL");
@@ -31,5 +35,12 @@ test("an abbreviated reply is suggested separately from a verified aircraft matc
   const panel = page.getByRole("complementary", { name: "Transmissions" });
   await expect(panel).toContainText("Suggested · N5432L?", { timeout: 15000 });
   await expect(panel).toContainText(short + ", roger.");
-  await expect(panel.getByRole("button", { name: /N5432L/ })).toHaveCount(1);
+  const verified = panel.getByRole("button", { name: /N5432L/ });
+  await expect(verified).toHaveCount(1);
+  await verified.click();
+  const aircraft = page.getByRole("region", { name: "Aircraft details" });
+  await expect(aircraft).toContainText("C172");
+  await expect(aircraft).toContainText("1,000 ft");
+  await expect(aircraft).toContainText("Recent exchanges · 1 clip");
+  await expect(aircraft).not.toContainText(short + ", roger.");
 });

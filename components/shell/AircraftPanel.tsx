@@ -1,8 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 import type { Replay } from "@/components/scope/useReplay";
 import type { Transmission } from "@/components/scope/useSegmenter";
-import type { AircraftSelection, Contact } from "@/components/scope/useTraffic";
+import type { AircraftSelection, Contact, TrafficFrames } from "@/components/scope/useTraffic";
 import type { TranscriptEntry } from "@/components/scope/useTranscripts";
 import { TransmissionCard } from "./TransmissionCard";
 
@@ -21,15 +21,17 @@ function historyFor(
 }
 
 export function AircraftPanel({
-  selection, contact, transmissions, transcripts, replay, onClose,
+  selection, traffic, transmissions, transcripts, replay, onClose,
 }: {
   selection: AircraftSelection;
-  contact: Contact | null;
+  traffic: TrafficFrames;
   transmissions: Transmission[];
   transcripts: Map<string, TranscriptEntry>;
   replay: Replay;
   onClose: () => void;
 }) {
+  const current = useSyncExternalStore(traffic.subscribe, traffic.getSelection, traffic.getSelection);
+  const contact = current?.aircraft.id === selection.id ? current : null;
   const history = useMemo(
     () => historyFor(selection.id, transmissions, transcripts),
     [selection.id, transmissions, transcripts],

@@ -4,7 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import type { ErrorEvent, Map as MapLibreMap } from "maplibre-gl";
 import type { MapLayerMouseEvent } from "react-map-gl/maplibre";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import Map, {
   AttributionControl,
@@ -53,7 +53,7 @@ import {
 } from "./layers";
 import { buildTargetIcons } from "./trafficIcon";
 import { useRunways } from "./useRunways";
-import type { AircraftSelection, TrafficState, TrafficStatus } from "./useTraffic";
+import type { AircraftSelection, TrafficFrames } from "./useTraffic";
 
 /**
  * Number of failed basemap tiles before we tell the user the ground is
@@ -73,7 +73,7 @@ interface ScopeProps {
   onStatus: (status: MapStatus) => void;
   onSelectAirport: (airport: { ident: string; name: string } | null) => void;
   onSelectAircraft: (aircraft: AircraftSelection) => void;
-  traffic: TrafficState;
+  traffic: TrafficFrames;
 }
 
 export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirport, onSelectAircraft, traffic }: ScopeProps) {
@@ -215,11 +215,7 @@ export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirpo
           <Layer {...feedBadgeLayer} />
         </Source>
 
-        <Source id={TRAFFIC_SOURCE} type="geojson" data={traffic.features}>
-          <Layer {...selectionLayer} />
-          <Layer {...trafficLayer} />
-          <Layer {...trafficLabelLayer} />
-        </Source>
+        <TrafficLayer traffic={traffic} />
 
         <NavigationControl position="bottom-right" showCompass={false} />
         <ScaleControl position="bottom-left" unit="nautical" />
@@ -231,7 +227,7 @@ export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirpo
       <div className="pointer-events-none absolute inset-x-3 top-14 flex flex-col items-start @min-[740px]:top-3 @min-[740px]:items-end">
         <BasemapSwitcher value={basemapId} onChange={selectBasemap} />
         <div className="mt-2 flex w-full items-start justify-between gap-2">
-          <TrafficStatus status={traffic.status} count={traffic.count} />
+          <TrafficStatus traffic={traffic} />
           <RadarToggle radar={radar} />
         </div>
         <div className="pointer-events-auto mt-1 self-start">
@@ -268,16 +264,19 @@ export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirpo
   );
 }
 
-/**
- * What the traffic feed is doing, when it is doing something other than working.
- */
-function TrafficStatus({
-  status,
-  count,
-}: {
-  status: TrafficStatus;
-  count: number;
-}) {
+function TrafficLayer({ traffic }: { traffic: TrafficFrames }) {
+  const features = useSyncExternalStore(traffic.subscribe, traffic.getFeatures, traffic.getFeatures);
+  return (
+    <Source id={TRAFFIC_SOURCE} type="geojson" data={features}>
+      <Layer {...selectionLayer} />
+      <Layer {...trafficLayer} />
+      <Layer {...trafficLabelLayer} />
+    </Source>
+  );
+}
+
+function TrafficStatus({ traffic }: { traffic: TrafficFrames }) {
+  const { status, count } = useSyncExternalStore(traffic.subscribe, traffic.getBadge, traffic.getBadge);
   if (status === "ok") {
     return (
       <p className="inline-block shrink-0 rounded border border-border bg-surface/90 px-2 py-1 font-mono text-[0.68rem] uppercase tracking-[0.1em] text-text-dim backdrop-blur-sm">

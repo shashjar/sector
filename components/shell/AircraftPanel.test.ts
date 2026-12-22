@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 
+import { createTrafficFrames } from "@/components/scope/useTraffic";
 import type { Transmission } from "@/components/scope/useSegmenter";
 import type { TranscriptEntry, TranscriptTurn } from "@/components/scope/useTranscripts";
 import { normalizeAircraft } from "@/lib/adsb";
@@ -22,9 +23,12 @@ const turn: TranscriptTurn = {
 };
 
 function render(target: typeof aircraft | null, transcripts = new Map<string, TranscriptEntry>()) {
+  const traffic = createTrafficFrames();
+  traffic.setView({ status: "ok", picture: { aircraft: target ? [target] : [], fetchedAt: Date.now() - 7400 } });
+  traffic.select(aircraft.id);
   return renderToStaticMarkup(createElement(AircraftPanel, {
     selection: aircraft,
-    contact: target && { aircraft: target, position: [target.lon, target.lat], ageSec: 7.4 },
+    traffic,
     transmissions: [clip, { ...clip, id: "two", receivedAt: 2000, audioUrl: "blob:two" }],
     transcripts,
     replay: { playingId: "two", toggle: vi.fn() },

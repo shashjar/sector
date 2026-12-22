@@ -104,7 +104,7 @@ export function Cockpit() {
   const [loadedField, setLoadedField] = useState<TunedField | null>(null);
   // Invalidate synchronously, before the new field's effect or indexes load.
   const field = loadedField?.ident === feedAirport?.ident ? loadedField : null;
-  const { traffic, pictureFor, selectedContact, locate } = useTraffic(
+  const { traffic, pictureFor, locate } = useTraffic(
     mapRef, mapReady, field?.position ?? null, aircraft?.id ?? null,
   );
 
@@ -236,7 +236,7 @@ export function Cockpit() {
             <AircraftPanel
               key={aircraft.id}
               selection={aircraft}
-              contact={selectedContact}
+              traffic={traffic}
               transmissions={segmenter.transmissions}
               transcripts={transcripts}
               replay={replay}

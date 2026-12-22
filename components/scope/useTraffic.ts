@@ -2,7 +2,7 @@
 
 import distance from "@turf/distance";
 import type maplibregl from "maplibre-gl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 
 import { MAX_QUERY_RADIUS_NM, type Aircraft, type TrafficPicture } from "@/lib/adsb";
@@ -36,15 +36,6 @@ export type TrafficStatus =
   | "too-wide"
   | "rate-limited"
   | "unreachable";
-
-export interface TrafficState {
-  status: TrafficStatus;
-  /** Dead-reckoned positions, ready to hand to a GeoJSON source. */
-  features: GeoJSON.FeatureCollection<GeoJSON.Point>;
-  count: number;
-  /** Nulled until the first successful response. */
-  lastUpdated: number | null;
-}
 
 const EMPTY: GeoJSON.FeatureCollection<GeoJSON.Point> = {
   type: "FeatureCollection",
@@ -316,72 +307,94 @@ export function watchTraffic(
   };
 }
 
+/** One display clock per map. Only the moving layer, the selected contact
+ * and a changed status badge subscribe. Matching reads the original reports. */
+export function createTrafficFrames() {
+  let view: MapTraffic = { status: "loading", picture: null };
+  let field: TrafficPicture | null = null;
+  let selectedId: string | null = null;
+  let selected: Contact | null = null;
+  let features = EMPTY;
+  let badge = { status: view.status, count: 0 };
+  const listeners = new Set<() => void>();
+
+  function locate(id: string) {
+    return findContact(id, view.picture, field, Date.now())?.position;
+  }
+
+  function render() {
+    const now = Date.now();
+    selected = selectedId ? findContact(selectedId, view.picture, field, now) : null;
+    features = view.status === "too-wide" || (!view.picture?.aircraft.length && !selected)
+      ? EMPTY
+      : trafficFeatures(view.picture, now, selected);
+    const count = features.features.length;
+    const status = view.status === "empty" && count ? "ok" : view.status;
+    if (count !== badge.count || status !== badge.status) badge = { count, status };
+    for (const notify of listeners) notify();
+  }
+
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    getBadge: () => badge,
+    getFeatures: () => features,
+    getSelection: () => selected,
+    locate,
+    setView(next: MapTraffic) { view = next; render(); },
+    setField(next: TrafficPicture | null) {
+      field = next;
+      if (selectedId) render();
+    },
+    select(id: string | null) {
+      if (id === selectedId) return;
+      selectedId = id;
+      render();
+    },
+    tick() {
+      // Once every position is stale there's nothing left to animate.
+      if ((features.features.length || selected) && !document.hidden) render();
+    },
+  };
+}
+
+export type TrafficFrames = ReturnType<typeof createTrafficFrames>;
+
 export function useTraffic(
   mapRef: React.RefObject<MapRef | null>,
   ready: boolean,
   position: LonLat | null,
   selectedId: string | null,
 ) {
-  const [{ status, picture }, setTraffic] = useState<MapTraffic>({ status: "loading", picture: null });
-  const [matching, setMatching] = useState<TrafficPicture | null>(null);
-  const [now, setNow] = useState(0);
+  const [traffic] = useState(createTrafficFrames);
   const watcher = useRef<ReturnType<typeof watchTraffic> | null>(null);
 
   useEffect(() => {
     const map = mapRef.current?.getMap();
     if (!ready || !map) return;
-    watcher.current = watchTraffic(map, (state) => {
-      setTraffic(state);
-      setNow(Date.now());
-    }, (snapshot) => {
-      setMatching(snapshot);
-      setNow(Date.now());
-    });
+    watcher.current = watchTraffic(map, traffic.setView, traffic.setField);
+    const interval = setInterval(traffic.tick, INTERPOLATE_INTERVAL_MS);
+    document.addEventListener("visibilitychange", traffic.tick);
     return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", traffic.tick);
       watcher.current?.stop();
       watcher.current = null;
     };
-  }, [mapRef, ready]);
+  }, [mapRef, ready, traffic]);
 
   useEffect(() => {
     watcher.current?.setField(position);
   }, [mapRef, ready, position]);
+
+  useEffect(() => traffic.select(selectedId), [selectedId, traffic]);
 
   const pictureFor = useCallback(
     (field: LonLat) => watcher.current?.pictureFor(field) ?? null,
     [],
   );
 
-  useEffect(() => {
-    if (!picture && !matching) return;
-    const tick = () => { if (!document.hidden) setNow(Date.now()); };
-    const interval = setInterval(tick, INTERPOLATE_INTERVAL_MS);
-    // Drop expired contacts on return, even while a provider cooldown is active.
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, [picture, matching]);
-
-  const selectedContact = useMemo(
-    () => selectedId ? findContact(selectedId, picture, matching, now) : null,
-    [selectedId, picture, matching, now],
-  );
-  const features = useMemo(
-    () => status === "too-wide" ? EMPTY : trafficFeatures(picture, now, selectedContact),
-    [status, picture, now, selectedContact],
-  );
-
-  const traffic: TrafficState = {
-    status: status === "empty" && features.features.length ? "ok" : status,
-    features,
-    count: features.features.length,
-    lastUpdated: picture?.fetchedAt ?? null,
-  };
-  function locate(id: string) {
-    return findContact(id, picture, matching, Date.now())?.position;
-  }
-
-  return { traffic, pictureFor, selectedContact, locate };
+  return { traffic, pictureFor, locate: traffic.locate };
 }
