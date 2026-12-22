@@ -119,11 +119,11 @@ Start here when choosing what to work on next. Within each section, open tasks r
 ## Map
 
 - [x] Search by airport identifier or name and jump to the field
-- [ ] Add a ForeFlight-style **Aeronautical** layer and make it the default instead of Sectional
-  - [ ] Draw airspace boundaries, floors and ceilings alongside airports, runways, navaids and fixes
-  - [ ] Show more detail as you zoom in and keep aircraft data blocks legible over the chart
-  - [ ] Offer four layers in this order — Aeronautical, Sectional, Satellite and Street
-  - [ ] Keep the current view, traffic, weather and tuned feed when switching layers
+- [x] Add a ForeFlight-style **Aeronautical** layer and make it the default instead of Sectional
+  - [x] Draw airspace boundaries, floors and ceilings alongside airports, runways, navaids and fixes
+  - [x] Show more detail as you zoom in and keep aircraft data blocks legible over the chart
+  - [x] Offer four layers in this order — Aeronautical, Sectional, Satellite and Street
+  - [x] Keep the current view, traffic, weather and tuned feed when switching layers
 - [x] Let me recenter on the tuned airport in one click
 - [ ] Label both runway ends on Satellite and Street
 - [ ] Add a legend for airport colors, receiver indicators and aircraft symbols

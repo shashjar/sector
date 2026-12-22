@@ -3,11 +3,11 @@ import type { RasterLayerSpecification, StyleSpecification } from "maplibre-gl";
 /**
  * Ground layers the scope can draw on.
  *
- * All three raster sources happen to share the ArcGIS fused-map-cache
+ * The raster sources share the ArcGIS fused-map-cache
  * convention — `/tile/{z}/{y}/{x}` in Web Mercator at 256px, note the row
  * before the column, reversed from the usual XYZ ordering.
  */
-export type BasemapId = "sectional" | "satellite" | "street";
+export type BasemapId = "aeronautical" | "sectional" | "satellite" | "street";
 
 export interface Basemap {
   id: BasemapId;
@@ -32,6 +32,16 @@ const ARCGIS_ONLINE = "https://services.arcgisonline.com/ArcGIS/rest/services";
 const FAA_CHARTS = "https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services";
 
 export const BASEMAPS: Record<BasemapId, Basemap> = {
+  aeronautical: {
+    id: "aeronautical",
+    label: "Aeronautical",
+    hint: "US airspace, vertical limits, navaids and fixes. For study only.",
+    tiles: `${ARCGIS_ONLINE}/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
+    maxZoom: 16,
+    attribution: "FAA NASR · Esri, HERE, Garmin, OpenStreetMap contributors",
+    dim: { opacity: 0.84, saturation: -0.35 },
+    drawsOwnRunways: false,
+  },
   sectional: {
     id: "sectional",
     label: "Sectional",
@@ -71,8 +81,8 @@ export const BASEMAPS: Record<BasemapId, Basemap> = {
   },
 };
 
-export const BASEMAP_ORDER: BasemapId[] = ["satellite", "street", "sectional"];
-export const DEFAULT_BASEMAP: BasemapId = "satellite";
+export const BASEMAP_ORDER: BasemapId[] = ["aeronautical", "sectional", "satellite", "street"];
+export const DEFAULT_BASEMAP: BasemapId = "aeronautical";
 
 const VOID = "#05080b";
 

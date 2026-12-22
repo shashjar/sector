@@ -132,8 +132,8 @@ export const airportLabelLayer: LayerProps = {
     "text-field": ["get", "ident"],
     "text-font": ["Noto Sans Bold"],
     "text-size": ["interpolate", ["linear"], ["zoom"], 9, 10, 14, 12],
-    "text-offset": [0, 1.1],
-    "text-anchor": "top",
+    "text-variable-anchor": ["top", "bottom", "left", "right"],
+    "text-radial-offset": 1.15,
     "text-padding": 4,
   },
   paint: {

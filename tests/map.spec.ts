@@ -21,10 +21,14 @@ test("changing layers and zooming keeps the weather source and airport data inta
   await page.goto("/");
   const weather = page.getByRole("button", { name: /^Weather report for/ });
   await expect(weather).toContainText("KSQL");
-  for (const name of ["Street", "Sectional", "Satellite"]) {
+  await expect(page.getByRole("radio", { name: "Aeronautical" })).toBeChecked();
+  for (const name of ["Street", "Sectional", "Satellite", "Aeronautical"]) {
     await page.getByRole("radio", { name }).click();
     await expect(weather).toContainText("KSQL");
   }
+  await page.getByRole("button", { name: /Chart key/ }).click();
+  await expect(page.getByRole("region", { name: "Aeronautical chart key" })).toContainText("FAA NASR");
+  await page.keyboard.press("Escape");
   const search = page.getByRole("combobox");
   await search.fill("KJFK");
   await search.press("Enter");

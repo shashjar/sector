@@ -25,6 +25,9 @@ import {
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from "@/lib/constants";
 import type { AirportCollection } from "@/lib/airportIndex";
 
+import { buildChartIcons } from "./chartIcons";
+import { chartLayers, CHART_SOURCES } from "./chartLayers";
+import { ChartKey } from "./ChartKey";
 import { BasemapSwitcher } from "./BasemapSwitcher";
 import {
   AIRPORT_LAYER,
@@ -52,6 +55,9 @@ import type { AircraftSelection, TrafficState, TrafficStatus } from "./useTraffi
  */
 const COVERAGE_GAP_THRESHOLD = 4;
 const STYLE = buildStyle();
+for (const name of CHART_SOURCES) {
+  STYLE.sources[`chart-${name}`] = { type: "geojson", data: `/data/chart/${name}.geojson` };
+}
 const EMPTY_LINES: GeoJSON.FeatureCollection<GeoJSON.LineString> = { type: "FeatureCollection", features: [] };
 
 interface ScopeProps {
@@ -66,6 +72,8 @@ interface ScopeProps {
 export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAircraft, traffic }: ScopeProps) {
   const [basemapId, setBasemapId] = useState<BasemapId>(DEFAULT_BASEMAP);
   const runways = useRunways();
+  const chart = basemapId === "aeronautical";
+  const [chartError, setChartError] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [coverageGap, setCoverageGap] = useState(false);
   const tileFailures = useRef(0);
@@ -88,6 +96,7 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
   const handleError = useCallback((event: ErrorEvent) => {
     const { sourceId } = event as ErrorEvent & { sourceId?: string };
 
+    if (sourceId?.startsWith("chart-")) setChartError(true);
     if (sourceId?.startsWith("base-")) {
       if (sourceId !== `base-${basemapId}`) return;
       tileFailures.current += 1;
@@ -102,13 +111,13 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
 
   const registerIcons = useCallback((event: { target: MapLibreMap }) => {
     const map = event.target;
-    for (const icon of buildTargetIcons()) {
+    if (map.hasImage("fix")) return;
+    for (const icon of [...buildTargetIcons(), ...buildChartIcons()]) {
       if (!map.hasImage(icon.id)) {
         map.addImage(icon.id, icon.data, { pixelRatio: icon.pixelRatio });
       }
     }
-    onReady(true);
-  }, [onReady]);
+  }, []);
 
   const handleClick = useCallback(
     (event: MapLayerMouseEvent) => {
@@ -146,7 +155,11 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
         ref={mapRef}
         onError={handleError}
         onMoveStart={resetCoverage}
-        onLoad={registerIcons}
+        onStyleData={registerIcons}
+        onLoad={(event) => {
+          registerIcons(event);
+          onReady(true);
+        }}
         interactiveLayerIds={[AIRPORT_LAYER, TRAFFIC_LAYER, TRAFFIC_LABEL_LAYER]}
         onClick={handleClick}
         onMouseEnter={() => setHovering(true)}
@@ -155,6 +168,9 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
         style={{ width: "100%", height: "100%" }}
       >
         {BASEMAP_ORDER.map((id) => <Layer key={id} {...rasterLayer(id, basemapId)} />)}
+        {CHART_SOURCES.flatMap((name) => chartLayers(name, chart)).map((layer) => (
+          <Layer key={layer.id} {...layer} />
+        ))}
         {/*
           Runways are suppressed on the sectional, which already draws them.
         */}
@@ -185,8 +201,10 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
         <AttributionControl position="bottom-right" compact />
       </Map>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col-reverse items-start px-3 pt-14 @min-[640px]:flex-row @min-[640px]:justify-between @min-[640px]:pt-3">
-        <div className="pointer-events-auto @min-[640px]:mt-10">
+      {chart && <ChartKey failed={chartError} />}
+
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col-reverse items-start px-3 pt-14 @min-[740px]:flex-row @min-[740px]:justify-between @min-[740px]:pt-3">
+        <div className="pointer-events-auto @min-[740px]:mt-10">
           {coverageGap ? (
             <div className="max-w-xs rounded border border-border-strong bg-surface/95 px-3 py-2 backdrop-blur-sm">
               <p className="text-[0.8rem] text-text">
