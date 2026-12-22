@@ -37,6 +37,8 @@ The [lesson planner](../app/practice/plan/PlanBuilder.tsx) organizes notes using
 
 **Practice this readback** appears only for likely pairs of adjacent, high-confidence calls. Matching runs locally. Entering the dialog mutes the receiver output without changing capture or upload preferences. **Record my reply** requests microphone access for one take of up to 20 seconds. A separate audio context creates a mono WAV in browser memory. Sector never passes it to transcription, matching or storage. Discarding the reply, hiding the tab, closing the dialog or losing the pair releases the recording. Browser permission can outlast a recording and can be withdrawn in site settings.
 
+The [flow trainer](../app/practice/flows/FlowTrainer.tsx) keeps the learner’s checklist, aircraft, source and revision, recalled steps, review decisions, notes and position in memory. An explicit save writes a copy to this browser profile. Pausing alone does not save. Other users of this profile can read saved copies. Delete them in the library or clear site data.
+
 ## Hosting and AI retention
 
 - **Vercel hosting.** Sector’s [upstream warnings](../app/api/upstream.ts) omit request content, URLs and credentials. [Vercel runtime logs](https://vercel.com/docs/logs/runtime) can separately include query parameters such as viewport coordinates and station IDs. Hobby provides one hour of runtime log access. Check the actual plan, security logs and any drains separately. [Vercel’s terms](https://vercel.com/legal/terms) require rights to submitted content and limit Hobby use to personal or noncommercial projects.
