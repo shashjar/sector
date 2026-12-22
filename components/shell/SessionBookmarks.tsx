@@ -94,6 +94,7 @@ export function SessionBookmarks({ bookmarks, clips, replay }: {
                       </div>
                       {!listenFirst && (
                         <>
+                          {item.flag && <p className="text-xs text-accent-bright">Flagged · {item.flag}</p>}
                           <p className="text-[0.82rem] leading-relaxed wrap-anywhere">{item.raw || "No transcript available"}</p>
                           <input aria-label="Bookmark note" placeholder="Add a note for this session" type="text"
                             autoComplete="off" spellCheck={false} maxLength={320} value={item.note}

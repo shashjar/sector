@@ -6,7 +6,7 @@ import { useTranscriptScroll } from "./useTranscriptScroll";
 
 import type { Replay } from "@/components/scope/useReplay";
 import type { SegmenterState } from "@/components/scope/useSegmenter";
-import type { ManualTranscription, TranscriptEntry } from "@/components/scope/useTranscripts";
+import type { FlagClip, ManualTranscription, TranscriptEntry } from "@/components/scope/useTranscripts";
 import type { TranscriptionMode } from "@/components/scope/useTranscriptionMode";
 import type { TunerState } from "@/components/scope/useTuner";
 import type { AircraftSelection } from "@/components/scope/useTraffic";
@@ -26,6 +26,7 @@ const pauseMessage: Partial<Record<TranscriptionMode, string>> = {
 };
 
 interface TranscriptPanelProps {
+  onFlag: FlagClip;
   onListenFirstChange: (value: boolean) => void;
   manual?: ManualTranscription;
   visible?: boolean;
@@ -49,6 +50,7 @@ export function TranscriptPanel(props: TranscriptPanelProps) {
 }
 
 function ReceiverPanel({
+  onFlag,
   bookmarks,
   onListenFirstChange,
   manual,
@@ -212,6 +214,7 @@ function ReceiverPanel({
         >
           {clips.map((transmission) => (
             <TransmissionCard
+              onFlag={onFlag}
               bookmarks={bookmarks}
               manual={manual}
               key={transmission.id}

@@ -45,6 +45,15 @@ const short = turn("Tree two Lima", null);
 const first = clip("a", 1000);
 const next = clip("b", 13000);
 
+it("a flagged exchange contributes neither verified links nor a suggested reply", () => {
+  const original: TranscriptEntry = { ...done(full), flag: "Incorrect callsign" };
+  const entries = new Map([[first.id, original], [next.id, done(short)]]);
+  const reviewed = withRecentCallsigns([first, next], entries);
+  expect(reviewed.get(first.id)).toEqual({ status: "done", raw: original.raw, flag: original.flag });
+  expect(reviewed.get(next.id)?.grounded?.[0].suggestion).toBeUndefined();
+  expect(original.grounded?.[0].callsign).toBe(target.callsign);
+});
+
 function result(previous = full, current = short, a = first, b = next) {
   const entries = new Map([[b.id, done(current)], [a.id, done(previous)]]);
   return withRecentCallsigns([a, b], entries).get(b.id)!.grounded![0];

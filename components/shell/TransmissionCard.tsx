@@ -1,6 +1,7 @@
 import type { Transmission } from "@/components/scope/useSegmenter";
 import type { AircraftSelection } from "@/components/scope/useTraffic";
-import type { ManualTranscription, TranscriptEntry, TranscriptTurn } from "@/components/scope/useTranscripts";
+import type { FlagClip, ManualTranscription, TranscriptEntry, TranscriptTurn } from "@/components/scope/useTranscripts";
+import { FlagButton } from "./FlagButton";
 import { ClipRequest } from "./ClipRequest";
 import { useNow } from "@/components/useNow";
 import { findFeed } from "@/lib/feeds";
@@ -14,6 +15,7 @@ import { BookmarkButton, type Bookmarks } from "./SessionBookmarks";
 type SelectAircraft = (aircraft: AircraftSelection) => void;
 
 export function TransmissionCard({
+  onFlag,
   bookmarks,
   manual,
   transmission,
@@ -22,6 +24,7 @@ export function TransmissionCard({
   onToggle,
   onSelectAircraft,
 }: {
+  onFlag?: FlagClip;
   bookmarks?: Bookmarks;
   manual?: ManualTranscription;
   transmission: Transmission;
@@ -61,7 +64,12 @@ export function TransmissionCard({
         <span className="tnum ml-auto shrink-0 text-[0.72rem] text-text-faint">
           {now === 0 ? "" : formatAge(ageSec)}
         </span>
-        {bookmarks && <BookmarkButton clip={transmission} bookmarks={bookmarks} />}
+        <span className="flex items-center">
+          {onFlag && transcript?.status === "done" && transcript.raw && !listenFirst && (
+            <FlagButton flag={transcript.flag} onSave={flag => onFlag(transmission.id, flag)} />
+          )}
+          {bookmarks && <BookmarkButton clip={transmission} bookmarks={bookmarks} />}
+        </span>
       </div>
 
       {transmission.noisePaused ? (
@@ -116,7 +124,10 @@ function Transcript({ entry, mount, onSelectAircraft }: {
   if (!entry.grounded?.length) {
     return (
       <>
-        <p className="mt-1.5 text-[0.82rem] leading-snug text-text">{entry.raw}</p>
+        {entry.flag && (
+          <p className="mt-1.5 text-xs leading-relaxed text-accent-bright">Flagged · {entry.flag}. Original text only.</p>
+        )}
+        <p className="mt-1.5 text-[0.82rem] leading-snug wrap-anywhere text-text">{entry.raw}</p>
         {entry.status === "grounding" ? <Note>Matching to traffic…</Note> : null}
         {entry.error ? <Note>{entry.error}</Note> : null}
         {entry.grounded ? <Note>No transmission identified</Note> : null}

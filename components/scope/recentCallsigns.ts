@@ -86,6 +86,14 @@ export function withRecentCallsigns(clips: Transmission[], entries: Map<string, 
   let recent: FullCall[] = [];
   const result = new Map(entries);
   for (const clip of clips) {
+    const entry = entries.get(clip.id);
+    if (entry?.flag) {
+      // Preserve the original and quarantine the entire exchange, including
+      // any potential antecedents for a later abbreviated call.
+      result.set(clip.id, { status: "done", raw: entry.raw, flag: entry.flag });
+      recent = [];
+      continue;
+    }
     const { candidates, captureRevision, receivedAt } = clip;
     if (!captureRevision || clip.replayOnly || !candidates) {
       recent = [];
@@ -96,7 +104,6 @@ export function withRecentCallsigns(clips: Transmission[], entries: Map<string, 
       previous.candidates?.airport === candidates.airport &&
       receivedAt >= previous.receivedAt && receivedAt - previous.receivedAt <= LOOKBACK_MS);
 
-    const entry = entries.get(clip.id);
     if (entry?.status !== "done" || !entry.grounded) continue;
     let changed = false;
     const grounded = entry.grounded.map((turn) => {

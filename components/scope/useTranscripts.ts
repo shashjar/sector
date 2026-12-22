@@ -32,12 +32,16 @@ export interface TranscriptEntry {
   grounded?: TranscriptTurn[];
   error?: string;
   manual?: boolean;
+  flag?: ClipFlag;
 }
+
+export type ClipFlag = "Incorrect callsign" | "Transcript error" | "Callsign and transcript errors";
+export type FlagClip = (id: string, flag?: ClipFlag) => void;
 
 type Entries = Map<string, TranscriptEntry>;
 
 export function clipAction(clip: Transmission, entry?: TranscriptEntry) {
-  if (!entry || clip.noisePaused) return null;
+  if (!entry || clip.noisePaused || entry.flag) return null;
   if (entry.status === "done" && entry.raw && entry.error && clip.candidates) return "Retry matching";
   if (entry.status === "failed") return "Retry transcription";
   if (entry.status === "overflow" || entry.status === "skipped") return "Transcribe clip";
@@ -232,7 +236,16 @@ export function createTranscriptQueue(
     entries.clear();
   }
 
-  return { sync, dispose, retry, cancelRetry };
+  // Keep the model output intact for undo. Only the derived display and
+  // history exclude these turns. This operation never initiates new requests.
+  const flagClip: FlagClip = (id, flag) => {
+    const entry = entries.get(id);
+    if (entry?.status !== "done" || !entry.raw || entry.flag === flag) return;
+    entries.set(id, { ...entry, flag });
+    publish(new Map(entries));
+  };
+
+  return { sync, dispose, retry, cancelRetry, flagClip };
 }
 
 export type ManualTranscription = Pick<ReturnType<typeof createTranscriptQueue>, "retry" | "cancelRetry">;
@@ -255,5 +268,5 @@ export function useTranscripts(
   // Matching can finish out of order. Derive suggestions in capture order,
   // only when a clip or a result changes.
   const transcripts = useMemo(() => withRecentCallsigns(transmissions, entries), [transmissions, entries]);
-  return { transcripts, manual: mode === "enabled" || mode === "off" ? queue : undefined };
+  return { transcripts, manual: mode === "enabled" || mode === "off" ? queue : undefined, flagClip: queue.flagClip };
 }

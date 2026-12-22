@@ -178,7 +178,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
       panelToggle.current?.focus();
     },
   });
-  const { transcripts, manual } = useTranscripts(
+  const { transcripts, manual, flagClip } = useTranscripts(
     segmenter.transmissions, transcription.mode, tuner.feed?.mount ?? null, transcription.onPause,
   );
 
@@ -299,6 +299,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
         </main>
 
         <TranscriptPanel
+          onFlag={flagClip}
           onListenFirstChange={listenFirst => display.update({ listenFirst })}
           manual={manual}
           visible={panel.visible}
