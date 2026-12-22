@@ -49,6 +49,8 @@ In [judgment scenarios](../app/practice/scenarios/), only explicitly saved scrip
 
 [Flight debrief](../app/practice/debrief/) reads GPX files in this tab. The track, planned route, annotations and time gaps are drawn locally without sending positions to a map provider. Downloaded notes can include times and coordinates. Keep these files private and delete exported copies separately.
 
+The [readiness quiz](../app/practice/readiness/) uses one-time entries or an explicitly selected local aircraft profile. It keeps answers and questions in this tab without updating the profile. Opening a reference visits the FAA or eCFR.
+
 ## Hosting and AI retention
 
 Production uses [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) for visitor and page-view counts. Sector [allows known static pages](../lib/pageView.ts) and drops query strings and shared map fragments from event URLs. It sends no custom events, answers, audio or transcript contents to Analytics. Vercel also receives request metadata and may report referrers, device or browser type and approximate region. Local and preview builds omit the component.
