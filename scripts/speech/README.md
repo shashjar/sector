@@ -49,3 +49,34 @@ node scripts/speech/score.mts .cache/speech/run.jsonl
 ```
 
 Review the returned text and labels alongside the source phrases. Treat any new false link as a regression even if token coverage improves. Never substitute live audio in this test.
+
+## Paired model comparison
+
+[Results and limitations](comparison.md) cover six combinations. The local runner uses Sector’s production schema, prompt, candidate preparation and verification. No model-selection endpoint is exposed. The audio and detailed results stay under the ignored `.cache/speech` directory. The synthetic condition uses 13 phrases, each with a clean and a noisy version, plus static alone. The radio condition uses 23 licensed excerpts from [CMU AirLab’s TartanAviation](https://theairlab.org/tartanaviation/) via the [utterance dataset](https://huggingface.co/datasets/twangodev/tartanaviation-atc-adsb-utterances).
+
+Use Node 22.18 or later from the repo root. The following commands download the tools and the licensed recordings and validate the inputs without calling AI services.
+
+```sh
+npm install --prefix .cache/speech --ignore-scripts --no-fund --no-audit @echogarden/espeak-ng-emscripten@0.3.5 tsx@4.21.0
+node scripts/speech/fetch-radio.mts
+node --import ./.cache/speech/node_modules/tsx/dist/loader.mjs scripts/speech/compare.ts --check
+node --import ./.cache/speech/node_modules/tsx/dist/loader.mjs scripts/speech/compare.ts --check --radio
+```
+
+The next commands consume AI Gateway quota using the key in `.env.local`. Together they request 150 transcriptions and up to 300 matches, plus potential retries. Use a new run name for each fresh measurement. Reusing the same name resumes completed steps only when the same models and audio are used. Use a fresh name whenever prompts, traffic or verification change.
+
+```sh
+node --env-file=.env.local --import ./.cache/speech/node_modules/tsx/dist/loader.mjs scripts/speech/compare.ts --send pilot
+node --env-file=.env.local --import ./.cache/speech/node_modules/tsx/dist/loader.mjs scripts/speech/compare.ts --send tower --radio
+```
+
+Score locally. Each JSON line summarizes one combination and lists discrepancies. The common subset excludes clips with an empty transcript or missing cost from any provider. Use the complete runs for accuracy. Summing all six costs would double-count speech requests because each was reused.
+
+```sh
+node scripts/speech/report.mts .cache/speech/pilot
+node scripts/speech/report.mts .cache/speech/pilot noisy
+node scripts/speech/report.mts .cache/speech/tower radio
+node scripts/speech/report.mts .cache/speech/pilot common .cache/speech/tower
+```
+
+The original eight-case check still accepts `--check` or `--send <origin>`. Add `--expanded` for all 27 synthetic clips. This separate endpoint check uses the server’s configured defaults and never sends the radio corpus.
