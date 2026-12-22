@@ -1,5 +1,6 @@
 /** Opt-in only. Keep real receiver and provider requests out of test discovery. */
 import { chromium, type Page } from "@playwright/test";
+import { catalog } from "../lib/receiverCatalog.ts";
 
 const url = process.env.SECTOR_URL ?? "https://sector-sandy.vercel.app";
 
@@ -59,17 +60,23 @@ async function audio(page: Page) {
     if (new URL(response.url()).hostname.endsWith(".liveatc.net")) status = `HTTP ${response.status()}`;
   });
   const tuner = page.getByRole("contentinfo");
-  for (const receiver of ["KSQL Tower", "KOAK Ground + Tower + Approach"]) {
+  const requested = process.env.SECTOR_TEST_RECEIVER;
+  for (const mount of requested ? [requested] : ["ksql_twr", "koak"]) {
+    const field = Object.entries(catalog).find(([, feeds]) => feeds.some(([, id]) => id === mount));
+    if (!field) throw new CheckFailure("unknown primary receiver mount");
+    const [airport, feeds] = field;
+    const [positions] = feeds.find(([, id]) => id === mount)!;
+    const receiver = `${airport} ${positions.replaceAll(", ", " + ")}`;
     status = "no stream response";
-    await page.getByRole("combobox").fill(receiver.slice(0, 4));
+    await page.getByRole("combobox").fill(airport);
     await page.getByRole("option", { name: `Tune ${receiver}`, exact: true }).click();
     const stop = tuner.getByRole("button", { name: "Stop" });
-    await tuner.getByText(/^(LIVE|FEED UNAVAILABLE)$/).waitFor();
+    await tuner.getByText(/^(LIVE( · BACKUP)?|FEED UNAVAILABLE)$/).waitFor();
     if (await tuner.getByText("FEED UNAVAILABLE", { exact: true }).isVisible()) {
       await stop.click();
       // Check a second receiver only on an explicit offline response.
       // Do not retry rate limiting or mask playback failures.
-      if (receiver === "KSQL Tower" && /^HTTP (404|410|503)$/.test(status)) {
+      if (!requested && mount === "ksql_twr" && /^HTTP (404|410)$/.test(status)) {
         console.warn(`WARN  KSQL Tower · ${status} · checking a second receiver`);
         continue;
       }
@@ -78,7 +85,7 @@ async function audio(page: Page) {
     await page.waitForFunction(() => window.sectorMeterTicks >= 75).catch(() => {
       throw new CheckFailure(`${receiver} · no sustained audio · ${status}`);
     });
-    await tuner.getByText("LIVE", { exact: true }).waitFor();
+    await tuner.getByText(/^LIVE( · BACKUP)?$/).waitFor();
     await stop.click();
     return `${receiver} · decoded audio reached the worklet`;
   }

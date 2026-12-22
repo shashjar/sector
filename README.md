@@ -122,7 +122,9 @@ runs separately from the unit and browser suites.
 
 The test checks for a KSFO METAR no more than 75 minutes old, at least one
 live Bay Area contact and about three seconds of decoded KSQL Tower audio.
-On an offline receiver response (404, 410 or 503), it warns and tries KOAK once.
+On an offline receiver response (404 or 410), it warns and tries KOAK once.
+To check one specific catalog entry instead, set its primary mount name,
+for example `SECTOR_TEST_RECEIVER=kbos1_twr npm run test:live`.
 A quiet frequency can pass. Any failed check exits nonzero.
 
 This contacts real providers, including LiveATC, which sees your IP address.
