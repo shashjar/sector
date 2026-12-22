@@ -1,10 +1,12 @@
 "use client";
 
 import distance from "@turf/distance";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type maplibregl from "maplibre-gl";
 import type { MapRef } from "react-map-gl/maplibre";
 
+import type { AirportIndex } from "@/lib/airportIndex";
+import type { LonLat } from "@/lib/airspace";
 import {
   observationFreshness,
   runwayWinds,
@@ -19,6 +21,9 @@ import { AIRPORT_SOURCE } from "./layers";
 
 const POLL_INTERVAL_MS = 120_000;
 const MAX_STATIONS = 80;
+// Reserve the other 40 slots in the weather endpoint for the selected area.
+const MAX_NEARBY = 40;
+export const WEATHER_RADIUS_NM = 30;
 
 export type WeatherStatus = "loading" | "ok" | "unreachable";
 
@@ -26,10 +31,13 @@ export interface WeatherState {
   status: WeatherStatus;
   now: number;
   byIcao: Map<string, Observation>;
-  /** The reporting station nearest the centre of the view, if any. */
+  /** The reporting station nearest the selection, otherwise the map centre. */
   focused: Observation | null;
   focusedName: string | null;
   focusedRunways: RunwayWinds | null;
+  targetIdent: string | null;
+  /** Null when there is no selection or the report is from the field itself. */
+  distanceNm: number | null;
 }
 
 const INITIAL: WeatherState = {
@@ -39,6 +47,8 @@ const INITIAL: WeatherState = {
   focused: null,
   focusedName: null,
   focusedRunways: null,
+  targetIdent: null,
+  distanceNm: null,
 };
 
 interface Station {
@@ -48,12 +58,10 @@ interface Station {
   distanceNm: number;
 }
 
-function nearestStations(map: maplibregl.Map) {
-  const centre = map.getCenter();
-  const origin: [number, number] = [centre.lng, centre.lat];
+function nearestStations(origin: LonLat, features: GeoJSON.Feature[]) {
   const seen = new Set<string>();
   const candidates: Station[] = [];
-  for (const feature of map.querySourceFeatures(AIRPORT_SOURCE)) {
+  for (const feature of features) {
     const icao = feature.properties?.icao;
     const ident = feature.properties?.ident;
     if (typeof icao !== "string" || icao === "" || seen.has(icao)) continue;
@@ -69,11 +77,29 @@ function nearestStations(map: maplibregl.Map) {
       }),
     });
   }
-  return candidates.sort((a, b) => a.distanceNm - b.distanceNm).slice(0, MAX_STATIONS);
+  return candidates.sort((a, b) => a.distanceNm - b.distanceNm);
+}
+
+interface WeatherTarget {
+  ident: string;
+  nearby: Station[];
+}
+
+/** Use the airport index, since even a nearby station can be outside the map tiles. */
+export function weatherTarget(airports: AirportIndex | null, ident: string | null): WeatherTarget | null {
+  if (!airports || !ident) return null;
+  const airport = airports.byIdent.get(ident);
+  if (!airport) return null;
+  const nearby = nearestStations(airport.position, airports.collection.features)
+    .filter((station) => station.distanceNm <= WEATHER_RADIUS_NM)
+    .slice(0, MAX_NEARBY);
+  return { ident, nearby };
 }
 
 /** Keep the bar and MapLibre feature state on the same observation clock. */
 export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState) => void) {
+  let target: WeatherTarget | null = null;
+  let viewport: Station[] = [];
   let stations: Station[] = [];
   let observations = new Map<string, Observation>();
   let colors = new Map<string, FlightCategory>();
@@ -98,9 +124,6 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
     const now = Date.now();
     const byIcao = new Map<string, Observation>();
     const next = new Map<string, FlightCategory>();
-    let focused: Observation | null = null;
-    let focusedName: string | null = null;
-    let focusedRunways: RunwayWinds | null = null;
     for (const station of stations) {
       const report = observations.get(station.icao);
       if (!report) continue;
@@ -111,24 +134,37 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
       if (current && report.category !== "UNKNOWN") {
         next.set(station.ident, report.category);
       }
-      if (!focused) {
-        focused = report;
-        focusedName = station.name;
-        if (current) {
-          focusedRunways = runwayWinds(report, runways.get(station.ident) ?? []);
-        }
-      }
     }
     paint(next);
-    update({ status, now, byIcao, focused, focusedName, focusedRunways });
+    const station = (target?.nearby ?? viewport).find((candidate) => byIcao.has(candidate.icao));
+    const focused = station ? byIcao.get(station.icao) ?? null : null;
+    const offField = target && station && target.ident !== station.ident;
+    // Wind and runway geometry must refer to the same field. Off-field
+    // observations are context only, even when the stations are very close.
+    const focusedRunways = !offField && station && focused && status === "ok"
+      && observationFreshness(focused.observedAt, now) === "current"
+      ? runwayWinds(focused, runways.get(station.ident) ?? [])
+      : null;
+    update({
+      status: !focused && inFlight ? "loading" : status,
+      now, byIcao, focused, focusedRunways,
+      focusedName: station?.name ?? null,
+      targetIdent: target?.ident ?? null,
+      distanceNm: offField ? station.distanceNm : null,
+    });
   }
 
   async function poll(moved = false) {
     const previous = stations;
-    stations = map.getSource(AIRPORT_SOURCE) ? nearestStations(map) : [];
+    const { lng, lat } = map.getCenter();
+    viewport = map.getSource(AIRPORT_SOURCE)
+      ? nearestStations([lng, lat], map.querySourceFeatures(AIRPORT_SOURCE)).slice(0, MAX_STATIONS)
+      : [];
+    const visible = new Set(viewport.map((station) => station.icao));
+    stations = viewport.concat(target?.nearby.filter((station) => !visible.has(station.icao)) ?? []);
     // A pan can change focus without changing the set of stations. Keep the
     // regular two-minute refresh and avoid a duplicate request in that case.
-    if (moved && status === "ok" && stations.length === previous.length) {
+    if (moved && (status === "ok" || inFlight) && stations.length === previous.length) {
       const ids = new Set(previous.map((station) => station.icao));
       if (stations.every((station) => ids.has(station.icao))) {
         publish();
@@ -138,6 +174,7 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
 
     inFlight?.abort();
     if (stations.length === 0) {
+      inFlight = undefined;
       observations.clear();
       status = "ok";
       publish();
@@ -146,6 +183,7 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
 
     const controller = new AbortController();
     inFlight = controller;
+    if (moved) publish();
     const { signal } = controller;
     try {
       const response = await fetch(
@@ -162,19 +200,20 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
       // Keep previous readings for context, clearly marked as a failed refresh.
       status = "unreachable";
     }
-    publish();
     if (status === "ok" && observations.size > 0 && runways.size === 0) {
+      publish();
       const index = await loadRunwayIndex();
       if (signal.aborted) return;
       runways = index;
-      publish();
     }
+    inFlight = undefined;
+    publish();
   }
 
   // Retry once airport features have tiled, even if the initial view was empty.
   function onSourceData(event: maplibregl.MapSourceDataEvent) {
-    if (event.isSourceLoaded && event.sourceId === AIRPORT_SOURCE && !stations.length) {
-      void poll();
+    if (event.isSourceLoaded && event.sourceId === AIRPORT_SOURCE && !viewport.length) {
+      void poll(true);
     }
   }
 
@@ -184,7 +223,7 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
   const clock = setInterval(publish, 30_000);
   map.on("moveend", onMove);
   map.on("sourcedata", onSourceData);
-  return () => {
+  function stop() {
     clearInterval(interval);
     clearInterval(clock);
     map.off("moveend", onMove);
@@ -192,14 +231,36 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
     inFlight?.abort();
     // MapLibre drops its style (and all feature state) when the map unmounts.
     if (map.style) paint(new Map());
-  };
+  }
+  function setTarget(next: WeatherTarget | null) {
+    if (next === target) return;
+    target = next;
+    return poll(true);
+  }
+  return { stop, setTarget };
 }
 
-export function useWeather(mapRef: React.RefObject<MapRef | null>, ready: boolean) {
+export function useWeather(
+  mapRef: React.RefObject<MapRef | null>,
+  ready: boolean,
+  airports: AirportIndex | null,
+  targetIdent: string | null,
+) {
   const [weather, setWeather] = useState(INITIAL);
+  const target = useMemo(() => weatherTarget(airports, targetIdent), [airports, targetIdent]);
+  const watcher = useRef<ReturnType<typeof watchWeather> | null>(null);
   useEffect(() => {
     const map = mapRef.current?.getMap();
-    if (ready && map) return watchWeather(map, setWeather);
+    if (!ready || !map) return;
+    watcher.current = watchWeather(map, setWeather);
+    return () => {
+      watcher.current?.stop();
+      watcher.current = null;
+    };
   }, [mapRef, ready]);
-  return weather;
+  useEffect(() => {
+    void watcher.current?.setTarget(target);
+  }, [target, ready]);
+  // A click can change the target one render before the effect runs.
+  return weather.targetIdent === (target?.ident ?? null) ? weather : INITIAL;
 }

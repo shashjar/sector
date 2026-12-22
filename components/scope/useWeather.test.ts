@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WeatherBar } from "@/components/shell/WeatherBar";
 import { normalizeObservation, type Observation } from "@/lib/metar";
-import { watchWeather, type WeatherState } from "./useWeather";
+import { watchWeather, weatherTarget, type WeatherState } from "./useWeather";
+import { indexAirports, type AirportCollection } from "@/lib/airportIndex";
 
 vi.mock("@/lib/runwayIndex", () => ({
   loadRunwayIndex: async () => new Map([["SQL", [
@@ -54,10 +55,11 @@ async function start() {
     off: vi.fn(),
   };
   let weather: WeatherState;
-  stop = watchWeather(map as unknown as maplibregl.Map, (state) => { weather = state; });
+  const watcher = watchWeather(map as unknown as maplibregl.Map, (state) => { weather = state; });
+  stop = watcher.stop;
   await vi.advanceTimersByTimeAsync(0);
   return {
-    map, features,
+    map, features, setTarget: watcher.setTarget,
     state: () => weather,
     bar: () => renderToStaticMarkup(createElement(WeatherBar, { weather })),
     move: map.on.mock.calls.find(([event]) => event === "moveend")![1] as () => Promise<void>,
@@ -65,8 +67,68 @@ async function start() {
 }
 
 const target = { source: "airports", id: "SQL" };
+const airports = indexAirports({
+  type: "FeatureCollection",
+  features: [
+    ["SQL", "KSQL", -122.25],
+    ["HAF", "KHAF", -122.50],
+    ["7CA", null, -122.30],
+    ["FAR", null, -120.00],
+  ].map(([ident, icao, lon]) => ({
+    type: "Feature",
+    properties: { ident, icao, name: ident },
+    geometry: { type: "Point", coordinates: [lon, 37.51] },
+  })),
+} as AirportCollection);
 
 describe("weather map and bar", () => {
+  it("uses the selected field even away from map center, then follows the view again on closing", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql, haf));
+    const { state, setTarget, bar } = await start();
+    await setTarget(weatherTarget(airports, "HAF"));
+    expect(state().focused?.icao).toBe("KHAF");
+    expect(state().distanceNm).toBeNull();
+    expect(bar()).not.toContain("NM from");
+    await setTarget(null);
+    expect(state().focused?.icao).toBe("KSQL");
+    expect(fetchWeather).toHaveBeenCalledOnce();
+  });
+
+  it("identifies an off-field report without suggesting runways at another airport", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql));
+    const { setTarget, bar, state } = await start();
+    await setTarget(weatherTarget(airports, "HAF"));
+    expect(state().focused?.icao).toBe("KSQL");
+    expect(bar()).toContain("11.9 NM from HAF");
+    expect(bar()).toContain("Conditions at HAF may differ.");
+    expect(bar()).not.toContain("RWY");
+    expect(state().focusedRunways).toBeNull();
+  });
+
+  it("supports a field without ICAO, adding nearby stations even when they are off the map", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql, haf)).mockResolvedValueOnce(batch(haf));
+    const { features, setTarget, bar, state } = await start();
+    features.length = 0;
+    await setTarget(weatherTarget(airports, "7CA"));
+    expect(state().focused?.icao).toBe("KSQL");
+    expect(bar()).toContain("2.4 NM from 7CA");
+    expect(fetchWeather).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(fetchWeather.mock.lastCall?.[0]).toBe("/api/wx?ids=KSQL,KHAF");
+    expect(state().focused?.icao).toBe("KHAF");
+    expect(bar()).toContain("9.5 NM from 7CA");
+  });
+
+  it("continues coloring the map without attributing distant observations to the selected field", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql));
+    const { setTarget, bar, state } = await start();
+    await setTarget(weatherTarget(airports, "FAR"));
+    expect(state().byIcao.has("KSQL")).toBe(true);
+    expect(state().focused).toBeNull();
+    expect(bar()).toContain("No METAR within 30 NM of FAR");
+    expect(bar()).not.toContain("KSQL");
+  });
+
   it("expands a complete report, preserving UTC date, local time, raw wording and decoded layers", async () => {
     const rawOb = "METAR KSQL 220026Z 33008KT 10SM -RA FEW010 BKN030 03/M02 A2984";
     fetchWeather.mockResolvedValueOnce(batch(normalizeObservation({

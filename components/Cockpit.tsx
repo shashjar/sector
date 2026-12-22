@@ -72,7 +72,7 @@ export function Cockpit() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [transcribing, setTranscribing] = useState(true);
 
-  const weather = useWeather(mapRef, mapReady);
+  const weather = useWeather(mapRef, mapReady, airports, airport?.ident ?? null);
   const tuner = useTuner();
   const feedAirport = tuner.feed && airports?.byIdent.get(tuner.feed.airport);
   const [loadedField, setLoadedField] = useState<TunedField | null>(null);

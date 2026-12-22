@@ -2,7 +2,7 @@
 
 import { memo, useId } from "react";
 
-import type { WeatherState } from "@/components/scope/useWeather";
+import { WEATHER_RADIUS_NM, type WeatherState } from "@/components/scope/useWeather";
 import {
   observationFreshness,
   presentWeather,
@@ -110,7 +110,8 @@ function Conditions({ observation }: { observation: Observation }) {
 }
 
 export const WeatherBar = memo(function WeatherBar({ weather }: { weather: WeatherState }) {
-  const { focused, focusedName, focusedRunways, status, now } = weather;
+  const { focused, focusedName, focusedRunways, status, now, targetIdent, distanceNm } = weather;
+  const nearby = distanceNm === null ? null : `${distanceNm.toFixed(1)} NM from ${targetIdent}`;
   const reportId = useId();
   const freshness = focused && observationFreshness(focused.observedAt, now);
   const warning = [
@@ -154,14 +155,17 @@ export const WeatherBar = memo(function WeatherBar({ weather }: { weather: Weath
             title="Full weather report and runway winds"
           >
             <span className="sr-only">Weather report for </span>
-            {station}
+            <span className="flex min-w-0 flex-col items-start @min-[52rem]:flex-row @min-[52rem]:items-center @min-[52rem]:gap-3">
+              {station}
+              {nearby && <span className="truncate text-[0.7rem] leading-tight text-accent-bright">{nearby}</span>}
+            </span>
             <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 text-accent-bright">
               <path d="M3 6l5 5 5-5" stroke="currentColor" strokeWidth="1.7" fill="none" />
             </svg>
             {warning && <span className="hidden @min-[25rem]:inline">{age}</span>}
             {!warning && (
               <>
-                {age}
+                <span className="hidden @min-[15rem]:inline">{age}</span>
                 <span className="hidden gap-1.5 whitespace-nowrap @min-[26rem]:inline">
                   <span className="label">Wind</span> {wind(focused)}
                 </span>
@@ -201,25 +205,32 @@ export const WeatherBar = memo(function WeatherBar({ weather }: { weather: Weath
               </button>
             </div>
             {focusedName && <p className="mb-1 text-sm">{focusedName}</p>}
+            {nearby && (
+              <p className="mb-2 text-xs text-accent-bright">
+                Reporting station {nearby}. Conditions at {targetIdent} may differ.
+              </p>
+            )}
             <Conditions observation={focused} />
             {runways && <div className="mt-4"><WindTable winds={runways} /></div>}
           </section>
         </div>
       ) : (
-        <div className="flex min-w-0 items-baseline gap-2">
-          <span className="shrink-0 text-text-dim">
+        <div className="flex min-w-0 flex-1 items-baseline gap-2">
+          <span className="shrink-0 text-xs text-text-dim sm:text-[0.82rem]">
             {status === "unreachable"
               ? "Weather unavailable"
               : status === "loading"
                 ? "Reading conditions"
-                : "No reporting station in view"}
+                : targetIdent
+                  ? `No METAR within ${WEATHER_RADIUS_NM} NM of ${targetIdent}`
+                  : "No reporting station in view"}
           </span>
           <span className="truncate text-text-dim">
             {status === "unreachable"
               ? "The observation service is not responding. Retrying."
               : status === "loading"
                 ? "Fetching the latest observations for this area."
-                : "Not every field has a weather station. Pan toward a larger airport."}
+                : targetIdent ? "" : "Not every field has a weather station. Pan toward a larger airport."}
           </span>
         </div>
       )}
