@@ -53,13 +53,17 @@ export function createTranscriptQueue(
     else entries.set(id, { status: "skipped" });
   }
 
-  function pause(reason: TranscriptionPause) {
-    // Stop dispatch synchronously, before React commits replay-only mode.
-    paused = true;
+  function cancelPending() {
     waiting = [];
     for (const [id, entry] of entries) {
       if (active.has(id) || entry.status === "queued") cancel(id, entry);
     }
+  }
+
+  function pause(reason: TranscriptionPause) {
+    // Stop dispatch synchronously, before React commits replay-only mode.
+    paused = true;
+    cancelPending();
     publish(new Map(entries));
     onPause(reason);
   }
@@ -149,7 +153,11 @@ export function createTranscriptQueue(
     for (const clip of live) {
       if (!entries.has(clip.id)) {
         changed = true;
-        entries.set(clip.id, { status: enabled && !paused && !clip.replayOnly ? "queued" : "skipped" });
+        // Local noise protection is independent of service availability and
+        // consent. Never resume old work when a clean clip arrives.
+        if (clip.noisePaused) cancelPending();
+        const eligible = enabled && !paused && !clip.replayOnly && !clip.noisePaused;
+        entries.set(clip.id, { status: eligible ? "queued" : "skipped" });
       }
       if (entries.get(clip.id)?.status === "queued") waiting.push(clip);
     }

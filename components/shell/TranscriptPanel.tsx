@@ -106,6 +106,13 @@ export function TranscriptPanel({
         </div>
       ) : null}
 
+      {transcriptionMode === "enabled" && tuner.feed && segmenter.noisePaused && (
+        <div role="status" className="shrink-0 border-b border-border bg-accent-wash px-3 py-2 text-xs leading-relaxed text-text">
+          <span className="font-medium text-accent-bright">Steady noise detected · uploads paused</span>
+          <p className="text-text-dim">Replay continues. New clips will upload automatically when speech returns.</p>
+        </div>
+      )}
+
       {queued > 0 ? (
         <div role="status" className="shrink-0 border-b border-border bg-accent-wash px-3 py-1.5 text-xs text-accent-bright">
           Transcription behind live audio · {queued} queued

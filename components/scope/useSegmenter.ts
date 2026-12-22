@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import type { CandidateSet } from "@/lib/candidates";
+import { createNoiseGuard } from "@/lib/noise";
 import { encodeWav } from "@/lib/wav";
 
 /** How many transmissions to keep. Older clips are revoked, not just dropped. */
@@ -19,6 +20,8 @@ export interface Transmission {
   mount: string;
   /** Keep clips touching replay-only audio local even across batched updates. */
   replayOnly: boolean;
+  /** Captured during a sustained-noise pause. Still available for local replay. */
+  noisePaused?: boolean;
   /** Changes on retune, stop/start or a new transcription opt-in. */
   captureRevision?: number | null;
   /** Frozen on receipt, before another poll, retune or React batch. */
@@ -29,6 +32,7 @@ export interface Transmission {
 
 export interface SegmenterState {
   transmissions: Transmission[];
+  noisePaused?: boolean;
   /** Smoothed level, 0 to 1, for the meter. */
   level: number;
   /** True while a transmission is in progress. */
@@ -76,6 +80,7 @@ export function useSegmenter(
     };
   });
   const [transmissions, setTransmissions] = useState<Transmission[]>([]);
+  const [noisePaused, setNoisePaused] = useState(false);
   const [level, setLevel] = useState(0);
   const [capturing, setCapturing] = useState(false);
   const urlsRef = useRef<string[]>([]);
@@ -97,6 +102,7 @@ export function useSegmenter(
     heldMount.current = mount;
 
     if (!node) return;
+    const observeNoise = createNoiseGuard();
     const receive = (event: MessageEvent<WorkletMessage>) => {
       const message = event.data;
 
@@ -114,9 +120,11 @@ export function useSegmenter(
       if (message.type !== "transmission" || !message.samples) return;
 
       const receivedAt = Date.now();
-      const url = URL.createObjectURL(
-        encodeWav(message.samples, message.sampleRate ?? node.context.sampleRate),
-      );
+      const sampleRate = message.sampleRate ?? node.context.sampleRate;
+      const reason = message.reason ?? "silence";
+      const noisy = observeNoise(message.samples, sampleRate, receivedAt, reason);
+      setNoisePaused(noisy);
+      const url = URL.createObjectURL(encodeWav(message.samples, sampleRate));
       urlsRef.current.push(url);
       if (urlsRef.current.length > MAX_TRANSMISSIONS) {
         URL.revokeObjectURL(urlsRef.current.shift()!);
@@ -124,11 +132,12 @@ export function useSegmenter(
       const clip: Transmission = {
         id: `${mount}-${++counter.current}`,
         receivedAt,
-        ...snapshot({ mount, receivedAt }, message.revision),
+        ...snapshot({ mount, receivedAt }, noisy ? null : message.revision),
+        noisePaused: noisy,
         durationSec: message.durationSec ?? 0,
         audioUrl: url,
         mount,
-        reason: message.reason ?? "silence",
+        reason,
       };
       setTransmissions((previous) => [...previous, clip].slice(-MAX_TRANSMISSIONS));
     };
@@ -137,6 +146,7 @@ export function useSegmenter(
     node.port.start();
     return () => {
       node.port.removeEventListener("message", receive);
+      setNoisePaused(false);
       setCapturing(false);
       setLevel(0);
     };
@@ -150,5 +160,5 @@ export function useSegmenter(
     };
   }, []);
 
-  return { transmissions, level, capturing, error };
+  return { transmissions, level, capturing, noisePaused, error };
 }

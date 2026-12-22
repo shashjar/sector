@@ -14,7 +14,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 ## ATC Audio
 
 - [ ] Show when speech was last detected alongside the connection status
-- [ ] Detect persistent background noise that repeatedly triggers transcription and pause automatic uploads until speech detection recovers
+- [x] Detect persistent background noise that repeatedly triggers transcription and pause automatic uploads until speech detection recovers
 - [ ] Add volume and mute controls that leave transmission capture running
 - [x] Tune a LiveATC feed, stop listening and reconnect after a dropped stream
 - [x] Split the audio into individual transmissions and keep the last 60 around for replay

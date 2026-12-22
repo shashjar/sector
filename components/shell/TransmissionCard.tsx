@@ -50,7 +50,9 @@ export function TransmissionCard({
         </span>
       </div>
 
-      {transmission.reason === "max-length" ? (
+      {transmission.noisePaused ? (
+        <Note>Noise pause · replay only</Note>
+      ) : transmission.reason === "max-length" ? (
         <p className="mt-1 text-[0.72rem] text-text-faint">
           Cut at the length limit — a stuck mic, or an unusually long exchange.
         </p>

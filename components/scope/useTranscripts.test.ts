@@ -225,3 +225,47 @@ it("ignores late failure responses from a previous feed", async () => {
   await flush();
   expect(onPause).not.toHaveBeenCalled();
 });
+
+it("cancels the backlog on steady noise and only uploads new clean clips after recovery", async () => {
+  const { sync, pending, entries, requests, onPause } = start(true);
+  sync(three, true, tower);
+  const noisy = { ...clip("static"), replayOnly: true, noisePaused: true };
+  const paused = [...three, noisy];
+  sync(paused, true, tower);
+  for (const read of pending) {
+    expect(read.signal.aborted).toBe(true);
+    read.resolve(new Response("old clip"));
+  }
+  await flush();
+  expect(requests()).toEqual(["blob:a", "blob:b"]);
+  expect([...entries().values()].map((e) => e.status)).toEqual(Array(4).fill("skipped"));
+  expect(onPause).not.toHaveBeenCalled();
+
+  sync(paused, false, tower);
+  sync(paused, true, tower);
+  const recovered = [...paused, { ...noisy, id: "static2" }, clip("recovered")];
+  sync(recovered, true, tower);
+  pending.at(-1)!.resolve(new Response("clean clip"));
+  await flush();
+  expect(requests().slice(2)).toEqual(["blob:recovered", "/api/transcribe"]);
+  expect(entries().get("static2")?.status).toBe("skipped");
+});
+
+it("cannot reopen replay-only audio when the noise clears with transcription off", async () => {
+  const { sync, requests, entries } = start();
+  const noisy = { ...clip("static"), noisePaused: true };
+  sync([noisy], true, tower);
+  const retained = [noisy, { ...clip("clear"), replayOnly: true }];
+  sync(retained, false, tower);
+  sync(retained, true, tower);
+  await flush();
+  expect(requests()).toEqual([]);
+  expect([...entries().values()].every((entry) => entry.status === "skipped")).toBe(true);
+});
+
+it("handles the pause and recovery in one batch without reviving earlier work", async () => {
+  const { sync, requests } = start();
+  sync([...three, { ...clip("static"), noisePaused: true }, clip("clean")], true, tower);
+  await flush();
+  expect(requests()).toEqual(["blob:clean", "/api/transcribe"]);
+});
