@@ -7,13 +7,12 @@
  *
  * Node strips the types natively, so this needs no build step of its own.
  */
-import { parse } from "csv-parse/sync";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 
 import { runwayIssue, validPosition } from "./check-airspace.mts";
-
+import { loadOurAirports, type Row } from "./ourairports.mts";
 import {
   deriveRunwayGeometry,
   runwayDesignator,
@@ -22,7 +21,6 @@ import {
   type RunwayProperties,
 } from "../lib/airspace.ts";
 
-const SOURCE = "https://davidmegginson.github.io/ourairports-data";
 const CACHE_DIR = ".cache/ourairports";
 const OUT_DIR = "public/data";
 
@@ -35,31 +33,6 @@ const SIZES: Record<string, AirportSize> = {
   small_airport: "small",
 };
 
-type Row = Record<string, string>;
-
-/**
- * Fetch a CSV, caching it on disk.
- *
- * The three files total ~18MB. Caching makes iterating on the transform fast
- * and lets the script run offline once primed.
- */
-async function fetchCsv(name: string): Promise<Row[]> {
-  const cached = join(CACHE_DIR, `${name}.csv`);
-  if (!existsSync(cached)) {
-    process.stdout.write(`  downloading ${name}.csv… `);
-    const response = await fetch(`${SOURCE}/${name}.csv`);
-    if (!response.ok) {
-      throw new Error(`${name}.csv: HTTP ${response.status}`);
-    }
-    await mkdir(CACHE_DIR, { recursive: true });
-    await writeFile(cached, await response.text());
-    process.stdout.write("done\n");
-  }
-  // OurAirports quotes fields that contain commas — airport names routinely do
-  // — so this needs a real parser, not a split.
-  return parse(await readFile(cached), { columns: true, skip_empty_lines: true });
-}
-
 const num = (value: string | undefined): number | null => {
   if (value === undefined || value.trim() === "") return null;
   const parsed = Number(value);
@@ -70,13 +43,11 @@ const round = (value: number, places = COORD_PRECISION): number =>
   Number(value.toFixed(places));
 
 async function main() {
-  console.log("Building airspace index from OurAirports\n");
-
-  const [airportRows, runwayRows, frequencyRows] = await Promise.all([
-    fetchCsv("airports"),
-    fetchCsv("runways"),
-    fetchCsv("airport-frequencies"),
-  ]);
+  const { values: { refresh } } = parseArgs({
+    options: { refresh: { type: "boolean", default: false } },
+  });
+  console.log(refresh ? "Refreshing OurAirports CSVs" : "Building airspace index from OurAirports");
+  const { airportRows, runwayRows, frequencyRows, updatedAt } = await loadOurAirports(CACHE_DIR, refresh);
 
   console.log(
     `  read ${airportRows.length} airports, ${runwayRows.length} runways, ${frequencyRows.length} frequencies\n`,
@@ -239,15 +210,9 @@ async function main() {
   }
 
   const withoutGeometry = airportFeatures.filter((f) => f.properties.drawnRunways === 0).length;
-  // A rebuild with cached files must not make old source data look newer.
-  const timestamps = await Promise.all(
-    ["airports", "runways", "airport-frequencies"].map(async (name) =>
-      (await stat(join(CACHE_DIR, `${name}.csv`))).mtimeMs,
-    ),
-  );
   const metadata = {
     source: "OurAirports",
-    updatedAt: new Date(Math.min(...timestamps)).toISOString(),
+    updatedAt,
     counts: {
       airports: airportFeatures.length,
       runways: runwayFeatures.length,

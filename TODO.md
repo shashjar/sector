@@ -285,7 +285,7 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 ## Data and Analytics
 
 - [x] Check generated airport, runway and frequency data for missing, duplicate and suspicious records
-- [ ] Add a refresh option to `npm run build:airspace` so I can update the cached CSVs without deleting them by hand
+- [x] Add a refresh option to `npm run build:airspace` so I can update the cached CSVs without deleting them by hand
 - [x] Show when the static airport and runway data was last updated
 - [ ] Track unique visitors and page views in production with Vercel Web Analytics
   - [x] Enable Web Analytics for Sector on the Hobby plan

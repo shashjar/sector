@@ -1,6 +1,6 @@
 # Airport and runway snapshots
 
-Run `npm run build:airspace` to build the US airport and runway layers from [OurAirports downloads](https://ourairports.com/data/). Cached inputs in `.cache/ourairports` allow offline rebuilds. The timestamp in `public/data/airspace.meta.json` reflects the oldest input's local download time. An individual survey can be considerably older.
+Run `npm run build:airspace` to build the US airport and runway layers from [OurAirports downloads](https://ourairports.com/data/). Cached inputs in `.cache/ourairports` allow offline rebuilds. Run `npm run build:airspace -- --refresh` to download all three CSVs again. If a request fails or a CSV fails parsing or header validation, the prior cache remains available. The timestamp in `public/data/airspace.meta.json` reflects the oldest input's local download time. An individual survey can be considerably older.
 
 After changing the airport index, [rebuild the FAA frequency list](frequencies.md) against those identifiers. Run `npm test -- lib/airspaceData.test.ts lib/frequencies.test.ts` before committing the generated assets and their metadata.
 
