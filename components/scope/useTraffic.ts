@@ -1,13 +1,17 @@
 "use client";
 
 import distance from "@turf/distance";
+import type maplibregl from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 
-import { MAX_QUERY_RADIUS_NM, type Aircraft } from "@/lib/adsb";
+import { MAX_QUERY_RADIUS_NM, type Aircraft, type TrafficPicture } from "@/lib/adsb";
+import type { LonLat } from "@/lib/airspace";
+import { CALLSIGN_RADIUS_NM } from "@/lib/candidates";
 import { retryAfterMs } from "@/lib/trafficRetry";
 import {
   deadReckon,
+  livePositionAge,
   TARGET_FADE_AFTER_SEC,
   TARGET_STALE_AFTER_SEC,
 } from "@/lib/aviation";
@@ -35,10 +39,6 @@ export type TrafficStatus =
 
 export interface TrafficState {
   status: TrafficStatus;
-  /**
-   * The raw targets behind the rendered features.
-   */
-  aircraft: Aircraft[];
   /** Dead-reckoned positions, ready to hand to a GeoJSON source. */
   features: GeoJSON.FeatureCollection<GeoJSON.Point>;
   count: number;
@@ -92,18 +92,17 @@ function dataBlock(aircraft: Aircraft): DataBlock {
   };
 }
 
-function toFeatures(
-  aircraft: Aircraft[],
-  fetchedAt: number,
+export function trafficFeatures(
+  { aircraft, fetchedAt }: TrafficPicture,
   now: number,
 ): GeoJSON.FeatureCollection<GeoJSON.Point> {
-  const elapsed = (now - fetchedAt) / 1000;
+  const elapsed = Math.max(0, now - fetchedAt) / 1000;
 
   return {
     type: "FeatureCollection",
     features: aircraft.flatMap((target) => {
-      const age = target.positionAgeSec + elapsed;
-      if (age > TARGET_STALE_AFTER_SEC) return [];
+      const age = livePositionAge(target, fetchedAt, now);
+      if (age === null) return [];
 
       const [lon, lat] = deadReckon(
         [target.lon, target.lat],
@@ -142,120 +141,190 @@ function toFeatures(
   };
 }
 
-/**
- * Poll live traffic for whatever the map is currently showing.
- *
- * The viewport is the query: every pan or zoom re-centres it. adsb.lol takes a
- * point and a radius rather than a bounding box, so the radius is measured to
- * the viewport's *corner* — which over-fetches along the edges on purpose, so
- * aircraft are already on screen instead of popping in as you pan toward them.
- */
-export function useTraffic(mapRef: React.RefObject<MapRef | null>, ready: boolean) {
-  const [aircraft, setAircraft] = useState<Aircraft[]>([]);
-  const [status, setStatus] = useState<TrafficStatus>("loading");
-  const [fetchedAt, setFetchedAt] = useState<number | null>(null);
-  /**
-   * The clock the interpolation reads.
-   */
-  const [now, setNow] = useState(0);
-  const inFlight = useRef<AbortController | null>(null);
-  const nextPollAt = useRef(0);
-  const backoffMs = useRef(30_000);
+interface Circle {
+  center: LonLat;
+  radius: number;
+}
 
-  const poll = useCallback(async () => {
-    const map = mapRef.current?.getMap();
-    if (!map) return;
+function viewport(map: maplibregl.Map): Circle | null {
+  const { lng, lat } = map.getCenter();
+  const center: LonLat = [lng, lat];
+  const bounds = map.getBounds();
+  const corner = [bounds.getEast(), bounds.getNorth()];
+  const radius = Math.ceil(distance(center, corner, { units: "nauticalmiles" }));
+  return radius > MAX_QUERY_RADIUS_NM ? null : { center, radius: Math.max(1, radius) };
+}
 
-    const centre = map.getCenter();
-    const bounds = map.getBounds();
-    const radiusNm = distance(
-      [centre.lng, centre.lat],
-      [bounds.getEast(), bounds.getNorth()],
-      { units: "nauticalmiles" },
-    );
+function coversField(query: Circle, field: LonLat) {
+  const separation = distance(query.center, field, { units: "nauticalmiles" });
+  return separation + CALLSIGN_RADIUS_NM <= query.radius;
+}
 
-    if (radiusNm > MAX_QUERY_RADIUS_NM) {
-      inFlight.current?.abort();
-      setStatus("too-wide");
-      setAircraft([]);
-      return;
+/** Enlarge overlapping views just enough to include the whole matching circle. */
+function planQuery(view: Circle | null, field: LonLat | null, fieldTurn: boolean) {
+  if (!field) return view && { query: view, forMap: true };
+  if (view) {
+    const separation = distance(view.center, field, { units: "nauticalmiles" });
+    const radius = Math.max(view.radius, Math.ceil(separation + CALLSIGN_RADIUS_NM));
+    if (separation <= view.radius + CALLSIGN_RADIUS_NM && radius <= MAX_QUERY_RADIUS_NM) {
+      return { query: { center: view.center, radius }, forMap: true };
+    }
+    if (!fieldTurn) return { query: view, forMap: true };
+  }
+  return { query: { center: field, radius: CALLSIGN_RADIUS_NM }, forMap: false };
+}
+
+interface MapTraffic {
+  status: TrafficStatus;
+  picture: TrafficPicture | null;
+}
+
+/** A single poll budget and cooldown serve both the map and the radio. */
+export function watchTraffic(map: maplibregl.Map, update: (state: MapTraffic) => void) {
+  let field: LonLat | null = null;
+  let matching: TrafficPicture | null = null;
+  let lastView: { query: Circle; picture: TrafficPicture } | null = null;
+  let displayed: TrafficPicture | null = null;
+  let tooWide = false;
+  let fieldTurn = true;
+  let inFlight: AbortController | null = null;
+  let nextPollAt = 0;
+  let backoffMs = 30_000;
+
+  async function poll() {
+    const view = viewport(map);
+    const wasTooWide = tooWide;
+    tooWide = view === null;
+    if (tooWide !== wasTooWide) {
+      displayed = null;
+      update({ status: tooWide ? "too-wide" : "loading", picture: null });
     }
 
-    // Map movement shares the polling budget. Aborting a browser request does
-    // not undo the upstream request already sent by the server.
-    if (document.hidden || inFlight.current || Date.now() < nextPollAt.current) return;
-    nextPollAt.current = Date.now() + POLL_INTERVAL_MS;
+    // A pan or retune cannot undo an upstream request already sent.
+    if (document.hidden || inFlight || Date.now() < nextPollAt) return;
+    const plan = planQuery(view, field, fieldTurn);
+    if (!plan) return;
+    const { query, forMap } = plan;
+    const [lon, lat] = query.center;
+    // Alternate disjoint areas even on errors so neither starves the other.
+    fieldTurn = !field || !coversField(query, field);
+    nextPollAt = Date.now() + POLL_INTERVAL_MS;
     const controller = new AbortController();
-    inFlight.current = controller;
+    inFlight = controller;
 
     try {
       const response = await fetch(
-        `/api/traffic?lat=${centre.lat.toFixed(5)}&lon=${centre.lng.toFixed(5)}&radius=${Math.ceil(radiusNm)}`,
+        `/api/traffic?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&radius=${query.radius}`,
         { signal: controller.signal },
       );
       if (controller.signal.aborted) return;
       if (response.status === 429) {
-        nextPollAt.current = Date.now() + retryAfterMs(response.headers.get("retry-after"), backoffMs.current);
-        backoffMs.current = Math.min(backoffMs.current * 2, 5 * 60_000);
-        setStatus("rate-limited");
+        const delay = retryAfterMs(response.headers.get("retry-after"), backoffMs);
+        nextPollAt = Math.max(nextPollAt, Date.now() + delay);
+        backoffMs = Math.min(backoffMs * 2, 5 * 60_000);
+        if (!tooWide) update({ status: "rate-limited", picture: displayed });
         return;
       }
-      if (!response.ok) {
-        setStatus("unreachable");
-        return;
-      }
-      const payload = (await response.json()) as {
-        aircraft: Aircraft[];
-        fetchedAt: number;
-      };
+      if (!response.ok) throw new Error(`traffic: HTTP ${response.status}`);
+      const picture = (await response.json()) as TrafficPicture;
       if (controller.signal.aborted) return;
-      backoffMs.current = 30_000;
-      setAircraft(payload.aircraft);
-      setFetchedAt(payload.fetchedAt);
-      setNow(Date.now());
-      setStatus(payload.aircraft.length > 0 ? "ok" : "empty");
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      setStatus("unreachable");
+      if (!Array.isArray(picture.aircraft) || !Number.isFinite(picture.fetchedAt)) {
+        throw new Error("Invalid traffic picture");
+      }
+      backoffMs = 30_000;
+
+      // Check the current field again after the await. Only complete coverage
+      // can replace a good picture, including a successful empty response.
+      if (field && coversField(query, field)) matching = picture;
+      if (!forMap || !view) return;
+      lastView = { query, picture };
+      if (tooWide) return;
+      displayed = picture;
+      if (query.radius > view.radius) {
+        const aircraft = picture.aircraft.filter(({ lon, lat }) =>
+          distance(view.center, [lon, lat], { units: "nauticalmiles" }) <= view.radius,
+        );
+        displayed = { ...picture, aircraft };
+      }
+      update({ status: displayed.aircraft.length ? "ok" : "empty", picture: displayed });
+    } catch {
+      if (!controller.signal.aborted && forMap && !tooWide) {
+        update({ status: "unreachable", picture: displayed });
+      }
     } finally {
-      if (inFlight.current === controller) inFlight.current = null;
+      inFlight = null;
     }
-  }, [mapRef]);
+  }
 
-  useEffect(() => {
-    if (!ready) return;
-    const map = mapRef.current?.getMap();
-    if (!map) return;
-
-    void poll();
-    const interval = setInterval(() => void poll(), POLL_INTERVAL_MS);
-    map.on("moveend", poll);
-
-    return () => {
+  void poll();
+  const interval = setInterval(poll, POLL_INTERVAL_MS);
+  map.on("moveend", poll);
+  return {
+    setField(position: LonLat | null) {
+      field = position;
+      matching = field && lastView && coversField(lastView.query, field) ? lastView.picture : null;
+      fieldTurn = !matching;
+      void poll();
+    },
+    pictureFor(position: LonLat) {
+      if (!field || position[0] !== field[0] || position[1] !== field[1]) return null;
+      return matching;
+    },
+    stop() {
       clearInterval(interval);
       map.off("moveend", poll);
-      inFlight.current?.abort();
-      inFlight.current = null;
-    };
-  }, [mapRef, poll, ready]);
+      inFlight?.abort();
+    },
+  };
+}
 
-  // Advances the clock between polls, which is what moves the targets.
+export function useTraffic(
+  mapRef: React.RefObject<MapRef | null>,
+  ready: boolean,
+  position: LonLat | null,
+) {
+  const [{ status, picture }, setTraffic] = useState<MapTraffic>({ status: "loading", picture: null });
+  const [now, setNow] = useState(0);
+  const watcher = useRef<ReturnType<typeof watchTraffic> | null>(null);
+
   useEffect(() => {
-    if (fetchedAt === null) return;
-    const interval = setInterval(() => setNow(Date.now()), INTERPOLATE_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [fetchedAt]);
+    const map = mapRef.current?.getMap();
+    if (!ready || !map) return;
+    watcher.current = watchTraffic(map, (state) => {
+      setTraffic(state);
+      setNow(Date.now());
+    });
+    return () => {
+      watcher.current?.stop();
+      watcher.current = null;
+    };
+  }, [mapRef, ready]);
 
-  const features = useMemo(
-    () => (fetchedAt === null ? EMPTY : toFeatures(aircraft, fetchedAt, now)),
-    [aircraft, fetchedAt, now],
+  useEffect(() => {
+    watcher.current?.setField(position);
+  }, [mapRef, ready, position]);
+
+  const pictureFor = useCallback(
+    (field: LonLat) => watcher.current?.pictureFor(field) ?? null,
+    [],
   );
 
-  return {
+  useEffect(() => {
+    if (!picture) return;
+    const interval = setInterval(() => setNow(Date.now()), INTERPOLATE_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [picture]);
+
+  const features = useMemo(
+    () => picture ? trafficFeatures(picture, now) : EMPTY,
+    [picture, now],
+  );
+
+  const traffic: TrafficState = {
     status,
-    aircraft,
     features,
     count: features.features.length,
-    lastUpdated: fetchedAt,
-  } satisfies TrafficState;
+    lastUpdated: picture?.fetchedAt ?? null,
+  };
+  return { traffic, pictureFor };
 }

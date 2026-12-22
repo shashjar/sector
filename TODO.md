@@ -6,16 +6,15 @@ This is a living list of features I've built and things I'd like to add or impro
 
 Start here when choosing what to work on next. Within each section, open tasks run from highest to lowest priority. Completed work stays with its feature.
 
-1. [Keep callsign matching accurate as the map moves](#transcription-and-callsign-matching)
-2. [Select an aircraft and replay its conversation history](#aircraft-and-traffic)
-3. [Jump from a transcript to the aircraft on the map](#transcript-and-replay)
-4. [Keep live speech from drowning out replays](#transcript-and-replay)
-5. [Search for an airport](#map) and [browse available receivers](#receiver-directory-and-coverage)
-6. [Limit AI usage and costs](#production-and-costs)
-7. [Improve transcript accuracy and show uncertainty](#transcription-and-callsign-matching)
-8. [Build the Aeronautical layer](#map)
-9. [Expand weather details](#weather) and [airport information](#airport-information)
-10. [Add student pilot listening practice](#learning-and-training)
+1. [Select an aircraft and replay its conversation history](#aircraft-and-traffic)
+2. [Jump from a transcript to the aircraft on the map](#transcript-and-replay)
+3. [Keep live speech from drowning out replays](#transcript-and-replay)
+4. [Search for an airport](#map) and [browse available receivers](#receiver-directory-and-coverage)
+5. [Limit AI usage and costs](#production-and-costs)
+6. [Improve transcript accuracy and show uncertainty](#transcription-and-callsign-matching)
+7. [Build the Aeronautical layer](#map)
+8. [Expand weather details](#weather) and [airport information](#airport-information)
+9. [Add student pilot listening practice](#learning-and-training)
 
 ## ATC Audio
 
@@ -61,9 +60,9 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 ## Transcription and Callsign Matching
 
-- [ ] Keep tracking aircraft near the tuned airport even if I pan away or zoom out too far for traffic
-- [ ] Drop aircraft from the candidate list when their positions expire on the map (currently after 30 seconds)
-- [ ] Clear the previous airport's matching context immediately on retune. Only match a clip against the field it came from.
+- [x] Track aircraft within 15 NM of the tuned airport when I pan away or zoom out too far for map traffic
+- [x] Drop matching candidates when their positions expire on the map at 30 seconds, including during failed refreshes
+- [x] Clear the previous airport's context on retune and snapshot the originating field and eligible aircraft for each clip
 - [x] Keep rejected callsigns out of the corrected text as well as the callsign badge
 - [x] Preserve the raw transcript if matching fails, including network errors and unreadable responses
 - [x] Check runway assignments against the field's runways before displaying them
@@ -218,7 +217,7 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 - [x] Test grounding failures after successful transcription
 - [ ] Test queue cancellation and switching to replay-only mode
 - [x] Add regression tests for Ground vs. Tower labels
-- [ ] Add regression tests for stale callsigns
+- [x] Test callsign matching across pans, zooms, expired positions, failed refreshes and rapid retuning
 - [ ] Run tests, lint and a production build on every pull request
 - [ ] Compare callsign and runway accuracy before and after grounding on a fixed set of labeled clips
 - [ ] Test audio capture, backgrounding, reconnects and replay in Safari, Chrome, Firefox and on iOS

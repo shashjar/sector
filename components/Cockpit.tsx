@@ -1,6 +1,5 @@
 "use client";
 
-import distance from "@turf/distance";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 
@@ -19,12 +18,8 @@ import { TunerBar } from "@/components/shell/TunerBar";
 import { WeatherBar } from "@/components/shell/WeatherBar";
 import { loadAirportPositions } from "@/lib/airportIndex";
 import type { Frequency } from "@/lib/airspace";
-import {
-  buildCandidateSet,
-  runwayCandidates,
-  type CandidateSet,
-} from "@/lib/candidates";
-import { isAirbandFrequency, type Feed } from "@/lib/feeds";
+import { buildCandidateSet, type TunedField } from "@/lib/candidates";
+import type { Feed } from "@/lib/feeds";
 import { loadRunwayIndex } from "@/lib/runwayIndex";
 
 /**
@@ -67,25 +62,16 @@ export function Cockpit() {
   const [frequencies, setFrequencies] = useState<Frequency[]>([]);
   const [transcribing, setTranscribing] = useState(true);
 
-  const traffic = useTraffic(mapRef, mapReady);
   const weather = useWeather(mapRef, mapReady);
   const tuner = useTuner();
-  const segmenter = useSegmenter(tuner.worklet, tuner.feed?.mount ?? null, tuner.error);
-
-  const tunedField = useRef<{
-    ident: string;
-    runways: { ident: string; headingTrue: number }[];
-    frequencies: Frequency[];
-    position: [number, number] | null;
-  } | null>(null);
-
   const feedAirport = tuner.feed?.airport ?? null;
+  const [loadedField, setLoadedField] = useState<TunedField | null>(null);
+  // Invalidate synchronously, before the new field's effect or indexes load.
+  const field = loadedField?.ident === feedAirport ? loadedField : null;
+  const { traffic, pictureFor } = useTraffic(mapRef, mapReady, field?.position ?? null);
 
   useEffect(() => {
-    if (!feedAirport) {
-      tunedField.current = null;
-      return;
-    }
+    if (!feedAirport) return;
     let current = true;
     void Promise.all([
       loadRunwayIndex(),
@@ -93,57 +79,29 @@ export function Cockpit() {
       loadAirportPositions(),
     ]).then(([runways, allFrequencies, positions]) => {
       if (!current) return;
-      tunedField.current = {
+      const position = positions.get(feedAirport);
+      if (!position) return;
+      setLoadedField({
         ident: feedAirport,
+        position,
         runways: runways.get(feedAirport) ?? [],
-        frequencies: (allFrequencies[feedAirport] ?? []).filter((frequency) =>
-          isAirbandFrequency(frequency.mhz),
-        ),
-        position: positions.get(feedAirport) ?? null,
-      };
+        frequencies: allFrequencies[feedAirport] ?? [],
+      });
     });
     return () => {
       current = false;
     };
   }, [feedAirport]);
 
-  /**
-   * Snapshot who is on frequency, right now.
-   *
-   * Distance is measured from the tuned field, not the map centre: the
-   * controller is at the airport, and the aircraft they are talking to are the
-   * ones near it — not the ones the user happens to be looking at.
-   */
-  const getCandidates = useCallback((): CandidateSet | null => {
-    const field = tunedField.current;
-    if (!field) return null;
-
-    const distances = new Map<string, number>();
-    if (field.position) {
-      for (const aircraft of traffic.aircraft) {
-        distances.set(
-          aircraft.id,
-          distance(field.position, [aircraft.lon, aircraft.lat], {
-            units: "nauticalmiles",
-          }),
-        );
-      }
-    }
-
-    return buildCandidateSet({
-      aircraft: traffic.aircraft,
-      distanceNm: field.position ? distances : undefined,
-      runways: runwayCandidates(field.runways),
-      airport: field.ident,
-      facility: tuner.feed?.label ?? null,
-      frequencies: field.frequencies.map((frequency) => ({
-        role: frequency.description,
-        mhz: frequency.mhz,
-      })),
-    });
-  }, [traffic.aircraft, tuner.feed]);
-
-  const transcripts = useTranscripts(segmenter.transmissions, getCandidates, transcribing);
+  const segmenter = useSegmenter(
+    tuner.worklet,
+    tuner.feed?.mount ?? null,
+    tuner.error,
+    (clip) => transcribing && field
+      ? buildCandidateSet(clip, tuner.feed, field, pictureFor(field.position))
+      : null,
+  );
+  const transcripts = useTranscripts(segmenter.transmissions, transcribing);
 
   useEffect(() => {
     if (!selected) return;

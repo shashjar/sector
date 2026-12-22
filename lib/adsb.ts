@@ -26,6 +26,11 @@ export interface Aircraft {
   positionAgeSec: number;
 }
 
+export interface TrafficPicture {
+  aircraft: Aircraft[];
+  fetchedAt: number;
+}
+
 export interface RawAircraft {
   hex?: string;
   flight?: string;

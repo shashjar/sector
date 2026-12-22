@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import type { CandidateSet } from "@/lib/candidates";
-
 import type { Transmission } from "./useSegmenter";
 import type { GroundedTransmission } from "@/lib/grounding";
 import { groundTranscript } from "./groundTranscript";
@@ -46,32 +44,29 @@ export interface TranscriptEntry {
  */
 export function useTranscripts(
   transmissions: Transmission[],
-  getCandidates: () => CandidateSet | null,
   enabled: boolean,
 ): Map<string, TranscriptEntry> {
   const [entries, setEntries] = useState<Map<string, TranscriptEntry>>(new Map());
   /** Ids already dispatched. Prevents a re-render from re-requesting. */
   const seen = useRef(new Set<string>());
-  const queue = useRef<{ transmission: Transmission; candidates: CandidateSet | null }[]>([]);
+  const queue = useRef<Transmission[]>([]);
   const active = useRef(0);
-  const candidatesRef = useRef(getCandidates);
 
   useEffect(() => {
-    candidatesRef.current = getCandidates;
-  });
-
-  useEffect(() => {
-    const update = (id: string, entry: TranscriptEntry) =>
-      setEntries((previous) => new Map(previous).set(id, entry));
+    const update = (id: string, entry: TranscriptEntry) => {
+      if (seen.current.has(id)) {
+        setEntries((previous) => new Map(previous).set(id, entry));
+      }
+    };
 
     const pump = () => {
       while (active.current < CONCURRENCY && queue.current.length > 0) {
-        const job = queue.current.shift();
-        if (!job) break;
+        const transmission = queue.current.shift();
+        if (!transmission) break;
         active.current += 1;
 
         void (async () => {
-          const { transmission, candidates } = job;
+          const { candidates } = transmission;
           try {
             const blob = await (await fetch(transmission.audioUrl)).blob();
             const response = await fetch("/api/transcribe", {
@@ -81,6 +76,7 @@ export function useTranscripts(
             });
             const payload = (await response.json()) as { text?: string; error?: string };
 
+            if (!seen.current.has(transmission.id)) return;
             if (!response.ok || payload.text === undefined) {
               update(transmission.id, {
                 status: "failed",
@@ -95,8 +91,7 @@ export function useTranscripts(
               return;
             }
 
-            update(transmission.id, { status: "grounding", raw });
-
+            if (candidates) update(transmission.id, { status: "grounding", raw });
             update(transmission.id, await groundTranscript(raw, candidates, transmission.mount));
           } catch {
             update(transmission.id, {
@@ -119,7 +114,7 @@ export function useTranscripts(
     const stale = [...seen.current].filter((id) => !live.has(id));
     if (stale.length > 0) {
       for (const id of stale) seen.current.delete(id);
-      queue.current = queue.current.filter((job) => live.has(job.transmission.id));
+      queue.current = queue.current.filter((clip) => live.has(clip.id));
       setEntries((previous) => {
         const next = new Map<string, TranscriptEntry>();
         for (const [id, entry] of previous) {
@@ -145,10 +140,7 @@ export function useTranscripts(
       return;
     }
 
-    // Snapshot the sky now, while it still describes the moment these words
-    // were spoken.
-    const candidates = candidatesRef.current();
-    queue.current.push(...fresh.map((transmission) => ({ transmission, candidates })));
+    queue.current.push(...fresh);
 
     setEntries((previous) => {
       const next = new Map(previous);

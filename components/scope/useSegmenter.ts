@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
+import type { CandidateSet } from "@/lib/candidates";
 import { encodeWav } from "@/lib/wav";
 
 /** How many transmissions to keep. Older clips are revoked, not just dropped. */
@@ -16,6 +17,8 @@ export interface Transmission {
   audioUrl: string;
   /** Feed this came from, so a retune does not mix two fields together. */
   mount: string;
+  /** Frozen on receipt, before another poll, retune or React batch. */
+  candidates: CandidateSet | null;
   /** Why capture stopped — a stuck mic reads differently from a normal end. */
   reason: "silence" | "max-length";
 }
@@ -47,7 +50,9 @@ export function useSegmenter(
   node: AudioWorkletNode | null,
   mount: string | null,
   error: string | null,
+  getCandidates: (clip: Pick<Transmission, "mount" | "receivedAt">) => CandidateSet | null,
 ): SegmenterState {
+  const snapshot = useEffectEvent(getCandidates);
   const [transmissions, setTransmissions] = useState<Transmission[]>([]);
   const [level, setLevel] = useState(0);
   const [capturing, setCapturing] = useState(false);
@@ -86,6 +91,7 @@ export function useSegmenter(
 
       if (message.type !== "transmission" || !message.samples) return;
 
+      const receivedAt = Date.now();
       const url = URL.createObjectURL(
         encodeWav(message.samples, message.sampleRate ?? node.context.sampleRate),
       );
@@ -95,7 +101,8 @@ export function useSegmenter(
       }
       const clip: Transmission = {
         id: `${mount}-${++counter.current}`,
-        receivedAt: Date.now(),
+        receivedAt,
+        candidates: snapshot({ mount, receivedAt }),
         durationSec: message.durationSec ?? 0,
         audioUrl: url,
         mount,

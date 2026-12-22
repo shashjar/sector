@@ -1,4 +1,9 @@
-import type { Aircraft } from "./adsb";
+import distance from "@turf/distance";
+
+import type { TrafficPicture } from "./adsb";
+import type { Frequency, LonLat } from "./airspace";
+import { livePositionAge } from "./aviation";
+import { isAirbandFrequency, type Feed } from "./feeds";
 import { runwaySpokenForms, spokenForms } from "./phonetics";
 
 /**
@@ -43,35 +48,34 @@ export interface CandidateSet {
 }
 
 /** Aircraft beyond this range are dropped from the set. */
-const CALLSIGN_RADIUS_NM = 15;
+export const CALLSIGN_RADIUS_NM = 15;
 
 /** Above this, an aircraft is overflying rather than talking to the tower. */
 const CALLSIGN_CEILING_FT = 12000;
 
-export interface BuildCandidatesInput {
-  aircraft: Aircraft[];
-  /** Distance from the tuned field, keyed by aircraft id. */
-  distanceNm?: Map<string, number>;
-  runways?: RunwayCandidate[];
-  airport?: string | null;
-  facility?: string | null;
-  frequencies?: { role: string; mhz: number }[];
+export interface TunedField {
+  ident: string;
+  position: LonLat;
+  runways: { ident: string; headingTrue: number }[];
+  frequencies: Frequency[];
 }
 
-export function buildCandidateSet({
-  aircraft,
-  distanceNm,
-  runways = [],
-  airport = null,
-  facility = null,
-  frequencies = [],
-}: BuildCandidatesInput): CandidateSet {
-  const callsigns = aircraft
+export function buildCandidateSet(
+  clip: { mount: string; receivedAt: number },
+  feed: Feed | null,
+  field: TunedField | null,
+  picture: TrafficPicture | null,
+): CandidateSet | null {
+  // A late clip can arrive while a different mount at the same field is active.
+  if (!feed || clip.mount !== feed.mount || field?.ident !== feed.airport) return null;
+
+  const callsigns = picture?.aircraft
     .filter((target) => {
-      if (distanceNm) {
-        const distance = distanceNm.get(target.id);
-        if (distance !== undefined && distance > CALLSIGN_RADIUS_NM) return false;
-      }
+      if (livePositionAge(target, picture.fetchedAt, clip.receivedAt) === null) return false;
+      const range = distance(field.position, [target.lon, target.lat], {
+        units: "nauticalmiles",
+      });
+      if (range > CALLSIGN_RADIUS_NM) return false;
       if (target.onGround) return true;
       return target.altitudeFt === null || target.altitudeFt <= CALLSIGN_CEILING_FT;
     })
@@ -82,9 +86,17 @@ export function buildCandidateSet({
       altitudeFt: target.altitudeFt,
       onGround: target.onGround,
     }))
-    .filter((candidate) => candidate.spoken.length > 0);
+    .filter((candidate) => candidate.spoken.length > 0) ?? [];
 
-  return { airport, facility, callsigns, runways, frequencies };
+  return {
+    airport: field.ident,
+    facility: feed.label,
+    callsigns,
+    runways: runwayCandidates(field.runways),
+    frequencies: field.frequencies
+      .filter((frequency) => isAirbandFrequency(frequency.mhz))
+      .map(({ description, mhz }) => ({ role: description, mhz })),
+  };
 }
 
 export function runwayCandidates(
