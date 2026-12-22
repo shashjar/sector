@@ -1,4 +1,4 @@
-import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
+import { createExpression, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import type { LayerProps } from "react-map-gl/maplibre";
 import type { StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
@@ -10,6 +10,7 @@ import {
   airportRingLayer,
   RUNWAY_SOURCE,
   runwayLayer,
+  selectionLayer,
   TRAFFIC_SOURCE,
   trafficLabelLayer,
   trafficLayer,
@@ -49,7 +50,21 @@ describe("scope layers", () => {
   });
 
   it("accepts the traffic layers, including the formatted data block", () => {
-    expect(validate([trafficLayer, trafficLabelLayer])).toEqual([]);
+    expect(validate([selectionLayer, trafficLayer, trafficLabelLayer])).toEqual([]);
+  });
+
+  it("chooses a dot only for an unknown track, including while selected", () => {
+    const result = createExpression(layoutOf(trafficLayer)?.["icon-image"], "icon-image");
+    if (result.result === "error") throw result.value;
+    for (const selected of [false, true]) {
+      for (const hasTrack of [false, true]) {
+        const icon = result.value.evaluate({ zoom: 10 }, {
+          type: "Point", properties: { selected, hasTrack, track: 0 },
+        });
+        const shape = hasTrack ? "chevron" : "dot";
+        expect(icon).toBe(`target-${shape}${selected ? "-selected" : ""}`);
+      }
+    }
   });
 
   it("scales the vertical trend arrow above the digits beside it", () => {

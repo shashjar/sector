@@ -24,7 +24,9 @@ The browser loads `mpg123-decoder` on demand and sends the decoded samples throu
 
 **Grounding** takes that text plus the aircraft actually in range and returns a typed transmission: speaker, callsign, corrected text, and structured instructions. Whatever callsign it returns is then checked against the candidate set server-side. Anything outside the set is rejected and the card renders as *Unmatched*.
 
-**Traffic** polls ADS-B for the viewport and dead-reckons positions between polls, so targets glide instead of teleporting.
+**Aircraft history** opens when you click a target, its data block or a linked callsign in the transcript. Each verified flight ID or registration maps to the ADS-B address recorded when the clip arrived. Uncertain matches stay in the transcript. The history shows matching turns from the last 60 clips on the receiver, even after tracking ends. Replay plays the whole clip and lowers live audio to 15% while capture continues at full level.
+
+**Traffic** polls ADS-B for the viewport and dead-reckons positions between polls, so targets glide instead of teleporting. A dot indicates an unknown track.
 
 Traffic requests are spaced at least five seconds apart in each visible tab.
 The server shares identical in-flight requests, caches pictures for five seconds,

@@ -24,9 +24,11 @@ function renderClip(mount: string, entry: Partial<TranscriptEntry> = {}) {
   } as const;
   return renderToStaticMarkup(createElement(TranscriptPanel, {
     tuner: {
-      feed: null, worklet: null, error: null, status: "idle", tunedAt: null,
+      feed: null, worklet: null, duckGain: null, error: null, status: "idle", tunedAt: null,
       tune: vi.fn(), stop: vi.fn(), retry: vi.fn(),
     },
+    onSelectAircraft: vi.fn(),
+    replay: { playingId: null, toggle: vi.fn() },
     segmenter: {
       transmissions: [clip],
       level: 0, capturing: false, error: null,
@@ -76,4 +78,12 @@ it("shows the processing backlog and distinguishes skipped overflow clips", () =
   const overflow = renderClip("ksfo_twr", { status: "overflow" });
   expect(overflow).toContain("Queue full · replay only");
   expect(overflow).not.toContain("behind live audio");
+});
+
+it("links a verified callsign only when the captured address is known", () => {
+  const linked = { ...turn, aircraftId: "abc123" };
+  const title = "Show N5432L on the map";
+  expect(renderClip("ksfo_twr", { grounded: [linked] })).toContain(title);
+  expect(renderClip("ksfo_twr")).not.toContain(title);
+  expect(renderClip("ksfo_twr", { grounded: [{ ...linked, match: "low_confidence" }] })).not.toContain(title);
 });

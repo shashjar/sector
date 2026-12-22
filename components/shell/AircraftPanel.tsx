@@ -1,0 +1,113 @@
+import { useMemo } from "react";
+
+import type { Replay } from "@/components/scope/useReplay";
+import type { Transmission } from "@/components/scope/useSegmenter";
+import type { AircraftSelection, Contact } from "@/components/scope/useTraffic";
+import type { TranscriptEntry } from "@/components/scope/useTranscripts";
+import { TransmissionCard } from "./TransmissionCard";
+
+/** Capture order is independent of request completion order. Keep one replay per clip. */
+function historyFor(
+  id: string,
+  transmissions: Transmission[],
+  transcripts: Map<string, TranscriptEntry>,
+) {
+  return transmissions.flatMap((clip) => {
+    const entry = transcripts.get(clip.id);
+    const turns = entry?.grounded?.filter((turn) => turn.match === "matched" && turn.aircraftId === id);
+    if (!entry || !turns?.length) return [];
+    return [{ clip, transcript: { ...entry, grounded: turns } }];
+  });
+}
+
+export function AircraftPanel({
+  selection, contact, transmissions, transcripts, replay, onClose,
+}: {
+  selection: AircraftSelection;
+  contact: Contact | null;
+  transmissions: Transmission[];
+  transcripts: Map<string, TranscriptEntry>;
+  replay: Replay;
+  onClose: () => void;
+}) {
+  const history = useMemo(
+    () => historyFor(selection.id, transmissions, transcripts),
+    [selection.id, transmissions, transcripts],
+  );
+
+  return (
+    <section
+      aria-label="Aircraft details"
+      className="absolute bottom-3 left-3 z-10 max-h-[calc(100%-4rem)] w-80 max-w-[calc(100%-1.5rem)] overflow-y-auto rounded border border-border-strong bg-surface/95 shadow-lg backdrop-blur-sm"
+    >
+      <header className="sticky top-0 flex items-center gap-3 border-b border-border bg-surface px-3 py-2">
+        <h2 className="truncate font-mono text-base text-accent-bright">
+          {contact?.aircraft.callsign ?? selection.callsign}
+        </h2>
+        <span className="label">{selection.id}</span>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close aircraft details"
+          className="ml-auto px-1 text-sm text-text-dim hover:text-text"
+        >
+          ✕
+        </button>
+      </header>
+
+      {contact ? (
+        <Details contact={contact} />
+      ) : (
+        <p role="status" className="px-3 py-3 text-sm text-accent-bright">No longer tracked</p>
+      )}
+
+      <h3 className="label border-y border-border bg-surface-2 px-3 py-2">
+        Recent exchanges · {history.length} {history.length === 1 ? "clip" : "clips"}
+      </h3>
+      {history.length ? (
+        <ol className="max-h-72 overflow-y-auto">
+          {history.map(({ clip, transcript }) => (
+            <TransmissionCard
+              key={clip.id}
+              transmission={clip}
+              transcript={transcript}
+              playing={replay.playingId === clip.id}
+              onToggle={replay.toggle}
+            />
+          ))}
+        </ol>
+      ) : (
+        <p className="px-3 py-3 text-[0.82rem] text-text-dim">No recent clips matched this aircraft.</p>
+      )}
+    </section>
+  );
+}
+
+function Details({ contact: { aircraft, ageSec } }: { contact: Contact }) {
+  const { altitudeFt, groundSpeedKt, trackDeg, verticalRateFpm } = aircraft;
+  const altitude = altitudeFt === null ? null : `${altitudeFt.toLocaleString("en-US")} ft`;
+  const track = trackDeg === null ? null : `${String(Math.round(trackDeg) % 360).padStart(3, "0")}°T`;
+  const verticalSpeed = verticalRateFpm === null
+    ? null : `${verticalRateFpm > 0 ? "+" : ""}${verticalRateFpm} ft/min`;
+  const fields = [
+    ["Registration", aircraft.registration],
+    ["Type", aircraft.type],
+    ["Altitude", aircraft.onGround ? "Ground" : altitude],
+    ["Groundspeed", groundSpeedKt === null ? null : `${Math.round(groundSpeedKt)} kt`],
+    ["Track", track],
+    ["Vertical speed", verticalSpeed],
+    ["Squawk", aircraft.squawk],
+    ["Last position", `${Math.floor(ageSec)}s ago`],
+  ];
+
+  return (
+    <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 px-3 py-3">
+      {fields.map(([label, value]) => (
+        <div key={label}>
+          <dt className="label">{label}</dt>
+          <dd className="tnum mt-1 font-mono text-[0.82rem] text-text">{value ?? "—"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

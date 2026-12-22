@@ -5,6 +5,7 @@ type TunerStatus = "idle" | "connecting" | "live" | "dropped" | "unavailable" | 
 
 export interface Playback {
   worklet: AudioWorkletNode | null;
+  duckGain: GainNode | null;
   error: string | null;
   status: TunerStatus;
 }
@@ -17,6 +18,7 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
   const mount = encodeURIComponent(feed.mount);
   let context: AudioContext;
   let worklet: AudioWorkletNode | null = null;
+  let duckGain: GainNode | null = null;
   let error: string | null = null;
   let stopped = false;
   let failures = 0;
@@ -26,7 +28,7 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
   let retry: ReturnType<typeof setTimeout> | undefined;
 
   function emit(status: TunerStatus) {
-    if (!stopped) update({ worklet, error, status });
+    if (!stopped) update({ worklet, duckGain, error, status });
   }
 
   // Decode the stream once for both listening and capture. WebKit can play
@@ -39,7 +41,7 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
     buffer.getChannelData(0).set(channelData[0]);
     const source = context.createBufferSource();
     source.buffer = buffer;
-    source.connect(worklet ?? context.destination);
+    source.connect(worklet ?? duckGain!);
     if (nextTime <= now) nextTime = now + 0.75;
     source.start(nextTime);
     nextTime += buffer.duration;
@@ -126,11 +128,15 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
       clearTimeout(resumeTimer);
     }
     if (stopped) return;
+    // Only the speaker path is attenuated. The segmenter always receives
+    // the unmodified samples, including during a replay.
+    duckGain = context.createGain();
+    duckGain.connect(context.destination);
     try {
       await context.audioWorklet.addModule("/worklets/segmenter.js");
       if (stopped) return;
       worklet = new AudioWorkletNode(context, "segmenter");
-      worklet.connect(context.destination);
+      worklet.connect(duckGain);
     } catch {
       error = "Transmission capture unavailable. Live audio is still enabled.";
       console.warn("[radio] segmenter unavailable");
@@ -156,6 +162,7 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
     request?.abort();
     worklet?.port.close();
     worklet?.disconnect();
+    duckGain?.disconnect();
     void context?.close();
   };
 }

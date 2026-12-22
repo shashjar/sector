@@ -6,7 +6,7 @@ import type { LonLat } from "@/lib/airspace";
 import { buildCandidateSet, type TunedField } from "@/lib/candidates";
 import { findFeed } from "@/lib/feeds";
 import { groundTranscript } from "./groundTranscript";
-import { trafficFeatures, watchTraffic } from "./useTraffic";
+import { findContact, trafficFeatures, watchTraffic } from "./useTraffic";
 
 const sql: TunedField = {
   ident: "KSQL", position: [-122.25084, 37.51313], frequencies: [], runways: [],
@@ -21,20 +21,6 @@ const batch = (...aircraft: Aircraft[]) => Response.json({ aircraft, fetchedAt: 
 const request = vi.fn<typeof fetch>();
 const advance = (ms = 5000) => vi.advanceTimersByTimeAsync(ms);
 let watcher: ReturnType<typeof watchTraffic>;
-
-beforeEach(() => {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date("2026-12-22T00:00:00Z"));
-  vi.stubGlobal("document", { hidden: false });
-  vi.stubGlobal("fetch", request);
-});
-
-afterEach(() => {
-  watcher.stop();
-  request.mockReset();
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
 
 async function start(span = 0.5) {
   let center = sql.position;
@@ -64,6 +50,20 @@ async function start(span = 0.5) {
 }
 
 describe("traffic for the scope and tuned field", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-22T00:00:00Z"));
+    vi.stubGlobal("document", { hidden: false });
+    vi.stubGlobal("fetch", request);
+  });
+
+  afterEach(() => {
+    watcher.stop();
+    request.mockReset();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
   it("reuses a covering viewport, then alternates distant fields within one polling budget", async () => {
     request.mockResolvedValueOnce(batch(plane))
       .mockImplementationOnce(async () => batch(distant))
@@ -200,5 +200,32 @@ describe("traffic for the scope and tuned field", () => {
     await advance();
     expect(watcher.pictureFor(jfk)?.aircraft).toEqual([distant]);
     expect(state()).toEqual({ status: "too-wide", picture: null });
+  });
+});
+
+describe("aircraft selection", () => {
+  it("uses the latest contact by address and highlights it once at its projected position", () => {
+    const view = { fetchedAt: 1000, aircraft: [plane, distant] };
+    const updated = { ...plane, callsign: "UAL123", trackDeg: 0, groundSpeedKt: 120 };
+    const field = { fetchedAt: 5000, aircraft: [updated] };
+    const selected = findContact(plane.id, view, field, 7000)!;
+    expect(selected.ageSec).toBe(6);
+    expect(selected.position[1]).toBeGreaterThan(plane.lat);
+    const { features } = trafficFeatures(view, 7000, selected);
+    expect(features).toHaveLength(2);
+    expect(features[0].properties).toMatchObject({ selected: false, hasTrack: false });
+    expect(features[1]).toMatchObject({
+      geometry: { coordinates: selected.position },
+      properties: { selected: true, hasTrack: true, track: 0, callsign: "UAL123" },
+    });
+  });
+
+  it("can jump to field traffic without reviving expired contacts or selecting a reused flight ID", () => {
+    const field = { fetchedAt: 1000, aircraft: [plane, distant] };
+    const selected = findContact(plane.id, null, field, 26_999);
+    expect(trafficFeatures(null, 26_999, selected).features.map((f) => f.id)).toEqual([plane.id]);
+    expect(findContact(plane.id, null, field, 27_000)).toBeNull();
+    const replacement = { ...plane, id: "other" };
+    expect(findContact(plane.id, { fetchedAt: 27_000, aircraft: [replacement] }, null, 27_000)).toBeNull();
   });
 });

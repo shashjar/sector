@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 
 import { Scope } from "@/components/scope/Scope";
+import { useReplay } from "@/components/scope/useReplay";
 import { useSegmenter } from "@/components/scope/useSegmenter";
-import { useTraffic } from "@/components/scope/useTraffic";
+import { useTraffic, type AircraftSelection } from "@/components/scope/useTraffic";
 import { useTranscripts } from "@/components/scope/useTranscripts";
 import { useTuner } from "@/components/scope/useTuner";
 import { useWeather } from "@/components/scope/useWeather";
@@ -13,12 +14,14 @@ import {
   AirportPicker,
   type SelectedAirport,
 } from "@/components/shell/AirportPicker";
+import { AircraftPanel } from "@/components/shell/AircraftPanel";
 import { TranscriptPanel } from "@/components/shell/TranscriptPanel";
 import { TunerBar } from "@/components/shell/TunerBar";
 import { WeatherBar } from "@/components/shell/WeatherBar";
 import { loadAirportPositions } from "@/lib/airportIndex";
 import type { Frequency } from "@/lib/airspace";
 import { buildCandidateSet, type TunedField } from "@/lib/candidates";
+import { DEFAULT_ZOOM } from "@/lib/constants";
 import type { Feed } from "@/lib/feeds";
 import { loadRunwayIndex } from "@/lib/runwayIndex";
 
@@ -58,7 +61,9 @@ function loadFrequencies(): Promise<Record<string, Frequency[]>> {
 export function Cockpit() {
   const mapRef = useRef<MapRef>(null);
   const [mapReady, setMapReady] = useState(false);
-  const [selected, setSelected] = useState<SelectedAirport | null>(null);
+  const [selected, setSelected] = useState<SelectedAirport | AircraftSelection | null>(null);
+  const airport = selected && "ident" in selected ? selected : null;
+  const aircraft = selected && "id" in selected ? selected : null;
   const [frequencies, setFrequencies] = useState<Frequency[]>([]);
   const [transcribing, setTranscribing] = useState(true);
 
@@ -68,7 +73,9 @@ export function Cockpit() {
   const [loadedField, setLoadedField] = useState<TunedField | null>(null);
   // Invalidate synchronously, before the new field's effect or indexes load.
   const field = loadedField?.ident === feedAirport ? loadedField : null;
-  const { traffic, pictureFor } = useTraffic(mapRef, mapReady, field?.position ?? null);
+  const { traffic, pictureFor, selectedContact, locate } = useTraffic(
+    mapRef, mapReady, field?.position ?? null, aircraft?.id ?? null,
+  );
 
   useEffect(() => {
     if (!feedAirport) return;
@@ -102,18 +109,35 @@ export function Cockpit() {
       ? buildCandidateSet(clip, tuner.feed, field, pictureFor(field.position))
       : null,
   );
+  const replay = useReplay(segmenter.transmissions, tuner.duckGain);
   const transcripts = useTranscripts(segmenter.transmissions, transcribing, tuner.feed?.mount ?? null);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!airport) return;
     let current = true;
     void loadFrequencies().then((all) => {
-      if (current) setFrequencies(all[selected.ident] ?? []);
+      if (current) setFrequencies(all[airport.ident] ?? []);
     });
     return () => {
       current = false;
     };
-  }, [selected]);
+  }, [airport]);
+
+  function showAircraft(target: AircraftSelection, fromMap = false) {
+    setSelected(target);
+    const center = locate(target.id);
+    const map = mapRef.current;
+    if (center && map) {
+      // Leave a map click in place unless the panel would hide the target.
+      if (fromMap && map.project(center).x >= 350) return;
+      map.easeTo({
+        center,
+        zoom: fromMap ? map.getZoom() : Math.max(DEFAULT_ZOOM, map.getZoom()),
+        offset: [Math.min(160, map.getContainer().clientWidth / 4), 0],
+        duration: 450,
+      });
+    }
+  }
 
   const handleTune = useCallback(
     (feed: Feed) => {
@@ -133,13 +157,26 @@ export function Cockpit() {
             mapRef={mapRef}
             onReady={setMapReady}
             onSelectAirport={setSelected}
+            onSelectAircraft={(target) => showAircraft(target, true)}
             traffic={traffic}
           />
 
-          {selected ? (
+          {aircraft ? (
+            <AircraftPanel
+              key={aircraft.id}
+              selection={aircraft}
+              contact={selectedContact}
+              transmissions={segmenter.transmissions}
+              transcripts={transcripts}
+              replay={replay}
+              onClose={() => setSelected(null)}
+            />
+          ) : null}
+
+          {airport ? (
             <div className="pointer-events-none absolute bottom-3 left-3 z-10">
               <AirportPicker
-                airport={selected}
+                airport={airport}
                 frequencies={frequencies}
                 tunedMount={tuner.feed?.mount ?? null}
                 onTune={handleTune}
@@ -152,6 +189,8 @@ export function Cockpit() {
         <TranscriptPanel
           tuner={tuner}
           segmenter={segmenter}
+          replay={replay}
+          onSelectAircraft={showAircraft}
           transcripts={transcripts}
           transcribing={transcribing}
           onTranscribingChange={setTranscribing}

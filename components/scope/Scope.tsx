@@ -32,12 +32,15 @@ import {
   feedBadgeLayer,
   RUNWAY_SOURCE,
   runwayLayer,
+  selectionLayer,
+  TRAFFIC_LAYER,
+  TRAFFIC_LABEL_LAYER,
   TRAFFIC_SOURCE,
   trafficLabelLayer,
   trafficLayer,
 } from "./layers";
 import { buildTargetIcons } from "./trafficIcon";
-import type { TrafficState, TrafficStatus } from "./useTraffic";
+import type { AircraftSelection, TrafficState, TrafficStatus } from "./useTraffic";
 
 /**
  * Number of failed basemap tiles before we tell the user the ground is
@@ -49,11 +52,13 @@ interface ScopeProps {
   mapRef: React.RefObject<MapRef | null>;
   onReady: (ready: boolean) => void;
   onSelectAirport: (airport: { ident: string; name: string } | null) => void;
+  onSelectAircraft: (aircraft: AircraftSelection) => void;
   traffic: TrafficState;
 }
 
-export function Scope({ mapRef, onReady, onSelectAirport, traffic }: ScopeProps) {
+export function Scope({ mapRef, onReady, onSelectAirport, onSelectAircraft, traffic }: ScopeProps) {
   const [basemapId, setBasemapId] = useState<BasemapId>(DEFAULT_BASEMAP);
+  const [hovering, setHovering] = useState(false);
   const [coverageGap, setCoverageGap] = useState(false);
   const tileFailures = useRef(0);
 
@@ -104,12 +109,18 @@ export function Scope({ mapRef, onReady, onSelectAirport, traffic }: ScopeProps)
     onReady(true);
   }, [onReady]);
 
-  /**
-   * Selecting an airport.
-   */
   const handleClick = useCallback(
     (event: MapLayerMouseEvent) => {
-      const feature = event.features?.[0];
+      // Prefer the actual symbol to a neighboring data block.
+      const target = event.features?.find((f) => f.layer.id === TRAFFIC_LAYER)
+        ?? event.features?.find((f) => f.layer.id === TRAFFIC_LABEL_LAYER);
+      const { id, callsign } = target?.properties ?? {};
+      if (typeof id === "string" && typeof callsign === "string") {
+        onSelectAircraft({ id, callsign });
+        return;
+      }
+
+      const feature = event.features?.find((f) => f.layer.id === AIRPORT_LAYER);
       const ident = feature?.properties?.ident;
       if (typeof ident !== "string") {
         onSelectAirport(null);
@@ -118,7 +129,7 @@ export function Scope({ mapRef, onReady, onSelectAirport, traffic }: ScopeProps)
       const name = feature?.properties?.name;
       onSelectAirport({ ident, name: typeof name === "string" ? name : ident });
     },
-    [onSelectAirport],
+    [onSelectAirport, onSelectAircraft],
   );
 
   return (
@@ -135,9 +146,11 @@ export function Scope({ mapRef, onReady, onSelectAirport, traffic }: ScopeProps)
         onError={handleError}
         onMoveStart={resetCoverage}
         onLoad={registerIcons}
-        interactiveLayerIds={[AIRPORT_LAYER]}
+        interactiveLayerIds={[AIRPORT_LAYER, TRAFFIC_LAYER, TRAFFIC_LABEL_LAYER]}
         onClick={handleClick}
-        cursor="auto"
+        onMouseEnter={() => setHovering(true)}
+        onMouseLeave={() => setHovering(false)}
+        cursor={hovering ? "pointer" : "auto"}
         onStyleData={registerIcons}
         style={{ width: "100%", height: "100%" }}
       >
@@ -161,6 +174,7 @@ export function Scope({ mapRef, onReady, onSelectAirport, traffic }: ScopeProps)
         </Source>
 
         <Source id={TRAFFIC_SOURCE} type="geojson" data={traffic.features}>
+          <Layer {...selectionLayer} />
           <Layer {...trafficLayer} />
           <Layer {...trafficLabelLayer} />
         </Source>

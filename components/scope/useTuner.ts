@@ -14,7 +14,7 @@ export interface TunerState extends Playback {
   retry: () => void;
 }
 
-const IDLE: Playback = { worklet: null, error: null, status: "idle" };
+const IDLE: Playback = { worklet: null, duckGain: null, error: null, status: "idle" };
 
 export function useTuner(): TunerState {
   const disconnect = useRef<(() => void) | null>(null);

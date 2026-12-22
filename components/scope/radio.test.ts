@@ -13,6 +13,10 @@ const request = vi.fn<typeof fetch>();
 const resume = vi.fn();
 const close = vi.fn();
 const start = vi.fn();
+const sourceConnect = vi.fn();
+const workletConnect = vi.fn();
+const speakers = {};
+const gain = { connect: vi.fn(), disconnect: vi.fn() };
 const addModule = vi.fn();
 const update = vi.fn<(state: Playback) => void>();
 let stream: ReadableStreamDefaultController<Uint8Array>;
@@ -24,17 +28,19 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.stubGlobal("AudioContext", class {
     currentTime = 1;
+    destination = speakers;
+    createGain() { return gain; }
     resume = resume;
     close = close;
     audioWorklet = { addModule };
     createBuffer(_: number, length: number, rate: number) {
       return { duration: length / rate, getChannelData: () => new Float32Array(length) };
     }
-    createBufferSource() { return { connect() {}, start }; }
+    createBufferSource() { return { connect: sourceConnect, start }; }
   });
   vi.stubGlobal("AudioWorkletNode", class {
     port = { close() {} };
-    connect() {}
+    connect = workletConnect;
     disconnect() {}
   });
   request.mockImplementation(async (_, options) => {
@@ -72,6 +78,10 @@ it("plays contiguous samples from one credential-free request and cancels it on 
   stream.enqueue(frames);
   await vi.advanceTimersByTimeAsync(0);
   expect(update.mock.lastCall?.[0].status).toBe("live");
+  expect(sourceConnect).toHaveBeenCalledWith(update.mock.lastCall?.[0].worklet);
+  expect(workletConnect).toHaveBeenCalledWith(gain);
+  expect(gain.connect).toHaveBeenCalledWith(speakers);
+  expect(update.mock.lastCall?.[0].duckGain).toBe(gain);
   expect(start.mock.calls[1][0] - start.mock.calls[0][0]).toBeCloseTo(4608 / 44100);
   stop();
   expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true);
@@ -163,5 +173,6 @@ it("keeps playback available if capture fails", async () => {
   expect(update.mock.lastCall?.[0]).toMatchObject({
     status: "live", error: expect.any(String), worklet: null,
   });
+  expect(sourceConnect).toHaveBeenCalledWith(gain);
   expect(start).toHaveBeenCalledOnce();
 });

@@ -92,53 +92,80 @@ function dataBlock(aircraft: Aircraft): DataBlock {
   };
 }
 
-export function trafficFeatures(
-  { aircraft, fetchedAt }: TrafficPicture,
+export type AircraftSelection = Pick<Aircraft, "id" | "callsign">;
+
+export interface Contact {
+  aircraft: Aircraft;
+  position: LonLat;
+  ageSec: number;
+}
+
+function project(aircraft: Aircraft, fetchedAt: number, now: number): Contact | null {
+  const ageSec = livePositionAge(aircraft, fetchedAt, now);
+  if (ageSec === null) return null;
+  const position = deadReckon(
+    [aircraft.lon, aircraft.lat],
+    aircraft.trackDeg,
+    aircraft.groundSpeedKt,
+    Math.max(0, now - fetchedAt) / 1000,
+  );
+  return { aircraft, position, ageSec };
+}
+
+/** A transcript may point outside the viewport, even when map traffic is zoomed out. */
+export function findContact(
+  id: string,
+  view: TrafficPicture | null,
+  field: TrafficPicture | null,
   now: number,
-): GeoJSON.FeatureCollection<GeoJSON.Point> {
-  const elapsed = Math.max(0, now - fetchedAt) / 1000;
+): Contact | null {
+  const pictures = field && (!view || field.fetchedAt > view.fetchedAt)
+    ? [field, view] : [view, field];
+  for (const picture of pictures) {
+    const aircraft = picture?.aircraft.find((target) => target.id === id);
+    if (picture && aircraft) return project(aircraft, picture.fetchedAt, now);
+  }
+  return null;
+}
 
+function targetFeature(
+  { aircraft, position, ageSec }: Contact,
+  selected: boolean,
+): GeoJSON.Feature<GeoJSON.Point> {
   return {
-    type: "FeatureCollection",
-    features: aircraft.flatMap((target) => {
-      const age = livePositionAge(target, fetchedAt, now);
-      if (age === null) return [];
-
-      const [lon, lat] = deadReckon(
-        [target.lon, target.lat],
-        target.trackDeg,
-        target.groundSpeedKt,
-        elapsed,
-      );
-
-      return [
-        {
-          type: "Feature" as const,
-          id: target.id,
-          geometry: { type: "Point" as const, coordinates: [lon, lat] },
-          properties: {
-            id: target.id,
-            callsign: target.callsign,
-            ...dataBlock(target),
-            // Stationary targets have no meaningful track; pointing them north
-            // would assert a heading the aircraft is not reporting.
-            track: target.trackDeg ?? 0,
-            hasTrack: target.trackDeg !== null,
-            onGround: target.onGround,
-            freshness:
-              age <= TARGET_FADE_AFTER_SEC
-                ? 1
-                : Math.max(
-                    0,
-                    1 -
-                      (age - TARGET_FADE_AFTER_SEC) /
-                        (TARGET_STALE_AFTER_SEC - TARGET_FADE_AFTER_SEC),
-                  ),
-          },
-        },
-      ];
-    }),
+    type: "Feature",
+    id: aircraft.id,
+    geometry: { type: "Point", coordinates: position },
+    properties: {
+      id: aircraft.id,
+      callsign: aircraft.callsign,
+      ...dataBlock(aircraft),
+      track: aircraft.trackDeg ?? 0,
+      hasTrack: aircraft.trackDeg !== null,
+      onGround: aircraft.onGround,
+      selected,
+      freshness: ageSec <= TARGET_FADE_AFTER_SEC
+        ? 1
+        : (TARGET_STALE_AFTER_SEC - ageSec) / (TARGET_STALE_AFTER_SEC - TARGET_FADE_AFTER_SEC),
+    },
   };
+}
+
+export function trafficFeatures(
+  picture: TrafficPicture | null,
+  now: number,
+  selected: Contact | null = null,
+): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  const { aircraft: targets, fetchedAt } = picture ?? { aircraft: [], fetchedAt: now };
+  const features = [];
+  for (const aircraft of targets) {
+    if (aircraft.id === selected?.aircraft.id) continue;
+    const contact = project(aircraft, fetchedAt, now);
+    if (contact) features.push(targetFeature(contact, false));
+  }
+  // Include just the selected field contact while the viewport catches up.
+  if (selected) features.push(targetFeature(selected, true));
+  return { type: "FeatureCollection", features };
 }
 
 interface Circle {
@@ -180,7 +207,11 @@ interface MapTraffic {
 }
 
 /** A single poll budget and cooldown serve both the map and the radio. */
-export function watchTraffic(map: maplibregl.Map, update: (state: MapTraffic) => void) {
+export function watchTraffic(
+  map: maplibregl.Map,
+  update: (state: MapTraffic) => void,
+  updateField?: (picture: TrafficPicture | null) => void,
+) {
   let field: LonLat | null = null;
   let matching: TrafficPicture | null = null;
   let lastView: { query: Circle; picture: TrafficPicture } | null = null;
@@ -235,7 +266,10 @@ export function watchTraffic(map: maplibregl.Map, update: (state: MapTraffic) =>
 
       // Check the current field again after the await. Only complete coverage
       // can replace a good picture, including a successful empty response.
-      if (field && coversField(query, field)) matching = picture;
+      if (field && coversField(query, field)) {
+        matching = picture;
+        updateField?.(matching);
+      }
       if (!forMap || !view) return;
       lastView = { query, picture };
       if (tooWide) return;
@@ -263,6 +297,7 @@ export function watchTraffic(map: maplibregl.Map, update: (state: MapTraffic) =>
     setField(position: LonLat | null) {
       field = position;
       matching = field && lastView && coversField(lastView.query, field) ? lastView.picture : null;
+      updateField?.(matching);
       fieldTurn = !matching;
       void poll();
     },
@@ -282,8 +317,10 @@ export function useTraffic(
   mapRef: React.RefObject<MapRef | null>,
   ready: boolean,
   position: LonLat | null,
+  selectedId: string | null,
 ) {
   const [{ status, picture }, setTraffic] = useState<MapTraffic>({ status: "loading", picture: null });
+  const [matching, setMatching] = useState<TrafficPicture | null>(null);
   const [now, setNow] = useState(0);
   const watcher = useRef<ReturnType<typeof watchTraffic> | null>(null);
 
@@ -292,6 +329,9 @@ export function useTraffic(
     if (!ready || !map) return;
     watcher.current = watchTraffic(map, (state) => {
       setTraffic(state);
+      setNow(Date.now());
+    }, (snapshot) => {
+      setMatching(snapshot);
       setNow(Date.now());
     });
     return () => {
@@ -310,21 +350,29 @@ export function useTraffic(
   );
 
   useEffect(() => {
-    if (!picture) return;
+    if (!picture && !matching) return;
     const interval = setInterval(() => setNow(Date.now()), INTERPOLATE_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [picture]);
+  }, [picture, matching]);
 
+  const selectedContact = useMemo(
+    () => selectedId ? findContact(selectedId, picture, matching, now) : null,
+    [selectedId, picture, matching, now],
+  );
   const features = useMemo(
-    () => picture ? trafficFeatures(picture, now) : EMPTY,
-    [picture, now],
+    () => status === "too-wide" ? EMPTY : trafficFeatures(picture, now, selectedContact),
+    [status, picture, now, selectedContact],
   );
 
   const traffic: TrafficState = {
-    status,
+    status: status === "empty" && features.features.length ? "ok" : status,
     features,
     count: features.features.length,
     lastUpdated: picture?.fetchedAt ?? null,
   };
-  return { traffic, pictureFor };
+  function locate(id: string) {
+    return findContact(id, picture, matching, Date.now())?.position;
+  }
+
+  return { traffic, pictureFor, selectedContact, locate };
 }

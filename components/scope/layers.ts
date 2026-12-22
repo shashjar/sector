@@ -3,7 +3,7 @@ import type { LayerProps } from "react-map-gl/maplibre";
 
 import { AIRPORTS_WITH_FEEDS } from "@/lib/feeds";
 
-import { TARGET_ICON } from "./trafficIcon";
+import { DOT_ICON, DOT_ICON_SELECTED, TARGET_ICON, TARGET_ICON_SELECTED } from "./trafficIcon";
 
 /**
  * Map layer definitions for Sector's own data.
@@ -146,6 +146,22 @@ export const airportLabelLayer: LayerProps = {
 
 export const TRAFFIC_SOURCE = "traffic";
 export const TRAFFIC_LAYER = "traffic-targets";
+export const TRAFFIC_LABEL_LAYER = "traffic-labels";
+
+export const selectionLayer: LayerProps = {
+  id: "traffic-selection",
+  type: "circle",
+  source: TRAFFIC_SOURCE,
+  filter: ["==", ["get", "selected"], true],
+  paint: {
+    "circle-radius": 13,
+    "circle-color": HALO,
+    "circle-opacity": ["*", 0.65, ["get", "freshness"]],
+    "circle-stroke-width": 2,
+    "circle-stroke-color": ACCENT,
+    "circle-stroke-opacity": ["get", "freshness"],
+  },
+};
 
 /**
  * Aircraft.
@@ -155,7 +171,11 @@ export const trafficLayer: LayerProps = {
   type: "symbol",
   source: TRAFFIC_SOURCE,
   layout: {
-    "icon-image": TARGET_ICON,
+    "icon-image": [
+      "case", ["get", "hasTrack"],
+      ["case", ["get", "selected"], TARGET_ICON_SELECTED, TARGET_ICON],
+      ["case", ["get", "selected"], DOT_ICON_SELECTED, DOT_ICON],
+    ],
     "icon-rotate": ["get", "track"],
     "icon-rotation-alignment": "map",
     "icon-allow-overlap": true,
@@ -171,7 +191,7 @@ export const trafficLayer: LayerProps = {
  * Aircraft data blocks.
  */
 export const trafficLabelLayer: LayerProps = {
-  id: "traffic-labels",
+  id: TRAFFIC_LABEL_LAYER,
   type: "symbol",
   source: TRAFFIC_SOURCE,
   minzoom: 9,
@@ -187,7 +207,7 @@ export const trafficLabelLayer: LayerProps = {
     ],
     "text-font": ["Noto Sans Bold"],
     "text-size": 10,
-    "text-offset": [1.1, 0],
+    "text-offset": ["case", ["get", "selected"], ["literal", [1.9, 0]], ["literal", [1.1, 0]]],
     "text-anchor": "left",
     "text-justify": "left",
     "text-padding": 3,
@@ -195,7 +215,7 @@ export const trafficLabelLayer: LayerProps = {
     "text-optional": true,
   },
   paint: {
-    "text-color": TARGET_LABEL,
+    "text-color": ["case", ["get", "selected"], ACCENT, TARGET_LABEL],
     "text-halo-color": HALO,
     "text-halo-width": 1.5,
     "text-opacity": ["get", "freshness"],
