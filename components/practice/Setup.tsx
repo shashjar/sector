@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { spokenCallsign, type LessonSetup } from "@/lib/practice/lesson";
 import { PatternPreview } from "./Pattern";
+import { openWithSetup, setupLimits, sheetPath } from "./kneeboard/transfer";
 
 export const defaultSetup: LessonSetup = {
   airplane: "C172",
@@ -39,11 +40,12 @@ export function Setup({ initial, initialDrill, guided, setGuided, phases, start,
   const [values, setValues] = useState(initial);
   const [phase, setPhase] = useState(initialDrill ?? phases[0]);
   const [timed, setTimed] = useState(!!initialDrill);
-  function field(key: keyof LessonSetup, label: string, limit: number) {
+  const [blocked, setBlocked] = useState(false);
+  function field(key: keyof LessonSetup, label: string) {
     return (
       <label className="block min-w-0 text-sm">
         {label}
-        <input type="text" className={fieldClass} maxLength={limit} required
+        <input type="text" className={fieldClass} maxLength={setupLimits[key]} required
           autoComplete="off" spellCheck={key === "ramp"}
           value={values[key]}
           onChange={(event) => setValues({ ...values, [key]: key === "callsign" ? event.target.value.toUpperCase() : event.target.value })} />
@@ -72,19 +74,34 @@ export function Setup({ initial, initialDrill, guided, setGuided, phases, start,
         <h2 className="text-xl font-medium tracking-tight text-[#edf3f8]">Set up your lesson</h2>
         <div>
           <div className="grid grid-cols-2 gap-3">
-            {field("airplane", "Airplane", 40)}
-            {field("callsign", "Callsign", 24)}
+            {field("airplane", "Airplane")}
+            {field("callsign", "Callsign")}
           </div>
           <p className="mt-2 min-h-4 text-xs leading-relaxed wrap-anywhere text-text-dim">
             {values.callsign.trim() && <>On the radio · {spokenCallsign(values.callsign, values.airplane)}</>}
           </p>
         </div>
-        {field("ramp", "Starting ramp", 65)}
-        <label className="text-sm">
-          Instructor’s goals
-          <textarea className={fieldClass} rows={2} required maxLength={260} value={values.goals}
-            onChange={(event) => setValues({ ...values, goals: event.target.value })} />
-        </label>
+        {field("ramp", "Starting ramp")}
+        <div className="text-sm">
+          <label>
+            Instructor’s goals
+            <textarea className={fieldClass} rows={2} required maxLength={setupLimits.goals} value={values.goals}
+              onChange={(event) => setValues({ ...values, goals: event.target.value })} />
+          </label>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs leading-relaxed text-text-dim">
+            <button type="button" className="min-h-9 text-accent-bright hover:underline"
+              onClick={() => setBlocked(!openWithSetup(values))}>
+              Open kneeboard <span aria-hidden="true">↗</span>
+            </button>
+            <span>Copies these four fields to a new tab.</span>
+          </div>
+          {blocked && (
+            <p role="alert" className="text-xs leading-relaxed">
+              New tab blocked. Allow pop-ups or{" "}
+              <a href={sheetPath} target="_blank" rel="noreferrer" className="underline">open a blank sheet</a>.
+            </p>
+          )}
+        </div>
         <label className="text-sm">Start at
           <select className={fieldClass} value={phase} onChange={(event) => setPhase(event.target.value)}>
             {phases.map((name, index) => <option key={name} value={name}>{index || timed ? name : "Briefing · full lesson"}</option>)}

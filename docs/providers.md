@@ -29,6 +29,8 @@ Sector saves the last map view, favorite airport identifiers, six recently selec
 
 **Save timeline** in the [KSQL debrief](../components/practice/Timeline.tsx) stores the lesson setup (airplane, callsign, ramp and goals), lesson and reading list revisions, prompts and references, attempts, written responses, control choices, sketch paths, timestamps, hints, missed checks and notes in this browser profile. The current rehearsal otherwise stays in memory. Anyone using this profile can read saved copies. Remove them under Saved timelines or clear site data. Following a reading or chart link contacts its publisher.
 
+The [KSQL kneeboard](../components/practice/kneeboard/Kneeboard.tsx) runs in memory. Opening a sheet from the lesson copies airplane, callsign, ramp and goals directly to that tab via same-origin messaging. Opening its URL alone starts blank. The browser’s print destination receives the completed sheet if printed. Delete any exported copies separately.
+
 ## Hosting and AI retention
 
 - **Vercel hosting.** Sector’s [upstream warnings](../app/api/upstream.ts) omit request content, URLs and credentials. [Vercel runtime logs](https://vercel.com/docs/logs/runtime) can separately include query parameters such as viewport coordinates and station IDs. Hobby provides one hour of runtime log access. Check the actual plan, security logs and any drains separately. [Vercel’s terms](https://vercel.com/legal/terms) require rights to submitted content and limit Hobby use to personal or noncommercial projects.
