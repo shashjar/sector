@@ -58,3 +58,70 @@ test("review a likely pair, play the two clips separately and unpair them by fla
   await expect(open).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Likely readback/ })).toHaveCount(0);
 });
+
+test("explicit microphone practice uses a local recording, stops tracks and revokes on close", async ({ page }) => {
+  await page.addInitScript(() => {
+    const create = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = data => {
+      const url = create(data);
+      if (data instanceof Blob && data.type === "audio/wav") document.body.dataset.wav = url;
+      return url;
+    };
+    // Use the real recorder with a generated tone, never a physical microphone.
+    Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: async () => {
+      const context = new AudioContext();
+      const oscillator = context.createOscillator();
+      const destination = context.createMediaStreamDestination();
+      oscillator.connect(destination);
+      oscillator.start();
+      await context.resume();
+      const [track] = destination.stream.getAudioTracks();
+      const stop = track.stop.bind(track);
+      track.stop = () => {
+        if (track.readyState === "ended") return;
+        stop();
+        document.body.dataset.mic = track.readyState;
+        void context.close();
+      };
+      document.body.dataset.mic = track.readyState;
+      return destination.stream;
+    } } });
+  });
+  const open = await capturePair(page);
+  const sent: string[] = [];
+  page.on("request", req => { if (req.method() === "POST") sent.push(req.url()); });
+  await open.click();
+  const dialog = page.getByRole("dialog", { name: "Practice a readback" });
+  await expect(page.locator("body")).not.toHaveAttribute("data-mic");
+  await dialog.getByText("Record my reply").click();
+  await expect(page.locator("body")).toHaveAttribute("data-mic", "live");
+  await expect(dialog.getByText("Play controller")).toBeDisabled();
+  await page.waitForTimeout(1000);
+  await dialog.getByText("Stop recording").click();
+  await expect(page.locator("body")).toHaveAttribute("data-mic", "ended");
+  await dialog.getByText("Play my reply").click();
+  await expect(dialog.getByText("Stop my reply")).toBeVisible();
+  const url = await page.locator("body").getAttribute("data-wav");
+  if (!url) throw new Error("No WAV clip");
+  expect(url).toMatch(/^blob:/);
+  await dialog.getByText("Reveal pilot reply").click();
+  await dialog.getByText("Play pilot").click();
+  await expect(dialog.getByText("Play my reply")).toBeVisible();
+  await dialog.getByText("Close", { exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => page.evaluate(src => fetch(src).then(() => true, () => false), url)).toBe(false);
+  expect(sent).toEqual([]);
+});
+
+test("denied permission leaves pilot playback and spoken practice available", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: async () => { throw new Error("private device name"); } } });
+  });
+  await (await capturePair(page)).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Record my reply").click();
+  await expect(dialog.getByRole("alert")).toContainText("Microphone unavailable");
+  await expect(dialog).not.toContainText("private device name");
+  await dialog.getByText("Reveal pilot reply").click();
+  await expect(dialog.getByText("Play pilot")).toBeEnabled();
+});

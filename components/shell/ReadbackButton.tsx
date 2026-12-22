@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Replay } from "@/components/scope/useReplay";
 import type { Exchange } from "./readbacks";
+import { ReplyRecorder, useReplyRecorder } from "./ReplyRecorder";
 
 type Props = { pair: Exchange; replay: Replay };
 const button = "min-h-10 rounded-md border border-border-strong px-3 text-[0.82rem] hover:bg-surface-2";
@@ -24,6 +25,7 @@ export function ReadbackButton({ pair, replay, isReply }: Props & { isReply: boo
 function ExchangeDialog({ pair, replay, dismiss }: Props & { dismiss: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [revealed, setRevealed] = useState(false);
+  const voice = useReplyRecorder();
   const { setPracticing, player } = replay;
   const current = useRef(player);
   useLayoutEffect(() => { current.current = player; }, [player]);
@@ -42,7 +44,8 @@ function ExchangeDialog({ pair, replay, dismiss }: Props & { dismiss: () => void
       <section className="rounded-lg border border-border bg-bg p-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="label">{label}</h3>
-          <button className={button} aria-pressed={playing} onClick={() => replay.toggle(clip)}>
+          <button className={button + " disabled:opacity-50"} aria-pressed={playing} disabled={voice.busy}
+            onClick={() => { voice.pause(); replay.toggle(clip); }}>
             {playing ? "Stop" : "Play"} {label.toLowerCase()}
           </button>
         </div>
@@ -62,6 +65,7 @@ function ExchangeDialog({ pair, replay, dismiss }: Props & { dismiss: () => void
         <p className="text-xs text-text-dim">Live audio is muted here. Capture and transcription settings are unchanged.</p>
         {side(pair.instruction, "Controller")}
         <p>Say your readback aloud. Which details would you repeat?</p>
+        <ReplyRecorder voice={voice} pauseReplay={() => player?.pause()} />
         <p className="text-xs text-text-dim">
           Likely pair for <strong className="font-mono text-text">{pair.instruction.turn.callsign}</strong> based on nearby calls and repeated details.
           AI can mishear both. Check the audio before comparing.
