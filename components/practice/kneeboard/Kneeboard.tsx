@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useNow } from "@/components/useNow";
+import { cycleAge } from "@/lib/chartAge";
 import { lessonSources } from "@/lib/practice/lesson";
 import { calls, sheetEdition } from "./lessonSheet";
 import { receiveSetup, setupLimits } from "./transfer";
@@ -17,7 +18,7 @@ const dates = new Intl.DateTimeFormat("en-GB", {
 
 type Edition = ReturnType<typeof sheetEdition>;
 
-function Diagram({ diagram, status, onReady }: Edition & { onReady: () => void }) {
+function Diagram({ diagram, status, now, onReady }: Edition & { now: number; onReady: () => void }) {
   const [failed, setFailed] = useState(false);
   return (
     <section className={styles.reference} aria-label="Airport diagram and frequencies">
@@ -44,6 +45,9 @@ function Diagram({ diagram, status, onReady }: Edition & { onReady: () => void }
           {status !== "active" && <strong role="alert">{status === "expired" ? "Expired edition" : "Future edition"} · Diagram and frequencies</strong>}
           FAA d-TPP {diagram.cycle} · SQL 09219AD<br />
           {dates.format(Date.parse(diagram.start))} – {dates.format(Date.parse(diagram.end))} · 09:01 UTC
+          <span className={styles.screen}>
+            <br />{cycleAge(Date.parse(diagram.start), Date.parse(diagram.end), now)}
+          </span>
         </figcaption>
       </figure>
       <h2>Practice frequencies <span>MHz</span></h2>
@@ -167,6 +171,7 @@ export function Kneeboard() {
             <Diagram
               key={edition.diagram.cycle}
               {...edition}
+              now={now}
               onReady={() => setLoaded(edition.diagram.cycle)}
             />
           ) : <p role="status">Preparing diagram…</p>}

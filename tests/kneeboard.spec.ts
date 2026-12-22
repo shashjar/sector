@@ -93,8 +93,18 @@ test("the diagram can recover, and an open sheet flags expired data at the cycle
   await expect(printButton(page)).toBeEnabled();
   const pdf = page.getByRole("link", { name: /FAA diagram PDF/ });
   await expect(pdf).toHaveAttribute("href", last.source);
+  const caption = page.getByRole("figure");
+  await expect(caption).toContainText("Cycle age · less than 1 hour");
+  await page.clock.setFixedTime(new Date(Date.parse(last.start) + 2 * 86_400_000));
+  const age = caption.getByText("Cycle age · 2 days");
+  await expect(age).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(age).toBeHidden();
+  await expect(caption.getByText(/09:01 UTC/)).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
   await page.clock.setFixedTime(new Date(last.end));
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Expired edition");
+  await expect(caption).toContainText("Past cycle · 28 days since start");
   await expect(pdf).toBeHidden();
   await expect(page.getByRole("link", { name: /FAA search/ })).toBeVisible();
   await expect(page.getByLabel("Practice area")).toHaveValue("Pattern");
