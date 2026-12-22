@@ -5,6 +5,13 @@ export function Transponder({ xpdr, change }: { xpdr: XPDR; change: (next: XPDR)
   const { mode, code, pending } = xpdr;
   return (
     <section className={shell} aria-label="Transponder"
+      onClick={event => {
+        // WebKit can leave focus on the page after a pointer click. Keep
+        // subsequent hardware-keypad input scoped to the selected instrument.
+        if (event.target instanceof Element && !event.currentTarget.contains(document.activeElement)) {
+          event.target.closest("button")?.focus({ preventScroll: true });
+        }
+      }}
       onKeyDown={event => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
         const digit = event.key === "Backspace" ? "clear" : event.key === "Escape" ? "cancel" : event.key;

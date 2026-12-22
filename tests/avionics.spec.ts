@@ -139,6 +139,7 @@ test("a narrow phone can change instruments, edit a partial code, load and rever
   await code(page, "7600");
   await expect(page.getByText(/Special code range/)).toBeVisible();
   await button(page, "ALT").click();
+  await expect(button(page, "ALT")).toBeFocused();
   await page.keyboard.type("894632");
   await expect(xpdr).toHaveText("4632");
   await expect(page.getByText(/Special code range/)).toHaveCount(0);
