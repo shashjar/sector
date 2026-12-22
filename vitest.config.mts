@@ -6,6 +6,6 @@ export default defineConfig({
   test: {
     // Computation and API routes use Node APIs. No DOM, so no jsdom.
     environment: "node",
-    include: ["{app,lib,components}/**/*.test.ts"],
+    include: ["{app,lib,components,scripts}/**/*.test.ts"],
   },
 });

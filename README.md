@@ -86,6 +86,10 @@ Data: [adsb.lol](https://adsb.lol) (ODbL) · [NOAA Aviation Weather Center](http
 
 See [Data flows and provider review](docs/providers.md) for external services, retention, attribution and unresolved permissions. Verify LiveATC authorization before expanding receiver access or automated live checks. Use the synthetic fixtures for routine testing.
 
+### Transcript accuracy
+
+[Eight fixed synthetic calls](scripts/speech/README.md) compare the speech model’s original wording with the displayed text and verified aircraft and runway labels. Run `node scripts/speech/score.mts` to inspect the recorded baseline without using a model.
+
 ### Browser tests
 
 Run `npx playwright install chromium`, then `npm run build` and `npm run test:browser`.

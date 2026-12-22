@@ -1,0 +1,126 @@
+[
+  {
+    "id": "full",
+    "sha256": "cab3d75ed083162f518e846c5bacab76c4ba93aeec7ef41199f18941bef09fc6",
+    "speech": "openai/gpt-4o-transcribe",
+    "grounding": "anthropic/claude-haiku-4.5",
+    "raw": "SSF 5432 Lima, runway three zero, cleared to land.",
+    "display": "SSF N5432L, runway 30, cleared to land.",
+    "callsigns": [
+      "N5432L"
+    ],
+    "runways": [
+      "30"
+    ],
+    "matches": [
+      "matched"
+    ]
+  },
+  {
+    "id": "hold",
+    "sha256": "ee54df49de011913052de24a166307c55e9d9b6ae9f61ac1e71c5c539321f7f0",
+    "speech": "openai/gpt-4o-transcribe",
+    "grounding": "anthropic/claude-haiku-4.5",
+    "raw": "November seven three four Sierra Papa, hold short of runway one two.",
+    "display": "N734SP, hold short of runway 12.",
+    "callsigns": [
+      "N734SP"
+    ],
+    "runways": [
+      "12"
+    ],
+    "matches": [
+      "matched"
+    ]
+  },
+  {
+    "id": "side",
+    "sha256": "9ed85d29ef0263feb32bab9a2ff04cb6a7a549bb1221c34e25a469373d51cd00",
+    "speech": "openai/gpt-4o-transcribe",
+    "grounding": "anthropic/claude-haiku-4.5",
+    "raw": "United 1334, runway two eight right, cleared to land.",
+    "display": "UAL1334, runway 28R, cleared to land.",
+    "callsigns": [
+      "UAL1334"
+    ],
+    "runways": [
+      "28R"
+    ],
+    "matches": [
+      "matched"
+    ]
+  },
+  {
+    "id": "readback",
+    "sha256": "da838728bf15eeb110849dade356289c105adb9f1a4a3cc8b6acd57b8e84be19",
+    "speech": "openai/gpt-4o-transcribe",
+    "grounding": "anthropic/claude-haiku-4.5",
+    "raw": "Cleared to land, runway two eight left, Delta four fifty-two.",
+    "display": "Cleared to land, runway 28L, DAL452.",
+    "callsigns": [
+      "DAL452"
+    ],
+    "runways": [
+      "28L"
+    ],
+    "matches": [
+      "matched"
+    ]
+  },
+  {
+    "id": "leading-zero",
+    "sha256": "bc5b45777d7183c8cc4719e9abcce88cfd7365b76dd55264b236904724b2f4b8",
+    "speech": "openai/gpt-4o-transcribe",
+    "grounding": "anthropic/claude-haiku-4.5",
+    "raw": "American eight sixteen, runway one right, line up and wait.",
+    "display": "American eight sixteen, runway one right, line up and wait.",
+    "callsigns": [
+      "AAL816"
+    ],
+    "runways": [],
+    "matches": [
+      "matched"
+    ]
+  },
+  {
+    "id": "abbreviation",
+    "sha256": "796d3cd3e1648ede7781101f624d29f785eb01bf00ba15bcfc479ec4934f51bd",
+    "speech": "openai/gpt-4o-transcribe",
+    "grounding": "anthropic/claude-haiku-4.5",
+    "raw": "Runway three zero, cleared for takeoff.",
+    "display": "Runway 30, cleared for takeoff.",
+    "callsigns": [],
+    "runways": [
+      "30"
+    ],
+    "matches": [
+      "unmatched"
+    ]
+  },
+  {
+    "id": "ambiguous",
+    "sha256": "c902f59f8c01c43ebbcba9580973cf5f89f94c87d34419c429fe854942a7a5c8",
+    "speech": "openai/gpt-4o-transcribe",
+    "grounding": "anthropic/claude-haiku-4.5",
+    "raw": "Corsair Papa, hold short runway one two.",
+    "display": "Corsair Papa, hold short runway 12.",
+    "callsigns": [],
+    "runways": [
+      "12"
+    ],
+    "matches": [
+      "unmatched"
+    ]
+  },
+  {
+    "id": "no-identifier",
+    "sha256": "b29f16e5c9e8def36c05583257218efd73b13e1f5229462ac432fd0fcfcb6bbe",
+    "speech": "openai/gpt-4o-transcribe",
+    "grounding": "anthropic/claude-haiku-4.5",
+    "raw": "All aircraft on frequency, stand by for an updated airport information broadcast.",
+    "display": "All aircraft on frequency, stand by for an updated airport information broadcast.",
+    "callsigns": [],
+    "runways": [],
+    "matches": []
+  }
+]
