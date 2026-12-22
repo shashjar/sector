@@ -6,10 +6,10 @@ This is a living list of features I've built and things I'd like to add or impro
 
 Start here when choosing what to work on next. Within each section, open tasks run from highest to lowest priority. Completed work stays with its feature.
 
-1. [Improve transcript accuracy and show uncertainty](#transcription-and-callsign-matching)
-2. [Build the Aeronautical layer](#map)
-3. [Expand weather details](#weather) and [airport information](#airport-information)
-4. [Prepare for lessons, chair-fly and debrief flights](#learning-and-training)
+1. [Check abbreviated callsigns at more airports and replace GPT-4o Transcribe before retirement](#transcription-and-callsign-matching)
+2. [Verify that production instances share traffic requests and rate limits](#aircraft-and-traffic)
+3. [Practice taxi clearances and build a traffic picture](#learn-an-airport-and-build-a-traffic-picture)
+4. [Rehearse two-way radio calls and check my readbacks](#listen-and-talk-on-the-radio)
 
 ## ATC Audio
 
@@ -58,9 +58,9 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] [Compare three transcription models and two matchers](scripts/speech/comparison.md) on noisy synthetic calls and real radio, including runway sides, hold-short instructions, false clearances, cost and latency
 - [x] Require explicit words supporting clearance labels. A pilot reporting ready for takeoff and a taxi fragment received false takeoff labels in the radio benchmark. Test requests, cancellations, readbacks and actual clearances separately.
 - [x] [Evaluate Haiku 5.5 on more radio calls labeled before model review and investigate slow responses](scripts/speech/follow-up.md)
-- [ ] Get independent human review of the listening notes and check abbreviated callsigns at more airports
+- [ ] Get independent human review of the [listening notes](scripts/speech/radio.ts) and test abbreviated callsigns beyond KAGC. Track wrong links separately from correct links withheld for low confidence.
 - [x] Keep replay available and skip matching on empty recognition without counting silence as a service outage
-- [ ] Choose a successor before [GPT-4o Transcribe retires on February 26, 2027](https://developers.openai.com/api/docs/deprecations). Include parallel runways and clipped callsigns.
+- [ ] Test and deploy a successor before [GPT-4o Transcribe retires on February 26, 2027](https://developers.openai.com/api/docs/deprecations). Include parallel runways and clipped callsigns.
 - [x] Track aircraft within 15 NM of the tuned airport when I pan away or zoom out too far for map traffic
 - [x] Drop matching candidates when their positions expire on the map at 30 seconds, including during failed refreshes
 - [x] Clear the previous airport's context on retune and snapshot the originating field and eligible aircraft for each clip
@@ -87,7 +87,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Show the selected aircraft's recent controller and pilot exchanges in chronological order with replay for each clip
 - [x] Use a dot when an aircraft's track is unknown so it doesn't appear to be flying north
 - [x] Share the traffic cache and rate limit across server instances with [an optional Redis store](docs/traffic-cache.md)
-- [ ] Configure and verify the shared traffic store in production
+- [ ] Configure the [shared traffic store](docs/traffic-cache.md) in production if needed. Verify that separate instances share cached traffic and rate limits using Redis metrics. A CDN hit alone can't confirm this.
 - [x] Draw recent aircraft positions as fading trails
 - [x] Follow a selected aircraft as it moves
 - [x] Filter by altitude, aircraft type, airborne or ground status, and distance from an airport
@@ -220,14 +220,14 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 - [x] Build maneuver cards for climbs, descents, steep turns, slow flight, stalls, ground reference maneuvers and basic instrument flight
   - [x] Have me brief the objective, clearing checks, entry, outside references, instrument scan, recovery and common errors
   - [x] Pause mid-maneuver and ask what I should see, what changed and how I'd recognize and correct a developing error
-- [ ] Rehearse normal, crosswind, short-field and soft-field takeoffs and landings. Let me compare sight pictures, energy management and reasons to discontinue an approach.
+- [ ] Add maneuver cards for normal, crosswind, short-field and soft-field takeoffs and landings. Let me compare sight pictures, energy management and reasons to discontinue an approach.
 - [x] Support guided practice, unprompted rehearsal and a five-minute drill starting at any phase of flight
 
 ### Learn an airport and build a traffic picture
 
 - [ ] Trace a simulated taxi clearance from parking on an airport diagram, mark hold-short points and runway crossings, then compare my route with the clearance
-- [ ] Practice amended taxi instructions, a missed turn, unfamiliar signs and markings, hot spots and asking for progressive taxi
-- [ ] Draw traffic pattern legs around an airport and let me rehearse either traffic direction, entries, departures, sequencing and runway changes
+- [ ] Change my taxi route on the diagram after amended instructions or a missed turn. Include unfamiliar signs, markings and hot spots, and let me follow progressive taxi instructions.
+- [ ] Extend the KSQL runway 30 drawing exercise to other runways and airports. Let me rehearse left and right traffic, entries, departures, sequencing and runway changes.
 - [ ] Show a pilot's-eye view of landmarks, runway geometry and nearby terrain. Ask me to identify the airport, runway and traffic before revealing labels.
 - [ ] Freeze a traffic scenario, hide the targets and have me place other aircraft using the calls I heard. Reveal their positions and replay the sequence.
 - [ ] Rehearse arrivals and departures at both towered and non-towered fields, including an unfamiliar airport at night
@@ -239,9 +239,9 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 - [x] Pair controller instructions with pilot readbacks when the match is reliable
 - [x] Pause after a controller call, let me record my own readback and play it alongside the actual reply. Flag uncertain transcripts before using them for feedback.
 - [ ] Give me a simulated push-to-talk radio with other traffic, frequency changes and a controller that responds to what I actually say
-- [ ] Practice copying ATIS, making first contact, requesting flight following, handling handoffs, giving position reports and making CTAF calls
+- [ ] Practice copying a full ATIS and using it on first contact. Rehearse flight following, handoffs, position reports and CTAF calls.
 - [ ] Mix in similar callsigns, blocked transmissions and amended instructions. Let me ask for clarification, say unable or request more time.
-- [ ] Compare callsign, runway, hold-short instructions, heading, altitude, frequency and squawk with the scenario. Accept equivalent phrasing and explain consequential omissions.
+- [ ] Check my own readback against the simulated clearance. Compare callsign, runway, hold-short instructions, heading, altitude, frequency and squawk. Accept equivalent phrasing and explain consequential omissions.
 - [x] Add a student pilot mode with ATC terms, expanded abbreviations and instruction explanations on demand
 - [x] Show phonetic callsign spellings and explain how to read aircraft data blocks
 - [x] Offer a guided first session at a busy airport that shows how to tune in and follow an aircraft
@@ -251,7 +251,7 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 - [x] Draw a route on the sectional and have me explain my checkpoints, altitudes, terrain clearance, airspace transitions, communication plan and diversion options
 - [x] Build a weather briefing exercise using METARs, TAFs, winds aloft, pilot reports and advisories. Ask how conditions might change by each checkpoint and the return flight.
 - [x] Have me find relevant NOTAMs and temporary flight restrictions, explain their effect and revise the plan
-- [ ] Let me work out weight and balance, density altitude, takeoff and landing performance, climb, fuel burn and reserves before revealing the calculation steps and sources
+- [ ] Let me work out weight and balance, density altitude, takeoff and landing performance, and climb before revealing the steps and sources. Extend the navigation log's cruise fuel calculation to include start, taxi, climb, descent and reserves.
 - [ ] Change a passenger, baggage, fuel load, temperature or runway and show which margins changed. Flag inputs outside the published performance data.
 - [x] Build a navigation log by hand, then check wind correction, heading, groundspeed, time and fuel for each leg
 - [ ] Fly the route on the map with the ownship symbol hidden. Use landmarks, time and heading to estimate position, then compare with the simulated track.
@@ -270,7 +270,7 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 - [x] Save a session timeline with my route, decisions, calls, missed checks and hints. Jump from each debrief note to the moment it happened.
 - [x] After a real lesson, import my own flight track, compare it with the plan and add instructor feedback at specific points. Mark gaps where the track cannot explain what happened.
 - [x] Keep a practice journal of what went well, what surprised me and what to repeat. Carry unresolved items into the next lesson brief.
-- [ ] Map exercises to the [FAA Airman Certification Standards](https://www.faa.gov/training_testing/testing/acs) and track knowledge, risk management and skills separately. Leave in-air performance assessments to my instructor.
+- [ ] Extend the lesson planner's [FAA Airman Certification Standards](https://www.faa.gov/training_testing/testing/acs) references to practice exercises. Track knowledge, risk management and skills separately. Leave in-air performance assessments to my instructor.
 - [ ] Run a mock oral around a flight I planned. Ask follow-up questions, let me look up an answer and link feedback to the relevant source and edition.
 - [ ] Build short review sessions from recurring mistakes, topics I haven't practiced lately and upcoming solo, cross-country, checkride or flight review goals
 - [ ] Add recurrent practice for returning after a break, switching airplanes or avionics, carrying passengers and visiting unfamiliar or challenging airports
@@ -280,7 +280,7 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 
 - [x] Clearly label simulated traffic, weather, calls and clearances throughout a session. Keep practice audio separate from live receivers and microphone recordings local by default.
 - [x] Show the source, effective date and age of charts and reports. Distinguish saved scenarios from current conditions and link to official briefing sources.
-- [ ] Ground explanations in the [Airplane Flying Handbook](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook), [Pilot's Handbook of Aeronautical Knowledge](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/phak) and the applicable aircraft documents. Let me flag questionable feedback for my instructor.
+- [ ] Fill gaps in practice explanations with references to the [Airplane Flying Handbook](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook), [Pilot's Handbook of Aeronautical Knowledge](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/phak) and applicable aircraft documents. Let me flag a specific explanation for instructor review with its source attached.
 - [x] Keep practice history separate from logged flight time, endorsements, currency and instructor sign-offs
 
 ## Monitoring and Debugging
@@ -318,12 +318,9 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 - [x] Test callsign matching across pans, zooms, expired positions, failed refreshes and rapid retuning
 - [x] Run tests, lint and a production build on every pull request
 - [x] Compare callsign and runway accuracy before and after grounding on a fixed set of labeled clips
-- [ ] Test capture, reconnects and replay in Safari, Firefox and on iOS
-  - [x] Verify synthetic MP3 capture before and after a dropped connection and replay in Chrome, Firefox and Playwright WebKit locally and in production
-  - [x] Verify capture, reconnects and replay in macOS Safari with a local, muted MP3 fixture
-- [ ] Check playback and capture after backgrounding and resuming in Chrome, Safari, Firefox and on iOS
-  - [x] In desktop Chrome and macOS Safari, verify a real tab visibility change, full 2.18-second replay before and after it, and fresh synthetic clips on return
-  - [ ] Verify a real background transition in Firefox and on iOS. The automated Firefox run kept both tabs visible.
+- [x] Verify synthetic MP3 capture before and after a dropped connection and replay in Chrome, Firefox and Playwright WebKit locally and in production
+- [x] Verify capture, reconnects and replay in macOS Safari with a local, muted MP3 fixture
+- [x] In desktop Chrome and macOS Safari, verify a real tab visibility change, full 2.18-second replay before and after it, and fresh synthetic clips on return
 - [x] Check memory use, audio object URL cleanup and reconnects over multi-hour sessions
   - Chrome, Dec 22, 2026 · 130 minutes on a production build with synthetic streams. 23 connections, 1,655 audio URLs created and all revoked after the final retune. At most 60 clips retained. Sampled JS heap after garbage collection went from 25 to 27 MiB. See [repeat instructions](README.md#extended-audio-test).
 - [x] Add visual regression tests for dense traffic and small screens
