@@ -288,11 +288,11 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 - [x] Check generated airport, runway and frequency data for missing, duplicate and suspicious records
 - [x] Add a refresh option to `npm run build:airspace` so I can update the cached CSVs without deleting them by hand
 - [x] Show when the static airport and runway data was last updated
-- [ ] Track unique visitors and page views in production with Vercel Web Analytics
+- [x] Track unique visitors and page views in production with Vercel Web Analytics
   - [x] Enable Web Analytics for Sector on the Hobby plan
   - [x] Run `npm install @vercel/analytics`
   - [x] Render `@vercel/analytics/next` after `{children}` inside `<body>` in `app/layout.tsx` through a production-only client wrapper that strips shared URL parameters
-  - [ ] Deploy to production, visit [Sector](https://sector-sandy.vercel.app) and confirm the visit appears in the [Analytics dashboard](https://vercel.com/shashjars-projects/sector/analytics)
+  - [x] Deploy to production, visit [Sector](https://sector-sandy.vercel.app) and confirm the visit appears in the [Analytics dashboard](https://vercel.com/shashjars-projects/sector/analytics)
 - [x] Generate the US airport, runway and frequency files from OurAirports
 
 ## Testing
