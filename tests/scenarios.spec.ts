@@ -26,6 +26,7 @@ test("the learner sees only the briefing before reveal and only the chosen outco
   const requests = await library(page);
   for (const example of examples) {
     await tile(page, example.title).getByRole("button", { name: "Practice" }).click();
+    await expect(page.getByText("Scripted example · No live conditions")).toBeVisible();
     await expect(page.getByText(example.briefing, { exact: true })).toBeVisible();
     await expect(page.getByText(example.event)).toHaveCount(0);
     await expect(page.getByText(example.decision)).toHaveCount(0);
@@ -66,6 +67,7 @@ test("replays change only one pressure, conceal earlier answers and retain separ
   await input(page, "Follow-up notes (optional)").fill("A question for my instructor");
   for (const [at, key] of pressureKeys.entries()) {
     await pressure(page, key).click();
+    await expect(page.getByText("Scripted example · No live conditions")).toBeVisible();
     await expect(page.getByText(example.event)).toBeVisible();
     await expect(page.getByText(example.decision)).toBeVisible();
     await expect(page.getByText("My original reason")).toHaveCount(0);
@@ -143,6 +145,7 @@ test("author on a phone, try a draft privately, save, review and remove one vers
   await page.keyboard.press("Escape");
   await fits();
   await button(page, "Practice draft").click();
+  await expect(page.getByText("Scenario draft · No live conditions")).toBeVisible();
   await expect(page.getByText(event)).toHaveCount(0);
   await button(page, "Reveal event").click();
   await expect(page.getByText(event)).toBeVisible();
@@ -162,7 +165,10 @@ test("author on a phone, try a draft privately, save, review and remove one vers
   await input(page, "Scenario title").fill("Version two");
   await button(page, "Save scenario").click();
   await page.reload();
+  const savedAt = await tile(page, name).locator("time").innerText();
   await tile(page, name).getByRole("button", { name: "Practice" }).click();
+  await expect(page.getByText(`Saved scenario · ${savedAt} · No live conditions`)).toBeVisible();
+  await fits();
   await expect(page.getByText(event)).toHaveCount(0);
   await button(page, "Reveal event").click();
   await expect(input(page, "Your reasoning")).toHaveValue("");

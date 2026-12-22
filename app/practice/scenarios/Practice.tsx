@@ -147,8 +147,9 @@ function Review({ scenario, round, first, current, attempts, respond, replay }: 
   );
 }
 
-export function Practice({ scenario, top, markDirty }: {
+export function Practice({ scenario, source, top, markDirty }: {
   scenario: Scenario;
+  source: string;
   top: () => void;
   markDirty: () => void;
 }) {
@@ -172,6 +173,7 @@ export function Practice({ scenario, top, markDirty }: {
     <div className={!round || (round === "first" && finished(first)) ? "mx-auto max-w-3xl" : ""}>
       <p className={label}>{!round || round === "first" ? "First pass" : "Replay · " + pressures[round].title}</p>
       <h1 className={title + " mt-2"}>{scenario.title}</h1>
+      <p className={hint + " mt-2"}>{source} · No live conditions</p>
       {!round ? (
         <section className={card + " mt-5"}>
           <h2 className={label}>Opening brief</h2>

@@ -6,7 +6,7 @@ import { card, hint, label, primary, quiet, secondary, title } from "./styles";
 export const versionDate = (item: SavedScenario) => new Date(item.savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" });
 
 type Actions = {
-  practice: (scenario: Scenario) => void;
+  practice: (scenario: Scenario, saved?: SavedScenario) => void;
   edit: (scenario: Scenario) => void;
   remove: (item: SavedScenario) => void;
 };
@@ -20,12 +20,12 @@ function Preview({ scenario, saved, actions }: { scenario: Scenario; saved?: Sav
           <path d="M5 12h13M9 12l6-7h3M9 12l6 7h3" />
           {[5, 12, 19].map(y => <circle key={y} cx="19" cy={y} r="1.8" fill="currentColor" />)}
         </svg>
-        {saved ? versionDate(saved) : scenario.branches.length + " branches"}
+        {saved ? <time dateTime={new Date(saved.savedAt).toISOString()}>{versionDate(saved)}</time> : scenario.branches.length + " branches"}
       </p>
       <h3 id={heading} className="mt-3 text-xl font-medium tracking-tight text-[#edf3f8] wrap-anywhere">{scenario.title}</h3>
       <p className={hint + " mt-2 line-clamp-4 wrap-anywhere"}>{scenario.briefing}</p>
       <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4">
-        <button aria-describedby={heading} className={secondary} onClick={() => actions.practice(scenario)}>Practice</button>
+        <button aria-describedby={heading} className={secondary} onClick={() => actions.practice(scenario, saved)}>Practice</button>
         <button aria-describedby={heading} className={quiet} onClick={() => actions.edit(scenario)}>Adapt</button>
         {saved && <button aria-describedby={heading} className={quiet + " ml-auto"} onClick={() => actions.remove(saved)}>Delete</button>}
       </div>

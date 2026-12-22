@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { usePracticeItems } from "@/components/practice/usePracticeItems";
 import {
-  newScenario, parseScenarios, prepareScenario, saveScenario, scenarioKey, type Scenario,
+  newScenario, parseScenarios, prepareScenario, saveScenario, scenarioKey, type SavedScenario, type Scenario,
 } from "@/lib/practice/scenarios";
 import { Editor, nextField } from "./Editor";
 import { Library, versionDate } from "./Library";
@@ -42,7 +42,7 @@ export function Scenarios() {
   const store = usePracticeItems(scenarioKey, parseScenarios);
   const [draft, setDraft] = useState<Scenario | null>(null);
   const [edited, setEdited] = useState(false);
-  const [active, setActive] = useState<Scenario | null>(null);
+  const [active, setActive] = useState<{ scenario: Scenario; source: string } | null>(null);
   const [answered, setAnswered] = useState(false);
   const [action, setAction] = useState<Confirmation | null>(null);
   const pane = useRef<HTMLDivElement>(null);
@@ -80,8 +80,9 @@ export function Scenarios() {
     setEdited(true);
   }
 
-  function practice(next: Scenario | null) {
-    setActive(next);
+  function practice(next: Scenario | null, version?: SavedScenario) {
+    const source = version ? "Saved scenario · " + versionDate(version) : draft ? "Scenario draft" : "Scripted example";
+    setActive(next && { scenario: next, source });
     setAnswered(false);
     top();
   }
@@ -133,7 +134,7 @@ export function Scenarios() {
       <div ref={pane} tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto focus:outline-none">
         <div className="mx-auto max-w-[68rem] px-3 py-6 sm:px-6 sm:py-9">
           {active ? (
-            <Practice scenario={active} top={top} markDirty={() => setAnswered(true)} />
+            <Practice {...active} top={top} markDirty={() => setAnswered(true)} />
           ) : draft ? (
             <Editor draft={draft} change={change} remove={(index) => {
               const remove = () => change({ ...draft, branches: draft.branches.filter((_, at) => index !== at) });

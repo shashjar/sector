@@ -269,7 +269,7 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 ### Keep practice separate from live operations
 
 - [x] Clearly label simulated traffic, weather, calls and clearances throughout a session. Keep practice audio separate from live receivers and microphone recordings local by default.
-- [ ] Show the source, effective date and age of charts and reports. Distinguish saved scenarios from current conditions and link to official briefing sources.
+- [x] Show the source, effective date and age of charts and reports. Distinguish saved scenarios from current conditions and link to official briefing sources.
 - [ ] Ground explanations in the [Airplane Flying Handbook](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook), [Pilot's Handbook of Aeronautical Knowledge](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/phak) and the applicable aircraft documents. Let me flag questionable feedback for my instructor.
 - [x] Keep practice history separate from logged flight time, endorsements, currency and instructor sign-offs
 
