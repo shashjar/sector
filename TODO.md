@@ -311,7 +311,7 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 - [ ] Test capture, reconnects and replay in Safari, Firefox and on iOS
 - [ ] Check playback and capture after backgrounding and resuming in Chrome, Safari, Firefox and on iOS
 - [ ] Check memory use, audio object URL cleanup and reconnects over multi-hour sessions
-- [ ] Add visual regression tests for dense traffic and small screens
+- [x] Add visual regression tests for dense traffic and small screens
 - [x] Reproduce the Dec 21 KSQL incident with the cached August METAR and verify that stale conditions and runway suggestions disappear
 - [x] Test weather API caching, empty responses, upstream failures and recovery
 - [x] Test incomplete METARs, missing visibility and absent cloud reports
