@@ -9,7 +9,7 @@ import type { RunwayEnd } from "./metar";
 let cache: Promise<Map<string, RunwayEnd[]>> | null = null;
 
 interface RunwayFeature {
-  geometry: { type: string; coordinates: [number, number][] };
+  geometry: { type: string; coordinates: [number, number][] } | null;
   properties: { airport?: string; designator?: string };
 }
 
@@ -17,9 +17,10 @@ interface RunwayFeature {
  * Headings are derived from the drawn geometry rather than read from a field.
  */
 function endsFrom(feature: RunwayFeature): RunwayEnd[] {
-  if (feature.geometry.type !== "LineString") return [];
+  if (feature.geometry?.type !== "LineString" || !Array.isArray(feature.geometry.coordinates)) return [];
   const [low, high] = feature.geometry.coordinates;
-  if (!low || !high) return [];
+  if (!low || !high || ![low[0], low[1], high[0], high[1]].every(Number.isFinite)) return [];
+  if (low[0] === high[0] && low[1] === high[1]) return [];
 
   const [lowIdent, highIdent] = String(feature.properties.designator ?? "").split("/");
   if (!lowIdent || !highIdent) return [];

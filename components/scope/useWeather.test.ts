@@ -67,6 +67,26 @@ async function start() {
 const target = { source: "airports", id: "SQL" };
 
 describe("weather map and bar", () => {
+  it("shows even a small crosswind and each end’s steady and gust components", async () => {
+    fetchWeather.mockResolvedValueOnce(batch({ ...sql, windGustKt: 12 }));
+    const { bar } = await start();
+    const html = bar();
+    expect(html).toContain("Wind favors");
+    expect(html).toContain("RWY 30");
+    expect(html).toContain("7.8G11.7 kt headwind · 1.7G2.5 kt crosswind");
+    expect(html).toContain("7.8G11.7 kt tailwind");
+    expect(html).toContain("Runway use unknown");
+    expect(html).not.toContain("straight down");
+  });
+
+  it("reports direct crosswind without naming a winner", async () => {
+    fetchWeather.mockResolvedValueOnce(batch({ ...sql, windDirDeg: 48 }));
+    const { bar } = await start();
+    expect(bar()).toContain("No wind preference");
+    expect(bar()).toContain("8.0 kt crosswind");
+    expect(bar()).not.toMatch(/Wind favors|RWY|Wind favored/);
+  });
+
   it("ignores an expired KSQL response even when the browser gets a fresh fetchedAt", async () => {
     fetchWeather.mockResolvedValueOnce(batch({ ...sql, observedAt: 1786326420000 }));
     const { map, state, bar } = await start();
@@ -74,7 +94,7 @@ describe("weather map and bar", () => {
       cache: "no-store",
     }));
     expect(state().byIcao.size).toBe(0);
-    expect(state().focusedRunway).toBeNull();
+    expect(state().focusedRunways).toBeNull();
     expect(map.setFeatureState).not.toHaveBeenCalled();
     expect(bar()).not.toMatch(/VFR|RWY|KSQL/);
   });
@@ -91,7 +111,7 @@ describe("weather map and bar", () => {
     expect(fetchWeather).toHaveBeenCalledOnce();
     expect(bar()).toContain("Stale METAR");
     expect(bar()).not.toMatch(/VFR|Favors|RWY/);
-    expect(state().focusedRunway).toBeNull();
+    expect(state().focusedRunways).toBeNull();
     expect(map.removeFeatureState).toHaveBeenCalledWith(target, "category");
   });
 
@@ -107,7 +127,7 @@ describe("weather map and bar", () => {
     expect(bar()).toContain("Stale METAR");
     expect(bar()).toContain("177 min ago");
     expect(bar()).not.toMatch(/VFR|RWY|Favors/);
-    expect(state().focusedRunway).toBeNull();
+    expect(state().focusedRunways).toBeNull();
     await vi.advanceTimersByTimeAsync(210_000);
     expect(bar()).toContain("No reporting station");
     expect(state().byIcao.size).toBe(0);

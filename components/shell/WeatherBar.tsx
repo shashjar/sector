@@ -6,6 +6,7 @@ import {
   type FlightCategory,
   type Observation,
   type RunwayWind,
+  type RunwayWinds,
 } from "@/lib/metar";
 import type { WeatherState } from "@/components/scope/useWeather";
 
@@ -44,7 +45,7 @@ function wind(observation: Observation): string {
       : String(Math.round(observation.windDirDeg)).padStart(3, "0");
   const gust =
     observation.windGustKt !== null ? `G${Math.round(observation.windGustKt)}` : "";
-  return `${direction} @ ${Math.round(observation.windSpeedKt)}${gust}`;
+  return `${direction} @ ${Math.round(observation.windSpeedKt)}${gust} kt`;
 }
 
 function ceiling(observation: Observation): string {
@@ -54,15 +55,85 @@ function ceiling(observation: Observation): string {
   return skyWithoutCeiling(observation.clouds);
 }
 
-function runwayAdvice(favored: RunwayWind): string {
-  const crosswind = Math.round(favored.crosswindKt);
-  if (crosswind < 3) return "straight down the runway";
-  if (crosswind >= 15) return `${crosswind} kt crosswind — strong`;
-  return `${crosswind} kt crosswind`;
+function component(speed: number, gust: number | null): string {
+  const peak = gust === null ? "" : `G${Math.abs(gust).toFixed(1)}`;
+  return `${Math.abs(speed).toFixed(1)}${peak} kt`;
+}
+
+function along(end: RunwayWind): string {
+  const speed = component(end.headwindKt, end.gustHeadwindKt);
+  if (end.headwindKt === 0) return speed;
+  return `${speed} ${end.headwindKt > 0 ? "headwind" : "tailwind"}`;
+}
+
+function across(end: RunwayWind): string {
+  return component(end.crosswindKt, end.gustCrosswindKt);
+}
+
+function RunwayComponents({ winds, icao }: { winds: RunwayWinds; icao: string }) {
+  const { ends, favored } = winds;
+  const group = favored.length ? favored : ends;
+  // Only use a shared summary when all the displayed values agree.
+  const summaries = new Set(group.map((end) =>
+    (end.headwindKt === 0 ? "" : along(end) + " · ") + across(end) + " crosswind",
+  ));
+  const summary = summaries.size === 1 ? [...summaries][0] : "View components";
+  return (
+    <>
+      <button
+        type="button"
+        popoverTarget="runway-winds"
+        className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded px-1.5 py-1 text-[0.82rem] hover:bg-surface-2"
+        title="Show wind components for every runway. Runway use is unknown."
+      >
+        {favored.length ? (
+          <>
+            <span className="label">Wind favors</span>
+            <span className="tnum text-text">RWY {favored.map((end) => end.ident).join(" / ")}</span>
+          </>
+        ) : <span className="label">No wind preference</span>}
+        <span className="tnum text-[0.78rem] text-text-dim">{summary}</span>
+        <span aria-hidden="true" className="text-accent">▾</span>
+      </button>
+      <div
+        id="runway-winds"
+        popover="auto"
+        className="fixed inset-x-0 top-12 bottom-auto mx-auto mt-0 max-h-[calc(100dvh-4rem)] max-w-[calc(100vw-1rem)] overflow-auto rounded-lg border border-border-strong bg-surface p-4 text-text shadow-xl"
+      >
+        <table className="tnum w-full whitespace-nowrap text-right text-[0.8rem]">
+          <caption className="mb-3 text-left">
+            <span className="font-mono">{icao}</span> · Wind components
+            <span className="mt-1 block text-xs text-text-dim">
+              Runway use unknown{ends.some((end) => end.gustHeadwindKt !== null) ? " · G = gust at reported wind direction" : ""}
+            </span>
+          </caption>
+          <thead className="label">
+            <tr>
+              <th className="pb-2 text-left">Runway</th>
+              <th className="pb-2 pl-4">Along</th>
+              <th className="pb-2 pl-4">Crosswind</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ends.map((end) => (
+              <tr key={end.ident} className="border-t border-border">
+                <th scope="row" className="py-1.5 text-left font-mono font-normal">
+                  {end.ident}
+                  {favored.includes(end) ? <span className="ml-2 font-sans text-xs text-accent-bright">Wind favored</span> : null}
+                </th>
+                <td className="pl-4">{along(end)}</td>
+                <td className="pl-4">{across(end)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
 }
 
 export function WeatherBar({ weather }: { weather: WeatherState }) {
-  const { focused, focusedName, focusedRunway, status, now } = weather;
+  const { focused, focusedName, focusedRunways, status, now } = weather;
   const freshness = focused && observationFreshness(focused.observedAt, now);
 
   return (
@@ -76,7 +147,7 @@ export function WeatherBar({ weather }: { weather: WeatherState }) {
         <Conditions
           observation={focused}
           name={focusedName}
-          favored={focusedRunway}
+          runways={focusedRunways}
           ageMin={Math.round((now - focused.observedAt) / 60_000)}
           stale={freshness === "stale"}
           failed={status === "unreachable"}
@@ -106,14 +177,14 @@ export function WeatherBar({ weather }: { weather: WeatherState }) {
 function Conditions({
   observation,
   name,
-  favored,
+  runways,
   ageMin,
   stale,
   failed,
 }: {
   observation: Observation;
   name: string | null;
-  favored: RunwayWind | null;
+  runways: RunwayWinds | null;
   ageMin: number;
   stale: boolean;
   failed: boolean;
@@ -147,12 +218,8 @@ function Conditions({
       </Field>
       <Field label="Ceil">{ceiling(observation)}</Field>
 
-      {favored && !failed && !stale ? (
-        <span className="flex items-baseline gap-1.5 whitespace-nowrap">
-          <span className="label">Favors</span>
-          <span className="tnum text-[0.82rem] text-text">RWY {favored.ident}</span>
-          <span className="text-[0.78rem] text-text-dim">{runwayAdvice(favored)}</span>
-        </span>
+      {runways && !failed && !stale ? (
+        <RunwayComponents winds={runways} icao={observation.icao} />
       ) : null}
 
       {observation.wxString ? (

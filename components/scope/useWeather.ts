@@ -6,12 +6,12 @@ import type maplibregl from "maplibre-gl";
 import type { MapRef } from "react-map-gl/maplibre";
 
 import {
-  favoredRunway,
   observationFreshness,
+  runwayWinds,
   type FlightCategory,
   type Observation,
   type RunwayEnd,
-  type RunwayWind,
+  type RunwayWinds,
 } from "@/lib/metar";
 import { loadRunwayIndex } from "@/lib/runwayIndex";
 
@@ -29,7 +29,7 @@ export interface WeatherState {
   /** The reporting station nearest the centre of the view, if any. */
   focused: Observation | null;
   focusedName: string | null;
-  focusedRunway: RunwayWind | null;
+  focusedRunways: RunwayWinds | null;
 }
 
 const INITIAL: WeatherState = {
@@ -38,7 +38,7 @@ const INITIAL: WeatherState = {
   byIcao: new Map(),
   focused: null,
   focusedName: null,
-  focusedRunway: null,
+  focusedRunways: null,
 };
 
 interface Station {
@@ -100,7 +100,7 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
     const next = new Map<string, FlightCategory>();
     let focused: Observation | null = null;
     let focusedName: string | null = null;
-    let focusedRunway: RunwayWind | null = null;
+    let focusedRunways: RunwayWinds | null = null;
     for (const station of stations) {
       const report = observations.get(station.icao);
       if (!report) continue;
@@ -115,16 +115,12 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
         focused = report;
         focusedName = station.name;
         if (current) {
-          focusedRunway = favoredRunway(
-            report.windDirDeg,
-            report.windSpeedKt,
-            runways.get(station.ident) ?? [],
-          );
+          focusedRunways = runwayWinds(report, runways.get(station.ident) ?? []);
         }
       }
     }
     paint(next);
-    update({ status, now, byIcao, focused, focusedName, focusedRunway });
+    update({ status, now, byIcao, focused, focusedName, focusedRunways });
   }
 
   async function poll(moved = false) {

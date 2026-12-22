@@ -201,51 +201,61 @@ export function latestPerStation(raws: RawMetar[], now: number): Observation[] {
 
 export interface RunwayEnd {
   ident: string;
-  /** Degrees true, as published. */
+  /** True bearing from the runway geometry. */
   headingTrue: number;
 }
 
 export interface RunwayWind {
-  /** The runway end the wind favors: "30". */
   ident: string;
-  /** Positive is a headwind; negative means every option has a tailwind. */
+  /** Positive along the runway is headwind, negative is tailwind. */
   headwindKt: number;
-  /** Always positive — the magnitude across the runway, regardless of side. */
   crosswindKt: number;
-  /** Angle between wind and runway, 0 to 180. */
+  gustHeadwindKt: number | null;
+  gustCrosswindKt: number | null;
   offsetDeg: number;
 }
 
-/** Smallest angle between two bearings, accounting for the wrap at 360. */
-function angleBetween(a: number, b: number): number {
-  const diff = Math.abs(((a - b) % 360) + 360) % 360;
-  return diff > 180 ? 360 - diff : diff;
+export interface RunwayWinds {
+  ends: RunwayWind[];
+  favored: RunwayWind[];
 }
 
-/**
- * Which runway end the wind favors, and by how much.
- */
-export function favoredRunway(
-  windDirDeg: number | null,
-  windSpeedKt: number | null,
-  ends: RunwayEnd[],
-): RunwayWind | null {
-  if (windDirDeg === null || windSpeedKt === null || ends.length === 0) return null;
-  // Below three knots the direction is noise, and every runway is equally fine.
-  if (windSpeedKt < 3) return null;
+// Parallel centerlines can differ by hundredths of a degree. Treat differences
+// below half the displayed tenth of a knot as ties, including ties with zero.
+const WIND_TOLERANCE_KT = 0.05;
 
-  let best: RunwayWind | null = null;
-  for (const end of ends) {
-    const offsetDeg = angleBetween(windDirDeg, end.headingTrue);
-    const radians = (offsetDeg * Math.PI) / 180;
-    const candidate: RunwayWind = {
-      ident: end.ident,
-      headwindKt: windSpeedKt * Math.cos(radians),
-      crosswindKt: Math.abs(windSpeedKt * Math.sin(radians)),
-      offsetDeg,
-    };
-    if (!best || candidate.headwindKt > best.headwindKt) best = candidate;
+export function runwayWinds(
+  { windDirDeg, windSpeedKt, windGustKt }: Pick<Observation, "windDirDeg" | "windSpeedKt" | "windGustKt">,
+  runways: RunwayEnd[],
+): RunwayWinds | null {
+  if (windDirDeg === null || !Number.isFinite(windDirDeg)) return null;
+  if (windSpeedKt === null || !Number.isFinite(windSpeedKt) || windSpeedKt <= 0) return null;
+
+  const gust = finite(windGustKt);
+  const ends: RunwayWind[] = [];
+  for (const { ident, headingTrue } of runways) {
+    if (!ident || !Number.isFinite(headingTrue)) continue;
+    const diff = Math.abs((windDirDeg - headingTrue) % 360);
+    const offsetDeg = Math.min(diff, 360 - diff);
+    const radians = offsetDeg * Math.PI / 180;
+    const along = offsetDeg === 90 ? 0 : Math.cos(radians);
+    const across = offsetDeg === 180 ? 0 : Math.sin(radians);
+    ends.push({
+      ident, offsetDeg,
+      headwindKt: windSpeedKt * along,
+      crosswindKt: windSpeedKt * across,
+      gustHeadwindKt: gust === null ? null : gust * along,
+      gustCrosswindKt: gust === null ? null : gust * across,
+    });
   }
+  if (!ends.length) return null;
+  ends.sort((a, b) => a.ident.localeCompare(b.ident, "en", { numeric: true }));
 
-  return best;
+  // Keep the components visible even when wind is light, directly across the
+  // runway, or every known end has a tailwind.
+  const best = Math.max(...ends.map((end) => end.headwindKt));
+  const favored = windSpeedKt >= 3 && best >= WIND_TOLERANCE_KT
+    ? ends.filter((end) => best - end.headwindKt < WIND_TOLERANCE_KT)
+    : [];
+  return { ends, favored };
 }

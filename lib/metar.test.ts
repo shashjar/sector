@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   categoryFrom,
   ceilingFrom,
-  favoredRunway,
   latestPerStation,
   normalizeObservation,
   observationFreshness,
   parseVisibility,
+  runwayWinds,
   skyWithoutCeiling,
   type RawMetar,
 } from "./metar";
@@ -222,47 +222,78 @@ describe("reducing a batch", () => {
   });
 });
 
-describe("favored runway", () => {
-  /** KSQL runway 12/30, true headings as published. */
-  const KSQL_ENDS = [
+describe("runway wind components", () => {
+  const sql = [
     { ident: "12", headingTrue: 138 },
     { ident: "30", headingTrue: 318 },
   ];
 
-  it("picks the end the wind is blowing down", () => {
-    // A north-westerly favors runway 30, which points 318 true.
-    const result = favoredRunway(320, 11, KSQL_ENDS);
-    expect(result?.ident).toBe("30");
-    expect(result?.headwindKt).toBeCloseTo(11, 1);
-    expect(result?.crosswindKt).toBeLessThan(1);
+  function wind(windDirDeg: number | null, windSpeedKt: number | null, windGustKt: number | null = null) {
+    return { windDirDeg, windSpeedKt, windGustKt };
+  }
+
+  it("changes ends when the wind reverses", () => {
+    const result = runwayWinds(wind(320, 11), sql)!;
+    expect(result.favored.map((end) => end.ident)).toEqual(["30"]);
+    expect(result.favored[0].headwindKt).toBeCloseTo(11, 1);
+    expect(result.favored[0].crosswindKt).toBeLessThan(1);
+    expect(result.favored[0].gustHeadwindKt).toBeNull();
+    expect(result.favored[0].gustCrosswindKt).toBeNull();
+    expect(runwayWinds(wind(140, 11), sql)?.favored[0].ident).toBe("12");
   });
 
-  it("picks the opposite end when the wind reverses", () => {
-    expect(favoredRunway(140, 11, KSQL_ENDS)?.ident).toBe("12");
-  });
-
-  it("splits a crosswind into its components", () => {
-    // Wind 45 degrees off the runway: components are equal, and each is the
-    // speed divided by the square root of two.
-    const result = favoredRunway(318 + 45, 20, KSQL_ENDS);
-    expect(result?.ident).toBe("30");
-    expect(result?.offsetDeg).toBeCloseTo(45, 6);
-    expect(result?.headwindKt).toBeCloseTo(14.14, 1);
-    expect(result?.crosswindKt).toBeCloseTo(14.14, 1);
+  it("projects steady and gust speeds onto both ends across the 360° wrap", () => {
+    const [tail, head] = runwayWinds(wind(3, 20, 30), sql)!.ends;
+    expect(head.offsetDeg).toBeCloseTo(45, 6);
+    expect(head.headwindKt).toBeCloseTo(14.14, 2);
+    expect(head.crosswindKt).toBeCloseTo(14.14, 2);
+    expect(head.gustHeadwindKt).toBeCloseTo(21.21, 2);
+    expect(head.gustCrosswindKt).toBeCloseTo(21.21, 2);
+    expect(tail.headwindKt).toBeCloseTo(-14.14, 2);
+    expect(tail.gustHeadwindKt).toBeCloseTo(-21.21, 2);
+    expect(tail.crosswindKt).toBeCloseTo(head.crosswindKt);
+    expect(tail.gustCrosswindKt).toBeCloseTo(21.21, 2);
   });
 
   it("reports crosswind as a magnitude regardless of side", () => {
-    const left = favoredRunway(318 - 40, 15, KSQL_ENDS);
-    const right = favoredRunway(318 + 40, 15, KSQL_ENDS);
-    expect(left?.crosswindKt).toBeGreaterThan(0);
-    expect(left?.crosswindKt).toBeCloseTo(right?.crosswindKt as number, 6);
+    const left = runwayWinds(wind(318 - 40, 15), sql)!.favored[0];
+    const right = runwayWinds(wind(318 + 40, 15), sql)!.favored[0];
+    expect(left.crosswindKt).toBeGreaterThan(0);
+    expect(left.crosswindKt).toBeCloseTo(right.crosswindKt, 6);
   });
 
-  it("declines to favor a runway in calm or variable wind", () => {
-    // Below three knots the direction is noise and every runway is equally fine.
-    expect(favoredRunway(320, 2, KSQL_ENDS)).toBeNull();
-    expect(favoredRunway(null, 10, KSQL_ENDS)).toBeNull();
-    expect(favoredRunway(320, null, KSQL_ENDS)).toBeNull();
-    expect(favoredRunway(320, 10, [])).toBeNull();
+  it("shows a direct crosswind with no preference in either input order", () => {
+    const ends = [{ ident: "09", headingTrue: 90 }, { ident: "27", headingTrue: 270 }];
+    const result = runwayWinds(wind(360, 10, 17), ends)!;
+    expect(result.favored).toEqual([]);
+    expect(result.ends).toHaveLength(2);
+    for (const end of result.ends) {
+      expect(end).toMatchObject({ headwindKt: 0, gustHeadwindKt: 0, crosswindKt: 10, gustCrosswindKt: 17 });
+    }
+    expect(runwayWinds(wind(0, 10, 17), ends.reverse())).toEqual(result);
+  });
+
+  it("groups ties without favoring a weaker runway", () => {
+    const ends = [
+      { ident: "28R", headingTrue: 298 }, { ident: "28L", headingTrue: 298 },
+      { ident: "01L", headingTrue: 28 },
+    ];
+    const result = runwayWinds(wind(300, 15), ends)!;
+    expect(result.favored.map((end) => end.ident)).toEqual(["28L", "28R"]);
+    expect(runwayWinds(wind(300, 15), ends.reverse())).toEqual(result);
+  });
+
+  it("withholds preferences for light wind, near-zero headwind and tailwind only", () => {
+    expect(runwayWinds(wind(320, 2), sql)?.favored).toEqual([]);
+    expect(runwayWinds(wind(48.01, 10), sql)?.favored).toEqual([]);
+    expect(runwayWinds(wind(320, 10), sql.slice(0, 1))?.favored).toEqual([]);
+  });
+
+  it("withholds components for calm, variable or missing wind and unusable geometry", () => {
+    expect(runwayWinds(wind(320, 0), sql)).toBeNull();
+    expect(runwayWinds(wind(null, 10), sql)).toBeNull();
+    expect(runwayWinds(wind(320, null), sql)).toBeNull();
+    expect(runwayWinds(wind(320, 10), [])).toBeNull();
+    expect(runwayWinds(wind(320, 10), [{ ident: "12", headingTrue: NaN }])).toBeNull();
   });
 });
