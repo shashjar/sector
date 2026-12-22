@@ -1,6 +1,9 @@
 import { generateObject } from "ai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { normalizeResponse } from "@/lib/adsb";
+import { buildCandidateSet } from "@/lib/candidates";
+import { findFeed } from "@/lib/feeds";
 import { POST } from "./route";
 
 vi.mock("ai", () => ({ generateObject: vi.fn() }));
@@ -102,6 +105,24 @@ describe("grounding body limit", () => {
 });
 
 describe("grounding request validation", () => {
+  it("accepts a live-style snapshot with a dot-prefixed flight ID and registration", async () => {
+    const feed = findFeed("ksfo_twr")!;
+    const snapshot = buildCandidateSet({ mount: feed.mount, receivedAt: 1000 }, feed, {
+      ident: feed.airport, position: [-122.37, 37.62], runways: [], frequencies: [],
+    }, {
+      fetchedAt: 1000,
+      aircraft: normalizeResponse({ ac: [
+        { hex: "abc123", flight: ".N123AB ", r: "N123AB", t: "A321", lat: 37.62, lon: -122.37, alt_baro: "ground" },
+        { hex: "~abcd12", lat: 37.62, lon: -122.37 },
+      ] }),
+    });
+    expect(snapshot?.callsigns.map((item) => item.callsign)).toEqual([".N123AB", "N123AB", "~abcd12"]);
+    expect((await send({ ...valid, candidates: snapshot })).status).toBe(200);
+    const prompt = vi.mocked(generateObject).mock.calls[0][0].prompt;
+    expect(prompt).toContain("Aircraft 1: .N123AB");
+    expect(prompt).toContain("Aircraft 1: N123AB");
+  });
+
   it("trims the transcript and rebuilds pronunciations from the identifiers", async () => {
     expect((await send(valid)).status).toBe(200);
     const prompt = vi.mocked(generateObject).mock.calls[0][0].prompt;

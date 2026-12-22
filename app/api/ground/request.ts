@@ -16,7 +16,9 @@ const line = z.string().trim().min(1).max(128).regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u
 const spoken = list(line, 12);
 const callsign = z.strictObject({
   aircraftId: z.string().regex(/^~?[a-f0-9]{6}$/i),
-  callsign: z.string().trim().regex(/^[~a-z0-9][a-z0-9 _.-]{0,15}$/i),
+  // Some ground targets broadcast a dot-prefixed registration as their
+  // flight ID. Keep it distinct from the registration alias on that target.
+  callsign: z.string().trim().regex(/^[~a-z0-9 _.-]{1,16}$/i).regex(/[a-z0-9]/i),
   type: z.string().regex(/^[a-z0-9-]{1,8}$/i).nullable(),
   altitudeFt: z.number().min(-2000).max(100000).nullable(),
   onGround: z.boolean(),
