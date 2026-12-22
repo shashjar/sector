@@ -6,6 +6,17 @@ test("pinned weather follows the radio across the map and retunes", async ({ pag
   await page.route("https://d.liveatc.net/**", (route) => route.fulfill({ status: 404 }));
   await page.route("**/api/traffic?*", (route) =>
     route.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
+  const forecasts: string[] = [];
+  await page.route("**/api/wx/taf?*", (route) => {
+    const station = new URL(route.request().url()).searchParams.get("station")!;
+    forecasts.push(station);
+    const now = Date.now();
+    return route.fulfill({ json: { forecast: {
+      station, issuedAt: now - 90_000, validFrom: now - 45_000, validTo: now + 60_000,
+      raw: `TAF ${station} test report`,
+      periods: [{ label: "Temporary", conditions: "320° at 8 kt", from: now, to: now + 30_000 }],
+    } } });
+  });
   await page.route("**/api/wx?*", (route) => {
     const ids = new URL(route.request().url()).searchParams.get("ids")!.split(",");
     const observations = ids.filter((icaoId) => ["KSQL", "KSFO", "KJFK"].includes(icaoId))
@@ -53,6 +64,11 @@ test("pinned weather follows the radio across the map and retunes", async ({ pag
   await expect(report.getByRole("img", { name: "increased" })).toBeVisible();
   await report.locator("details details summary").last().click();
   await expect(report.getByText("Earlier KSFO")).toBeVisible();
+  expect(forecasts).toEqual([]);
+  await report.getByText("TAF forecast").click();
+  await expect(report.getByText("TAF KSFO test report")).toBeVisible();
+  await expect(report.getByText("Temporary", { exact: true })).toBeVisible();
+  expect(forecasts).toEqual(["KSFO"]);
   expect(await report.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(report).toBeHidden();

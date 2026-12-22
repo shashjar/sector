@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useId } from "react";
+import { memo, useId, useState } from "react";
 
 import { WEATHER_RADIUS_NM, type WeatherState } from "@/components/scope/useWeather";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/lib/metar";
 import { RunwaySummary, WindTable } from "./RunwayWinds";
 import { RecentMetars } from "./RecentMetars";
+import { TafPanel } from "./TafPanel";
 
 const CATEGORY_CLASS: Record<FlightCategory, string> = {
   VFR: "text-vfr",
@@ -140,6 +141,7 @@ export const WeatherBar = memo(function WeatherBar({
   const { focused, focusedName, focusedRunways, status, now, targetIdent, distanceNm } = weather;
   const nearby = distanceNm === null ? null : `${distanceNm.toFixed(1)} NM from ${targetIdent}`;
   const reportId = useId();
+  const [reportOpen, setReportOpen] = useState(false);
   const freshness = focused && observationFreshness(focused.observedAt, now);
   const warning = [
     status === "unreachable" && "Refresh failed · retrying",
@@ -217,6 +219,9 @@ export const WeatherBar = memo(function WeatherBar({
           <section
             id={reportId}
             popover="auto"
+            onToggle={(event) => {
+              if (event.currentTarget === event.target) setReportOpen(event.newState === "open");
+            }}
             aria-label={`${focused.icao} weather report`}
             className="fixed inset-auto top-12 left-2 m-0 max-h-[calc(100dvh-3.5rem)] w-[31rem] max-w-[calc(100vw-1rem)] overflow-auto overscroll-contain rounded-lg border border-border-strong bg-surface p-3 text-text shadow-xl sm:left-24 sm:p-4"
           >
@@ -239,7 +244,8 @@ export const WeatherBar = memo(function WeatherBar({
               </p>
             )}
             <Conditions observation={focused} />
-            <RecentMetars key={focused.icao} latest={focused} history={weather.history} />
+            <RecentMetars key={`metars-${focused.icao}`} latest={focused} history={weather.history} />
+            <TafPanel key={`taf-${focused.icao}`} station={focused.icao} now={now} active={reportOpen} />
             {runways && <div className="mt-2 border-t border-border pt-3"><WindTable winds={runways} /></div>}
           </section>
         </div>
