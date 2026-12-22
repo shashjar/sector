@@ -30,7 +30,8 @@ import type { LonLat } from "@/lib/airspace";
 import { buildChartIcons } from "./chartIcons";
 import { chartLayers, CHART_SOURCES } from "./chartLayers";
 import { MapCredits } from "./MapCredits";
-import { ShareMap, ShareMapButton } from "./ShareMap";
+import { ShareMap } from "./ShareMap";
+import { MapTools, MeasurementLayer, useMeasurement } from "./Measurement";
 import { ClearGuides, GuideLayers } from "./GuideLayers";
 import type { AirportGuides } from "./useAirportGuides";
 import { ChartKey } from "./ChartKey";
@@ -111,6 +112,7 @@ function MapScene({
 }: ScopeProps) {
   const [shared, setShared] = useState(() => parseMapLink(window.location.hash));
   const [initial] = useState(() => shared?.view ?? readMapView());
+  const measurement = useMeasurement(mapRef, airportIdent);
   const [failure, setFailure] = useState<MapFailure | null>(null);
   const [basemapId, setBasemapId] = useState(initial.basemap);
   const pending = useRef<MapView | null>(null);
@@ -289,10 +291,14 @@ function MapScene({
         interactiveLayerIds={labels
           ? [AIRPORT_PICK, AIRPORT_LABEL, TRAFFIC_LAYER, TRAFFIC_LABEL_LAYER]
           : [AIRPORT_PICK, AIRPORT_LABEL, TRAFFIC_LAYER]}
-        onClick={handleClick}
+        onClick={measurement.points ? (event) => {
+          const { lng, lat } = event.lngLat.wrap();
+          measurement.mark([lng, lat]);
+        } : handleClick}
+        doubleClickZoom={!measurement.points}
         onMouseEnter={() => setHovering(true)}
         onMouseLeave={() => setHovering(false)}
-        cursor={hovering ? "pointer" : "auto"}
+        cursor={measurement.points ? "crosshair" : hovering ? "pointer" : "auto"}
         style={{ width: "100%", height: "100%" }}
       >
         <MapReady onStatus={onStatus} />
@@ -326,15 +332,20 @@ function MapScene({
 
         <TrafficLayer traffic={traffic} labels={labels} />
         <TrailsLayer traffic={traffic} />
+        {measurement.points && <MeasurementLayer points={measurement.points} />}
 
         <NavigationControl position="bottom-right" showCompass={false} />
         <ScaleControl position="bottom-left" unit="nautical" />
       </Map>
 
       <MapCredits basemap={basemapId} radar={!!radar.snapshot} />
-      <ChartKey basemap={basemapId} failed={chartError} />
-      <ClearGuides guides={guides} />
-      <ShareMapButton className={`absolute right-2 bottom-20 [@media(max-height:420px)_and_(min-width:520px)]:right-60 [@media(max-height:420px)_and_(min-width:520px)]:bottom-2 ${airportIdent ? "@max-[640px]:hidden" : ""}`} />
+      {!measurement.points && (
+        <>
+          <ChartKey basemap={basemapId} failed={chartError} />
+          <ClearGuides guides={guides} />
+        </>
+      )}
+      <MapTools measurement={measurement} airportOpen={!!airportIdent} onBegin={() => onSelectAirport(null)} />
       <ShareMap getSnapshot={() => ({
         view: mapRef.current ? camera(mapRef.current, basemapId) : { ...initial, basemap: basemapId },
         airport: airportIdent,
@@ -342,7 +353,9 @@ function MapScene({
       })} />
 
       <div className="pointer-events-none absolute inset-x-3 top-14 flex flex-col items-start @min-[740px]:top-3 @min-[740px]:items-end">
-        <BasemapSwitcher value={basemapId} onChange={selectBasemap} />
+        <div className={measurement.points ? "contents [@media(max-height:440px)]:invisible" : "contents"}>
+          <BasemapSwitcher value={basemapId} onChange={selectBasemap} />
+        </div>
         <div className="mt-2 flex w-full items-start justify-end gap-2 [@media(max-height:440px)]:pr-9">
           <TrafficControls traffic={traffic} labels={labels} setLabels={setLabels} />
           <RadarToggle radar={radar} />
