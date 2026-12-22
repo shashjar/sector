@@ -257,7 +257,7 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 
 ### Debrief, prepare for a checkride and stay proficient
 
-- [ ] Save a session timeline with my route, decisions, calls, missed checks and hints. Jump from each debrief note to the moment it happened.
+- [x] Save a session timeline with my route, decisions, calls, missed checks and hints. Jump from each debrief note to the moment it happened.
 - [ ] After a real lesson, import my own flight track, compare it with the plan and add instructor feedback at specific points. Mark gaps where the track cannot explain what happened.
 - [x] Keep a practice journal of what went well, what surprised me and what to repeat. Carry unresolved items into the next lesson brief.
 - [ ] Map exercises to the [FAA Airman Certification Standards](https://www.faa.gov/training_testing/testing/acs) and track knowledge, risk management and skills separately. Leave in-air performance assessments to my instructor.

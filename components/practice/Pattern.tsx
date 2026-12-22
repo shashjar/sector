@@ -1,7 +1,8 @@
-import { useId, useRef, useState, type PointerEvent } from "react";
+import { useId, useImperativeHandle, useRef, useState, type PointerEvent, type RefObject } from "react";
 import type { PatternLeg } from "@/lib/practice/lesson";
+import type { Sketch } from "@/lib/practice/timeline";
 
-type Point = readonly [number, number];
+type Point = Sketch["start"];
 const runway30: Point = [245, 269];
 const departure: Point = [92, 116];
 const crosswind: Point = [188, 22];
@@ -10,7 +11,7 @@ const base: Point = [311, 335];
 
 // North up. An intentionally schematic exercise, without a map scale or
 // geographic coordinates. All turns are to the right in this scenario.
-const legs: Record<PatternLeg, { start: Point; end: Point; name: string }> = {
+export const legs: Record<PatternLeg, { start: Point; end: Point; name: string }> = {
   departure: { start: runway30, end: departure, name: "Departure" },
   crosswind: { start: departure, end: crosswind, name: "Right crosswind" },
   downwind: { start: crosswind, end: downwind, name: "Right downwind" },
@@ -101,16 +102,42 @@ const directions: Array<[string, Point]> = [
   ["↙", [-1, 1]], ["↓", [0, 1]], ["↘", [1, 1]],
 ];
 
-export function PatternSketch({ leg, reveal, onAttempt }: {
+function SketchLines({ start, end, stroke, reveal }: Pick<Sketch, "start" | "end" | "stroke"> & { reveal: boolean }) {
+  const marker = useId();
+  return (
+    <>
+      <Field />
+      <marker id={marker} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+        <path d="M0 0L10 5L0 10Z" fill="#82ebc4" />
+      </marker>
+      {stroke.length > 0 && <polyline points={path([start, ...stroke])} fill="none" strokeWidth="4" stroke="#ffbb33" strokeLinecap="round" strokeLinejoin="round" />}
+      {reveal && <polyline points={path([start, end])} fill="none" stroke="#82ebc4" strokeWidth="4" strokeDasharray="8 5" markerEnd={`url(#${marker})`} />}
+      <circle cx={start[0]} cy={start[1]} r="9" fill="#ffbb33" stroke="#070a0e" strokeWidth="3" />
+    </>
+  );
+}
+
+export function RecordedSketch({ sketch }: { sketch: Sketch }) {
+  return (
+    <figure className="max-w-sm">
+      <svg viewBox="0 0 480 360" className="w-full rounded-lg" role="img" aria-label="Practice sketch, north up">
+        <SketchLines {...sketch} reveal />
+      </svg>
+      <figcaption className="mt-2 text-xs">{sketch.stroke.length ? "Solid · your line" : "No line drawn"} · Dashed · {sketch.name}</figcaption>
+    </figure>
+  );
+}
+
+export function PatternSketch({ leg, reveal, onAttempt, strokeRef }: {
   leg: PatternLeg;
   reveal: boolean;
   onAttempt: (value: boolean) => void;
+  strokeRef: RefObject<Point[] | null>;
 }) {
   const { start, end, name } = legs[leg];
   const [stroke, setStroke] = useState<Point[]>([]);
   const pointer = useRef<number | null>(null);
-  const marker = useId();
-  const line = [start, ...stroke];
+  useImperativeHandle(strokeRef, () => stroke, [stroke]);
 
   function draw(event: PointerEvent<SVGSVGElement>, reset = false) {
     const matrix = event.currentTarget.getScreenCTM();
@@ -134,13 +161,7 @@ export function PatternSketch({ leg, reveal, onAttempt }: {
         onPointerMove={draw}
         onLostPointerCapture={() => { pointer.current = null; }}
       >
-        <Field />
-        <marker id={marker} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto">
-          <path d="M0 0L10 5L0 10Z" fill="#82ebc4" />
-        </marker>
-        {stroke.length > 0 && <polyline points={path(line)} fill="none" strokeWidth="4" stroke="#ffbb33" strokeLinecap="round" strokeLinejoin="round" />}
-        {reveal && <polyline points={path([start, end])} fill="none" stroke="#82ebc4" strokeWidth="4" strokeDasharray="8 5" markerEnd={`url(#${marker})`} />}
-        <circle cx={start[0]} cy={start[1]} r="9" fill="#ffbb33" stroke="#070a0e" strokeWidth="3" />
+        <SketchLines start={start} end={end} stroke={stroke} reveal={reveal} />
       </svg>
       {reveal ? (
         <p className="mt-2 flex flex-wrap gap-4 text-xs">

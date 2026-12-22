@@ -1,60 +1,19 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import {
   createEntry, journalFieldLimit, journalKey, openItems, parseJournal, setItemDone,
   type JournalEntry, type JournalDraft,
 } from "@/lib/practice/journal";
 import { primaryButton } from "./Setup";
-
-function readJournal() {
-  try {
-    return parseJournal(localStorage.getItem(journalKey));
-  } catch {
-    return null;
-  }
-}
+import { usePracticeItems } from "./usePracticeItems";
 
 export function usePracticeJournal() {
-  const [entries, setEntries] = useState<JournalEntry[] | null>([]);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    function refresh() {
-      setEntries(readJournal());
-      setFailed(false);
-    }
-    function onStorage(event: StorageEvent) {
-      if (!event.key || event.key === journalKey) refresh();
-    }
-    refresh();
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
-  function update(change: (current: JournalEntry[]) => JournalEntry[]) {
-    // Include edits already saved in other tabs, even before the storage event.
-    const current = readJournal();
-    if (!current) {
-      setEntries(null);
-      return false;
-    }
-    const next = change(current);
-    try {
-      if (next.length) localStorage.setItem(journalKey, JSON.stringify(next));
-      else localStorage.removeItem(journalKey);
-    } catch {
-      setFailed(true);
-      return false;
-    }
-    setEntries(next);
-    setFailed(false);
-    return true;
-  }
-
+  const { entries, unreadable, failed, update, remove } = usePracticeItems(journalKey, parseJournal);
   return {
-    entries: entries ?? [],
-    error: !entries ? "Cannot read this browser’s journal. Copy any new notes before leaving."
+    entries,
+    error: unreadable ? "Cannot read this browser’s journal. Copy any new notes before leaving."
       : failed ? "Change not saved. Check browser storage and try again." : "",
     add: (entry: JournalEntry) => update((current) => [entry, ...current]),
-    remove: (id: string) => update((current) => current.filter((item) => item.id !== id)),
+    remove,
     setDone: (id: string, index: number, done: boolean) => update((current) => setItemDone(current, id, index, done)),
   };
 }

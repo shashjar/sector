@@ -1,6 +1,6 @@
 import type { ControlId } from "@/lib/practice/lesson";
 
-const controls = {
+export const controls = {
   airspeed: "Airspeed indicator", altimeter: "Altimeter", radio: "COM radio",
   yoke: "Yoke", throttle: "Throttle", mixture: "Mixture", flaps: "Flaps", brakes: "Toe brakes",
 };

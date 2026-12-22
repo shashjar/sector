@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { createDrill, type Drill } from "@/lib/practice/drill";
 import { buildLesson, type LessonSetup } from "@/lib/practice/lesson";
+import { captureAttempt, startTimeline, type DecisionState, type Timeline } from "@/lib/practice/timeline";
 import { Decision } from "./Decision";
 import { DrillBar } from "./DrillBar";
 import { JournalBrief, JournalDialog, usePracticeJournal } from "./Journal";
 import { QuestionDialog } from "./Question";
 import { defaultSetup, Mode, primaryButton, secondaryButton, Setup } from "./Setup";
+import { TimelineDialog } from "./Timeline";
 
 export function PracticeRoom() {
   const [setup, setSetup] = useState(defaultSetup);
@@ -17,6 +19,8 @@ export function PracticeRoom() {
   const [expired, setExpired] = useState(false);
   const [index, setIndex] = useState(-1);
   const [attempt, setAttempt] = useState(0);
+  const [timeline, setTimeline] = useState<Timeline | null>(null);
+  const snapshot = useRef<() => DecisionState>(null);
   const [review, setReview] = useState<string[]>([]);
   const [completed, setCompleted] = useState<string[]>([]);
   const scroll = useRef<HTMLDivElement>(null);
@@ -29,6 +33,10 @@ export function PracticeRoom() {
   const phaseStart = (phase: string) => lesson.findIndex((item) => item.phase === phase);
 
   function go(position: number) {
+    if (step && timeline && snapshot.current) {
+      const item = captureAttempt(step, snapshot.current(), !!drill);
+      setTimeline({ ...timeline, attempts: [...timeline.attempts, item] });
+    }
     setIndex(position);
     setAttempt((n) => n + 1);
     scroll.current?.scrollTo(0, 0);
@@ -38,6 +46,7 @@ export function PracticeRoom() {
   function start(next: LessonSetup, phase: string, timed: boolean) {
     const script = buildLesson(next);
     setSetup(next);
+    setTimeline(startTimeline(next));
     setDrill(timed ? createDrill(phase) : null);
     setExpired(false);
     setReview([]);
@@ -47,6 +56,13 @@ export function PracticeRoom() {
 
   function jump(position: number) {
     if (drill && !drill.remaining()) return;
+    go(position);
+  }
+
+  function retryFromMemory(position: number) {
+    setGuided(false);
+    setDrill(null);
+    setExpired(false);
     go(position);
   }
 
@@ -75,7 +91,16 @@ export function PracticeRoom() {
       <div ref={scroll} tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-y-auto focus:outline-none">
         {index === -1 ? (
           <Setup initial={setup} initialDrill={drill?.phase} guided={guided} setGuided={setGuided} phases={phases} start={start}
-            briefing={<JournalBrief journal={journal} />} />
+            briefing={(
+              <>
+                <JournalBrief journal={journal} />
+                <div className="flex flex-wrap gap-x-4">
+                  {timeline && <button className="min-h-10 text-sm text-text-dim underline underline-offset-4 hover:text-text"
+                    onClick={() => go(lesson.length)}>Return to debrief</button>}
+                  <TimelineDialog />
+                </div>
+              </>
+            )} />
         ) : step ? (
           <div className="mx-auto grid w-full max-w-[65rem] gap-6 px-4 pt-5 pb-12 sm:px-8 md:grid-cols-[13rem_1fr] md:gap-12 md:pt-10">
             <nav aria-label="Practice phases" className="self-start md:sticky md:top-4">
@@ -114,7 +139,7 @@ export function PracticeRoom() {
             </nav>
             <div className="min-w-0 max-w-2xl">
               {step.id === "brief" && <JournalBrief journal={journal} />}
-              <Decision key={attempt} step={step} guided={guided} retry={() => go(index)}
+              <Decision key={attempt} step={step} guided={guided} snapshot={snapshot} retry={() => go(index)}
                 reviewed={() => {
                   if (!completed.includes(step.id)) setCompleted([...completed, step.id]);
                 }}
@@ -138,12 +163,23 @@ export function PracticeRoom() {
                 : `${completed.length} of ${lesson.length} decisions completed in this rehearsal.`}
               {" "}No flight time or proficiency credit.
             </p>
+            {timeline && (
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <TimelineDialog active={{
+                  timeline, change: setTimeline,
+                  retry: (stepId) => retryFromMemory(lesson.findIndex((item) => item.id === stepId)),
+                }} />
+                <p className="min-w-32 flex-1 text-xs leading-relaxed text-text-dim">
+                  Open to add notes or save. Unsaved work clears when you start a new session or leave.
+                </p>
+              </div>
+            )}
             {review.length > 0 ? (
               <div className="my-6 grid gap-2">
                 <h2 className="label">Marked for review</h2>
                 {lesson.map((item, i) => review.includes(item.id) && (
                   <button key={item.id} className="flex justify-between gap-2 rounded-lg border border-border-strong bg-surface p-3 text-left text-sm hover:bg-surface-2"
-                    onClick={() => { setGuided(false); setDrill(null); setExpired(false); go(i); }}>
+                    onClick={() => retryFromMemory(i)}>
                     <span>{item.phase} · {item.title}</span><span className="text-accent-bright">Try from memory →</span>
                   </button>
                 ))}

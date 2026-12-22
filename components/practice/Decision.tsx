@@ -1,16 +1,18 @@
-import { useRef, useState } from "react";
+import { useImperativeHandle, useRef, useState, type RefObject } from "react";
 import { lessonSources, type ControlId, type LessonStep } from "@/lib/practice/lesson";
-import { PatternPreview, PatternSketch } from "./Pattern";
-import { Controls } from "./Controls";
+import type { DecisionState, Sketch } from "@/lib/practice/timeline";
+import { legs, PatternPreview, PatternSketch } from "./Pattern";
+import { controls, Controls } from "./Controls";
 import { primaryButton, secondaryButton } from "./Setup";
 
 const actions = {
   decide: "Talk it through", say: "Make your call", point: "Find the control", draw: "Sketch the next leg",
 };
 
-export function Decision({ step, guided, reviewed, next, nextLabel, retry, marked, toggleMark }: {
+export function Decision({ step, guided, snapshot, reviewed, next, nextLabel, retry, marked, toggleMark }: {
   step: LessonStep;
   guided: boolean;
+  snapshot: RefObject<(() => DecisionState) | null>;
   reviewed: () => void;
   next: () => void;
   nextLabel: string;
@@ -19,12 +21,26 @@ export function Decision({ step, guided, reviewed, next, nextLabel, retry, marke
   toggleMark: () => void;
 }) {
   const [hint, setHint] = useState(false);
-  const [revealed, setRevealed] = useState(false);
+  const [reviewMode, setReviewMode] = useState<boolean | null>(null);
+  const revealed = reviewMode !== null;
+  const [missed, setMissed] = useState(false);
   const [control, setControl] = useState<ControlId | null>(null);
   const [drawn, setDrawn] = useState(false);
   const [answer, setAnswer] = useState("");
+  const stroke = useRef<Sketch["stroke"]>(null);
   const review = useRef<HTMLDivElement>(null);
   const verbal = step.mode === "say" || step.mode === "decide";
+  const prompt = (reviewMode ?? guided) ? step.prompt : actions[step.mode];
+  // Read the final response when leaving a step, including jumps and retries.
+  // Individual keystrokes and pointer moves stay local to the exercise.
+  useImperativeHandle(snapshot, () => (): DecisionState => ({
+    guided: reviewMode ?? guided, prompt, marked, missed, reviewed: revealed, hint: hint ? step.hint : null,
+    response: step.mode === "draw"
+      ? { kind: "sketch", ...legs[step.leg], stroke: stroke.current ?? [] }
+      : step.mode === "point"
+        ? { kind: "control", selected: control ? controls[control] : null, reference: controls[step.control] }
+        : { kind: step.mode === "say" ? "call" : "decision", text: answer },
+  }));
   return (
     <article className="min-w-0 flex-1 wrap-anywhere">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -43,7 +59,7 @@ export function Decision({ step, guided, reviewed, next, nextLabel, retry, marke
       )}
       {step.id === "runway-conflict" && <div className="mx-auto mt-4 max-w-[21rem]"><PatternPreview conflict /></div>}
       <div className="mt-5 rounded-xl border border-border-strong bg-surface p-4 sm:p-5">
-        <h2 className="text-[1.05rem] font-medium leading-relaxed text-[#edf3f8]">{guided ? step.prompt : actions[step.mode]}</h2>
+        <h2 className="text-[1.05rem] font-medium leading-relaxed text-[#edf3f8]">{prompt}</h2>
         {verbal && (
           <>
             {!revealed && <p className="mt-1 text-sm leading-relaxed text-text-dim">Say it aloud or type below. The microphone stays off.</p>}
@@ -62,7 +78,7 @@ export function Decision({ step, guided, reviewed, next, nextLabel, retry, marke
         )}
         {step.mode === "draw" && (
           <div className="mx-auto mt-4 max-w-[26rem]">
-            <PatternSketch leg={step.leg} reveal={revealed} onAttempt={setDrawn} />
+            <PatternSketch leg={step.leg} reveal={revealed} onAttempt={setDrawn} strokeRef={stroke} />
           </div>
         )}
         {!revealed && (
@@ -71,7 +87,7 @@ export function Decision({ step, guided, reviewed, next, nextLabel, retry, marke
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button className={primaryButton} disabled={step.mode === "point" ? !control : step.mode === "draw" && !drawn}
                 onClick={() => {
-                  setRevealed(true);
+                  setReviewMode(guided);
                   reviewed();
                   requestAnimationFrame(() => {
                     review.current?.focus({ preventScroll: true });
@@ -98,6 +114,11 @@ export function Decision({ step, guided, reviewed, next, nextLabel, retry, marke
               </a>
             ))}
           </div>
+          <label className="mb-2 flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" checked={missed} className="size-4 accent-accent-bright"
+              onChange={(event) => setMissed(event.target.checked)} />
+            I missed a check
+          </label>
           <div className="flex flex-wrap gap-2 border-t border-border pt-4">
             <button className={primaryButton} onClick={next}>{nextLabel} <span aria-hidden="true">→</span></button>
             <button className={secondaryButton} onClick={retry}>Try again</button>

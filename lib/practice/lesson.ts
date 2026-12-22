@@ -12,6 +12,11 @@ export type ControlId = "throttle" | "mixture" | "flaps" | "radio" | "airspeed" 
 export type PatternLeg = "departure" | "crosswind" | "downwind" | "base" | "final" | "go-around";
 export const patternDirection = "right" as const;
 
+// Bump these independently when changing the script or its reading list.
+// They identify Sector's lesson materials, not editions of FAA publications.
+export const lessonRevision = "1";
+export const readingListRevision = "1";
+
 // Link to the FAA's search pages because individual chart URLs expire each cycle.
 const aeronav = "https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products";
 const publications = "https://www.faa.gov/air_traffic/publications";
