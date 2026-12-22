@@ -126,7 +126,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
   - [x] Keep the current view, traffic, weather and tuned feed when switching layers
 - [x] Let me recenter on the tuned airport in one click
 - [x] Label both runway ends on Satellite and Street
-- [ ] Add a legend for airport colors, receiver indicators and aircraft symbols
+- [x] Add a legend for airport colors, receiver indicators and aircraft symbols
 - [ ] Draw extended runway centerlines with configurable distance markers
 - [ ] Add optional distance rings around the selected airport
 - [ ] Measure distance and bearing between two points

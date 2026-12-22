@@ -1,0 +1,100 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { DEFAULT_CENTER, DEFAULT_ZOOM } from "../lib/constants";
+import { normalizeObservation } from "../lib/metar";
+import chart from "../public/data/chart/manifest.json";
+
+const categories = ["VFR", "MVFR", "IFR", "LIFR"] as const;
+const towers = ["KSQL", "KSFO", "KPAO", "KOAK"];
+const spacing = 56;
+
+async function emptyMap(page: Page) {
+  await page.route("**/api/traffic?*", (route) =>
+    route.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
+  await page.route("**/data/runways.geojson", (route) =>
+    route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
+  await page.route("**/data/chart/*.geojson", (route) =>
+    route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
+  await page.route(/https:\/\/[^/]+\.arcgis(?:online)?\.com\//, (route) =>
+    route.fulfill({ status: 204 }));
+}
+
+// Check the final rendered pixels. MapLibre can silently skip invalid sprites
+// even if the corresponding feature state and style expression look right.
+async function markers(page: Page) {
+  const box = (await page.locator(".maplibregl-canvas").boundingBox())!;
+  const data = await page.screenshot({ clip: {
+    x: Math.round(box.x + box.width / 2) - 2 * spacing,
+    y: Math.round(box.y + box.height / 2) - 12,
+    width: 4 * spacing, height: 24,
+  } });
+  return page.evaluate(async ({ base64, step }) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    image.close();
+    return Array.from({ length: 4 }, (_, i) => {
+      const pixels = ctx.getImageData(i * step + step / 2 - 12, 0, 24, 24).data;
+      const near = (r: number, g: number, b: number) => {
+        let count = 0;
+        for (let j = 0; j < pixels.length; j += 4) {
+          if (Math.abs(pixels[j] - r) + Math.abs(pixels[j + 1] - g) + Math.abs(pixels[j + 2] - b) < 80) count++;
+        }
+        return count;
+      };
+      const colors = [near(63, 185, 80), near(88, 166, 255), near(248, 81, 73), near(210, 168, 255), near(200, 211, 221)];
+      return { symbol: colors.findIndex((count) => count > 8), receiver: near(240, 162, 2) > 2 };
+    });
+  }, { base64: data.toString("base64"), step: spacing });
+}
+
+test("weather shapes age back to neutral rings while receiver badges remain", async ({ page }) => {
+  await emptyMap(page);
+  const observed = Date.parse(chart.nextEffectiveDate) - 3_600_000;
+  await page.clock.install({ time: new Date(observed) });
+  const pixel = 360 / (512 * 2 ** DEFAULT_ZOOM);
+  const features = towers.map((ident, i) => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [DEFAULT_CENTER.lon + (i - 1.5) * pixel * spacing, DEFAULT_CENTER.lat] },
+    properties: { ident, icao: ident, name: ident, size: "medium", hasTower: true },
+  }));
+  await page.route("**/data/airports.geojson", (route) =>
+    route.fulfill({ json: { type: "FeatureCollection", features } }));
+  const observations = towers.map((icaoId, i) => normalizeObservation({
+    icaoId, obsTime: observed / 1000, fltCat: categories[i],
+  }));
+  await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations } }));
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /Chart key.*Study only/ })).toBeVisible();
+  await expect.poll(() => markers(page)).toEqual(towers.map((id, i) => ({ symbol: i, receiver: id !== "KPAO" })));
+
+  await page.clock.fastForward(76 * 60_000);
+  await expect(page.getByRole("button", { name: /Chart key/ }).getByRole("status")).toHaveText("Past cycle");
+  await expect.poll(() => markers(page)).toEqual(towers.map((id) => ({ symbol: 4, receiver: id !== "KPAO" })));
+});
+
+test("each basemap explains its overlays and the key scrolls on a phone", async ({ page }) => {
+  await emptyMap(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations: [] } }));
+  await page.goto("/");
+  for (const name of ["Aeronautical", "Street", "Satellite", "Sectional"]) {
+    await page.getByRole("radio", { name }).click();
+    await page.getByRole("button", { name: /^(Chart|Map) key/ }).click();
+    const key = page.getByRole("region", { name: name + " chart key" });
+    await expect(key).toBeInViewport({ ratio: 0.99 });
+    expect(await key.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    for (const term of [...categories, "LiveATC receiver", "Selected aircraft", "groundspeed in knots"]) {
+      await expect(key).toContainText(term);
+    }
+    await expect(key.getByRole("link", { name: "adsb.lol" })).toHaveAttribute("href", "https://www.adsb.lol/");
+    await expect(key.getByRole("link", { name: "ODbL 1.0" })).toBeVisible();
+    await expect(key.getByText("US airspace")).toHaveCount(name === "Aeronautical" ? 1 : 0);
+    await expect(key.getByText(/Approximate centerline/)).toHaveCount(name === "Sectional" ? 0 : 1);
+    if (name === "Sectional") await expect(key.getByRole("link", { name: /FAA Chart/ })).toBeVisible();
+    await key.getByText(/official charts/).scrollIntoViewIfNeeded();
+    await key.getByRole("button", { name: "Close chart key" }).click();
+    await expect(key).toBeHidden();
+  }
+});

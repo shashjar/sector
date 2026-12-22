@@ -8,6 +8,8 @@ import {
   airportLabelLayer,
   airportRingHaloLayer,
   airportRingLayer,
+  airportWeatherLayers,
+  feedBadgeLayer,
   RUNWAY_SOURCE,
   RUNWAY_END_SOURCE,
   runwayEndLayer,
@@ -48,9 +50,40 @@ describe("scope layers", () => {
         runwayEndLayer(true),
         airportRingHaloLayer,
         airportRingLayer,
+        ...airportWeatherLayers,
+        feedBadgeLayer,
         airportLabelLayer,
       ]),
     ).toEqual([]);
+  });
+
+  it("shows exactly one matching symbol, reverting to the neutral ring on stale data", () => {
+    const ring = (airportRingLayer as { paint: Record<string, unknown> }).paint["circle-stroke-opacity"];
+    const opacity = [ring, ...airportWeatherLayers.map((layer) => layer.paint?.["icon-opacity"])]
+      .map((value) => {
+        const result = createExpression(value, "opacity");
+        if (result.result === "error") throw result.value;
+        return result.value;
+      });
+    for (const category of ["VFR", "MVFR", "IFR", "LIFR", "UNKNOWN", null, undefined]) {
+      const visible = opacity.map((expression) =>
+        expression.evaluate({ zoom: 10 }, { type: "Point", properties: {} }, { category }));
+      expect(visible.filter(Boolean)).toHaveLength(1);
+      const expected = airportWeatherLayers.findIndex((layer) => layer.id === `airport-${category}`);
+      expect(visible[expected + 1]).toBe(1);
+    }
+  });
+
+  it("keeps a small field visible whenever its receiver badge appears", () => {
+    const result = createExpression((airportRingLayer as { filter: unknown }).filter, "filter");
+    if (result.result === "error") throw result.value;
+    const visible = (zoom: number, ident: string, size = "small") =>
+      result.value.evaluate({ zoom }, { type: "Point", properties: { ident, size } });
+    expect(visible(6, "KHWD")).toBe(false);
+    expect(visible(7, "KHWD")).toBe(true);
+    expect(visible(7, "KPAO", "medium")).toBe(true);
+    expect(visible(8, "0Q3")).toBe(false);
+    expect(visible(9, "0Q3")).toBe(true);
   });
 
   it("accepts the traffic layers, including the formatted data block", () => {

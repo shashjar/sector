@@ -1,38 +1,19 @@
-import type { ExpressionSpecification, LineLayerSpecification, SymbolLayerSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, FilterSpecification, LineLayerSpecification, SymbolLayerSpecification } from "maplibre-gl";
 import type { LayerProps } from "react-map-gl/maplibre";
 
 import { AIRPORTS_WITH_FEEDS } from "@/lib/feeds";
 
+import { AIRPORT_RING, AIRPORT_SYMBOLS } from "./airportSymbols";
 import { DOT_ICON, DOT_ICON_SELECTED, TARGET_ICON, TARGET_ICON_SELECTED } from "./trafficIcon";
 
 /**
  * Map layer definitions for Sector's own data.
  */
 const RUNWAY = "#c2cede";
-const AIRPORT_RING = "#c8d3dd"; // --text
 const HALO = "#070a0e"; // --bg
 const LABEL = "#e4ecf3";
 const TARGET_LABEL = "#dce6f0";
 const ACCENT = "#f0a202"; // --accent
-
-/**
- * Flight-category colours, matching --vfr/--mvfr/--ifr/--lifr.
- */
-const CATEGORY_COLOR: ExpressionSpecification = [
-  "match",
-  ["coalesce", ["feature-state", "category"], "NONE"],
-  "VFR",
-  "#3fb950",
-  "MVFR",
-  "#58a6ff",
-  "IFR",
-  "#f85149",
-  "LIFR",
-  "#d2a8ff",
-  // Airports with no station, or a station that has not reported, keep the
-  // neutral ring.
-  AIRPORT_RING,
-];
 
 export const AIRPORT_SOURCE = "airports";
 export const RUNWAY_SOURCE = "runways";
@@ -44,18 +25,37 @@ export const AIRPORT_LAYER = "airport-rings";
  */
 const RING_RADIUS: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 6, 3, 12, 7, 16, 12];
 
-/**
- * Which airports are visible at which zoom, at a given peak opacity.
- */
-const ringOpacity = (peak: number): ExpressionSpecification => [
-  "step",
-  ["zoom"],
-  ["match", ["get", "size"], "large", peak, 0],
-  7,
-  ["match", ["get", "size"], ["large", "medium"], peak, 0],
-  9,
-  peak,
+// Filter small fields out of both symbol layout and hit testing at low zooms.
+const hasFeed: FilterSpecification = ["in", ["get", "ident"], ["literal", AIRPORTS_WITH_FEEDS]];
+const visibleAirport: FilterSpecification = [
+  "any",
+  ["==", ["get", "size"], "large"],
+  ["all", [">=", ["zoom"], 7], ["any", ["==", ["get", "size"], "medium"], hasFeed]],
+  [">=", ["zoom"], 9],
 ];
+
+const category: ExpressionSpecification = ["coalesce", ["feature-state", "category"], "UNKNOWN"];
+const ringOpacity = (peak: number): ExpressionSpecification => [
+  "case", ["in", category, ["literal", Object.keys(AIRPORT_SYMBOLS)]], 0, peak,
+];
+
+// Feature state can change paint, but not icon layout. Filtering to ICAO
+// fields keeps the static symbol layers small. Weather refreshes toggle their
+// opacity without replacing the airport source or affecting label collisions.
+export const airportWeatherLayers: SymbolLayerSpecification[] = Object.keys(AIRPORT_SYMBOLS)
+  .map((code) => ({
+    id: `airport-${code}`,
+    type: "symbol",
+    source: AIRPORT_SOURCE,
+    filter: ["all", visibleAirport, ["==", ["typeof", ["get", "icao"]], "string"]],
+    layout: {
+      "icon-image": ["case", ["get", "hasTower"], `airport-${code}-tower`, `airport-${code}`],
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 6, 0.65, 12, 1, 16, 1.5],
+    },
+    paint: { "icon-opacity": ["case", ["==", category, code], 1, 0] },
+  }));
 
 /** Towered fields read heavier: that is where a controller is, and where there is something to hear. */
 const RING_WIDTH: ExpressionSpecification = ["case", ["get", "hasTower"], 2, 1.4];
@@ -125,6 +125,7 @@ export const airportRingHaloLayer: LayerProps = {
   id: "airport-ring-halo",
   type: "circle",
   source: AIRPORT_SOURCE,
+  filter: visibleAirport,
   paint: {
     "circle-color": "rgba(0,0,0,0)",
     "circle-stroke-color": HALO,
@@ -141,9 +142,10 @@ export const airportRingLayer: LayerProps = {
   id: AIRPORT_LAYER,
   type: "circle",
   source: AIRPORT_SOURCE,
+  filter: visibleAirport,
   paint: {
     "circle-color": "rgba(0,0,0,0)",
-    "circle-stroke-color": CATEGORY_COLOR,
+    "circle-stroke-color": AIRPORT_RING,
     "circle-stroke-width": RING_WIDTH,
     "circle-radius": RING_RADIUS,
     "circle-stroke-opacity": ringOpacity(1),
@@ -260,7 +262,7 @@ export const feedBadgeLayer: LayerProps = {
   type: "circle",
   source: AIRPORT_SOURCE,
   minzoom: 7,
-  filter: ["in", ["get", "ident"], ["literal", AIRPORTS_WITH_FEEDS]],
+  filter: hasFeed,
   paint: {
     "circle-color": ACCENT,
     "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 1.6, 12, 2.6, 16, 4],

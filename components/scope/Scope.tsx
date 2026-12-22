@@ -38,6 +38,7 @@ import {
   airportLabelLayer,
   airportRingHaloLayer,
   airportRingLayer,
+  airportWeatherLayers,
   feedBadgeLayer,
   RUNWAY_SOURCE,
   RUNWAY_END_SOURCE,
@@ -209,6 +210,7 @@ export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirpo
         >
           <Layer {...airportRingHaloLayer} />
           <Layer {...airportRingLayer} />
+          {airportWeatherLayers.map((layer) => <Layer key={layer.id} {...layer} />)}
           <Layer {...airportLabelLayer} />
           <Layer {...feedBadgeLayer} />
         </Source>
@@ -224,7 +226,7 @@ export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirpo
         <AttributionControl position="bottom-right" compact />
       </Map>
 
-      {chart && <ChartKey failed={chartError} />}
+      <ChartKey basemap={basemapId} failed={chartError} />
 
       <div className="pointer-events-none absolute inset-x-3 top-14 flex flex-col items-start @min-[740px]:top-3 @min-[740px]:items-end">
         <BasemapSwitcher value={basemapId} onChange={selectBasemap} />

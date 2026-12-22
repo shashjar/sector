@@ -1,8 +1,9 @@
 import type { TargetImage } from "./trafficIcon";
+import { buildAirportIcons } from "./airportSymbols";
 
 /** Compact symbols for the chart legend and the map, distinct from aircraft. */
 export function buildChartIcons(): TargetImage[] {
-  return ["navaid", "fix"].map((id) => {
+  const navigation = ["navaid", "fix"].map((id) => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 40;
     const ctx = canvas.getContext("2d")!;
@@ -33,4 +34,5 @@ export function buildChartIcons(): TargetImage[] {
     }
     return { id, pixelRatio: 2, data: ctx.getImageData(0, 0, 40, 40) };
   });
+  return [...navigation, ...buildAirportIcons()];
 }
