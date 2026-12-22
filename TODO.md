@@ -110,6 +110,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 ## Receiver Directory and Coverage
 
 - [x] Add Boston Logan (KBOS) including combined and separate towers, Ground, ATIS, clearance, approach, departure, gates and flight service
+- [x] Add three GA fields near Billerica, MA · Hanscom (KBED), Lawrence (KLWM) and Nashua (KASH)
 - [x] Search receiver channels by MHz or airport and position and tune a matching receiver from the published frequency table
 
 - [x] List available receivers and let me tune one without finding it on the map

@@ -21,3 +21,13 @@ it("offers Boston tower, ground and ATIS first, then favors dedicated frequencie
   expect(receiverForChannel(boston, 121.75)).toBeUndefined();
   expect(receiverForChannel(boston, 135)?.positions).toBe("ATIS");
 });
+
+it("lists three nearby GA fields and avoids recommending a known offline Hanscom tower", () => {
+  for (const id of ["KASH", "KLWM"]) {
+    expect(feedsFor(id).slice(0, 3).map(f => f.positions)).toEqual(["Tower", "Ground", "ATIS"]);
+  }
+  const bedford = feedsFor("KBED");
+  expect(bedford[0].mount).toBe("kbed_murp_atis2");
+  expect(bedford.find(f => f.positions === "Tower")?.down).toBe(true);
+  expect(receiverForChannel(bedford, 118.5)).toBeUndefined();
+});

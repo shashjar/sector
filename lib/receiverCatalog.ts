@@ -52,6 +52,31 @@ export const catalog: Record<string, Receiver[]> = {
     ["Massport gate", "kbos1_massportgate", [131.100]],
     ["Flight service", "kbos_murp_fs", [122.200]],
   ],
+  KBED: [
+    ["ATIS", "kbed_murp_atis2", [124.600], { backups: ["kbed1_atis"] }],
+    ["Approach / departure · North", "kbed_murp_app", [124.400], { backups: ["kbed1_app"] }],
+    ["Tower", "kbed1_twr", [118.500], { down: true }],
+    ["Ground", "kbed1_gnd", [121.700], { down: true }],
+    ["Tower, Ground", "kbed1_gnd_twr", [118.500, 121.700], { down: true }],
+    ["Clearance delivery", "kbed1_del", [121.850], { down: true }],
+    ["Delivery, Ground", "kbed1_del_gnd", [121.850, 121.700], { down: true }],
+  ],
+  KLWM: [
+    ["Tower", "klwm_twr", [119.250], { backups: ["klwm2_murp_twr"] }],
+    ["Ground", "klwm_gnd", [124.300]],
+    ["ATIS", "klwm_atis", [126.750]],
+    ["Clearance delivery · Night", "klwm_del", [126.150]],
+    ["Combined · Tower, Ground, more", "klwm", [119.250, 124.300, 126.150, 122.850, 121.500, 130.600]],
+  ],
+  KASH: [
+    ["Tower", "kash1_twr", [133.200], { backups: ["kmht_murp_kash_twr"] }],
+    ["Ground", "kash1_gnd", [121.800]],
+    ["ATIS", "kash1_atis", [125.100], { backups: ["kash_murp_atis2"] }],
+    ["Approach / departure · MHT", "kmht_app", [125.825, 124.900, 134.750, 127.350]],
+    ["Combined · Tower, Ground, FBO", "kash1_gnd_twr", [133.200, 121.800, 129.750]],
+    ["FBO, Ground", "kash1_gnd_fbo", [129.750, 121.800]],
+    ["Guard", "kash1_guard", [121.500]],
+  ],
 
   // Other busy terminals
   KJFK: [
