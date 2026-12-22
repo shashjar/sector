@@ -53,7 +53,7 @@ describe("traffic for the scope and tuned field", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-22T00:00:00Z"));
-    vi.stubGlobal("document", { hidden: false });
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
     vi.stubGlobal("fetch", request);
   });
 
@@ -62,6 +62,40 @@ describe("traffic for the scope and tuned field", () => {
     request.mockReset();
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it("refreshes on return, preserving both the request interval and provider cooldown", async () => {
+    const setHidden = (hidden: boolean) => {
+      Object.assign(document, { hidden });
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    request.mockResolvedValueOnce(batch(plane))
+      .mockResolvedValueOnce(new Response(null, { status: 429, headers: { "retry-after": "15" } }))
+      .mockImplementationOnce(async () => batch(distant));
+    const { state } = await start();
+    setHidden(true);
+    await advance(42_500);
+    expect(request).toHaveBeenCalledOnce();
+    setHidden(false);
+    await advance(0);
+    expect(state()?.status).toBe("rate-limited");
+    setHidden(true);
+    await advance(14_999);
+    setHidden(false);
+    expect(request).toHaveBeenCalledTimes(2);
+    setHidden(true);
+    await advance(1);
+    setHidden(false);
+    await advance(0);
+    expect(state()?.picture?.aircraft).toEqual([distant]);
+    setHidden(true);
+    setHidden(false);
+    expect(request).toHaveBeenCalledTimes(3);
+    watcher.stop();
+    await advance(30_000);
+    setHidden(true);
+    setHidden(false);
+    expect(request).toHaveBeenCalledTimes(3);
   });
 
   it("reuses a covering viewport, then alternates distant fields within one polling budget", async () => {

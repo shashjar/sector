@@ -223,6 +223,7 @@ export function watchTraffic(
   let backoffMs = 30_000;
 
   async function poll() {
+    if (document.hidden) return;
     const view = viewport(map);
     const wasTooWide = tooWide;
     tooWide = view === null;
@@ -232,7 +233,7 @@ export function watchTraffic(
     }
 
     // A pan or retune cannot undo an upstream request already sent.
-    if (document.hidden || inFlight || Date.now() < nextPollAt) return;
+    if (inFlight || Date.now() < nextPollAt) return;
     const plan = planQuery(view, field, fieldTurn);
     if (!plan) return;
     const { query, forMap } = plan;
@@ -293,6 +294,7 @@ export function watchTraffic(
   void poll();
   const interval = setInterval(poll, POLL_INTERVAL_MS);
   map.on("moveend", poll);
+  document.addEventListener("visibilitychange", poll);
   return {
     setField(position: LonLat | null) {
       field = position;
@@ -308,6 +310,7 @@ export function watchTraffic(
     stop() {
       clearInterval(interval);
       map.off("moveend", poll);
+      document.removeEventListener("visibilitychange", poll);
       inFlight?.abort();
     },
   };
@@ -351,8 +354,14 @@ export function useTraffic(
 
   useEffect(() => {
     if (!picture && !matching) return;
-    const interval = setInterval(() => setNow(Date.now()), INTERPOLATE_INTERVAL_MS);
-    return () => clearInterval(interval);
+    const tick = () => { if (!document.hidden) setNow(Date.now()); };
+    const interval = setInterval(tick, INTERPOLATE_INTERVAL_MS);
+    // Drop expired contacts on return, even while a provider cooldown is active.
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [picture, matching]);
 
   const selectedContact = useMemo(

@@ -116,6 +116,23 @@ interface WeatherBarProps {
   onPinChange?: (pinned: boolean) => void;
 }
 
+function WeatherStatus({ status, targetIdent }: WeatherState) {
+  const [summary, detail] = {
+    "rate-limited": ["Weather rate limited", "Retrying after the service cooldown."],
+    unreachable: ["Weather unavailable", "The observation service is not responding. Retrying."],
+    loading: ["Reading conditions", "Fetching the latest observations for this area."],
+    ok: targetIdent
+      ? [`No METAR within ${WEATHER_RADIUS_NM} NM of ${targetIdent}`, ""]
+      : ["No reporting station in view", "Not every field has a weather station. Pan toward a larger airport."],
+  }[status];
+  return (
+    <div className="flex min-w-0 flex-1 items-baseline gap-2 text-text-dim">
+      <span className="max-w-full shrink-0 text-xs sm:text-[0.82rem]">{summary}</span>
+      <span className="truncate">{detail}</span>
+    </div>
+  );
+}
+
 export const WeatherBar = memo(function WeatherBar({
   weather, tunedIdent, pinned = false, onPinChange,
 }: WeatherBarProps) {
@@ -125,6 +142,7 @@ export const WeatherBar = memo(function WeatherBar({
   const freshness = focused && observationFreshness(focused.observedAt, now);
   const warning = [
     status === "unreachable" && "Refresh failed · retrying",
+    status === "rate-limited" && "Weather rate limited",
     freshness === "stale" && "Stale METAR",
   ].filter(Boolean).join(" · ");
   const runways = !warning && focusedRunways;
@@ -223,26 +241,7 @@ export const WeatherBar = memo(function WeatherBar({
             {runways && <div className="mt-4"><WindTable winds={runways} /></div>}
           </section>
         </div>
-      ) : (
-        <div className="flex min-w-0 flex-1 items-baseline gap-2">
-          <span className="max-w-full shrink-0 text-xs text-text-dim sm:text-[0.82rem]">
-            {status === "unreachable"
-              ? "Weather unavailable"
-              : status === "loading"
-                ? "Reading conditions"
-                : targetIdent
-                  ? `No METAR within ${WEATHER_RADIUS_NM} NM of ${targetIdent}`
-                  : "No reporting station in view"}
-          </span>
-          <span className="truncate text-text-dim">
-            {status === "unreachable"
-              ? "The observation service is not responding. Retrying."
-              : status === "loading"
-                ? "Fetching the latest observations for this area."
-                : targetIdent ? "" : "Not every field has a weather station. Pan toward a larger airport."}
-          </span>
-        </div>
-      )}
+      ) : <WeatherStatus {...weather} />}
       {tunedIdent && onPinChange && (
         <button
           type="button"

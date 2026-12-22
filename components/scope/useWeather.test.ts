@@ -30,6 +30,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
   vi.stubGlobal("fetch", fetchWeather);
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
 });
 
 afterEach(() => {
@@ -68,6 +69,11 @@ async function start() {
 }
 
 const target = { source: "airports", id: "SQL" };
+function setHidden(hidden: boolean) {
+  Object.assign(document, { hidden });
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
 const airports = indexAirports({
   type: "FeatureCollection",
   features: [
@@ -94,6 +100,66 @@ describe("weather map and bar", () => {
     await move();
     expect(map.setFeatureState).toHaveBeenLastCalledWith(target, { category: null });
     expect(map.removeFeatureState).not.toHaveBeenCalled();
+  });
+
+  it("suspends hidden polls and drops expired readings on return before a slow refresh", async () => {
+    const pending = Promise.withResolvers<Response>();
+    fetchWeather.mockResolvedValueOnce(batch(sql)).mockReturnValueOnce(pending.promise);
+    const { state, move, map } = await start();
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(181 * 60_000);
+    await move();
+    expect(fetchWeather).toHaveBeenCalledOnce();
+    setHidden(false);
+    expect(fetchWeather).toHaveBeenCalledTimes(2);
+    expect(state().focused).toBeNull();
+    expect(state().status).toBe("loading");
+    expect(map.setFeatureState).toHaveBeenCalledWith(target, { category: null });
+    pending.resolve(batch({ ...sql, observedAt: Date.now() }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state().focused?.icao).toBe("KSQL");
+    stop();
+    setHidden(true);
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(180_000);
+    expect(fetchWeather).toHaveBeenCalledTimes(2);
+  });
+
+  it("starts in the background and resumes without a duplicate poll on a brief tab switch", async () => {
+    setHidden(true);
+    fetchWeather.mockResolvedValueOnce(batch(sql)).mockResolvedValueOnce(batch(haf));
+    await start();
+    expect(fetchWeather).not.toHaveBeenCalled();
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(5_000);
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(5_000);
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(109_999);
+    expect(fetchWeather).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchWeather).toHaveBeenCalledTimes(2);
+  });
+
+  it("preserves weather Retry-After through pans and tab switches", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql))
+      .mockResolvedValueOnce(new Response(null, { status: 429, headers: { "retry-after": "180" } }))
+      .mockResolvedValueOnce(batch(haf));
+    const { state, move, bar } = await start();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(state().status).toBe("rate-limited");
+    expect(bar()).toContain("Weather rate limited");
+    expect(bar()).not.toMatch(/VFR|RWY/);
+    expect(state().focusedRunways).toBeNull();
+    await move();
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(179_999);
+    setHidden(false);
+    expect(fetchWeather).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchWeather).toHaveBeenCalledTimes(3);
+    expect(state().focused?.icao).toBe("KHAF");
+    expect(state().status).toBe("ok");
   });
 
   it("uses the selected field even away from map center, then follows the view again on closing", async () => {

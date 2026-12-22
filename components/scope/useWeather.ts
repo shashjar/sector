@@ -16,6 +16,7 @@ import {
   type RunwayWinds,
 } from "@/lib/metar";
 import { loadRunwayIndex } from "@/lib/runwayIndex";
+import { retryAfterMs } from "@/lib/trafficRetry";
 
 import { AIRPORT_SOURCE } from "./layers";
 
@@ -25,7 +26,7 @@ const MAX_STATIONS = 80;
 const MAX_NEARBY = 40;
 export const WEATHER_RADIUS_NM = 30;
 
-export type WeatherStatus = "loading" | "ok" | "unreachable";
+export type WeatherStatus = "loading" | "ok" | "unreachable" | "rate-limited";
 
 export interface WeatherState {
   status: WeatherStatus;
@@ -107,6 +108,14 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
   let runways = new Map<string, RunwayEnd[]>();
   let status: WeatherStatus = "loading";
   let inFlight: AbortController | undefined;
+  let cooldownUntil = 0;
+  let lastRequested = -Infinity;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function schedule(delay: number) {
+    clearTimeout(timer);
+    if (!document.hidden) timer = setTimeout(poll, Math.min(delay, 2_147_483_647));
+  }
 
   function paint(next: Map<string, FlightCategory>) {
     const source = map.getSource(AIRPORT_SOURCE);
@@ -162,7 +171,8 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
     });
   }
 
-  async function poll(moved = false) {
+  async function poll(reason: "timer" | "move" | "resume" = "timer") {
+    if (document.hidden) return;
     const previous = stations;
     const { lng, lat } = map.getCenter();
     viewport = map.getSource(AIRPORT_SOURCE)
@@ -170,17 +180,26 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
       : [];
     const visible = new Set(viewport.map((station) => station.icao));
     stations = viewport.concat(target?.nearby.filter((station) => !visible.has(station.icao)) ?? []);
-    // A pan can change focus without changing the set of stations. Keep the
-    // regular two-minute refresh and avoid a duplicate request in that case.
-    if (moved && (status === "ok" || inFlight) && stations.length === previous.length) {
+    const now = Date.now();
+    if (now < cooldownUntil) {
+      schedule(cooldownUntil - now);
+      publish();
+      return;
+    }
+    // A pan can change focus without changing stations, and a brief tab switch
+    // should not cause two identical requests back to back.
+    const reuse = reason === "move" || (reason === "resume" && now - lastRequested < 30_000);
+    if (reason !== "timer" && (inFlight || (reuse && status === "ok")) && stations.length === previous.length) {
       const ids = new Set(previous.map((station) => station.icao));
       if (stations.every((station) => ids.has(station.icao))) {
+        if (reason === "resume") schedule(Math.max(0, lastRequested + POLL_INTERVAL_MS - now));
         publish();
         return;
       }
     }
 
     inFlight?.abort();
+    schedule(POLL_INTERVAL_MS);
     if (stations.length === 0) {
       inFlight = undefined;
       observations.clear();
@@ -190,14 +209,25 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
     }
 
     const controller = new AbortController();
+    lastRequested = now;
     inFlight = controller;
-    if (moved) publish();
+    if (reason !== "timer") publish();
     const { signal } = controller;
     try {
       const response = await fetch(
         `/api/wx?ids=${stations.map((station) => station.icao).join(",")}`,
         { signal, cache: "no-store" },
       );
+      if (signal.aborted) return;
+      if (response.status === 429) {
+        const delay = retryAfterMs(response.headers.get("retry-after"), POLL_INTERVAL_MS);
+        cooldownUntil = Date.now() + delay;
+        schedule(delay);
+        status = "rate-limited";
+        inFlight = undefined;
+        publish();
+        return;
+      }
       if (!response.ok) throw new Error(`weather: HTTP ${response.status}`);
       const payload = (await response.json()) as { observations: Observation[] };
       if (signal.aborted) return;
@@ -221,18 +251,23 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
   // Retry once airport features have tiled, even if the initial view was empty.
   function onSourceData(event: maplibregl.MapSourceDataEvent) {
     if (event.isSourceLoaded && event.sourceId === AIRPORT_SOURCE && !viewport.length) {
-      void poll(true);
+      void poll("move");
     }
   }
 
-  const onMove = () => poll(true);
+  function onVisibility() {
+    if (document.hidden) clearTimeout(timer);
+    else void poll("resume");
+  }
+  const onMove = () => poll("move");
   void poll();
-  const interval = setInterval(poll, POLL_INTERVAL_MS);
-  const clock = setInterval(publish, 30_000);
+  const clock = setInterval(() => { if (!document.hidden) publish(); }, 30_000);
+  document.addEventListener("visibilitychange", onVisibility);
   map.on("moveend", onMove);
   map.on("sourcedata", onSourceData);
   function stop() {
-    clearInterval(interval);
+    document.removeEventListener("visibilitychange", onVisibility);
+    clearTimeout(timer);
     clearInterval(clock);
     map.off("moveend", onMove);
     map.off("sourcedata", onSourceData);
@@ -243,7 +278,7 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
   function setTarget(next: WeatherTarget | null) {
     if (next === target) return;
     target = next;
-    return poll(true);
+    return poll("move");
   }
   return { stop, setTarget };
 }

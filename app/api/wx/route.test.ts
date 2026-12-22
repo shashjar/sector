@@ -63,6 +63,15 @@ describe("weather route", () => {
     }
   });
 
+  it("forwards a provider cooldown in seconds", async () => {
+    upstream.mockResolvedValueOnce(new Response(null, {
+      status: 429, headers: { "retry-after": new Date(now + 180_000).toUTCString() },
+    }));
+    const response = await GET(request());
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("180");
+  });
+
   it("surfaces failures and recovers on the next successful request for the same stations", async () => {
     upstream
       .mockResolvedValueOnce(Response.json([{ icaoId: "KSQL", obsTime: now / 1000 - 900 }]))

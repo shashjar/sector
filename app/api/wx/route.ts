@@ -1,4 +1,5 @@
 import { latestPerStation, LOOKBACK_HOURS } from "@/lib/metar";
+import { retryAfterMs } from "@/lib/trafficRetry";
 
 /**
  * Current weather for a batch of stations.
@@ -48,6 +49,13 @@ export async function GET(request: Request) {
       },
     );
 
+    if (response.status === 429) {
+      const delay = retryAfterMs(response.headers.get("retry-after"), 120_000);
+      return Response.json({ error: "weather feed rate limited" }, {
+        status: 429,
+        headers: { "cache-control": "no-store", "retry-after": String(Math.ceil(delay / 1000)) },
+      });
+    }
     if (!response.ok) {
       return json({ error: `weather service returned ${response.status}` }, 502);
     }
