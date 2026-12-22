@@ -4,8 +4,8 @@ import type { BeforeSendEvent } from "@vercel/analytics/next";
 // and any future dynamic identifiers do not belong in a page view.
 const pages = new Set([
   "/", "/practice", "/practice/ksql", "/practice/ksql/kneeboard",
-  ...["aircraft", "debrief", "flows", "maneuvers", "minimums", "navlog",
-    "panel", "plan", "readiness", "route", "scenarios"].map(name => "/practice/" + name),
+  ...["aircraft", "avionics", "briefing", "debrief", "flows", "maneuvers", "minimums", "navlog",
+    "panel", "plan", "readiness", "route", "scenarios", "walkaround"].map(name => "/practice/" + name),
 ]);
 
 export function pageView(event: BeforeSendEvent, origin: string): BeforeSendEvent | null {

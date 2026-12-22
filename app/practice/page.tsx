@@ -28,12 +28,33 @@ const groups = [
     ],
   },
   {
-    id: "cockpit", title: "Cockpit",
+    id: "airplane", title: "Airplane",
     activities: [
       {
         href: "/practice/aircraft", title: "Aircraft profiles", tag: "Study",
         description: "Keep panel photos, speeds, equipment and manual references together. Flag gaps for your instructor.",
         icon: "M12 2q2 0 2 7l8 5v2l-8-2v5l3 2v1l-5-1-5 1v-1l3-2v-5l-8 2v-2l8-5q0-7 2-7z",
+      },
+      {
+        href: "/practice/walkaround", title: "Walkaround practice", tag: "Inspect",
+        description: "Look for discrepancies on illustrated stations or use photos from your instructor. Explain what you’d check next.",
+        icon: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l7 7M7 10l2 2 4-4",
+      },
+      {
+        href: "/practice/ksql/kneeboard", title: "KSQL kneeboard", tag: "Print",
+        description: "Build a one-page study sheet with the airport diagram, frequencies and expected calls.",
+        icon: "M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7zM16 11h1",
+      },
+
+    ],
+  },
+  {
+    id: "cockpit", title: "Cockpit",
+    activities: [
+      {
+        href: "/practice/avionics", title: "Avionics practice", tag: "Operate",
+        description: "Tune and swap radios, route audio, set a simulated transponder and revise a GPS flight plan.",
+        icon: "M2 4h20v16H2zM2 12h20M6 8h7M6 16h7M17 7h1v2h-1zM17 15h1v2h-1z",
       },
       {
         href: "/practice/panel", title: "Cockpit recall", tag: "Rehearse",
@@ -61,9 +82,9 @@ const groups = [
         icon: "M3 21l5-16 13 16zM8 5l5 5M8 5l-2 7M3 21h18",
       },
       {
-        href: "/practice/ksql/kneeboard", title: "KSQL kneeboard", tag: "Print",
-        description: "Build a one-page study sheet with the airport diagram, frequencies and expected calls.",
-        icon: "M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7zM16 11h1",
+        href: "/practice/briefing", title: "Briefing practice", tag: "Forecast",
+        description: "Compare weather reports at each checkpoint and on the return leg. Try a ridge crossing or use your own route.",
+        icon: "M6 17a4 4 0 0 1 0-8 6 6 0 0 1 12 1 3.5 3.5 0 1 1 0 7zM8 19l-1 3m6-3-1 3m6-3-1 3",
       },
     ],
   },
@@ -142,10 +163,10 @@ export default function PracticeHome() {
           </div>
           <div className="hidden pr-5 sm:block"><Circuit /></div>
         </Link>
-        <nav aria-label="Jump to practice category" className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <nav aria-label="Jump to practice category" className="mt-5 flex flex-wrap gap-2">
           {groups.map(({ id, title }) => (
             <a key={id} href={`#${id}`}
-              className="flex min-h-11 items-center justify-between gap-1 rounded-md border border-border px-3 text-sm hover:border-border-strong hover:bg-surface">
+              className="flex min-h-11 flex-auto items-center justify-between gap-2 rounded-md border border-border px-3 text-sm hover:border-border-strong hover:bg-surface">
               {title} <span aria-hidden="true" className="text-text-dim">↓</span>
             </a>
           ))}
