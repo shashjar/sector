@@ -17,7 +17,7 @@ export function LevelMeter({ node }: { node: AudioWorkletNode }) {
   }, [node]);
 
   return (
-    <span className="flex h-3 w-9 overflow-hidden rounded-sm bg-surface-2" title={meter.receiving ? "Receiving" : "Quiet"}>
+    <span className="flex h-3 w-5 overflow-hidden rounded-sm bg-surface-2 @min-[335px]:w-9" title={meter.receiving ? "Receiving" : "Quiet"}>
       <span className={`h-full transition-[width] duration-100 ${meter.receiving ? "bg-accent" : "bg-border-strong"}`}
         style={{ width: `${meter.percent}%` }} />
     </span>

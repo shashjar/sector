@@ -29,6 +29,7 @@ function renderClip(mount: string, entry: Partial<TranscriptEntry> = {}) {
       volume: { percent: 100, muted: false }, setVolume: vi.fn(),
     },
     onSelectAircraft: vi.fn(),
+    onListenFirstChange: vi.fn(),
     replay: { player: null, selectedId: null, speed: 1, setSpeed: vi.fn(), seek: vi.fn(), playingId: null, toggle: vi.fn() },
     segmenter: {
       transmissions: [clip],

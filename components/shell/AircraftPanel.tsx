@@ -7,6 +7,7 @@ import type { Transmission } from "@/components/scope/useSegmenter";
 import type { AircraftSelection, Contact, TrafficFrames } from "@/components/scope/useTraffic";
 import type { TranscriptEntry } from "@/components/scope/useTranscripts";
 import { TransmissionCard } from "./TransmissionCard";
+import { usePreferences } from "./preferences";
 
 /** Capture order is independent of request completion order. Keep one replay per clip. */
 function historyFor(
@@ -36,6 +37,7 @@ export function AircraftPanel({
   const current = useSyncExternalStore(traffic.subscribe, traffic.getSelection, traffic.getSelection);
   const contact = current?.aircraft.id === selection.id ? current : null;
   const [following, setFollowing] = useState(false);
+  const { listenFirst } = usePreferences();
   const sheet = useRef<HTMLElement>(null);
   useEffect(() => {
     const map = mapRef?.current?.getMap();
@@ -87,9 +89,11 @@ export function AircraftPanel({
       )}
 
       <h3 className="label border-y border-border bg-surface-2 px-3 py-2">
-        Recent exchanges · {history.length} {history.length === 1 ? "clip" : "clips"}
+        {listenFirst ? "Recent exchanges hidden" : `Recent exchanges · ${history.length} ${history.length === 1 ? "clip" : "clips"}`}
       </h3>
-      {history.length ? (
+      {listenFirst ? (
+        <p className="px-3 py-3 text-[0.82rem] text-text-dim">Exit Listen first in the transcript panel to view matched exchanges.</p>
+      ) : history.length ? (
         <ol className="max-h-72 overflow-y-auto">
           {history.map(({ clip, transcript }) => (
             <TransmissionCard

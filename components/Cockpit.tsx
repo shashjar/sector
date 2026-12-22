@@ -297,6 +297,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
         </main>
 
         <TranscriptPanel
+          onListenFirstChange={listenFirst => display.update({ listenFirst })}
           manual={manual}
           visible={panel.visible}
           overlay={panel.compact}

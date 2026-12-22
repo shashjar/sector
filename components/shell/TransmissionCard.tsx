@@ -8,6 +8,7 @@ import { instructionChips } from "./instructionChips";
 import { usePreferences } from "./preferences";
 import { StudentNotes } from "./StudentNotes";
 import { Wording } from "./Wording";
+import { ListeningExercise } from "./ListeningExercise";
 
 type SelectAircraft = (aircraft: AircraftSelection) => void;
 
@@ -28,7 +29,8 @@ export function TransmissionCard({
 }) {
   // Ticks every second. Every card shares one clock.
   const now = useNow(1000);
-  const { largeText } = usePreferences();
+  const { largeText, listenFirst } = usePreferences();
+  const content = <Transcript entry={transcript} mount={transmission.mount} onSelectAircraft={onSelectAircraft} />;
   const ageSec =
     now === 0 ? 0 : Math.max(0, Math.round((now - transmission.receivedAt) / 1000));
 
@@ -66,7 +68,9 @@ export function TransmissionCard({
         </p>
       ) : null}
 
-      <Transcript entry={transcript} mount={transmission.mount} onSelectAircraft={onSelectAircraft} />
+      {listenFirst
+        ? <ListeningExercise ready={!!transcript?.raw}>{content}</ListeningExercise>
+        : content}
       {manual && <ClipRequest clip={transmission} entry={transcript} manual={manual} />}
     </li>
   );

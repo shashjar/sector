@@ -16,6 +16,7 @@ import { ReplayBar } from "./ReplayBar";
 import { PracticeLink } from "./PracticeLink";
 import { TranscriptSearch } from "./TranscriptSearch";
 import { TransmissionCard } from "./TransmissionCard";
+import { usePreferences } from "./preferences";
 
 const pauseMessage: Partial<Record<TranscriptionMode, string>> = {
   unconfigured: "AI Gateway is not configured.",
@@ -24,6 +25,7 @@ const pauseMessage: Partial<Record<TranscriptionMode, string>> = {
 };
 
 interface TranscriptPanelProps {
+  onListenFirstChange: (value: boolean) => void;
   manual?: ManualTranscription;
   visible?: boolean;
   overlay?: boolean;
@@ -45,6 +47,7 @@ export function TranscriptPanel(props: TranscriptPanelProps) {
 }
 
 function ReceiverPanel({
+  onListenFirstChange,
   manual,
   visible = true,
   overlay = false,
@@ -58,6 +61,7 @@ function ReceiverPanel({
   onTranscribingChange,
 }: TranscriptPanelProps) {
   const { transmissions, error } = segmenter;
+  const { listenFirst } = usePreferences();
   const reason = pauseMessage[transcriptionMode];
 
   const queued = transmissions.filter((clip) => transcripts.get(clip.id)?.status === "queued").length;
@@ -69,7 +73,7 @@ function ReceiverPanel({
   );
   const hiddenReplay = replay.playingId && !entries.has(replay.playingId)
     ? transmissions.find((clip) => clip.id === replay.playingId) : null;
-  const { listRef, onScroll, away, scrollToLatest } = useTranscriptScroll(clips, entries, visible);
+  const { listRef, onScroll, away, scrollToLatest, pauseFollow } = useTranscriptScroll(clips, entries, visible);
 
   return (
     <aside
@@ -105,18 +109,34 @@ function ReceiverPanel({
               onClick={scrollToLatest}
               className="h-8 whitespace-nowrap rounded px-1 text-xs tracking-normal text-accent-bright hover:bg-surface-2"
             >
-              Latest ↓
+              <span>Latest<span className="hidden @min-[350px]:inline"> ↓</span></span>
             </button>
           ) : (
             <span className="tnum whitespace-nowrap">
               {filter ? "Search" : transmissions.length
                 ? `${transmissions.length} ${transmissions.length === 1 ? "clip" : "clips"}`
-                : "Transmissions"}
+                : tuner.worklet ? "Clips" : "Transmissions"}
             </span>
           )}
         </span>
-        <span className="flex shrink-0 items-center gap-1.5">
-          {(searchable || filter) && (
+        <span className="flex shrink-0 items-center gap-0.5 @min-[360px]:gap-1.5">
+          <button
+            type="button"
+            aria-label="Listen first"
+            aria-pressed={listenFirst}
+            title="Listen first · Hide transcripts for listening practice"
+            onClick={() => {
+              setFilter(null);
+              onListenFirstChange(!listenFirst);
+            }}
+            className="grid size-8 place-items-center rounded hover:bg-surface-2 aria-pressed:bg-accent-wash aria-pressed:text-accent-bright"
+          >
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="M2 12v-2a8 8 0 1 1 16 0v2" />
+              <rect x="2" y="10" width="4" height="7" rx="1.5" /><rect x="14" y="10" width="4" height="7" rx="1.5" />
+            </svg>
+          </button>
+          {!listenFirst && (searchable || filter) && (
             <button
               ref={searchButton}
               type="button"
@@ -137,6 +157,14 @@ function ReceiverPanel({
         </span>
       </div>
 
+      {listenFirst && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-border bg-accent-wash px-3 py-1 text-xs">
+          <strong className="font-medium text-accent-bright">Listen first</strong>
+          <span>Self-check</span>
+          <button type="button" className="ml-auto h-8 rounded px-1 underline underline-offset-2 hover:text-accent-bright"
+            onClick={() => onListenFirstChange(false)}>Exit practice</button>
+        </div>
+      )}
       {reason ? (
         <div role="status" id="transcription-status" className="shrink-0 border-b border-border bg-accent-wash px-3 py-2 text-xs leading-relaxed text-text">
           <span className="font-medium text-accent-bright">Replay only</span> · {reason}
@@ -172,6 +200,9 @@ function ReceiverPanel({
         <ol
           ref={listRef}
           onScroll={onScroll}
+          onFocusCapture={event => {
+            if (event.target instanceof HTMLTextAreaElement) pauseFollow();
+          }}
           className="flex min-h-12 flex-1 flex-col overflow-y-auto"
         >
           {clips.map((transmission) => (

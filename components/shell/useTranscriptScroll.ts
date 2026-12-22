@@ -37,6 +37,11 @@ export function useTranscriptScroll(
     setAway(false);
   }, []);
 
+  const pauseFollow = useCallback(() => {
+    stick.current = false;
+    setAway(true);
+  }, []);
+
   useLayoutEffect(() => {
     if (!clips.length) {
       stick.current = true;
@@ -46,6 +51,10 @@ export function useTranscriptScroll(
     if (!list || !visible) return;
     const follow = () => {
       size.current = { width: list.clientWidth, height: list.clientHeight };
+      if (!stick.current && list.scrollHeight <= list.clientHeight && !list.contains(document.activeElement)) {
+        stick.current = true;
+        setAway(false);
+      }
       if (stick.current) list.scrollTop = list.scrollHeight;
     };
     follow();
@@ -54,5 +63,5 @@ export function useTranscriptScroll(
     return () => observer.disconnect();
   }, [clips, entries, visible]);
 
-  return { listRef, onScroll, away: away && clips.length > 0, scrollToLatest };
+  return { listRef, onScroll, away: away && clips.length > 0, scrollToLatest, pauseFollow };
 }

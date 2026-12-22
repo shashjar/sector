@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useSyncExternalStore } from "react";
 
-const defaults = { fahrenheit: false, hpa: false, largeText: false, student: false };
+const defaults = { fahrenheit: false, hpa: false, largeText: false, student: false, listenFirst: false };
 type Preferences = typeof defaults;
 export const PreferencesContext = createContext(defaults);
 export const usePreferences = () => useContext(PreferencesContext);
@@ -14,6 +14,7 @@ function read(): Preferences {
       hpa: data?.hpa === true,
       largeText: data?.largeText === true,
       student: data?.student === true,
+      listenFirst: data?.listenFirst === true,
     };
   } catch {
     return defaults;
