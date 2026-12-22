@@ -4,7 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import type { ErrorEvent, Map as MapLibreMap } from "maplibre-gl";
 import type { MapLayerMouseEvent } from "react-map-gl/maplibre";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import Map, {
   AttributionControl,
@@ -15,7 +15,9 @@ import Map, {
 } from "react-map-gl/maplibre";
 
 import {
+  BASEMAP_ORDER,
   BASEMAPS,
+  rasterLayer,
   buildStyle,
   DEFAULT_BASEMAP,
   type BasemapId,
@@ -49,6 +51,7 @@ import type { AircraftSelection, TrafficState, TrafficStatus } from "./useTraffi
  * missing rather than letting them wonder.
  */
 const COVERAGE_GAP_THRESHOLD = 4;
+const STYLE = buildStyle();
 const EMPTY_LINES: GeoJSON.FeatureCollection<GeoJSON.LineString> = { type: "FeatureCollection", features: [] };
 
 interface ScopeProps {
@@ -68,7 +71,6 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
   const tileFailures = useRef(0);
 
   const basemap = BASEMAPS[basemapId];
-  const style = useMemo(() => buildStyle(basemap), [basemap]);
 
   const resetCoverage = useCallback(() => {
     tileFailures.current = 0;
@@ -86,7 +88,8 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
   const handleError = useCallback((event: ErrorEvent) => {
     const { sourceId } = event as ErrorEvent & { sourceId?: string };
 
-    if (sourceId === "basemap") {
+    if (sourceId?.startsWith("base-")) {
+      if (sourceId !== `base-${basemapId}`) return;
       tileFailures.current += 1;
       if (tileFailures.current >= COVERAGE_GAP_THRESHOLD) setCoverageGap(true);
       return;
@@ -95,15 +98,8 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
     // Anything that is not a basemap tile is a genuine fault — unparseable
     // GeoJSON, a rejected layer, a missing glyph range.
     console.error("[scope]", sourceId ? `source "${sourceId}":` : "", event.error ?? event);
-  }, []);
+  }, [basemapId]);
 
-  /**
-   * Register the target symbols with the map.
-   *
-   * Runs on load and again on every style change: switching basemap replaces
-   * the whole style, and MapLibre discards registered images along with it. A
-   * symbol layer whose icon has gone missing renders nothing.
-   */
   const registerIcons = useCallback((event: { target: MapLibreMap }) => {
     const map = event.target;
     for (const icon of buildTargetIcons()) {
@@ -145,7 +141,7 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
           latitude: DEFAULT_CENTER.lat,
           zoom: DEFAULT_ZOOM,
         }}
-        mapStyle={style}
+        mapStyle={STYLE}
         attributionControl={false}
         ref={mapRef}
         onError={handleError}
@@ -156,9 +152,9 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
         onMouseEnter={() => setHovering(true)}
         onMouseLeave={() => setHovering(false)}
         cursor={hovering ? "pointer" : "auto"}
-        onStyleData={registerIcons}
         style={{ width: "100%", height: "100%" }}
       >
+        {BASEMAP_ORDER.map((id) => <Layer key={id} {...rasterLayer(id, basemapId)} />)}
         {/*
           Runways are suppressed on the sectional, which already draws them.
         */}

@@ -1,4 +1,4 @@
-import type { StyleSpecification } from "maplibre-gl";
+import type { RasterLayerSpecification, StyleSpecification } from "maplibre-gl";
 
 /**
  * Ground layers the scope can draw on.
@@ -80,40 +80,36 @@ export function isBasemapId(value: string): value is BasemapId {
   return value in BASEMAPS;
 }
 
-/**
- * Build the MapLibre style for a basemap.
- */
-export function buildStyle(basemap: Basemap): StyleSpecification {
+// Keep one style and one source per basemap. Replacing a style also drops
+// overlay sources, feature state, and target icons during an active session.
+export function buildStyle(): StyleSpecification {
   const style: StyleSpecification = {
     version: 8,
     glyphs: "/fonts/{fontstack}/{range}.pbf",
     sources: {},
-    layers: [
-      {
-        id: "ground",
-        type: "background",
-        paint: { "background-color": VOID },
-      },
-    ],
+    layers: [{ id: "ground", type: "background", paint: { "background-color": VOID } }],
   };
-
-  style.sources.basemap = {
-    type: "raster",
-    tiles: [basemap.tiles],
-    tileSize: 256,
-    minzoom: basemap.minZoom ?? 0,
-    maxzoom: basemap.maxZoom ?? 19,
-    attribution: basemap.attribution,
-  };
-  style.layers.push({
-    id: "basemap",
-    type: "raster",
-    source: "basemap",
-    paint: {
-      "raster-opacity": basemap.dim.opacity,
-      "raster-saturation": basemap.dim.saturation,
-    },
-  });
-
+  for (const id of BASEMAP_ORDER) {
+    const basemap = BASEMAPS[id];
+    style.sources[`base-${id}`] = {
+      type: "raster",
+      tiles: [basemap.tiles],
+      tileSize: 256,
+      minzoom: basemap.minZoom ?? 0,
+      maxzoom: basemap.maxZoom ?? 19,
+      attribution: basemap.attribution,
+    };
+  }
   return style;
+}
+
+export function rasterLayer(id: BasemapId, active: BasemapId): RasterLayerSpecification {
+  const { dim } = BASEMAPS[id];
+  return {
+    id: `base-${id}`,
+    type: "raster",
+    source: `base-${id}`,
+    layout: { visibility: id === active ? "visible" : "none" },
+    paint: { "raster-opacity": dim.opacity, "raster-saturation": dim.saturation },
+  };
 }
