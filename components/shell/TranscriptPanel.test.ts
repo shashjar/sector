@@ -34,7 +34,7 @@ function renderClip(mount: string, entry: Partial<TranscriptEntry> = {}) {
       level: 0, capturing: false, error: null,
     },
     transcripts: new Map<string, TranscriptEntry>([["clip", { status: "done", raw: turn.original, grounded: [turn], ...entry }]]),
-    transcribing: true,
+    transcriptionMode: "enabled",
     onTranscribingChange: vi.fn(),
   }));
 }

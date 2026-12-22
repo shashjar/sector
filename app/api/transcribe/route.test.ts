@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { transcribe } from "ai";
 
 import { CLIP_SAMPLE_RATE, encodeWav } from "@/lib/wav";
-import { POST } from "./route";
+import { GET, POST } from "./route";
 
 vi.mock("ai", () => ({ transcribe: vi.fn() }));
 
@@ -44,6 +44,24 @@ afterEach(() => {
 });
 
 describe("transcription uploads", () => {
+  it("checks configuration without exposing credentials or calling a model", async () => {
+    const response = GET();
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({ configured: true });
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "  "])("does not read uploads without a configured gateway", async (key) => {
+    vi.stubEnv("AI_GATEWAY_API_KEY", key);
+    expect(await GET().json()).toEqual({ configured: false });
+    const { request, pull } = upload([await wav()]);
+    const response = await POST(request);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "unconfigured" });
+    expect(pull).not.toHaveBeenCalled();
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+
   it("preserves chunk order and passes only the received bytes", async () => {
     const audio = await wav();
     const { request } = upload([audio.slice(0, 27), audio.slice(27, 57), audio.slice(57)]);

@@ -8,6 +8,7 @@ import { useReplay } from "@/components/scope/useReplay";
 import { useSegmenter } from "@/components/scope/useSegmenter";
 import { useTraffic, type AircraftSelection } from "@/components/scope/useTraffic";
 import { useTranscripts } from "@/components/scope/useTranscripts";
+import { useTranscriptionMode } from "@/components/scope/useTranscriptionMode";
 import { useTuner } from "@/components/scope/useTuner";
 import { useWeather } from "@/components/scope/useWeather";
 import {
@@ -70,7 +71,8 @@ export function Cockpit() {
   const [frequencies, setFrequencies] = useState<Record<string, Frequency[]>>({});
   const [airports, setAirports] = useState<AirportIndex | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [transcribing, setTranscribing] = useState(true);
+  const transcription = useTranscriptionMode();
+  const transcribing = transcription.mode === "enabled";
 
   const tuner = useTuner();
   const feedAirport = tuner.feed && airports?.byIdent.get(tuner.feed.airport);
@@ -127,7 +129,9 @@ export function Cockpit() {
       : null,
   );
   const replay = useReplay(segmenter.transmissions, tuner.duckGain);
-  const transcripts = useTranscripts(segmenter.transmissions, transcribing, tuner.feed?.mount ?? null);
+  const transcripts = useTranscripts(
+    segmenter.transmissions, transcribing, tuner.feed?.mount ?? null, transcription.onPause,
+  );
 
   useEffect(() => {
     if (!airport) return;
@@ -235,8 +239,8 @@ export function Cockpit() {
           replay={replay}
           onSelectAircraft={showAircraft}
           transcripts={transcripts}
-          transcribing={transcribing}
-          onTranscribingChange={setTranscribing}
+          transcriptionMode={transcription.mode}
+          onTranscribingChange={transcription.onChange}
         />
       </div>
 

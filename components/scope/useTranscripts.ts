@@ -5,8 +5,10 @@ import { useLayoutEffect, useState } from "react";
 import type { GroundedTransmission } from "@/lib/grounding";
 import { groundTranscript } from "./groundTranscript";
 import type { Transmission } from "./useSegmenter";
+import type { TranscriptionPause } from "./useTranscriptionMode";
 
 const CONCURRENCY = 2;
+const FAILURE_LIMIT = 3;
 export const MAX_QUEUED = 8;
 
 export type TranscriptStatus =
@@ -30,10 +32,33 @@ export interface TranscriptEntry {
 type Entries = Map<string, TranscriptEntry>;
 
 /** One queue per listener. Only the current clip list may authorize new work. */
-export function createTranscriptQueue(publish: (entries: Entries) => void) {
+export function createTranscriptQueue(
+  publish: (entries: Entries) => void,
+  onPause: (reason: TranscriptionPause) => void,
+) {
   const entries: Entries = new Map();
   const active = new Map<string, AbortController>();
   let waiting: Transmission[] = [];
+  let failures = 0;
+  let paused = false;
+
+  function cancel(id: string, entry: TranscriptEntry) {
+    active.get(id)?.abort();
+    active.delete(id);
+    if (entry.status === "grounding") entries.set(id, { status: "done", raw: entry.raw });
+    else entries.set(id, { status: "skipped" });
+  }
+
+  function pause(reason: TranscriptionPause) {
+    // Stop dispatch synchronously, before React commits replay-only mode.
+    paused = true;
+    waiting = [];
+    for (const [id, entry] of entries) {
+      if (active.has(id) || entry.status === "queued") cancel(id, entry);
+    }
+    publish(new Map(entries));
+    onPause(reason);
+  }
 
   async function processClip(clip: Transmission, signal: AbortSignal): Promise<TranscriptEntry> {
     const audio = await fetch(clip.audioUrl, { signal });
@@ -46,13 +71,21 @@ export function createTranscriptQueue(publish: (entries: Entries) => void) {
       headers: { "content-type": "audio/wav" },
       body: blob,
       signal,
-    });
-    const payload = await response.json() as { text?: string; error?: string };
+    }).catch(() => null);
+    const payload = await response?.json().catch(() => null);
     signal.throwIfAborted();
-    if (!response.ok || typeof payload.text !== "string") {
-      return { status: "failed", error: payload.error ?? "transcription failed" };
+    if (!response?.ok || typeof payload?.text !== "string") {
+      const status = response?.status;
+      if (status === 429) pause("rate_limited");
+      else if (status === 503) pause(payload?.code === "unconfigured" ? "unconfigured" : "unavailable");
+      else if (status === 400 || status === 413 || status === 415) {
+        failures = 0;
+        return { status: "failed", error: "This clip cannot be transcribed. Replay is available." };
+      } else if (++failures >= FAILURE_LIMIT) pause("unavailable");
+      return { status: "failed", error: status === 504 ? "Transcription timed out." : "Transcription failed for this clip." };
     }
 
+    failures = 0;
     const raw = payload.text.trim();
     if (!raw) return { status: "done", raw, grounded: [] };
     if (!clip.candidates) return { status: "done", raw, error: "Airport context unavailable for this clip" };
@@ -88,20 +121,21 @@ export function createTranscriptQueue(publish: (entries: Entries) => void) {
   }
 
   function sync(clips: Transmission[], enabled: boolean, mount: string | null) {
+    if (!enabled) {
+      failures = 0;
+      paused = false;
+    }
     // A retune commits before the segmenter's effect clears its old clips.
     const live = clips.filter((clip) => !mount || clip.mount === mount);
     const ids = new Set(live.map((clip) => clip.id));
     let changed = false;
     for (const [id, entry] of entries) {
       const removed = !ids.has(id);
-      const cancel = !enabled && (active.has(id) || entry.status === "queued");
-      if (!removed && !cancel) continue;
+      const disabled = !enabled && (active.has(id) || entry.status === "queued");
+      if (!removed && !disabled) continue;
 
-      active.get(id)?.abort();
-      active.delete(id);
+      cancel(id, entry);
       if (removed) entries.delete(id);
-      else if (entry.status === "grounding") entries.set(id, { status: "done", raw: entry.raw });
-      else entries.set(id, { status: "skipped" });
       changed = true;
     }
 
@@ -111,7 +145,7 @@ export function createTranscriptQueue(publish: (entries: Entries) => void) {
     for (const clip of live) {
       if (!entries.has(clip.id)) {
         changed = true;
-        entries.set(clip.id, { status: enabled && !clip.replayOnly ? "queued" : "skipped" });
+        entries.set(clip.id, { status: enabled && !paused && !clip.replayOnly ? "queued" : "skipped" });
       }
       if (entries.get(clip.id)?.status === "queued") waiting.push(clip);
     }
@@ -138,9 +172,10 @@ export function useTranscripts(
   transmissions: Transmission[],
   enabled: boolean,
   mount: string | null,
+  onPause: (reason: TranscriptionPause) => void,
 ): Entries {
   const [entries, setEntries] = useState<Entries>(new Map());
-  const [queue] = useState(() => createTranscriptQueue(setEntries));
+  const [queue] = useState(() => createTranscriptQueue(setEntries, onPause));
 
   // Invalidate work during the commit, before pending fetch callbacks can run.
   useLayoutEffect(() => queue.dispose, [queue]);

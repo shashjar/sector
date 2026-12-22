@@ -27,9 +27,10 @@ function start(holdAudio = false) {
   });
   vi.stubGlobal("fetch", request);
   const publish = vi.fn<(entries: Map<string, TranscriptEntry>) => void>();
-  const queue = createTranscriptQueue(publish);
+  const onPause = vi.fn();
+  const queue = createTranscriptQueue(publish, onPause);
   return {
-    ...queue, publish, pending,
+    ...queue, publish, pending, onPause,
     entries: () => publish.mock.lastCall![0],
     requests: () => request.mock.calls.map(([url]) => url),
   };
@@ -157,4 +158,70 @@ it("bounds waiting work, dropping the oldest waiters and draining the rest in or
   ]);
   expect(entries().get("2")?.status).toBe("overflow");
   expect([...entries().values()].filter((e) => e.status === "done")).toHaveLength(MAX_QUEUED + 2);
+});
+
+it.each([
+  [503, { code: "unconfigured" }, "unconfigured"],
+  [503, {}, "unavailable"],
+  [429, {}, "rate_limited"],
+] as const)("pauses immediately on HTTP %s and resumes only for new clips", async (status, body, reason) => {
+  const { sync, pending, entries, requests, onPause } = start();
+  sync(three, true, tower);
+  await flush();
+  pending[0].resolve(Response.json(body, { status }));
+  await flush();
+  expect(onPause).toHaveBeenCalledExactlyOnceWith(reason);
+  expect(pending[1].signal.aborted).toBe(true);
+  expect([...entries().values()].every((e) => e.status === "skipped")).toBe(true);
+
+  const duringPause = [...three, clip("d")];
+  // An arrival can race the React commit which turns off transcription.
+  sync(duringPause, true, tower);
+  pending[1].resolve(Response.json({ text: "late text" }));
+  await flush();
+  expect(requests()).toHaveLength(4);
+
+  const paused = [...duringPause, { ...clip("e"), replayOnly: true }];
+  sync(paused, false, tower);
+  sync([...paused, clip("f")], true, tower);
+  await flush();
+  expect(requests().slice(4)).toEqual(["blob:f", "/api/transcribe"]);
+});
+
+it("keeps raw text when an outage interrupts matching", async () => {
+  const { sync, pending, entries } = start();
+  sync(three, true, tower);
+  await flush();
+  pending[0].resolve(Response.json({ text: "hold short" }));
+  await flush();
+  expect(pending[2].url).toBe("/api/ground");
+  pending[1].resolve(new Response("offline", { status: 503 }));
+  await flush();
+  expect(pending[2].signal.aborted).toBe(true);
+  expect(entries().get("a")).toEqual({ status: "done", raw: "hold short" });
+});
+
+it("pauses only after consecutive service failures and ignores isolated clip errors", async () => {
+  const { sync, pending, entries, onPause } = start();
+  const clips = Array.from({ length: 9 }, (_, index) => clip(String(index)));
+  sync(clips, true, tower);
+  await flush();
+  for (const [index, status] of [400, 413, 415, 502, 504, 200, 502, 502, 502].entries()) {
+    expect(onPause).not.toHaveBeenCalled();
+    const payload = status === 200 ? { text: "" } : { error: "private provider response" };
+    pending[index].resolve(Response.json(payload, { status }));
+    await flush();
+    expect(entries().get(String(index))?.error ?? "").not.toContain("private");
+  }
+  expect(onPause).toHaveBeenCalledExactlyOnceWith("unavailable");
+});
+
+it("ignores late failure responses from a previous feed", async () => {
+  const { sync, pending, onPause } = start();
+  sync(three, true, tower);
+  await flush();
+  sync([], true, "ksfo_gnd");
+  pending[0].resolve(new Response(null, { status: 503 }));
+  await flush();
+  expect(onPause).not.toHaveBeenCalled();
 });

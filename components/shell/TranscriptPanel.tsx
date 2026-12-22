@@ -5,11 +5,17 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 import type { Replay } from "@/components/scope/useReplay";
 import type { SegmenterState } from "@/components/scope/useSegmenter";
 import type { TranscriptEntry } from "@/components/scope/useTranscripts";
+import type { TranscriptionMode } from "@/components/scope/useTranscriptionMode";
 import type { TunerState } from "@/components/scope/useTuner";
 import type { AircraftSelection } from "@/components/scope/useTraffic";
 import { TransmissionCard } from "./TransmissionCard";
 
 const STICK_THRESHOLD_PX = 48;
+const pauseMessage: Partial<Record<TranscriptionMode, string>> = {
+  unconfigured: "AI Gateway is not configured.",
+  unavailable: "Transcription is unavailable.",
+  rate_limited: "Transcription rate limit reached.",
+};
 
 /**
  * Right region of the app. One card per transmission, oldest at the top.
@@ -20,7 +26,7 @@ export function TranscriptPanel({
   onSelectAircraft,
   segmenter,
   transcripts,
-  transcribing,
+  transcriptionMode,
   onTranscribingChange,
 }: {
   tuner: TunerState;
@@ -28,10 +34,11 @@ export function TranscriptPanel({
   onSelectAircraft: (aircraft: AircraftSelection) => void;
   segmenter: SegmenterState;
   transcripts: Map<string, TranscriptEntry>;
-  transcribing: boolean;
+  transcriptionMode: TranscriptionMode;
   onTranscribingChange: (transcribing: boolean) => void;
 }) {
   const { transmissions, level, capturing, error } = segmenter;
+  const reason = pauseMessage[transcriptionMode];
 
   const queued = transmissions.filter((clip) => transcripts.get(clip.id)?.status === "queued").length;
 
@@ -63,10 +70,17 @@ export function TranscriptPanel({
       <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
         <span className="label truncate">Transmissions</span>
         <span className="flex shrink-0 items-center gap-2">
-          <TranscribeSwitch value={transcribing} onChange={onTranscribingChange} />
+          <TranscribeSwitch mode={transcriptionMode} onChange={onTranscribingChange} />
           {tuner.feed ? <LevelMeter level={level} capturing={capturing} /> : null}
         </span>
       </div>
+
+      {reason ? (
+        <div role="status" id="transcription-status" className="shrink-0 border-b border-border bg-accent-wash px-3 py-2 text-xs leading-relaxed text-text">
+          <span className="font-medium text-accent-bright">Replay only</span> · {reason}
+          <p className="text-text-dim">New clips stay on this device. Turn on Transcribe to try again.</p>
+        </div>
+      ) : null}
 
       {queued > 0 ? (
         <div role="status" className="shrink-0 border-b border-border bg-accent-wash px-3 py-1.5 text-xs text-accent-bright">
@@ -140,17 +154,22 @@ function LevelMeter({ level, capturing }: { level: number; capturing: boolean })
  * Transcription on or off.
  */
 function TranscribeSwitch({
-  value,
+  mode,
   onChange,
 }: {
-  value: boolean;
+  mode: TranscriptionMode;
   onChange: (value: boolean) => void;
 }) {
+  const value = mode === "enabled";
+  const checking = mode === "checking";
   return (
     <button
       type="button"
       role="switch"
+      aria-label="Transcribe"
       aria-checked={value}
+      disabled={checking}
+      aria-describedby={pauseMessage[mode] ? "transcription-status" : undefined}
       onClick={() => onChange(!value)}
       title={
         value
@@ -171,7 +190,7 @@ function TranscribeSwitch({
         />
       </span>
       <span className={`label ${value ? "text-text" : "text-text-faint"}`}>
-        Transcribe
+        {checking ? "Checking…" : "Transcribe"}
       </span>
     </button>
   );

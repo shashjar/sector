@@ -43,10 +43,19 @@ const MODEL = process.env.TRANSCRIBE_MODEL ?? "openai/gpt-4o-transcribe";
 
 export const maxDuration = 60;
 
+function configured() {
+  return Boolean(process.env.AI_GATEWAY_API_KEY?.trim());
+}
+
+/** Availability probe only. Never upload a clip to check configuration. */
+export function GET() {
+  return Response.json({ configured: configured() }, { headers: { "cache-control": "no-store" } });
+}
+
 export async function POST(request: Request) {
-  if (!process.env.AI_GATEWAY_API_KEY) {
+  if (!configured()) {
     return Response.json(
-      { error: "transcription is not configured" },
+      { code: "unconfigured", error: "AI Gateway is not configured." },
       { status: 503 },
     );
   }
