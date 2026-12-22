@@ -52,10 +52,21 @@ export const catalog: Record<string, Receiver[]> = {
   ],
   KSQL: [
     ["Tower", "ksql_twr", [119.000]],
+    ["Ground", "ksql_gnd", [118.025]],
+    ["Combined · Tower, Ground", "ksql2", [119.000, 118.025]],
   ],
   KSFO: [
-    ["Tower", "ksfo_twr", [120.500, 128.650], { down: true }],
+    ["Tower, Ground, Delivery", "ksfo_twr2", [120.500, 128.650, 121.800, 124.250]],
     ["Ground", "ksfo_gnd", [121.800]],
+    ["Combined · Tower, Ground", "ksfo_gnd_twr", [120.500, 121.800]],
+    ["Alternate · Tower, Ground, Delivery", "ksfo_gnd2", [128.650, 118.200, 124.250]],
+    ["NORCAL approach · 28L/R", "ksfo_app2", [133.950, 120.350, 133.175, 128.325, 135.650]],
+    ["Departure · 120.9 / 127.0", "ksfo_dep1", [120.900, 127.000]],
+    ["Departure · 135.1", "ksfo_dep2", [127.975, 135.100]],
+    ["Ramp", "ksfo_ramp", [127.575, 119.225, 131.000]],
+    ["Company channels", "ksfo_co", []],
+    ["Dedicated tower", "ksfo_twr", [120.500, 128.650], { label: "KSFO Tower", down: true }],
+    ["D-ATIS", "ksfo_atis", [118.850], { down: true }],
   ],
   KHWD: [
     ["Tower, Ground", "khwd", [118.900, 120.200, 121.400], { down: true }],
@@ -64,13 +75,20 @@ export const catalog: Record<string, Receiver[]> = {
     ["Tower, Ground", "knuq", [124.300, 121.850, 119.550, 130.050]],
   ],
   KOAK: [
-    ["Tower, Ground", "koak", [121.100, 121.750, 121.900, 127.200, 118.300]],
+    ["Tower, Ground, Delivery", "koak", [121.100, 121.750, 121.900, 127.200, 118.300]],
+    ["NORCAL approach", "koak_app", [125.350, 124.400]],
+    ["NORCAL departure", "koak_dep", [120.900, 127.000, 127.975, 135.100]],
   ],
   KMRY: [
     ["Tower, Ground, Delivery", "kmry", [135.450, 120.875, 118.400]],
+    ["ATIS", "kmry_atis", [119.250]],
+    ["Approach / departure", "kmry_app", [133.000, 127.150]],
   ],
   KSCK: [
-    ["Tower, Ground, Approach", "ksck", [124.800, 125.100, 123.850, 121.900, 120.300, 122.950]],
+    ["Tower", "ksck2_twr", [120.300]],
+    ["Ground", "ksck2_gnd", [121.900]],
+    ["Combined · Tower, Ground, Approach", "ksck", [124.800, 125.100, 123.850, 121.900, 120.300, 122.950]],
+    ["Guard", "ksck2_guard", [121.500]],
   ],
 
   // Boston terminal area

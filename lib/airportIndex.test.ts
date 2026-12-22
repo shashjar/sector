@@ -28,10 +28,10 @@ it("offers all catalog feeds exactly once, grouped by field, when empty", () => 
   expect(directory.flatMap(({ feeds }) => feeds)).toHaveLength(FEEDS.length);
   expect(new Set(directory.flatMap(({ feeds }) => feeds))).toEqual(new Set(FEEDS));
   expect(directory.find(({ ident }) => ident === "KSFO")?.feeds.map((feed) => feed.mount))
-    .toEqual(["ksfo_twr", "ksfo_gnd"]);
-  expect(directory.find(({ ident }) => ident === "KOAK")?.feeds).toMatchObject([
-    { mount: "koak", positions: "Tower, Ground" },
-  ]);
+    .toEqual(expect.arrayContaining(["ksfo_twr", "ksfo_twr2", "ksfo_gnd", "ksfo_atis"]));
+  expect(directory.find(({ ident }) => ident === "KOAK")?.feeds[0]).toMatchObject({
+    mount: "koak", positions: "Tower, Ground, Delivery",
+  });
 });
 
 it("distinguishes uncovered airports from no matches", () => {

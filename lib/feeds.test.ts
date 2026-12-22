@@ -31,3 +31,12 @@ it("lists three nearby GA fields and avoids recommending a known offline Hanscom
   expect(bedford.find(f => f.positions === "Tower")?.down).toBe(true);
   expect(receiverForChannel(bedford, 118.5)).toBeUndefined();
 });
+
+it("uses the San Francisco scanner for tower, a dedicated ground receiver and no stale ATIS shortcut", () => {
+  const sfo = feedsFor("KSFO");
+  expect(sfo[0].mount).toBe("ksfo_twr2");
+  expect(receiverForChannel(sfo, 120.5)?.mount).toBe("ksfo_gnd_twr");
+  expect(receiverForChannel(sfo, 121.8)?.mount).toBe("ksfo_gnd");
+  expect(receiverForChannel(sfo, 118.85)).toBeUndefined();
+  expect(receiverForChannel(feedsFor("KSQL"), 118.025)?.mount).toBe("ksql_gnd");
+});
