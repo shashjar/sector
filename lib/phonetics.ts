@@ -83,6 +83,12 @@ const TEENS = [
   "nineteen",
 ];
 
+const LETTER_WORDS = new Set([...Object.values(LETTERS), "alpha", "juliet", "xray"]);
+
+export function isLetterWord(token: string): boolean {
+  return /^[a-z]$/i.test(token) || LETTER_WORDS.has(token.toLowerCase());
+}
+
 const NUMBER_WORDS = new Set([
   ...Object.values(DIGITS), ...Object.values(RADIO_DIGITS), ...TEENS, ...TENS.slice(2),
 ]);

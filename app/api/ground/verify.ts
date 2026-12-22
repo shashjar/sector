@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { CandidateSet } from "@/lib/candidates";
 import { Instruction, Transmission, type GroundedTransmission } from "@/lib/grounding";
-import { isNumberWord, runwaySpokenForms, spellOut, spokenForms } from "@/lib/phonetics";
+import { isLetterWord, isNumberWord, runwaySpokenForms, spellOut, spokenForms } from "@/lib/phonetics";
 
 export const Proposal = Transmission.extend({
   callsignAsHeard: z.string().nullable().describe(
@@ -72,7 +72,12 @@ interface Quote {
 
 // Require a unique, whole-word quote. A runway number can also occur inside
 // the callsign, so exclude that span when looking for a runway.
-function locate(original: string, quote: string | null, exclude?: Quote | null): Quote | null {
+function locate(
+  original: string,
+  quote: string | null,
+  kind: "callsign" | "runway",
+  exclude?: Quote | null,
+): Quote | null {
   const text = quote?.trim();
   if (!text) return null;
   let found: Quote | null = null;
@@ -85,6 +90,8 @@ function locate(original: string, quote: string | null, exclude?: Quote | null):
     const before = /([a-z0-9]+)[\s-]+$/i.exec(original.slice(0, start))?.[1];
     const after = /^[\s-]+([a-z0-9]+)/i.exec(original.slice(end))?.[1];
     if ((before && isNumberWord(before)) || (after && isNumberWord(after))) continue;
+    if (after && kind === "callsign" && isLetterWord(after)) continue;
+    if (after && kind === "runway" && /^(left|right|cent(?:er|re)|[lrc])$/i.test(after)) continue;
     if (found) return null;
     found = { start, end, text };
   }
@@ -106,7 +113,7 @@ export function verifyTransmissions(
     remaining = remaining.slice(original.length).trimStart();
     if (index === proposals.length - 1 && remaining) throw new Error("Incomplete transcript split");
 
-    const phrase = locate(original, callsignAsHeard);
+    const phrase = locate(original, callsignAsHeard, "callsign");
     const matches = phrase && matchingCallsigns(phrase.text, candidates);
     const callsign = matches?.size === 1 && proposal.callsign
       ? matches.get(proposal.callsign.trim().toUpperCase()) ?? null
@@ -126,7 +133,7 @@ export function verifyTransmissions(
       if (runway === null && runwayAsHeard === null) return { ...instruction, runway: null };
       const key = runway && runwayKey(runway);
       const end = key && candidates.runways.find((r) => runwayKey(r.designator) === key);
-      const number = locate(original, runwayAsHeard, phrase);
+      const number = locate(original, runwayAsHeard, "runway", phrase);
       if (!end || !number || !matchesRunway(key, number.text)) {
         runwayUnverified = true;
         return { ...instruction, runway: null };

@@ -64,6 +64,16 @@ describe("callsign corrections", () => {
     expect(result).toMatchObject({ match: "rejected", callsign: null, corrected: null });
   });
 
+  it("does not drop a spoken registration suffix from the quote", async () => {
+    const [result] = await ground(turn.original, [{
+      ...turn, callsignAsHeard: "Five four three two", callsign: "N5432",
+    }], {
+      ...candidates,
+      callsigns: [{ ...candidates.callsigns[0], callsign: "N5432", spoken: spokenForms("N5432") }],
+    });
+    expect(result).toMatchObject({ match: "rejected", callsign: null, corrected: null });
+  });
+
   it("requires positive evidence even with only one nearby aircraft", async () => {
     const [result] = await ground(turn.original, [{ ...turn, callsign: "N8732L" }], {
       ...candidates, callsigns: [candidates.callsigns[1]],
@@ -198,6 +208,13 @@ describe("runway assignments", () => {
       ...candidates, airport: "KDCA", runways: runwayCandidates([{ ident: "04", headingTrue: 40 }]),
     });
     expect(result.instructions[0].runway).toBe("04");
+  });
+
+  it("does not drop a spoken side from the quote at a field without parallels", async () => {
+    const result = await landing("4", "four left", {
+      ...candidates, airport: "KDCA", runways: runwayCandidates([{ ident: "04", headingTrue: 40 }]),
+    }, "four");
+    expect(result).toMatchObject({ corrected: null, runwayUnverified: true, instructions: [{ runway: null }] });
   });
 
   it("withholds assignments when the airport has no runway data", async () => {
