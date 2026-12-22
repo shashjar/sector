@@ -125,7 +125,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
   - [x] Offer four layers in this order — Aeronautical, Sectional, Satellite and Street
   - [x] Keep the current view, traffic, weather and tuned feed when switching layers
 - [x] Let me recenter on the tuned airport in one click
-- [ ] Label both runway ends on Satellite and Street
+- [x] Label both runway ends on Satellite and Street
 - [ ] Add a legend for airport colors, receiver indicators and aircraft symbols
 - [ ] Draw extended runway centerlines with configurable distance markers
 - [ ] Add optional distance rings around the selected airport
@@ -140,7 +140,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Audit published frequencies against authoritative records and review the frequency filter. The filter hides all ATIS entries at 79 airports in the bundled data, including KSFO and KJFK.
 - [x] Keep the airport panel within the map and scroll long frequency lists. KCVG has 22 visible entries.
 - [x] Show field elevation, runway dimensions, surface and lighting
-- [ ] Distinguish surveyed runway geometry from approximate centerlines
+- [x] Distinguish surveyed runway geometry from approximate centerlines
 - [x] Link to airport diagrams and published approach procedures
 - [x] Click an airport to see its published frequencies and available LiveATC feeds
 

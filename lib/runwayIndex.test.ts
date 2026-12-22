@@ -13,6 +13,9 @@ it("skips missing or degenerate geometry and groups the surveyed KSFO parallels"
     { properties, geometry: null },
     { properties, geometry: { type: "LineString", coordinates: [] } },
     { properties, geometry: { type: "LineString", coordinates: [[0, 0], [0, 0]] } },
+    { properties, geometry: { type: "LineString", coordinates: [[0, 0], [1, 1], [2, 2]] } },
+    { properties: { airport: "TEST", designator: "H1" },
+      geometry: { type: "LineString", coordinates: [[-120, 40], [-120, 40.001]] } },
   );
   const fetch = vi.fn()
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
@@ -27,6 +30,15 @@ it("skips missing or degenerate geometry and groups the surveyed KSFO parallels"
     runways.collection.features.find((feature) => feature.properties.airport === "KSFO")!.properties,
   );
   expect(index.has("TEST")).toBe(false);
+  const labels = (airport: string) => runways.endpoints.features.filter((f) => f.properties.airport === airport);
+  expect(labels("TEST")).toHaveLength(0);
+  expect(labels("KSQL").map((f) => [f.properties.ident, f.geometry.coordinates])).toEqual([
+    ["12", [-122.25256, 37.51453]],
+    ["30", [-122.24653, 37.5092]],
+  ]);
+  expect(labels("KSFO").map((f) => f.properties.ident).sort())
+    .toEqual(["10L", "10R", "19L", "19R", "1L", "1R", "28L", "28R"]);
+  expect(labels("KJFK").some((f) => f.properties.ident === "04L")).toBe(true);
   const ends = index.get("KSFO")!;
   expect(ends).toHaveLength(8);
   const wind = { windDirDeg: 300, windSpeedKt: 20, windGustKt: 27 };

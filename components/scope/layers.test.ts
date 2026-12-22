@@ -9,7 +9,9 @@ import {
   airportRingHaloLayer,
   airportRingLayer,
   RUNWAY_SOURCE,
-  runwayLayer,
+  RUNWAY_END_SOURCE,
+  runwayEndLayer,
+  runwayLayers,
   selectionLayer,
   TRAFFIC_SOURCE,
   trafficLabelLayer,
@@ -27,6 +29,7 @@ function validate(layers: unknown[]) {
     sources: {
       [AIRPORT_SOURCE]: { type: "geojson", data: "/data/airports.geojson" },
       [RUNWAY_SOURCE]: { type: "geojson", data: "/data/runways.geojson" },
+      [RUNWAY_END_SOURCE]: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
       [TRAFFIC_SOURCE]: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
     },
     layers,
@@ -41,7 +44,8 @@ describe("scope layers", () => {
   it("produces a style MapLibre accepts", () => {
     expect(
       validate([
-        runwayLayer(true),
+        ...runwayLayers(true),
+        runwayEndLayer(true),
         airportRingHaloLayer,
         airportRingLayer,
         airportLabelLayer,
@@ -79,12 +83,28 @@ describe("scope layers", () => {
   });
 
   it("stays valid with runways hidden on the sectional", () => {
-    expect(validate([runwayLayer(false)])).toEqual([]);
+    expect(validate([...runwayLayers(false), runwayEndLayer(false)])).toEqual([]);
   });
 
   it("hides runways only when the basemap draws its own", () => {
-    expect(layoutOf(runwayLayer(true))).toMatchObject({ visibility: "visible" });
-    expect(layoutOf(runwayLayer(false))).toMatchObject({ visibility: "none" });
+    for (const visible of [true, false]) {
+      for (const layer of [...runwayLayers(visible), runwayEndLayer(visible)]) {
+        expect(layer.layout?.visibility).toBe(visible ? "visible" : "none");
+      }
+    }
+  });
+
+  it("reserves dashes for approximate centerlines and leaves runway labels out of overview zooms", () => {
+    for (const layer of runwayLayers(true)) {
+      const dashed = !!layer.paint?.["line-dasharray"];
+      expect(layer.filter).toEqual(["==", ["get", "surveyed"], !dashed]);
+    }
+    expect(runwayLayers(true).filter((layer) => layer.paint?.["line-dasharray"])).toHaveLength(1);
+    expect(runwayEndLayer(true)).toMatchObject({
+      source: RUNWAY_END_SOURCE,
+      minzoom: 12,
+      layout: { "text-field": ["get", "ident"], "text-font": ["Noto Sans Bold"] },
+    });
   });
 
   it("rejects a zoom expression nested inside arithmetic", () => {

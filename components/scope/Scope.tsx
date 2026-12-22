@@ -38,7 +38,9 @@ import {
   airportRingLayer,
   feedBadgeLayer,
   RUNWAY_SOURCE,
-  runwayLayer,
+  RUNWAY_END_SOURCE,
+  runwayEndLayer,
+  runwayLayers,
   selectionLayer,
   TRAFFIC_LAYER,
   TRAFFIC_LABEL_LAYER,
@@ -179,7 +181,10 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
           Runways are suppressed on the sectional, which already draws them.
         */}
         <Source id={RUNWAY_SOURCE} type="geojson" data={runways.data?.collection ?? EMPTY_LINES}>
-          <Layer {...runwayLayer(!basemap.drawsOwnRunways)} />
+          {runwayLayers(!basemap.drawsOwnRunways).map((layer) => <Layer key={layer.id} {...layer} />)}
+        </Source>
+        <Source id={RUNWAY_END_SOURCE} type="geojson" data={runways.data?.endpoints ?? EMPTY_LINES}>
+          <Layer {...runwayEndLayer(!basemap.drawsOwnRunways)} />
         </Source>
 
         <Source

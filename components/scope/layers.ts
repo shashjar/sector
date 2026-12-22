@@ -1,4 +1,4 @@
-import type { ExpressionSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, LineLayerSpecification, SymbolLayerSpecification } from "maplibre-gl";
 import type { LayerProps } from "react-map-gl/maplibre";
 
 import { AIRPORTS_WITH_FEEDS } from "@/lib/feeds";
@@ -36,6 +36,7 @@ const CATEGORY_COLOR: ExpressionSpecification = [
 
 export const AIRPORT_SOURCE = "airports";
 export const RUNWAY_SOURCE = "runways";
+export const RUNWAY_END_SOURCE = "runway-ends";
 export const AIRPORT_LAYER = "airport-rings";
 
 /**
@@ -59,31 +60,60 @@ const ringOpacity = (peak: number): ExpressionSpecification => [
 /** Towered fields read heavier: that is where a controller is, and where there is something to hear. */
 const RING_WIDTH: ExpressionSpecification = ["case", ["get", "hasTower"], 2, 1.4];
 
-/**
- * Runway centerlines.
- */
-export function runwayLayer(visible: boolean): LayerProps {
-  return {
-    id: "runway-lines",
-    type: "line",
+/** Keep surveyed lines readable over bright imagery. Only projected lines are dashed. */
+export function runwayLayers(visible: boolean): LineLayerSpecification[] {
+  const base = {
+    type: "line" as const,
     source: RUNWAY_SOURCE,
     minzoom: 10,
+    layout: { visibility: visible ? "visible" as const : "none" as const },
+  };
+  const surveyed: ExpressionSpecification = ["==", ["get", "surveyed"], true];
+  const width: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 10, 0.8, 13, 2, 16, 4];
+  return [
+    {
+      ...base,
+      id: "runway-casing",
+      filter: surveyed,
+      paint: {
+        "line-color": HALO,
+        "line-opacity": 0.65,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.8, 13, 4, 16, 7],
+      },
+    },
+    {
+      ...base,
+      id: "runway-lines",
+      filter: surveyed,
+      paint: { "line-color": RUNWAY, "line-width": width },
+    },
+    {
+      ...base,
+      id: "runway-approximate",
+      filter: ["==", ["get", "surveyed"], false],
+      paint: { "line-color": "#ffe0a8", "line-width": width, "line-dasharray": [4, 3] },
+    },
+  ];
+}
+
+/** Keep the number on its threshold. Collision detection protects nearby traffic labels. */
+export function runwayEndLayer(visible: boolean): SymbolLayerSpecification {
+  return {
+    id: "runway-end-labels",
+    source: RUNWAY_END_SOURCE,
+    type: "symbol",
+    minzoom: 12,
     layout: {
-      "line-cap": "butt",
       visibility: visible ? "visible" : "none",
+      "text-field": ["get", "ident"],
+      "text-font": ["Noto Sans Bold"],
+      "text-size": ["interpolate", ["linear"], ["zoom"], 12, 11, 15, 14],
+      "text-padding": 1.5,
     },
     paint: {
-      "line-color": RUNWAY,
-      "line-opacity": 0.85,
-      "line-width": [
-        "interpolate",
-        ["exponential", 2],
-        ["zoom"],
-        10,
-        0.6,
-        16,
-        14,
-      ],
+      "text-color": "#ffffff",
+      "text-halo-color": HALO,
+      "text-halo-width": 2.5,
     },
   };
 }
