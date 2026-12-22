@@ -17,6 +17,7 @@
     "@turf/bearing": "^7.4.0",
     "@turf/destination": "^7.4.0",
     "@turf/distance": "^7.4.0",
+    "@vercel/analytics": "^2.0.1",
     "ai": "^7.0.58",
     "maplibre-gl": "5.24.0",
     "mpg123-decoder": "1.0.3",

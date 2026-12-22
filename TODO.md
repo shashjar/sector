@@ -290,8 +290,8 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 - [x] Show when the static airport and runway data was last updated
 - [ ] Track unique visitors and page views in production with Vercel Web Analytics
   - [x] Enable Web Analytics for Sector on the Hobby plan
-  - [ ] Run `npm install @vercel/analytics`
-  - [ ] In `app/layout.tsx`, import `{ Analytics }` from `@vercel/analytics/next` and render `<Analytics />` after `{children}` inside `<body>`
+  - [x] Run `npm install @vercel/analytics`
+  - [x] Render `@vercel/analytics/next` after `{children}` inside `<body>` in `app/layout.tsx` through a production-only client wrapper that strips shared URL parameters
   - [ ] Deploy to production, visit [Sector](https://sector-sandy.vercel.app) and confirm the visit appears in the [Analytics dashboard](https://vercel.com/shashjars-projects/sector/analytics)
 - [x] Generate the US airport, runway and frequency files from OurAirports
 
