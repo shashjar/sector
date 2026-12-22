@@ -1,22 +1,25 @@
 import bearing from "@turf/bearing";
 
+import type { RunwayProperties } from "./airspace";
 import type { RunwayEnd } from "./metar";
 
 /**
  * Runway headings, indexed by airport.
  */
 
-let cache: Promise<Map<string, RunwayEnd[]>> | null = null;
+let cache: Promise<RunwayData> | null = null;
 
-interface RunwayFeature {
-  geometry: { type: string; coordinates: [number, number][] } | null;
-  properties: { airport?: string; designator?: string };
+type Collection = GeoJSON.FeatureCollection<GeoJSON.LineString, RunwayProperties>;
+export interface RunwayData {
+  collection: Collection;
+  headings: Map<string, RunwayEnd[]>;
+  byAirport: Map<string, RunwayProperties[]>;
 }
 
 /**
  * Headings are derived from the drawn geometry rather than read from a field.
  */
-function endsFrom(feature: RunwayFeature): RunwayEnd[] {
+function endsFrom(feature: Collection["features"][number]): RunwayEnd[] {
   if (feature.geometry?.type !== "LineString" || !Array.isArray(feature.geometry.coordinates)) return [];
   const [low, high] = feature.geometry.coordinates;
   if (!low || !high || ![low[0], low[1], high[0], high[1]].every(Number.isFinite)) return [];
@@ -32,27 +35,33 @@ function endsFrom(feature: RunwayFeature): RunwayEnd[] {
 }
 
 /** Loads once per session; every caller after the first awaits the same promise. */
-export function loadRunwayIndex(): Promise<Map<string, RunwayEnd[]>> {
+export function loadRunways(): Promise<RunwayData> {
   cache ??= fetch("/data/runways.geojson")
     .then((response) => {
       if (!response.ok) throw new Error(`runways: HTTP ${response.status}`);
-      return response.json() as Promise<{ features: RunwayFeature[] }>;
+      return response.json() as Promise<Collection>;
     })
     .then((collection) => {
-      const index = new Map<string, RunwayEnd[]>();
+      const headings = new Map<string, RunwayEnd[]>();
+      const byAirport = new Map<string, RunwayProperties[]>();
       for (const feature of collection.features) {
         const airport = feature.properties.airport;
         if (!airport) continue;
         const ends = endsFrom(feature);
         if (ends.length === 0) continue;
-        index.set(airport, [...(index.get(airport) ?? []), ...ends]);
+        headings.set(airport, [...(headings.get(airport) ?? []), ...ends]);
+        byAirport.set(airport, [...(byAirport.get(airport) ?? []), feature.properties]);
       }
-      return index;
+      return { collection, headings, byAirport };
     })
-    .catch(() => {
+    .catch((error) => {
       cache = null;
-      return new Map<string, RunwayEnd[]>();
+      throw error;
     });
 
   return cache;
+}
+
+export async function loadRunwayIndex(): Promise<Map<string, RunwayEnd[]>> {
+  return loadRunways().then((data) => data.headings, () => new Map());
 }

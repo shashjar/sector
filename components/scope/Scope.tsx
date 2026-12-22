@@ -41,6 +41,7 @@ import {
   trafficLayer,
 } from "./layers";
 import { buildTargetIcons } from "./trafficIcon";
+import { useRunways } from "./useRunways";
 import type { AircraftSelection, TrafficState, TrafficStatus } from "./useTraffic";
 
 /**
@@ -48,6 +49,7 @@ import type { AircraftSelection, TrafficState, TrafficStatus } from "./useTraffi
  * missing rather than letting them wonder.
  */
 const COVERAGE_GAP_THRESHOLD = 4;
+const EMPTY_LINES: GeoJSON.FeatureCollection<GeoJSON.LineString> = { type: "FeatureCollection", features: [] };
 
 interface ScopeProps {
   airports: AirportCollection;
@@ -60,6 +62,7 @@ interface ScopeProps {
 
 export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAircraft, traffic }: ScopeProps) {
   const [basemapId, setBasemapId] = useState<BasemapId>(DEFAULT_BASEMAP);
+  const runways = useRunways();
   const [hovering, setHovering] = useState(false);
   const [coverageGap, setCoverageGap] = useState(false);
   const tileFailures = useRef(0);
@@ -159,7 +162,7 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
         {/*
           Runways are suppressed on the sectional, which already draws them.
         */}
-        <Source id={RUNWAY_SOURCE} type="geojson" data="/data/runways.geojson">
+        <Source id={RUNWAY_SOURCE} type="geojson" data={runways.data?.collection ?? EMPTY_LINES}>
           <Layer {...runwayLayer(!basemap.drawsOwnRunways)} />
         </Source>
 
@@ -211,6 +214,11 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
           ) : null}
 
           <TrafficStatus status={traffic.status} count={traffic.count} />
+          {runways.failed && !basemap.drawsOwnRunways && (
+            <button type="button" onClick={runways.retry} className="mt-2 block rounded bg-surface p-2 text-xs text-accent">
+              Runways unavailable · Try again
+            </button>
+          )}
         </div>
 
         <BasemapSwitcher value={basemapId} onChange={selectBasemap} />

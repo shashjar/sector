@@ -163,7 +163,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [ ] Offer recovery when WebGL is unavailable or the map fails to initialize
 - [ ] Isolate audio meter updates and traffic interpolation so they don't rerender the whole cockpit
 - [ ] Pause unnecessary weather polling in hidden tabs and refresh weather and traffic promptly when returning, respecting provider cooldowns
-- [ ] Share loaded airport and runway data to avoid duplicate downloads and parsing
+- [x] Share loaded airport and runway data to avoid duplicate downloads and parsing
 - [x] Refresh the audio meter at most 25 times per second while processing every sample
 
 ## Usability and Accessibility

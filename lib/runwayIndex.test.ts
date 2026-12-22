@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { runwayWinds } from "./metar";
-import { loadRunwayIndex } from "./runwayIndex";
+import { loadRunwayIndex, loadRunways } from "./runwayIndex";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -14,8 +14,18 @@ it("skips missing or degenerate geometry and groups the surveyed KSFO parallels"
     { properties, geometry: { type: "LineString", coordinates: [] } },
     { properties, geometry: { type: "LineString", coordinates: [[0, 0], [0, 0]] } },
   );
-  vi.stubGlobal("fetch", async () => Response.json(data));
-  const index = await loadRunwayIndex();
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json(data));
+  vi.stubGlobal("fetch", fetch);
+  expect((await loadRunwayIndex()).size).toBe(0);
+  const [index, runways] = await Promise.all([loadRunwayIndex(), loadRunways()]);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(index).toBe(runways.headings);
+  expect(runways.byAirport.get("KSFO")).toHaveLength(4);
+  expect(runways.byAirport.get("KSFO")![0]).toBe(
+    runways.collection.features.find((feature) => feature.properties.airport === "KSFO")!.properties,
+  );
   expect(index.has("TEST")).toBe(false);
   const ends = index.get("KSFO")!;
   expect(ends).toHaveLength(8);
