@@ -243,7 +243,7 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 - [ ] Have me find relevant NOTAMs and temporary flight restrictions, explain their effect and revise the plan
 - [ ] Let me work out weight and balance, density altitude, takeoff and landing performance, climb, fuel burn and reserves before revealing the calculation steps and sources
 - [ ] Change a passenger, baggage, fuel load, temperature or runway and show which margins changed. Flag inputs outside the published performance data.
-- [ ] Build a navigation log by hand, then check wind correction, heading, groundspeed, time and fuel for each leg
+- [x] Build a navigation log by hand, then check wind correction, heading, groundspeed, time and fuel for each leg
 - [ ] Fly the route on the map with the ownship symbol hidden. Use landmarks, time and heading to estimate position, then compare with the simulated track.
 - [ ] Introduce a stronger headwind, a lowering ceiling, a closed destination or a lost checkpoint. Have me choose when to turn back, divert or land and update the plan.
 
