@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { SegmenterState, Transmission } from "@/components/scope/useSegmenter";
-import type {
-  GroundedTransmission,
-  TranscriptEntry,
-} from "@/components/scope/useTranscripts";
+import type { TranscriptEntry } from "@/components/scope/useTranscripts";
 import type { TunerState } from "@/components/scope/useTuner";
 import { useNow } from "@/components/useNow";
+import { findFeed } from "@/lib/feeds";
+import type { GroundedTransmission } from "@/lib/grounding";
 
 const STICK_THRESHOLD_PX = 48;
 
@@ -256,7 +255,7 @@ function TransmissionCard({
         </p>
       ) : null}
 
-      <Transcript entry={transcript} />
+      <Transcript entry={transcript} mount={transmission.mount} />
     </li>
   );
 }
@@ -272,7 +271,7 @@ function formatAge(seconds: number): string {
 /**
  * The transcript, or an account of why there isn't one.
  */
-function Transcript({ entry }: { entry: TranscriptEntry | undefined }) {
+function Transcript({ entry, mount }: { entry: TranscriptEntry | undefined; mount: string }) {
   if (entry?.status === "skipped") return null;
 
   if (!entry || entry.status === "transcribing") {
@@ -285,37 +284,25 @@ function Transcript({ entry }: { entry: TranscriptEntry | undefined }) {
     );
   }
 
-  if (entry.status === "grounding") {
-    return <Note>Matching to traffic…</Note>;
-  }
+  if (!entry.raw) return <Note>No speech recognised</Note>;
 
-  if (!entry.raw) {
-    return <Note>No speech recognised</Note>;
-  }
-
-  if (entry.error) {
+  if (!entry.grounded?.length) {
     return (
       <>
         <p className="mt-1.5 text-[0.82rem] leading-snug text-text">{entry.raw}</p>
-        <Note>Not matched to traffic: {entry.error}</Note>
+        {entry.status === "grounding" ? <Note>Matching to traffic…</Note> : null}
+        {entry.error ? <Note>{entry.error}</Note> : null}
+        {entry.grounded ? <Note>No transmission identified</Note> : null}
       </>
     );
   }
 
-  if (!entry.grounded) {
-    return (
-      <p className="mt-1.5 text-[0.82rem] leading-snug text-text">{entry.raw}</p>
-    );
-  }
-
-  if (entry.grounded.length === 0) {
-    return <Note>Not a transmission</Note>;
-  }
-
+  const position = findFeed(mount)?.positions;
+  const controller = position === "Ground" || position === "Tower" ? position : "Controller";
   return (
     <div className="mt-1.5 flex flex-col gap-2">
       {entry.grounded.map((grounded, index) => (
-        <GroundedCard key={index} grounded={grounded} />
+        <GroundedCard key={index} grounded={grounded} controller={controller} />
       ))}
     </div>
   );
@@ -329,7 +316,13 @@ function Note({ children }: { children: React.ReactNode }) {
   );
 }
 
-function GroundedCard({ grounded }: { grounded: GroundedTransmission }) {
+function GroundedCard({
+  grounded,
+  controller,
+}: {
+  grounded: GroundedTransmission;
+  controller: string;
+}) {
   const chips = instructionChips(grounded.instructions);
 
   return (
@@ -343,37 +336,44 @@ function GroundedCard({ grounded }: { grounded: GroundedTransmission }) {
           }`}
         >
           {grounded.speaker === "controller"
-            ? "Tower"
+            ? controller
             : grounded.speaker === "aircraft"
               ? "Aircraft"
               : "Unknown"}
         </span>
 
-        {grounded.callsign ? (
+        {grounded.match === "ambiguous" ? (
+          <span className="rounded-sm bg-accent-wash px-1.5 py-0.5 text-xs font-medium text-accent-bright">
+            Ambiguous callsign
+          </span>
+        ) : grounded.match === "low_confidence" ? (
+          <span className="tnum rounded-sm bg-accent-wash px-1.5 py-0.5 text-xs font-medium text-accent-bright">
+            Low confidence · {grounded.callsign}? ({Math.round(grounded.confidence * 100)}%)
+          </span>
+        ) : grounded.callsign ? (
           <span className="rounded-sm bg-accent-wash px-1.5 py-0.5 font-mono text-[0.68rem] tracking-[0.04em] text-accent-bright">
             {grounded.callsign}
           </span>
         ) : (
           <span
-            className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[0.62rem] uppercase tracking-[0.08em] text-text-faint"
-            title={
-              grounded.rejectedCallsign
-                ? `Heard “${grounded.rejectedCallsign}”, which is not an aircraft in range. Most likely no ADS-B Out.`
-                : "No aircraft in range matched what was said."
-            }
+            className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[0.62rem] uppercase tracking-[0.08em] text-text-dim"
+            title={grounded.match === "rejected"
+              ? "The proposed callsign could not be verified against this clip and nearby traffic."
+              : "No nearby aircraft matched this transmission."}
           >
             Unmatched
           </span>
         )}
-
-        {grounded.callsign && grounded.confidence < 0.75 ? (
-          <span className="tnum font-mono text-[0.62rem] text-text-faint">
-            {Math.round(grounded.confidence * 100)}%
-          </span>
+        {grounded.runwayUnverified ? (
+          <span className="text-xs text-accent-bright">Unverified runway</span>
         ) : null}
       </div>
 
-      <p className="mt-1 text-[0.82rem] leading-snug text-text">{grounded.corrected}</p>
+      <p className="mt-1 text-[0.82rem] leading-snug text-text">
+        {grounded.corrected === null ? (
+          <><span className="mr-1 text-xs text-text-dim">Original</span> {grounded.original}</>
+        ) : grounded.corrected}
+      </p>
 
       {chips.length > 0 ? (
         <div className="mt-1.5 flex flex-wrap gap-1">

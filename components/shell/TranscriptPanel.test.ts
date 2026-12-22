@@ -1,0 +1,70 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it, vi } from "vitest";
+
+import type { TranscriptEntry } from "@/components/scope/useTranscripts";
+import type { GroundedTransmission } from "@/lib/grounding";
+import { TranscriptPanel } from "./TranscriptPanel";
+
+const turn: GroundedTransmission = {
+  speaker: "controller",
+  original: "Three two lima, hold.",
+  corrected: "N5432L, hold.",
+  match: "matched",
+  callsign: "N5432L",
+  confidence: 0.9,
+  instructions: [],
+  runwayUnverified: false,
+};
+
+function renderClip(mount: string, entry: Partial<TranscriptEntry> = {}) {
+  const clip = {
+    id: "clip", mount, durationSec: 3, receivedAt: 0, audioUrl: "blob:clip",
+    candidates: null, reason: "silence",
+  } as const;
+  return renderToStaticMarkup(createElement(TranscriptPanel, {
+    tuner: {
+      feed: null, worklet: null, error: null, status: "idle", tunedAt: null,
+      tune: vi.fn(), stop: vi.fn(), retry: vi.fn(),
+    },
+    segmenter: {
+      transmissions: [clip],
+      level: 0, capturing: false, error: null,
+    },
+    transcripts: new Map<string, TranscriptEntry>([["clip", { status: "done", raw: turn.original, grounded: [turn], ...entry }]]),
+    transcribing: true,
+    onTranscribingChange: vi.fn(),
+  }));
+}
+
+it.each([
+  ["ksfo_gnd", "Ground"], ["ksfo_twr", "Tower"], ["koak", "Controller"], ["other", "Controller"],
+])("labels a saved %s clip as %s after listening stops", (mount, label) => {
+  expect(renderClip(mount)).toContain(`>${label}</span>`);
+});
+
+it("keeps the Aircraft label on a ground feed", () => {
+  const html = renderClip("ksfo_gnd", { grounded: [{ ...turn, speaker: "aircraft" }] });
+  expect(html).toContain(">Aircraft</span>");
+});
+
+it("shows raw text on a matching failure", () => {
+  const html = renderClip("ksfo_twr", { grounded: undefined, error: "Traffic matching unavailable" });
+  expect(html).toContain(turn.original);
+  expect(html).toContain("Traffic matching unavailable");
+});
+
+it.each([
+  ["low_confidence", "Low confidence"], ["ambiguous", "Ambiguous callsign"], ["rejected", "Unmatched"],
+] as const)("labels %s and displays the original words", (match, label) => {
+  const html = renderClip("ksfo_twr", {
+    grounded: [{
+      ...turn, match, corrected: null, callsign: match === "low_confidence" ? turn.callsign : null,
+      confidence: match === "low_confidence" ? 0.6 : 0,
+    }],
+  });
+  expect(html).toContain(label);
+  expect(html).toContain(turn.original);
+  expect(html).not.toContain(turn.corrected);
+  if (match !== "low_confidence") expect(html).not.toContain(turn.callsign);
+});

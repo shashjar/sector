@@ -1,7 +1,9 @@
 import { generateObject } from "ai";
 import { z } from "zod";
 
-import { describeCandidates, validateCallsign, type CandidateSet } from "@/lib/candidates";
+import { describeCandidates, type CandidateSet } from "@/lib/candidates";
+import { fieldRunways } from "./runways";
+import { Proposal, verifyTransmissions } from "./verify";
 
 /**
  * Turn a raw transcript into typed transmissions, grounded in what is actually
@@ -13,7 +15,7 @@ import { describeCandidates, validateCallsign, type CandidateSet } from "@/lib/c
  * into a closed-set one, which is the only reason callsigns come out right.
  *
  * Whatever it returns is then checked against the candidate set before it
- * reaches the client. See `validateCallsign`.
+ * reaches the client. Only verified replacements can change the text.
  */
 
 /**
@@ -26,56 +28,9 @@ const MODEL = process.env.GROUND_MODEL ?? "anthropic/claude-haiku-4.5";
 
 export const maxDuration = 60;
 
-const Instruction = z.object({
-  type: z
-    .enum([
-      "landing_clearance",
-      "takeoff_clearance",
-      "line_up_and_wait",
-      "taxi",
-      "hold_short",
-      "heading",
-      "altitude",
-      "speed",
-      "squawk",
-      "frequency_change",
-      "traffic_advisory",
-      "readback",
-      "other",
-    ])
-    .describe("What kind of instruction or report this is."),
-  runway: z.string().nullable().describe("Runway designator, e.g. 28R. Null if none."),
-  headingDeg: z.number().nullable().describe("Assigned heading in degrees magnetic."),
-  altitudeFt: z.number().nullable().describe("Assigned altitude in feet."),
-  speedKt: z.number().nullable().describe("Assigned speed in knots."),
-  squawk: z.string().nullable().describe("Assigned transponder code, four digits 0-7."),
-  frequencyMhz: z.number().nullable().describe("Frequency to contact, e.g. 121.6."),
-});
-
-const Transmission = z.object({
-  speaker: z
-    .enum(["controller", "aircraft", "unknown"])
-    .describe("Who is talking. Controllers issue instructions; aircraft read them back."),
-  callsign: z
-    .string()
-    .nullable()
-    .describe(
-      "The aircraft this transmission is to or from, written exactly as it appears in the candidate list. Null if no candidate matches.",
-    ),
-  confidence: z
-    .number()
-    .min(0)
-    .max(1)
-    .describe("How confident you are in the callsign match, 0 to 1."),
-  corrected: z
-    .string()
-    .describe("The transmission with callsigns and runways corrected to the candidates."),
-  instructions: z.array(Instruction),
-});
-
 const Grounded = z.object({
   transmissions: z
-    .array(Transmission)
+    .array(Proposal)
     .describe(
       "One entry per distinct radio transmission in this clip. Usually one; a busy frequency can put several in a single clip.",
     ),
@@ -106,7 +61,12 @@ Rules:
   from silence, return an empty transmissions array.
 - One clip can contain several transmissions — a clearance, its readback, and a
   call to a different aircraft. Return one entry each, in the order spoken.
-- Correct runway numbers to runways that exist at this field.
+- Split the transcript verbatim. Preserve the original wording, case and punctuation.
+  Copy the words as heard into callsignAsHeard and runwayAsHeard. Do not expand
+  abbreviations in these quotes. Put corrections only in callsign and runway.
+- If several candidates fit an abbreviation equally well, return a null callsign
+  and keep the abbreviation in callsignAsHeard.
+- Only assign a runway listed at this field. Never guess a missing side.
 - Set confidence honestly. Below 0.5 means you are guessing.`;
 
 export async function POST(request: Request) {
@@ -132,6 +92,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    candidates.runways = await fieldRunways(candidates);
     const { object } = await generateObject({
       model: MODEL,
       schema: Grounded,
@@ -146,16 +107,7 @@ ${transcript}
       abortSignal: request.signal,
     });
 
-    const transmissions = object.transmissions.map((transmission) => {
-      const callsign = validateCallsign(transmission.callsign, candidates);
-      const rejected = transmission.callsign !== null && callsign === null;
-      return {
-        ...transmission,
-        callsign,
-        confidence: callsign === null ? 0 : transmission.confidence,
-        rejectedCallsign: rejected ? transmission.callsign : null,
-      };
-    });
+    const transmissions = verifyTransmissions(transcript, object.transmissions, candidates);
 
     return Response.json({ transmissions, model: MODEL });
   } catch (error) {

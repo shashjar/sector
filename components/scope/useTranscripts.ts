@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import type { CandidateSet } from "@/lib/candidates";
 
 import type { Transmission } from "./useSegmenter";
+import type { GroundedTransmission } from "@/lib/grounding";
+import { groundTranscript } from "./groundTranscript";
 
 /**
  * How many clips to process at once.
@@ -18,28 +20,6 @@ export type TranscriptStatus =
   | "failed"
   /** Captured with transcription switched off. No request was ever made. */
   | "skipped";
-
-/** One radio transmission, after grounding. */
-export interface GroundedTransmission {
-  speaker: "controller" | "aircraft" | "unknown";
-  /** Guaranteed to be an aircraft that was in range, or null. */
-  callsign: string | null;
-  confidence: number;
-  corrected: string;
-  instructions: {
-    type: string;
-    runway: string | null;
-    headingDeg: number | null;
-    altitudeFt: number | null;
-    speedKt: number | null;
-    squawk: string | null;
-    frequencyMhz: number | null;
-  }[];
-  /**
-   * A callsign the model produced that we refused to accept.
-   */
-  rejectedCallsign: string | null;
-}
 
 export interface TranscriptEntry {
   status: TranscriptStatus;
@@ -117,30 +97,7 @@ export function useTranscripts(
 
             update(transmission.id, { status: "grounding", raw });
 
-            if (!candidates) {
-              // No traffic picture means no candidate set, and without one the
-              // grounding step has nothing to choose from. Show the raw text
-              // rather than pretending it was verified.
-              update(transmission.id, { status: "done", raw });
-              return;
-            }
-
-            const grounding = await fetch("/api/ground", {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ transcript: raw, candidates }),
-            });
-            const result = (await grounding.json()) as {
-              transmissions?: GroundedTransmission[];
-              error?: string;
-            };
-
-            update(
-              transmission.id,
-              grounding.ok && result.transmissions
-                ? { status: "done", raw, grounded: result.transmissions }
-                : { status: "done", raw, error: result.error ?? "grounding failed" },
-            );
+            update(transmission.id, await groundTranscript(raw, candidates, transmission.mount));
           } catch {
             update(transmission.id, {
               status: "failed",
