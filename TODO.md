@@ -160,7 +160,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 ## Performance and Reliability
 
 - [ ] Distinguish unavailable services, empty results, rate limits and local configuration errors in the UI
-- [ ] Offer recovery when WebGL is unavailable or the map fails to initialize
+- [x] Offer recovery when WebGL is unavailable or the map fails to initialize
 - [ ] Isolate audio meter updates and traffic interpolation so they don't rerender the whole cockpit
 - [x] Pause unnecessary weather polling in hidden tabs and refresh weather and traffic promptly when returning, respecting provider cooldowns
 - [x] Share loaded airport and runway data to avoid duplicate downloads and parsing

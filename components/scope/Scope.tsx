@@ -24,10 +24,12 @@ import {
 } from "@/lib/basemaps";
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from "@/lib/constants";
 import type { AirportCollection } from "@/lib/airportIndex";
+import type { LonLat } from "@/lib/airspace";
 
 import { buildChartIcons } from "./chartIcons";
 import { chartLayers, CHART_SOURCES } from "./chartLayers";
 import { ChartKey } from "./ChartKey";
+import { MapFallback, MapReady, type MapFailure, type MapStatus } from "./MapFallback";
 import { RadarLayer, RadarToggle, useRadar } from "./Radar";
 import { BasemapSwitcher } from "./BasemapSwitcher";
 import {
@@ -66,13 +68,15 @@ const EMPTY_LINES: GeoJSON.FeatureCollection<GeoJSON.LineString> = { type: "Feat
 interface ScopeProps {
   airports: AirportCollection;
   mapRef: React.RefObject<MapRef | null>;
-  onReady: (ready: boolean) => void;
+  initialCenter?: LonLat;
+  onStatus: (status: MapStatus) => void;
   onSelectAirport: (airport: { ident: string; name: string } | null) => void;
   onSelectAircraft: (aircraft: AircraftSelection) => void;
   traffic: TrafficState;
 }
 
-export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAircraft, traffic }: ScopeProps) {
+export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirport, onSelectAircraft, traffic }: ScopeProps) {
+  const [failure, setFailure] = useState<MapFailure | null>(null);
   const [basemapId, setBasemapId] = useState<BasemapId>(DEFAULT_BASEMAP);
   const runways = useRunways();
   const radar = useRadar();
@@ -98,8 +102,14 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
   );
 
   const handleError = useCallback((event: ErrorEvent) => {
-    const { sourceId } = event as ErrorEvent & { sourceId?: string };
-
+    // react-maplibre reports import and constructor failures with no map.
+    // Errors emitted by an existing map (including tiles) have a target.
+    const { target, sourceId } = event as ErrorEvent & { target?: MapLibreMap | null; sourceId?: string };
+    if (target === null) {
+      setFailure(/webgl/i.test(event.error?.message ?? "") ? "webgl" : "startup");
+      onStatus("unavailable");
+      return;
+    }
     if (sourceId?.startsWith("radar-")) return;
     if (sourceId?.startsWith("chart-")) setChartError(true);
     if (sourceId?.startsWith("base-")) {
@@ -112,7 +122,7 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
     // Anything that is not a basemap tile is a genuine fault — unparseable
     // GeoJSON, a rejected layer, a missing glyph range.
     console.error("[scope]", sourceId ? `source "${sourceId}":` : "", event.error ?? event);
-  }, [basemapId]);
+  }, [basemapId, onStatus]);
 
   const registerIcons = useCallback((event: { target: MapLibreMap }) => {
     const map = event.target;
@@ -147,12 +157,16 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
     [onSelectAirport, onSelectAircraft],
   );
 
+  // Retry mounts a fresh map. Keep the rest of the cockpit, including
+  // the selected airport, weather and any live audio, running throughout.
+  if (failure) return <MapFallback reason={failure} onRetry={() => setFailure(null)} />;
+
   return (
     <div className="relative h-full w-full">
       <Map
         initialViewState={{
-          longitude: DEFAULT_CENTER.lon,
-          latitude: DEFAULT_CENTER.lat,
+          longitude: initialCenter?.[0] ?? DEFAULT_CENTER.lon,
+          latitude: initialCenter?.[1] ?? DEFAULT_CENTER.lat,
           zoom: DEFAULT_ZOOM,
         }}
         mapStyle={STYLE}
@@ -163,7 +177,6 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
         onStyleData={registerIcons}
         onLoad={(event) => {
           registerIcons(event);
-          onReady(true);
         }}
         interactiveLayerIds={[AIRPORT_LAYER, TRAFFIC_LAYER, TRAFFIC_LABEL_LAYER]}
         onClick={handleClick}
@@ -172,6 +185,7 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
         cursor={hovering ? "pointer" : "auto"}
         style={{ width: "100%", height: "100%" }}
       >
+        <MapReady onStatus={onStatus} />
         {BASEMAP_ORDER.map((id) => <Layer key={id} {...rasterLayer(id, basemapId)} />)}
         <RadarLayer radar={radar} />
         {CHART_SOURCES.flatMap((name) => chartLayers(name, chart)).map((layer) => (

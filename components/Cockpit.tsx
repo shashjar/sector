@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 
+import type { MapStatus } from "@/components/scope/MapFallback";
 import { Scope } from "@/components/scope/Scope";
 import { useReplay } from "@/components/scope/useReplay";
 import { useSegmenter } from "@/components/scope/useSegmenter";
@@ -24,7 +25,7 @@ import { WeatherBar } from "@/components/shell/WeatherBar";
 import { loadAirports, type Airport, type AirportCollection, type AirportIndex } from "@/lib/airportIndex";
 import type { Frequency } from "@/lib/airspace";
 import { buildCandidateSet, type TunedField } from "@/lib/candidates";
-import { DEFAULT_ZOOM } from "@/lib/constants";
+import { DEFAULT_AIRPORT, DEFAULT_ZOOM } from "@/lib/constants";
 import type { Feed } from "@/lib/feeds";
 import { loadRunwayIndex } from "@/lib/runwayIndex";
 
@@ -70,7 +71,8 @@ export function Cockpit() {
   const mapRef = useRef<MapRef>(null);
   const panel = useTranscriptVisibility();
   const panelToggle = useRef<HTMLButtonElement>(null);
-  const [mapReady, setMapReady] = useState(false);
+  const [mapStatus, setMapStatus] = useState<MapStatus>("loading");
+  const mapReady = mapStatus === "ready";
   const [selected, setSelected] = useState<SelectedAirport | AircraftSelection | null>(null);
   const airport = selected && "ident" in selected ? selected : null;
   const aircraft = selected && "id" in selected ? selected : null;
@@ -82,10 +84,22 @@ export function Cockpit() {
 
   const tuner = useTuner();
   const feedAirport = tuner.feed && airports?.byIdent.get(tuner.feed.airport);
+  // A search may finish while MapLibre is still being imported. Honor the
+  // latest choice before the traffic and weather watchers read the viewport.
+  const pendingCenter = useRef<Airport | null>(null);
+  useEffect(() => {
+    if (!mapReady || !pendingCenter.current) return;
+    const target = pendingCenter.current;
+    pendingCenter.current = null;
+    if (target.ident === (airport?.ident ?? feedAirport?.ident)) {
+      mapRef.current?.jumpTo({ center: target.position });
+    }
+  }, [mapReady, airport, feedAirport]);
   const [weatherPinned, setWeatherPinned] = useState(false);
   const weather = useWeather(
-    mapRef, mapReady, airports,
-    weatherPinned && feedAirport ? feedAirport.ident : airport?.ident ?? null,
+    mapRef, mapStatus, airports,
+    weatherPinned && feedAirport ? feedAirport.ident : airport?.ident ??
+      (mapReady ? null : feedAirport?.ident ?? DEFAULT_AIRPORT),
   );
   const [loadedField, setLoadedField] = useState<TunedField | null>(null);
   // Invalidate synchronously, before the new field's effect or indexes load.
@@ -180,6 +194,7 @@ export function Cockpit() {
     if (feed) handleTune(feed);
     else setSelected(target);
     const map = mapRef.current;
+    pendingCenter.current = map ? null : target;
     if (map) {
       map.easeTo({
         center: target.position,
@@ -210,7 +225,8 @@ export function Cockpit() {
           <Scope
             airports={airports?.collection ?? EMPTY_AIRPORTS}
             mapRef={mapRef}
-            onReady={setMapReady}
+            onStatus={setMapStatus}
+            initialCenter={airport ? airports?.byIdent.get(airport.ident)?.position : feedAirport?.position}
             onSelectAirport={setSelected}
             onSelectAircraft={(target) => showAircraft(target, true)}
             traffic={traffic}

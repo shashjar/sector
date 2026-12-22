@@ -19,6 +19,7 @@ import { loadRunwayIndex } from "@/lib/runwayIndex";
 import { retryAfterMs } from "@/lib/trafficRetry";
 
 import { AIRPORT_SOURCE } from "./layers";
+import type { MapStatus } from "./MapFallback";
 
 const POLL_INTERVAL_MS = 120_000;
 const MAX_STATIONS = 80;
@@ -99,8 +100,8 @@ export function weatherTarget(airports: AirportIndex | null, ident: string | nul
   return { ident, nearby };
 }
 
-/** Keep the bar and MapLibre feature state on the same observation clock. */
-export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState) => void) {
+/** A failed map leaves station lookup and polling available through the airport index. */
+export function watchWeather(map: maplibregl.Map | null, update: (weather: WeatherState) => void) {
   let target: WeatherTarget | null = null;
   let viewport: Station[] = [];
   let stations: Station[] = [];
@@ -121,6 +122,7 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
   }
 
   function paint(next: Map<string, FlightCategory>) {
+    if (!map) return;
     const source = map.getSource(AIRPORT_SOURCE);
     if (!source) return;
     if (source !== colorSource) {
@@ -180,10 +182,12 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
   async function poll(reason: "timer" | "move" | "resume" = "timer") {
     if (document.hidden) return;
     const previous = stations;
-    const { lng, lat } = map.getCenter();
-    viewport = map.getSource(AIRPORT_SOURCE)
-      ? nearestStations([lng, lat], map.querySourceFeatures(AIRPORT_SOURCE)).slice(0, MAX_STATIONS)
-      : [];
+    if (map?.getSource(AIRPORT_SOURCE)) {
+      const { lng, lat } = map.getCenter();
+      viewport = nearestStations([lng, lat], map.querySourceFeatures(AIRPORT_SOURCE)).slice(0, MAX_STATIONS);
+    } else {
+      viewport = [];
+    }
     const visible = new Set(viewport.map((station) => station.icao));
     stations = viewport.concat(target?.nearby.filter((station) => !visible.has(station.icao)) ?? []);
     const now = Date.now();
@@ -274,17 +278,17 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
   void poll();
   const clock = setInterval(() => { if (!document.hidden) publish(); }, 30_000);
   document.addEventListener("visibilitychange", onVisibility);
-  map.on("moveend", onMove);
-  map.on("sourcedata", onSourceData);
+  map?.on("moveend", onMove);
+  map?.on("sourcedata", onSourceData);
   function stop() {
     document.removeEventListener("visibilitychange", onVisibility);
     clearTimeout(timer);
     clearInterval(clock);
-    map.off("moveend", onMove);
-    map.off("sourcedata", onSourceData);
+    map?.off("moveend", onMove);
+    map?.off("sourcedata", onSourceData);
     inFlight?.abort();
     // MapLibre drops its style (and all feature state) when the map unmounts.
-    if (map.style) paint(new Map());
+    if (map?.style) paint(new Map());
   }
   function setTarget(next: WeatherTarget | null) {
     if (next === target) return;
@@ -296,7 +300,7 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
 
 export function useWeather(
   mapRef: React.RefObject<MapRef | null>,
-  ready: boolean,
+  mapStatus: MapStatus,
   airports: AirportIndex | null,
   targetIdent: string | null,
 ) {
@@ -304,17 +308,18 @@ export function useWeather(
   const target = useMemo(() => weatherTarget(airports, targetIdent), [airports, targetIdent]);
   const watcher = useRef<ReturnType<typeof watchWeather> | null>(null);
   useEffect(() => {
-    const map = mapRef.current?.getMap();
-    if (!ready || !map) return;
+    if (mapStatus === "loading") return;
+    const map = mapStatus === "ready" ? mapRef.current?.getMap() : null;
+    if (map === undefined) return;
     watcher.current = watchWeather(map, setWeather);
     return () => {
       watcher.current?.stop();
       watcher.current = null;
     };
-  }, [mapRef, ready]);
+  }, [mapRef, mapStatus]);
   useEffect(() => {
     void watcher.current?.setTarget(target);
-  }, [target, ready]);
+  }, [target, mapStatus]);
   // A click can change the target one render before the effect runs.
   return weather.targetIdent === (target?.ident ?? null) ? weather : INITIAL;
 }

@@ -89,6 +89,44 @@ const airports = indexAirports({
 } as AirportCollection);
 
 describe("weather map and bar", () => {
+  it("tracks the selected field and refreshes it without a map", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql, haf)).mockResolvedValueOnce(batch(sql));
+    const update = vi.fn<(state: WeatherState) => void>();
+    const watcher = watchWeather(null, update);
+    stop = watcher.stop;
+    expect(fetchWeather).not.toHaveBeenCalled();
+    await watcher.setTarget(weatherTarget(airports, "SQL"));
+    expect(fetchWeather).toHaveBeenCalledWith("/api/wx?ids=KSQL,KHAF", expect.anything());
+    const current = () => update.mock.calls.at(-1)![0];
+    expect(current().focused?.icao).toEqual("KSQL");
+    expect(current().focusedRunways).not.toBeNull();
+    await watcher.setTarget(weatherTarget(airports, "HAF"));
+    expect(fetchWeather).toHaveBeenCalledOnce();
+    expect(current().focused?.icao).toEqual("KHAF");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(fetchWeather).toHaveBeenCalledTimes(2);
+    expect(current().focused?.icao).toEqual("KSQL");
+    expect(current().distanceNm).toBeGreaterThan(0);
+    expect(current().focusedRunways).toBeNull();
+  });
+
+  it("cancels a late mapless weather request after map recovery", async () => {
+    const pending = Promise.withResolvers<Response>();
+    fetchWeather.mockReturnValueOnce(pending.promise);
+    const update = vi.fn<(state: WeatherState) => void>();
+    const watcher = watchWeather(null, update);
+    stop = watcher.stop;
+    const request = watcher.setTarget(weatherTarget(airports, "SQL"));
+    stop();
+    expect(fetchWeather.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    update.mockClear();
+    pending.resolve(batch(sql));
+    await request;
+    await vi.advanceTimersByTimeAsync(180_000);
+    expect(update).not.toHaveBeenCalled();
+    expect(fetchWeather).toHaveBeenCalledOnce();
+  });
+
   it("compares successive measured values, keeping reports separate by field and expiring old history", async () => {
     const previous = {
       ...sql, observedAt: now - 180 * 60_000, raw: "Previous SQL report", visibilitySm: 3,
