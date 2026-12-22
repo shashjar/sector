@@ -27,16 +27,18 @@ export function Mode({ guided, setGuided }: { guided: boolean; setGuided: (value
   );
 }
 
-export function Setup({ initial, guided, setGuided, phases, start, briefing }: {
+export function Setup({ initial, initialDrill, guided, setGuided, phases, start, briefing }: {
   initial: LessonSetup;
+  initialDrill?: string;
   guided: boolean;
   setGuided: (guided: boolean) => void;
   phases: string[];
-  start: (setup: LessonSetup, phase: string) => void;
+  start: (setup: LessonSetup, phase: string, timed: boolean) => void;
   briefing: React.ReactNode;
 }) {
   const [values, setValues] = useState(initial);
-  const [phase, setPhase] = useState(phases[0]);
+  const [phase, setPhase] = useState(initialDrill ?? phases[0]);
+  const [timed, setTimed] = useState(!!initialDrill);
   function field(key: keyof LessonSetup, label: string, limit: number) {
     return (
       <label className="block min-w-0 text-sm">
@@ -65,7 +67,7 @@ export function Setup({ initial, guided, setGuided, phases, start, briefing }: {
       </div>
       <form className="grid gap-4 rounded-2xl border border-border-strong bg-surface p-4 shadow-xl sm:p-6" onSubmit={(event) => {
         event.preventDefault();
-        start(values, phase);
+        start(values, phase, timed);
       }}>
         <h2 className="text-xl font-medium tracking-tight text-[#edf3f8]">Set up your lesson</h2>
         <div>
@@ -85,16 +87,27 @@ export function Setup({ initial, guided, setGuided, phases, start, briefing }: {
         </label>
         <label className="text-sm">Start at
           <select className={fieldClass} value={phase} onChange={(event) => setPhase(event.target.value)}>
-            {phases.map((name, index) => <option key={name} value={name}>{index ? name : "Briefing · full lesson"}</option>)}
+            {phases.map((name, index) => <option key={name} value={name}>{index || timed ? name : "Briefing · full lesson"}</option>)}
           </select>
         </label>
         <Mode guided={guided} setGuided={setGuided} />
         <div className="text-xs leading-relaxed text-text-dim">
           <p>{guided ? "See a prompt at each decision. Hints are optional." : "Work from the situation alone. Prompts and hints are hidden."}</p>
-          <p className="mt-1">Scripted fixed-wing practice only. Aircraft details personalize the script. Verify procedures and performance with your instructor and aircraft manual.</p>
+          <label className="my-1 flex min-h-10 cursor-pointer items-center gap-2 text-sm text-text">
+            <input className="size-4 accent-accent-bright" type="checkbox" checked={timed} aria-describedby={timed ? "drill-details" : undefined}
+              onChange={(event) => setTimed(event.target.checked)} />
+            Five-minute drill
+          </label>
+          {timed && (
+            <p id="drill-details" className="mb-3 text-text">
+              Start at {phase} and continue for five minutes or until shutdown.
+              The timer pauses when you switch tabs. Finish the last decision at your pace.
+            </p>
+          )}
+          <p>Scripted fixed-wing practice only. Aircraft details personalize the script. Verify procedures and performance with your instructor and aircraft manual.</p>
         </div>
         <button type="submit" className={primaryButton} disabled={Object.values(values).some((value) => !value.trim())}>
-          Start practice <span aria-hidden="true">→</span>
+          {timed ? "Start drill" : "Start practice"} <span aria-hidden="true">→</span>
         </button>
       </form>
     </div>

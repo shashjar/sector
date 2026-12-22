@@ -8,11 +8,12 @@ const actions = {
   decide: "Talk it through", say: "Make your call", point: "Find the control", draw: "Sketch the next leg",
 };
 
-export function Decision({ step, guided, next, last, retry, marked, toggleMark }: {
+export function Decision({ step, guided, reviewed, next, nextLabel, retry, marked, toggleMark }: {
   step: LessonStep;
   guided: boolean;
+  reviewed: () => void;
   next: () => void;
-  last: boolean;
+  nextLabel: string;
   retry: () => void;
   marked: boolean;
   toggleMark: () => void;
@@ -71,6 +72,7 @@ export function Decision({ step, guided, next, last, retry, marked, toggleMark }
               <button className={primaryButton} disabled={step.mode === "point" ? !control : step.mode === "draw" && !drawn}
                 onClick={() => {
                   setRevealed(true);
+                  reviewed();
                   requestAnimationFrame(() => {
                     review.current?.focus({ preventScroll: true });
                     review.current?.scrollIntoView({ block: "nearest" });
@@ -97,7 +99,7 @@ export function Decision({ step, guided, next, last, retry, marked, toggleMark }
             ))}
           </div>
           <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-            <button className={primaryButton} onClick={next}>{last ? "Finish practice" : "Continue"} <span aria-hidden="true">→</span></button>
+            <button className={primaryButton} onClick={next}>{nextLabel} <span aria-hidden="true">→</span></button>
             <button className={secondaryButton} onClick={retry}>Try again</button>
           </div>
         </div>

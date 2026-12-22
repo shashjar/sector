@@ -211,7 +211,7 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
   - [ ] Have me brief the objective, clearing checks, entry, outside references, instrument scan, recovery and common errors
   - [ ] Pause mid-maneuver and ask what I should see, what changed and how I'd recognize and correct a developing error
 - [ ] Rehearse normal, crosswind, short-field and soft-field takeoffs and landings. Let me compare sight pictures, energy management and reasons to discontinue an approach.
-- [ ] Support guided practice, unprompted rehearsal and a five-minute drill starting at any phase of flight
+- [x] Support guided practice, unprompted rehearsal and a five-minute drill starting at any phase of flight
 
 ### Learn an airport and build a traffic picture
 
