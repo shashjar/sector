@@ -21,6 +21,10 @@ Canonical tokens measure formatting. A listener can recognize “two eight right
 
 Manual review of the actual words gives a different picture. All seven spoken runways and four complete callsigns survived transcription intact. “SSF 5432 Lima” retained the correct tail sequence but lost “Cessna.” Matching linked the right registration yet left the stray “SSF” prefix in the displayed text. The abbreviated call lost its entire identifier, and the ambiguous suffix became “Corsair Papa.” Neither produced a guessed link. The KSFO test snapshot used 01R while Sector’s airport data used 1R. The original server filtered that equivalent runway out before matching. The typical client uses the airport data’s own spelling.
 
+## Focused recheck
+
+On deployment 6ecb4db, sending just the two affected raw transcripts with their original snapshots to the production matching API returned 1R and AAL816 for the leading-zero case. The other case returned runway 30 and withheld the aircraft link because “SSF” contradicted the proposed registration. That conservative outcome loses a true link in this synthetic example, where the intended words are known. A listener would not have that answer key. The baseline remains the original eight-call run.
+
 ## Reproduce
 
 From the repository root, inspect the checked-in results with no model calls.
