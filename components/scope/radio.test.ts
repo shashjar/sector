@@ -96,19 +96,32 @@ it("keeps a quiet feed live and reconnects directly when decoded frames stop", a
   expect(request.mock.calls[1][0]).toBe(direct);
 });
 
-it("falls back on network failure and returns to direct after the fallback ends", async () => {
+it("retries the same mount after a connection failure and clean EOF", async () => {
   request.mockRejectedValueOnce(new TypeError("network failure"));
   await tune();
   await vi.advanceTimersByTimeAsync(1000);
   await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
-  expect(request.mock.calls[1][0]).toBe("/api/stream/ksql_twr");
+  expect(request.mock.calls[1][0]).toBe(direct);
   stream.enqueue(frames);
   await vi.advanceTimersByTimeAsync(0);
-  expect(update.mock.lastCall?.[0]).toMatchObject({ status: "live", transport: "proxy" });
+  expect(update.mock.lastCall?.[0]).toMatchObject({ status: "live" });
   stream.close();
   await vi.advanceTimersByTimeAsync(3000);
   await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(3));
   expect(request.mock.calls[2][0]).toBe(direct);
+});
+
+it("aborts a stalled handshake and ignores a non-audio response", async () => {
+  request.mockImplementationOnce((_, options) => new Promise((_, reject) => {
+    options?.signal?.addEventListener("abort", () => reject(new Error("timeout")));
+  }));
+  request.mockResolvedValueOnce(new Response("no stream"));
+  await tune();
+  await vi.advanceTimersByTimeAsync(16000);
+  await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+  expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  expect(start).not.toHaveBeenCalled();
+  expect(update.mock.lastCall?.[0].status).toBe("unavailable");
 });
 
 it.each([404, 429, 503])("backs off on HTTP %i without probing a second stream", async (status) => {

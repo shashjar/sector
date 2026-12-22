@@ -1,14 +1,12 @@
 import type { MPEGDecodedAudio } from "mpg123-decoder";
 import type { Feed } from "@/lib/feeds";
 
-type Transport = "direct" | "proxy";
 type TunerStatus = "idle" | "connecting" | "live" | "dropped" | "unavailable" | "blocked";
 
 export interface Playback {
   worklet: AudioWorkletNode | null;
   error: string | null;
   status: TunerStatus;
-  transport: Transport;
 }
 
 const RETRY_MS = [1000, 3000, 8000, 15000, 30000];
@@ -27,8 +25,8 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
   let resumeTimer: ReturnType<typeof setTimeout> | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
 
-  function emit(status: TunerStatus, transport: Transport = "direct") {
-    if (!stopped) update({ worklet, error, status, transport });
+  function emit(status: TunerStatus) {
+    if (!stopped) update({ worklet, error, status });
   }
 
   // Decode the stream once for both listening and capture. WebKit can play
@@ -47,7 +45,7 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
     nextTime += buffer.duration;
   }
 
-  async function connect(transport: Transport) {
+  async function connect() {
     // Keep the decoder and its Node worker shim out of the server bundle.
     if (typeof window === "undefined") return;
     const { MPEGDecoder } = await import("mpg123-decoder");
@@ -71,10 +69,7 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
     try {
       if (stopped) return;
       watch();
-      const url = transport === "direct"
-        ? `https://d.liveatc.net/${mount}`
-        : `/api/stream/${mount}`;
-      const response = await fetch(url, {
+      const response = await fetch(`https://d.liveatc.net/${mount}`, {
         signal: controller.signal,
         cache: "no-store",
         credentials: "omit",
@@ -92,7 +87,7 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
           // A quiet frequency still delivers valid MP3 frames.
           watch();
           schedule(audio);
-          if (!played) emit("live", transport);
+          if (!played) emit("live");
           played = true;
           if (context.currentTime - started >= 10) failures = 0;
         }
@@ -106,27 +101,27 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
     }
     if (stopped) return;
 
-    // Only try the proxy for a failed connection. Respect explicit upstream
-    // errors and prefer a fresh direct connection after a playing stream ends.
-    const fallback = transport === "direct" && !played && status === undefined;
+    // Do not hammer a receiver that's offline or rate limiting us.
     const offline = status === 404 || status === 410 || status === 429 || status === 503;
     if (!failures) {
-      console.warn("[radio] stream interrupted", { mount, transport, status, timedOut });
+      console.warn("[radio] stream interrupted", {
+        mount, status, timedOut, stage: status === undefined ? "connect" : "read",
+      });
     }
     const delay = RETRY_MS[Math.min(failures++, RETRY_MS.length - 1)];
-    emit(played || fallback ? "dropped" : "unavailable", transport);
-    retry = setTimeout(() => {
-      void connect(fallback ? "proxy" : "direct").catch(failed);
-    }, offline ? 30000 : delay);
+    emit(played ? "dropped" : "unavailable");
+    retry = setTimeout(() => void connect().catch(failed), offline ? 30000 : delay);
   }
 
   async function start() {
     // Resume synchronously within the click handler to preserve user activation.
     context = new AudioContext();
-    const resumed = context.resume();
     resumeTimer = setTimeout(() => emit("blocked"), 5000);
     try {
-      await resumed;
+      await context.resume();
+    } catch {
+      emit("blocked");
+      return;
     } finally {
       clearTimeout(resumeTimer);
     }
@@ -142,13 +137,14 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
     }
     if (stopped) return;
     emit("connecting");
-    await connect("direct");
+    await connect();
   }
 
   function failed() {
     if (stopped) return;
     console.warn("[radio] audio setup failed");
-    emit("blocked");
+    error = "Could not start the audio decoder.";
+    emit("unavailable");
   }
 
   emit("connecting");

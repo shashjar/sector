@@ -93,10 +93,6 @@ function Transport({ tuner }: { tuner: TunerState }) {
         </span>
       ) : null}
 
-      {tuner.transport === "proxy" && tuner.status === "live" ? (
-        <span className="label">Proxy</span>
-      ) : null}
-
       {tuner.status === "unavailable" || tuner.status === "blocked" ? (
         <button
           type="button"

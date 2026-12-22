@@ -6,37 +6,35 @@ This is a living list of features I've built and things I'd like to add or impro
 
 Start here when choosing what to work on next. Within each section, open tasks run from highest to lowest priority. Completed work stays with its feature.
 
-1. [Restore live audio in production](#atc-audio)
-2. [Keep callsign matching accurate as the map moves](#transcription-and-callsign-matching)
-3. [Select an aircraft and replay its conversation history](#aircraft-and-traffic)
-4. [Jump from a transcript to the aircraft on the map](#transcript-and-replay)
-5. [Recover stalled audio](#atc-audio) and [keep live speech from drowning out replays](#transcript-and-replay)
-6. [Search for an airport](#map) and [browse available receivers](#receiver-directory-and-coverage)
-7. [Limit AI usage and costs](#production-and-costs)
-8. [Improve transcript accuracy and show uncertainty](#transcription-and-callsign-matching)
-9. [Build the Aeronautical layer](#map)
-10. [Expand weather details](#weather) and [airport information](#airport-information)
-11. [Add student pilot listening practice](#learning-and-training)
+1. [Keep callsign matching accurate as the map moves](#transcription-and-callsign-matching)
+2. [Select an aircraft and replay its conversation history](#aircraft-and-traffic)
+3. [Jump from a transcript to the aircraft on the map](#transcript-and-replay)
+4. [Keep live speech from drowning out replays](#transcript-and-replay)
+5. [Search for an airport](#map) and [browse available receivers](#receiver-directory-and-coverage)
+6. [Limit AI usage and costs](#production-and-costs)
+7. [Improve transcript accuracy and show uncertainty](#transcription-and-callsign-matching)
+8. [Build the Aeronautical layer](#map)
+9. [Expand weather details](#weather) and [airport information](#airport-information)
+10. [Add student pilot listening practice](#learning-and-training)
 
 ## ATC Audio
 
-- [ ] Restore live audio in production. All 12 feeds on `sector-sandy.vercel.app` returned `502 feed unreachable` on Dec 21, 2026. Ten streamed locally.
-  - [x] Compare the same feed across deployments. KSFO Tower played in the protected preview while production returned `502`.
-  - [x] Log stream failures in production and retest. All 12 feeds hit `read ECONNRESET` during the upstream fetch.
-  - [x] Try HTTPS from the first request. Production reached `d.liveatc.net`, then the connection to `s1-bos.liveatc.net` reset before Sector could send HTTP headers.
-  - [ ] Verify I can tune KSQL Tower on the deployed site, replay a clip and see its transcript
-- [ ] Investigate streaming LiveATC directly in the browser and remove the proxy if it works reliably
-  - [ ] Test HTTPS redirects and CORS from the deployed site. Verify the AudioWorklet receives audio samples for segmentation, replay and transcription.
-  - [ ] If those checks pass, switch the tuner to direct streams, verify reconnects and offline feeds, then remove `/api/stream/[mount]`
-- [ ] Detect stalled playback and reconnect if audio stops arriving without an error. Keep quiet frequencies connected.
-- [ ] Show a Start Listening button when the browser blocks playback and a retry button when reconnecting fails
-- [ ] Clear previous audio processing errors after a successful reconnect
-- [ ] Get the receiver name without opening a second stream every time I tune in
 - [ ] Show when speech was last detected alongside the connection status
 - [ ] Detect persistent background noise that repeatedly triggers transcription and pause automatic uploads until speech detection recovers
 - [ ] Add volume and mute controls that leave transmission capture running
 - [x] Tune a LiveATC feed, stop listening and reconnect after a dropped stream
 - [x] Split the audio into individual transmissions and keep the last 60 around for replay
+- [x] Restore live audio in production. All 12 feeds on `sector-sandy.vercel.app` returned `502 feed unreachable` on Dec 21, 2026. Ten streamed locally.
+  - [x] Compare the same feed across deployments. KSFO Tower played in the protected preview while production returned `502`.
+  - [x] Log stream failures in production and retest. All 12 feeds hit `read ECONNRESET` during the upstream fetch.
+  - [x] Try HTTPS from the first request. Production reached `d.liveatc.net`, then the connection to `s1-bos.liveatc.net` reset before Sector could send HTTP headers.
+  - [x] Tune KSQL Tower on the deployed site, replay a clip and see its transcript and callsign
+- [x] Stream LiveATC directly in the browser and remove `/api/stream/[mount]`
+  - [x] Test HTTPS redirects and CORS from production in Chromium and WebKit. Both received audio from 10 of 12 receivers.
+  - [x] Verify the AudioWorklet captures speech in both browsers and playback recovers after a dropped connection
+- [x] Reconnect after 15 seconds without decoded audio. Keep quiet frequencies connected.
+- [x] Show Start listening when playback is blocked and Try again when a feed is unavailable
+- [x] Clear audio setup errors on retry and use the receiver name from the catalog without opening a second stream
 
 ## Weather
 
@@ -113,7 +111,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 ## Receiver Directory and Coverage
 
 - [ ] List available receivers and let me tune one without finding it on the map
-- [ ] Check the KHWD and KLAX Tower mounts — both returned `503` locally on Dec 21, 2026
+- [ ] Check whether KHWD and KLAX Tower have moved. LiveATC returned `404` for both mounts in Chromium and WebKit on Dec 21, 2026.
 - [ ] Let me listen to all available frequencies at an airport, prioritizing Tower, then Ground and ATIS where available
 - [ ] Add Bay Area receivers for KHAF, KCCR, KLVK, San Jose, Reid-Hillview and other nearby fields
 - [ ] Save favorite airports and recently tuned frequencies
@@ -164,10 +162,10 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 - [ ] Distinguish unavailable services, empty results, rate limits and local configuration errors in the UI
 - [ ] Offer recovery when WebGL is unavailable or the map fails to initialize
-- [ ] Throttle audio meter updates to about 20–30 per second while processing every audio sample. At 48 kHz with 128-sample blocks the worklet sends 375 updates per second.
 - [ ] Isolate audio meter updates and traffic interpolation so they don't rerender the whole cockpit
 - [ ] Pause unnecessary weather polling in hidden tabs and refresh weather and traffic promptly when returning, respecting provider cooldowns
 - [ ] Share loaded airport and runway data to avoid duplicate downloads and parsing
+- [x] Refresh the audio meter at most 25 times per second while processing every sample
 
 ## Usability and Accessibility
 
@@ -195,10 +193,9 @@ Start here when choosing what to work on next. Within each section, open tasks r
 Keep this barebones. Start with Vercel's existing logs and only add telemetry that answers a specific debugging question.
 
 - [ ] Log failed upstream requests with the service, operation, elapsed time and HTTP status or underlying error code
-  - [ ] For LiveATC, include the feed mount and where it failed (connecting, following a redirect or reading audio). Distinguish an offline receiver from a network error.
   - [ ] For traffic and weather, flag timeouts and rate limits. For transcription and grounding, include the model that failed.
-- [ ] Show a short browser console warning when playback or the audio worklet fails so I can tell which step broke
 - [ ] Skip successful polls and normal disconnects, log repeated failures only once per outage and keep audio, transcripts and credentials out of logs
+- [x] Warn in the browser console when audio setup or capture fails. On stream failure, log the mount, connection or read stage, HTTP status when available and whether the request timed out.
 
 ## Data and Analytics
 
@@ -216,12 +213,10 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 
 - [ ] Add a production smoke test for live audio, weather freshness and traffic availability
 - [ ] Test parallel runways, direct crosswinds, gusts and missing runway geometry
-- [ ] Test stalled streams, blocked autoplay, reconnects and rapid retuning
-- [ ] Listen through multiple five-minute proxy execution windows and verify that capture and replay keep working
 - [ ] Add a browser test that switches layers, tunes a feed, replays a clip and retunes while transcription is in progress
 - [ ] Test ambiguous abbreviated callsigns and rejected callsigns that remain in corrected text
 - [ ] Test grounding failures after successful transcription, queue cancellation and switching to replay-only mode
-- [ ] Add regression tests for audio segmentation, WAV encoding, stale callsigns and Ground vs. Tower labels
+- [ ] Add regression tests for stale callsigns and Ground vs. Tower labels
 - [ ] Run tests, lint and a production build on every pull request
 - [ ] Compare callsign and runway accuracy before and after grounding on a fixed set of labeled clips
 - [ ] Test audio capture, backgrounding, reconnects and replay in Safari, Chrome, Firefox and on iOS
@@ -230,3 +225,6 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 - [x] Reproduce the Dec 21 KSQL incident with the cached August METAR and verify that stale conditions and runway suggestions disappear
 - [x] Test weather API caching, empty responses, upstream failures and recovery
 - [x] Test incomplete METARs, missing visibility and absent cloud reports
+- [x] Test stalled streams, blocked autoplay, reconnects and rapid retuning
+- [x] Add regression tests for audio segmentation and WAV encoding
+- [x] Verify KSFO capture and replay in WebKit past the old five-minute proxy limit on one connection
