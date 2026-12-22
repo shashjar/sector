@@ -150,7 +150,8 @@ function Transcript({ entry, mount, onSelectAircraft }: {
   }
 
   const position = findFeed(mount)?.positions;
-  const controller = position === "Ground" || position === "Tower" ? position : "Controller";
+  const controller = position && !position.includes(",") && /\btower\b/i.test(position) ? "Tower"
+    : position && !position.includes(",") && /\bground\b/i.test(position) ? "Ground" : "Controller";
   return (
     <div className="mt-1.5 flex flex-col gap-2">
       {entry.grounded.map((grounded, index) => (

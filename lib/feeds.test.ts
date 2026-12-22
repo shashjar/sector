@@ -1,0 +1,23 @@
+import { expect, it } from "vitest";
+import { FEEDS, feedsFor, findFeed, isComChannel, receiverForChannel } from "./feeds";
+
+it("keeps receiver IDs unambiguous for replay, links and recent choices", () => {
+  const mounts = FEEDS.flatMap(feed => [feed.mount, ...(feed.backups ?? [])]);
+  expect(new Set(mounts).size).toBe(mounts.length);
+  for (const mount of mounts) expect(mount).toMatch(/^[a-z0-9_]+$/);
+  for (const feed of FEEDS) {
+    expect(findFeed(feed.mount)).toBe(feed);
+    expect(feed.mhz.every(isComChannel), feed.label).toBe(true);
+    expect(new Set(feed.mhz).size).toBe(feed.mhz.length);
+    expect(feedsFor(feed.airport).filter(f => f.positions === feed.positions)).toHaveLength(1);
+  }
+});
+
+it("offers Boston tower, ground and ATIS first, then favors dedicated frequencies over scanners", () => {
+  const boston = feedsFor("KBOS");
+  expect(boston.slice(0, 3).map(f => f.mount)).toEqual(["kbos1_twr", "kbos1_gnd_121900", "kbos1_atis"]);
+  expect(receiverForChannel(boston, 132.225)?.mount).toBe("kbos1_twr_132225");
+  expect(receiverForChannel(boston, 128.8)?.mount).toBe("kbos1_twr_128800");
+  expect(receiverForChannel(boston, 121.75)).toBeUndefined();
+  expect(receiverForChannel(boston, 135)?.positions).toBe("ATIS");
+});

@@ -109,6 +109,9 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 ## Receiver Directory and Coverage
 
+- [x] Add Boston Logan (KBOS) including combined and separate towers, Ground, ATIS, clearance, approach, departure, gates and flight service
+- [x] Search receiver channels by MHz or airport and position and tune a matching receiver from the published frequency table
+
 - [x] List available receivers and let me tune one without finding it on the map
 - [x] Check whether KHWD and KLAX Tower have moved. On Dec 22, 2026, LiveATC still listed [KHWD](https://www.liveatc.net/search/?icao=khwd) and [KLAX Tower #1](https://www.liveatc.net/search/?icao=klax) as down at their original mounts. KLAX North/South Tower #2 (`khhr1_klax_twr`) streamed in Chrome.
 - [ ] Recheck KHWD, KLAX Tower #1 and the dedicated [KSFO Tower and Ground feeds](https://www.liveatc.net/search/?icao=ksfo) that LiveATC listed as down on Dec 22, 2026

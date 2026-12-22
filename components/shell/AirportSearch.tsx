@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { searchAirports, type Airport, type AirportIndex } from "@/lib/airportIndex";
-import { findFeed, type Feed } from "@/lib/feeds";
+import { findFeed, receiverChannels, type Feed } from "@/lib/feeds";
 import { clearRecent, useSavedAirports } from "./savedAirports";
 
 interface AirportSearchProps {
@@ -53,8 +53,9 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
     const groups = (searching ? matches.slice(0, RESULT_LIMIT) : matches).map((airport) => {
       const start = options.length;
       options.push({ airport });
-      for (const feed of airport.feeds) options.push({ airport, feed });
-      return { airport, start };
+      const visible = searching && matches.length === 1 ? airport.feeds : airport.feeds.slice(0, 3);
+      for (const feed of visible) options.push({ airport, feed });
+      return { airport, start, visible };
     });
     return { groups, options, total: matches.length };
   }, [airports, favorites, query, recent, searching, showingRecent, view]);
@@ -169,7 +170,7 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
               aria-autocomplete="list"
               autoComplete="off"
               spellCheck={false}
-              placeholder={airports ? "Find airport or receiver" : "Loading airports…"}
+              placeholder={airports ? "Airport, receiver or MHz" : "Loading airports…"}
               className="min-w-0 flex-1 text-base pointer-fine:text-[0.82rem] text-text placeholder:text-text-dim focus-visible:outline-none"
               value={query}
               onFocus={() => setOpen(true)}
@@ -266,11 +267,12 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
                   {...optionProps(index)}
                 />
               ))}
-              {groups.map(({ airport, start }) => (
+              {groups.map(({ airport, start, visible }) => (
                 <AirportGroup
                   key={airport.ident}
                   airport={airport}
                   start={start}
+                  visible={visible}
                   optionProps={optionProps}
                   tunedMount={tunedMount}
                 />
@@ -307,8 +309,9 @@ function RecentReceiver({ airport, feed, tunedMount, ...props }: {
   );
 }
 
-function AirportGroup({ airport, start, optionProps, tunedMount }: {
+function AirportGroup({ airport, start, visible, optionProps, tunedMount }: {
   airport: Airport;
+  visible: Feed[];
   start: number;
   optionProps: (index: number) => React.ButtonHTMLAttributes<HTMLButtonElement>;
   tunedMount: string | null;
@@ -328,11 +331,12 @@ function AirportGroup({ airport, start, optionProps, tunedMount }: {
         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${count ? "bg-accent" : "border border-text-dim"}`} />
         <span className="font-mono text-[0.82rem]">{ident}</span>
         <span className="min-w-0 flex-1 text-xs leading-snug">{label}</span>
+        {count > visible.length && <span className="text-[0.7rem] text-accent-bright">All {count} →</span>}
         {!count && <span className="text-[0.68rem] text-text-dim">No receiver</span>}
       </button>
       {count > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5 pb-1.5 pl-[1.375rem]">
-          {feeds.map((feed, i) => {
+          {visible.map((feed, i) => {
             const tuned = feed.mount === tunedMount;
             const positions = feed.positions.replaceAll(", ", " + ");
             return (
@@ -341,10 +345,13 @@ function AirportGroup({ airport, start, optionProps, tunedMount }: {
                 type="button"
                 {...optionProps(start + 1 + i)}
                 aria-label={`${tuned ? "Tuned to" : "Tune"} ${ident} ${positions}`}
-                className="flex items-center gap-1.5 rounded border border-border-strong px-2 py-1 text-xs text-accent hover:bg-surface-2 aria-selected:border-accent aria-selected:bg-accent aria-selected:text-bg"
+                title={`${feed.label} · ${receiverChannels(feed) || "Multiple channels"}${feed.down ? " · Listed offline" : ""}`}
+                className="flex max-w-full flex-wrap items-center gap-1.5 rounded border border-border-strong px-2 py-1.5 text-left text-xs text-accent hover:bg-surface-2 aria-selected:border-accent aria-selected:bg-accent aria-selected:text-bg pointer-coarse:min-h-10"
               >
                 <span aria-hidden="true" className="text-[0.65rem]">{tuned ? "✓" : "▶"}</span>
                 {positions}
+                {feed.down ? <span className="text-[0.66rem]">Listed offline</span>
+                  : feed.mhz.length === 1 && <span className="font-mono text-[0.68rem]">{receiverChannels(feed)}</span>}
                 {tuned && " · Tuned"}
               </button>
             );

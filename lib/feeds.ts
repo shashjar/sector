@@ -1,37 +1,41 @@
 import type { Frequency } from "./airspace";
 
-/**
- * LiveATC feeds, hand-curated.
- */
+import { catalog } from "./receiverCatalog";
 
 export interface Feed {
   /** LiveATC mount name — the path segment on their stream host. */
   mount: string;
   /** Airport identifier, matching the `ident` on airport features. */
   airport: string;
-  /** As LiveATC names the feed. */
+  /** Airport and position for the tuner and transcript context. */
   label: string;
-  /** Which controller positions this receiver carries. */
   positions: string;
+  mhz: readonly number[];
+  /** Listed offline on the directory review date. Availability can change. */
+  down?: boolean;
+  backups?: readonly string[];
 }
 
-export const FEEDS: Feed[] = [
-  // Bay Area
-  { mount: "ksql_twr", airport: "KSQL", label: "KSQL Tower", positions: "Tower" },
-  { mount: "ksfo_twr", airport: "KSFO", label: "KSFO Tower", positions: "Tower" },
-  { mount: "ksfo_gnd", airport: "KSFO", label: "KSFO Ground", positions: "Ground" },
-  { mount: "khwd", airport: "KHWD", label: "KHWD Ground + Tower", positions: "Tower, Ground" },
-  { mount: "knuq", airport: "KNUQ", label: "Moffett Federal", positions: "Tower" },
-  { mount: "koak", airport: "KOAK", label: "Oakland International", positions: "Tower, Ground" },
-  { mount: "kmry", airport: "KMRY", label: "KMRY Ground + Tower", positions: "Tower, Ground" },
-  { mount: "ksck", airport: "KSCK", label: "KSCK Ground, Tower, Approach", positions: "Tower, Ground, Approach" },
+export const FEEDS: Feed[] = Object.entries(catalog).flatMap(([airport, receivers]) =>
+  receivers.map(([positions, mount, mhz, options]) => ({
+    airport, positions, mount, mhz,
+    label: airport + " " + positions.replaceAll(", ", " + "),
+    ...options,
+  })),
+);
 
-  // Larger fields, for somewhere busy to listen to
-  { mount: "kjfk_twr", airport: "KJFK", label: "KJFK Tower", positions: "Tower" },
-  { mount: "klax_twr", airport: "KLAX", label: "KLAX Tower", positions: "Tower" },
-  { mount: "katl_twr", airport: "KATL", label: "KATL Tower (scanning)", positions: "Tower" },
-  { mount: "kdca", airport: "KDCA", label: "KDCA Washington", positions: "Tower, Ground" },
-];
+export function receiverChannels(feed: Feed) {
+  return feed.mhz.map(value => value.toFixed(3)).join(" · ");
+}
+
+/** Prefer a dedicated receiver to a scanner for a specific channel. */
+export function receiverForChannel(feeds: readonly Feed[], mhz: number) {
+  let best: Feed | undefined;
+  for (const feed of feeds) {
+    if (!feed.down && feed.mhz.includes(mhz) && (!best || feed.mhz.length < best.mhz.length)) best = feed;
+  }
+  return best;
+}
 
 const BY_AIRPORT = new Map<string, Feed[]>();
 for (const feed of FEEDS) {

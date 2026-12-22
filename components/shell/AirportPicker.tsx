@@ -11,6 +11,7 @@ import { AirportSnapshot } from "@/components/ChartSources";
 import { cycleAge } from "@/lib/chartAge";
 import type { Frequency, LonLat } from "@/lib/airspace";
 import { PracticeLink } from "./PracticeLink";
+import { AirportReceivers, PublishedChannel } from "./AirportReceivers";
 import { AirportRunways } from "./AirportRunways";
 import { DistanceRings } from "./DistanceRings";
 import { AirportProcedures } from "./AirportProcedures";
@@ -91,39 +92,7 @@ export function AirportPicker({
         </button>
       </header>
 
-      <div className="px-3 py-2">
-        <p className="label mb-1.5">Live audio</p>
-        {feeds.length > 0 ? (
-          <ul className="flex flex-col gap-1">
-            {feeds.map((feed) => {
-              const tuned = feed.mount === tunedMount;
-              return (
-                <li key={feed.mount}>
-                  <button
-                    type="button"
-                    onClick={() => onTune(feed)}
-                    aria-pressed={tuned}
-                    className={`flex w-full items-baseline justify-between gap-2 rounded border px-2 py-1.5 text-left transition-colors ${
-                      tuned
-                        ? "border-accent bg-accent-wash text-accent"
-                        : "border-border text-text hover:border-border-strong hover:bg-surface-2"
-                    }`}
-                  >
-                    <span className="truncate text-[0.8rem]">{feed.label}</span>
-                    <span className="shrink-0 font-mono text-[0.66rem] uppercase tracking-[0.08em] text-text-faint">
-                      {tuned ? "tuned" : "listen"}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="text-[0.78rem] leading-snug text-text-dim">
-            No receiver here. Look for airports carrying an amber dot.
-          </p>
-        )}
-      </div>
+      <AirportReceivers ident={airport.ident} feeds={feeds} tunedMount={tunedMount} onTune={onTune} />
 
       {airport.ident === "KSQL" && (
         <div className="px-3 pb-3"><PracticeLink listening={!!tunedMount || hasClips} /></div>
@@ -138,18 +107,14 @@ export function AirportPicker({
       <div className="border-t border-border px-3 py-3">
         <p className="label mb-2.5">Frequencies · MHz</p>
         {warning && <p className="mb-2 text-xs text-accent-bright">{warning} · Check current FAA frequencies.</p>}
+        {!!published?.length && !!feeds.length && <p className="mb-2 text-xs leading-snug text-text-dim">
+          Select a highlighted frequency to listen. Mix includes other channels.
+        </p>}
         {published?.length ? (
           <ul className="flex flex-col gap-1.5">
             {published.map((frequency) => (
-              <li
-                key={`${frequency.type}-${frequency.mhz}`}
-                className="flex items-baseline justify-between gap-2 text-[0.78rem]"
-              >
-                <span className="min-w-0 text-text-dim wrap-anywhere">{frequency.description}</span>
-                <span className="tnum shrink-0 font-mono text-text">
-                  {frequency.mhz.toFixed(3)}
-                </span>
-              </li>
+              <PublishedChannel key={`${frequency.type}-${frequency.mhz}`} frequency={frequency}
+                feeds={feeds} tunedMount={tunedMount} onTune={onTune} />
             ))}
           </ul>
         ) : (

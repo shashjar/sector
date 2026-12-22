@@ -74,6 +74,24 @@ export function searchAirports({ byIdent }: AirportIndex, value: string): Airpor
     return AIRPORTS_WITH_FEEDS.slice().sort().flatMap((ident) => byIdent.get(ident) ?? []);
   }
 
+  // A decimal frequency or a receiver after an airport code narrows the
+  // choices. Keep city searches like "San Jose" intact.
+  const radio = query.match(/^(?:([A-Z0-9]{3,4})\s+)?(1[1-3]\d\.\d{0,3})(?:\s*MHZ)?$/);
+  const position = query.match(/^([A-Z0-9]{3,4})\s+(.+)$/);
+  if (radio || position) {
+    const code = (radio ?? position)?.[1];
+    const results: Airport[] = [];
+    for (const ident of AIRPORTS_WITH_FEEDS) {
+      const airport = byIdent.get(ident);
+      if (!airport || (code && !airport.codes.includes(code))) continue;
+      const feeds = airport.feeds.filter(feed => radio
+        ? feed.mhz.some(mhz => mhz.toFixed(3).startsWith(radio[2]))
+        : normalize(feed.positions).includes(position![2]));
+      if (feeds.length) results.push({ ...airport, feeds });
+    }
+    if (radio || results.length) return results;
+  }
+
   const matches = [];
   for (const airport of byIdent.values()) {
     const rank = matchRank(airport, query);
