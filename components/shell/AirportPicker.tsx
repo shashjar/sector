@@ -4,6 +4,7 @@ import { feedsFor, isPublishedFrequency, type Feed } from "@/lib/feeds";
 import frequencyData from "@/public/data/frequencies.meta.json";
 import airportData from "@/public/data/airspace.meta.json";
 import type { Frequency } from "@/lib/airspace";
+import { AirportRunways } from "./AirportRunways";
 import { AirportProcedures } from "./AirportProcedures";
 
 export interface SelectedAirport {
@@ -13,6 +14,7 @@ export interface SelectedAirport {
 
 interface AirportPickerProps {
   airport: SelectedAirport;
+  elevation: number | null;
   frequencies: Frequency[] | null | undefined;
   tunedMount: string | null;
   onTune: (feed: Feed) => void;
@@ -24,6 +26,7 @@ interface AirportPickerProps {
  */
 export function AirportPicker({
   airport,
+  elevation,
   frequencies,
   tunedMount,
   onTune,
@@ -86,6 +89,7 @@ export function AirportPicker({
         )}
       </div>
 
+      <AirportRunways ident={airport.ident} elevation={elevation} />
       <AirportProcedures ident={airport.ident} />
 
       <div className="border-t border-border px-3 py-3">

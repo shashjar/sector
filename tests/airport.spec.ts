@@ -20,3 +20,20 @@ test("shows both NAV and COM broadcasts when moving between airports", async ({ 
     expect(await airport.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
 });
+
+test("field elevation and runway data follow the airport, including missing geometry", async ({ page }) => {
+  await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations: [] } }));
+  await page.route("**/api/traffic?*", (route) =>
+    route.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
+  await page.goto("/");
+  for (const [field, values] of [
+    ["KSQL", ["Field elevation 5 ft", "12/30", "2,621 × 75 ft", "Asphalt · Lighted", "Surveyed ends"]],
+    ["7PA3", ["18/36", "4,000 × 50 ft", "Approximate centerline"]],
+    ["01FL", ["No runway geometry in this dataset."]],
+  ] as const) {
+    await page.getByRole("combobox").fill(field);
+    await page.getByRole("option", { name: new RegExp("^Show " + field + ",") }).click();
+    const runways = page.getByRole("region", { name: "Runways", exact: true });
+    for (const value of values) await expect(runways).toContainText(value);
+  }
+});

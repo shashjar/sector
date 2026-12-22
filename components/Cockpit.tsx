@@ -232,6 +232,7 @@ export function Cockpit() {
             <AirportPicker
               key={airport.ident}
               airport={airport}
+              elevation={airports?.byIdent.get(airport.ident)?.elevationFt ?? null}
               frequencies={frequencies ? frequencies[airport.ident] ?? [] : frequencies}
               tunedMount={tuner.feed?.mount ?? null}
               onTune={handleTune}

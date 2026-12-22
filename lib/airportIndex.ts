@@ -7,6 +7,7 @@ export interface Airport {
   ident: string;
   name: string;
   municipality: string | null;
+  elevationFt: number | null;
   position: LonLat;
   feeds: Feed[];
   codes: string[];
@@ -29,7 +30,7 @@ export function indexAirports(collection: AirportCollection) {
     const code = icao || ident;
     if (/^K[A-Z0-9]{3}$/.test(code)) codes.push(code.slice(1));
     byIdent.set(ident, {
-      ident, name, municipality, codes,
+      ident, name, municipality, codes, elevationFt: properties.elevationFt ?? null,
       position: geometry.coordinates as LonLat,
       feeds: feedsFor(ident),
       searchName: normalize(name),

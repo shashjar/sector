@@ -139,7 +139,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 - [x] Audit published frequencies against authoritative records and review the frequency filter. The filter hides all ATIS entries at 79 airports in the bundled data, including KSFO and KJFK.
 - [x] Keep the airport panel within the map and scroll long frequency lists. KCVG has 22 visible entries.
-- [ ] Show field elevation, runway dimensions, surface and lighting
+- [x] Show field elevation, runway dimensions, surface and lighting
 - [ ] Distinguish surveyed runway geometry from approximate centerlines
 - [x] Link to airport diagrams and published approach procedures
 - [x] Click an airport to see its published frequencies and available LiveATC feeds
