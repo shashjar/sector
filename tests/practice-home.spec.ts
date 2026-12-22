@@ -3,6 +3,7 @@ import { simulatedReceiver } from "./clips";
 
 test("desktop practice navigation works without tuning or contacting live services", async ({ page }) => {
   const requests: string[] = [];
+  await page.route("https://tiles.arcgis.com/**", route => route.fulfill({ status: 204 }));
   await page.route(/\/api\/|liveatc\.net/, route => {
     requests.push(route.request().url());
     return route.abort();
@@ -10,15 +11,18 @@ test("desktop practice navigation works without tuning or contacting live servic
   await page.goto("/practice");
   for (const [name, title] of [
     ["Lesson planner", "Plan your next lesson"],
+    ["Personal minimums", "Compare your minimums"],
+    ["Aircraft profiles", "Aircraft profiles"],
     ["Cockpit recall", "Know your panel"],
     ["Flow rehearsal", "Flow rehearsal"],
     ["Maneuver cards", "Maneuver cards"],
     ["Navigation log", "Navigation log"],
+    ["Sectional route", "Sectional route practice"],
     ["Open simulation", "Fly the pattern"],
   ]) {
     await page.getByRole("link", { name: new RegExp(name) }).click();
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await page.getByRole("link", { name: "All practice" }).click();
+    await page.getByRole("link", { name: /All practice|← Practice/ }).click();
     await expect(page).toHaveURL("/practice");
   }
   await page.getByRole("link", { name: /KSQL kneeboard/ }).click();

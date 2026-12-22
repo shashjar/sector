@@ -13,9 +13,19 @@ const activities = [
     icon: "M6 3h12v18H6z M9 8h6M9 12h6M9 16h3",
   },
   {
+    href: "/practice/minimums", title: "Personal minimums", tag: "Compare",
+    description: "Compare a fictional lesson with your limits and your instructor’s. Decide what would change the plan.",
+    icon: "M3 7h4m4 0h10M3 17h10m4 0h4M7 4v6h4V4zM13 14v6h4v-6z",
+  },
+  {
     href: "/practice/ksql/kneeboard", title: "KSQL kneeboard", tag: "Print",
     description: "Build a one-page study sheet with the airport diagram, frequencies and expected calls.",
     icon: "M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7zM16 11h1",
+  },
+  {
+    href: "/practice/aircraft", title: "Aircraft profiles", tag: "Study",
+    description: "Keep panel photos, speeds, equipment and manual references together. Flag gaps for your instructor.",
+    icon: "M12 2q2 0 2 7l8 5v2l-8-2v5l3 2v1l-5-1-5 1v-1l3-2v-5l-8 2v-2l8-5q0-7 2-7z",
   },
   {
     href: "/practice/panel", title: "Cockpit recall", tag: "Rehearse",
@@ -31,6 +41,11 @@ const activities = [
     href: "/practice/maneuvers", title: "Maneuver cards", tag: "Brief",
     description: "Choose a skill, picture the sight cues and pause midway to spot a developing error.",
     icon: "M2 10l8 3 2 5 2-5 8-3M4 17l16-9M10 5h4M11 21h2",
+  },
+  {
+    href: "/practice/route", title: "Sectional route", tag: "Navigate",
+    description: "Plot checkpoints on a sectional. Brief the terrain, airspace, calls and diversion options along the way.",
+    icon: "M3 18l5-12 7 8 6-9M2 21h20M15 11v6M12 14h6",
   },
   {
     href: "/practice/navlog", title: "Navigation log", tag: "Calculate",
