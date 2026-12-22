@@ -4,14 +4,14 @@ import { expect, it, vi } from "vitest";
 
 import type { SegmenterState, Transmission } from "@/components/scope/useSegmenter";
 import type { TunerState } from "@/components/scope/useTuner";
-import { FEEDS } from "@/lib/feeds";
+import { findFeed } from "@/lib/feeds";
 import { TunerBar } from "./TunerBar";
 
 vi.mock("@/components/useNow", () => ({ useNow: () => 10_000_000 }));
 
 function clip(ageSec: number, extra: Partial<Transmission> = {}): Transmission {
   return {
-    id: String(ageSec), mount: FEEDS[0].mount, receivedAt: 10_000_000 - ageSec * 1000,
+    id: String(ageSec), mount: findFeed("ksql_twr")!.mount, receivedAt: 10_000_000 - ageSec * 1000,
     durationSec: 2, audioUrl: "blob:clip", replayOnly: true, candidates: null, reason: "silence",
     ...extra,
   };
@@ -21,7 +21,7 @@ function render(transmissions: Transmission[], tuner: Partial<TunerState> = {}, 
   return renderToStaticMarkup(createElement(TunerBar, {
     onRecenter: vi.fn(),
     tuner: {
-      feed: FEEDS[0], tunedAt: 1000, status: "live", worklet: null, duckGain: null, error: null,
+      feed: findFeed("ksql_twr")!, tunedAt: 1000, status: "live", worklet: null, duckGain: null, error: null,
       tune: vi.fn(), stop: vi.fn(), retry: vi.fn(), volume: { percent: 50, muted: true }, setVolume: vi.fn(),
       ...tuner,
     },
@@ -37,7 +37,7 @@ it.each([
 });
 
 it("skips noisy clips, previous sessions and other feeds", () => {
-  const ignored = [clip(4, { noisePaused: true }), clip(1, { mount: FEEDS[1].mount })];
+  const ignored = [clip(4, { noisePaused: true }), clip(1, { mount: findFeed("ksfo_twr")!.mount })];
   expect(render([clip(120), clip(35), ...ignored], { status: "dropped" })).toContain("Possible speech 35s ago");
   expect(render([clip(120), ...ignored], { tunedAt: 9_940_000 })).toContain("No speech detected yet");
   expect(render(ignored, {}, { noisePaused: true })).toContain("Steady noise detected");

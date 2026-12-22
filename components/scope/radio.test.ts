@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { FEEDS } from "@/lib/feeds";
+import { findFeed } from "@/lib/feeds";
 import { playFeed, type Playback } from "./radio";
 
 // Four silent MP3 frames at 128 kbps, 44.1 kHz. Exercise the real decoder,
@@ -75,7 +75,7 @@ afterEach(() => {
 });
 
 async function tune() {
-  stop = playFeed(FEEDS[0], update).stop;
+  stop = playFeed(findFeed("ksql_twr")!, update).stop;
   await vi.waitFor(() => expect(request).toHaveBeenCalled(), { interval: 5 });
 }
 
@@ -104,7 +104,7 @@ it("plays contiguous samples from one credential-free request and cancels it on 
 });
 
 it("applies a saved mute before scheduling samples and changes volume without retuning", async () => {
-  const receiver = playFeed(FEEDS[0], update, 0);
+  const receiver = playFeed(findFeed("ksql_twr")!, update, 0);
   stop = receiver.stop;
   await vi.waitFor(() => expect(request).toHaveBeenCalled());
   expect(output.gain.value).toBe(0);
@@ -122,7 +122,7 @@ it("applies a saved mute before scheduling samples and changes volume without re
 it("uses volume changes made while waiting for permission", async () => {
   const pending = Promise.withResolvers<void>();
   resume.mockReturnValueOnce(pending.promise);
-  const receiver = playFeed(FEEDS[0], update, 0.8);
+  const receiver = playFeed(findFeed("ksql_twr")!, update, 0.8);
   stop = receiver.stop;
   receiver.setVolume(0);
   pending.resolve();
@@ -188,10 +188,10 @@ it.each([404, 429, 503])("backs off on HTTP %i without probing a second stream",
 it("does not resume an obsolete tune when its worklet finishes loading", async () => {
   const pending = Promise.withResolvers<void>();
   addModule.mockReturnValueOnce(pending.promise);
-  const cancel = playFeed(FEEDS[0], update).stop;
+  const cancel = playFeed(findFeed("ksql_twr")!, update).stop;
   await vi.advanceTimersByTimeAsync(0);
   cancel();
-  stop = playFeed(FEEDS[1], update).stop;
+  stop = playFeed(findFeed("ksfo_twr")!, update).stop;
   pending.resolve();
   await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
   expect(request.mock.calls[0][0]).toContain("ksfo_twr");
@@ -199,7 +199,7 @@ it("does not resume an obsolete tune when its worklet finishes loading", async (
 
 it("offers a user gesture when resume hangs, without reserving a receiver", async () => {
   resume.mockReturnValueOnce(new Promise(() => {}));
-  stop = playFeed(FEEDS[0], update).stop;
+  stop = playFeed(findFeed("ksql_twr")!, update).stop;
   await vi.advanceTimersByTimeAsync(5000);
   expect(update.mock.lastCall?.[0].status).toBe("blocked");
   expect(request).not.toHaveBeenCalled();

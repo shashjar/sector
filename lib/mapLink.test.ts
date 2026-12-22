@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { FEEDS } from "./feeds";
+import { findFeed } from "./feeds";
 import { mapLinkUrl, parseMapLink } from "./mapLink";
 import { DEFAULT_MAP_VIEW } from "./mapView";
 
@@ -15,7 +15,7 @@ it("puts camera data in the fragment only, without copying private state", () =>
 });
 
 it("round trips selected airport and a separate catalog receiver", () => {
-  const linked = { view: DEFAULT_MAP_VIEW, airport: "KJFK", feed: FEEDS[1] };
+  const linked = { view: DEFAULT_MAP_VIEW, airport: "KJFK", feed: findFeed("ksfo_twr")! };
   const url = new URL(mapLinkUrl(location, linked));
   expect(parseMapLink(url.hash)).toEqual(linked);
 });
