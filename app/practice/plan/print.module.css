@@ -1,0 +1,49 @@
+.paper {
+  display: none;
+}
+
+@media print {
+  :global(html):has(.planner),
+  :global(body):has(.planner) {
+    height: auto;
+    overflow: visible;
+    background: white;
+    color-scheme: light;
+  }
+
+  .screen {
+    display: none;
+  }
+
+  .paper {
+    display: block;
+    font: 11pt/1.4 Arial, sans-serif;
+    overflow-wrap: anywhere;
+    color: #111;
+  }
+
+  .paper h1 {
+    font-size: 18pt;
+    font-weight: bold;
+  }
+
+  .paper h2 {
+    border-top: 1px solid #bbb;
+    margin-top: 1em;
+    padding-top: 0.45em;
+    font-weight: bold;
+    break-after: avoid;
+  }
+
+  .paper p {
+    white-space: pre-wrap;
+    orphans: 2;
+    widows: 2;
+  }
+
+  .paper small {
+    display: block;
+    margin-top: 0.35em;
+    font-size: 9pt;
+  }
+}

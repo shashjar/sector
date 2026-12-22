@@ -33,6 +33,8 @@ The [KSQL kneeboard](../components/practice/kneeboard/Kneeboard.tsx) runs in mem
 
 The [cockpit trainer](../app/practice/panel/PanelTrainer.tsx) opens JPEG and PNG photos on the device. Only an explicit save stores a resized JPEG, name and markers in IndexedDB. Anyone using this browser profile can access saved photos. Delete individual panels, remove all panels or clear site data. Keep any original file separately.
 
+The [lesson planner](../app/practice/plan/PlanBuilder.tsx) organizes notes using rules in the browser. **Save version** stores the original notes, edited fields, version ID and timestamp in this browser profile. Other users of that profile can view saved copies. Remove them in Saved plans or clear site data. Printing includes draft fields and omits the original notes appendix.
+
 ## Hosting and AI retention
 
 - **Vercel hosting.** Sector’s [upstream warnings](../app/api/upstream.ts) omit request content, URLs and credentials. [Vercel runtime logs](https://vercel.com/docs/logs/runtime) can separately include query parameters such as viewport coordinates and station IDs. Hobby provides one hour of runtime log access. Check the actual plan, security logs and any drains separately. [Vercel’s terms](https://vercel.com/legal/terms) require rights to submitted content and limit Hobby use to personal or noncommercial projects.
