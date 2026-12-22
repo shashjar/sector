@@ -111,7 +111,7 @@ export function AirportPicker({
           Select a highlighted frequency to listen. Mix includes other channels.
         </p>}
         {published?.length ? (
-          <ul className="flex flex-col gap-1.5">
+          <ul aria-label="FAA frequencies" className="flex flex-col gap-1.5">
             {published.map((frequency) => (
               <PublishedChannel key={`${frequency.type}-${frequency.mhz}`} frequency={frequency}
                 feeds={feeds} tunedMount={tunedMount} onTune={onTune} />

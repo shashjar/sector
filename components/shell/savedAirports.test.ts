@@ -48,6 +48,13 @@ test("discard malformed and discontinued entries when the saved list is edited",
   expect(JSON.parse(data!)).toEqual({ favorites: ["KSQL", "KSFO"], recent: ["ksql_twr"] });
 });
 
+test("an older tower ID and its replacement become one recent choice", async () => {
+  data = JSON.stringify({ favorites: [], recent: ["klax_twr", "ksql_twr", "khhr1_klax_twr"] });
+  const { toggleFavorite } = await import("./savedAirports");
+  toggleFavorite("KLAX");
+  expect(JSON.parse(data!).recent).toEqual(["khhr1_klax_twr", "ksql_twr"]);
+});
+
 test("when storage is blocked, later changes retain choices from this session", async () => {
   vi.stubGlobal("window", { get localStorage() { throw new Error("blocked"); } });
   const { toggleFavorite, rememberReceiver } = await import("./savedAirports");

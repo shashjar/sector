@@ -19,7 +19,8 @@ for (const cycle of [primary, upcoming]) {
     const airport = page.getByRole("region", { name: "KATL airport details" });
     // Different published approach channels prove the data changed, not just the caption.
     const channel = cycle === primary ? "128.000" : "135.325";
-    await expect(airport.getByText(channel, { exact: true }).first()).toBeVisible();
+    const frequencies = airport.getByRole("list", { name: "FAA frequencies" });
+    await expect(frequencies.getByText(channel, { exact: true }).first()).toBeVisible();
     await expect(airport).toContainText("FAA NASR · " + cycle.chart.effectiveDate);
     await airport.getByRole("button", { name: "Close", exact: true }).click();
     await page.getByRole("button", { name: /Chart key/ }).click();

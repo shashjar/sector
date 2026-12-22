@@ -7,6 +7,7 @@ it("keeps receiver IDs unambiguous for replay, links and recent choices", () => 
   for (const mount of mounts) expect(mount).toMatch(/^[a-z0-9_]+$/);
   for (const feed of FEEDS) {
     expect(findFeed(feed.mount)).toBe(feed);
+    for (const backup of feed.backups ?? []) expect(findFeed(backup)).toBe(feed);
     expect(feed.mhz.every(isComChannel), feed.label).toBe(true);
     expect(new Set(feed.mhz).size).toBe(feed.mhz.length);
     expect(feedsFor(feed.airport).filter(f => f.positions === feed.positions)).toHaveLength(1);

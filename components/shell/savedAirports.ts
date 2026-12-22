@@ -25,7 +25,8 @@ function read(): Library {
     const value = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
     snapshot = {
       favorites: identifiers(value?.favorites, (id) => /^[A-Z0-9-]{1,12}$/.test(id)),
-      recent: identifiers(value?.recent, (id) => !!findFeed(id)).slice(0, RECENT_LIMIT),
+      recent: [...new Set(identifiers(value?.recent, id => !!findFeed(id))
+        .map(id => findFeed(id)!.mount))].slice(0, RECENT_LIMIT),
     };
   } catch {
     snapshot = empty;

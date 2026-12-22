@@ -1,5 +1,4 @@
 import type { Frequency } from "./airspace";
-
 import { catalog } from "./receiverCatalog";
 
 export interface Feed {
@@ -38,8 +37,12 @@ export function receiverForChannel(feeds: readonly Feed[], mhz: number) {
 }
 
 const BY_AIRPORT = new Map<string, Feed[]>();
+const BY_MOUNT = new Map<string, Feed>();
 for (const feed of FEEDS) {
   BY_AIRPORT.set(feed.airport, [...(BY_AIRPORT.get(feed.airport) ?? []), feed]);
+  // Older shared links and recent choices can name a now-secondary mount.
+  BY_MOUNT.set(feed.mount, feed);
+  for (const backup of feed.backups ?? []) BY_MOUNT.set(backup, feed);
 }
 
 export function feedsFor(airport: string): Feed[] {
@@ -47,7 +50,7 @@ export function feedsFor(airport: string): Feed[] {
 }
 
 export function findFeed(mount: string): Feed | undefined {
-  return FEEDS.find((feed) => feed.mount === mount);
+  return BY_MOUNT.get(mount);
 }
 
 /** Airports with at least one feed, for the headphone badge on the scope. */
