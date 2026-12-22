@@ -15,6 +15,7 @@ import {
   TARGET_FADE_AFTER_SEC,
   TARGET_STALE_AFTER_SEC,
 } from "@/lib/aviation";
+import { createTrails } from "./trails";
 
 /** How often to ask the feed for a new picture. */
 const POLL_INTERVAL_MS = 5000;
@@ -307,14 +308,15 @@ export function watchTraffic(
   };
 }
 
-/** One display clock per map. Only the moving layer, the selected contact
- * and a changed status badge subscribe. Matching reads the original reports. */
+/** One display clock per map. Matching reads the original reports. */
 export function createTrafficFrames() {
   let view: MapTraffic = { status: "loading", picture: null };
   let field: TrafficPicture | null = null;
   let selectedId: string | null = null;
   let selected: Contact | null = null;
   let features = EMPTY;
+  let history: ReturnType<typeof createTrails> | null = null;
+  let trails: GeoJSON.FeatureCollection<GeoJSON.Point> | null = null;
   let badge = { status: view.status, count: 0 };
   const listeners = new Set<() => void>();
 
@@ -325,6 +327,7 @@ export function createTrafficFrames() {
   function render() {
     const now = Date.now();
     selected = selectedId ? findContact(selectedId, view.picture, field, now) : null;
+    trails = history?.frame(now, selectedId) ?? null;
     features = view.status === "too-wide" || (!view.picture?.aircraft.length && !selected)
       ? EMPTY
       : trafficFeatures(view.picture, now, selected);
@@ -341,9 +344,20 @@ export function createTrafficFrames() {
     },
     getBadge: () => badge,
     getFeatures: () => features,
+    getTrails: () => trails,
+    trailsEnabled: () => !!history,
+    toggleTrails() {
+      history = history ? null : createTrails();
+      history?.observe(view.picture, Date.now());
+      render();
+    },
     getSelection: () => selected,
     locate,
-    setView(next: MapTraffic) { view = next; render(); },
+    setView(next: MapTraffic) {
+      if (next.picture !== view.picture) history?.observe(next.picture, Date.now());
+      view = next;
+      render();
+    },
     setField(next: TrafficPicture | null) {
       field = next;
       if (selectedId) render();

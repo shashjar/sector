@@ -34,6 +34,7 @@ import { ShareMap, ShareMapButton } from "./ShareMap";
 import { ChartKey } from "./ChartKey";
 import { MapFallback, MapReady, type MapFailure, type MapStatus } from "./MapFallback";
 import { RadarLayer, RadarToggle, useRadar } from "./Radar";
+import { TrailsLayer, TrailsToggle } from "./TrailsLayer";
 import { BasemapSwitcher } from "./BasemapSwitcher";
 import {
   AIRPORT_PICK,
@@ -318,6 +319,7 @@ function MapScene({
         </Source>
 
         <TrafficLayer traffic={traffic} />
+        <TrailsLayer traffic={traffic} />
 
         <NavigationControl position="bottom-right" showCompass={false} />
         <ScaleControl position="bottom-left" unit="nautical" />
@@ -336,6 +338,7 @@ function MapScene({
         <BasemapSwitcher value={basemapId} onChange={selectBasemap} />
         <div className="mt-2 flex w-full items-start justify-between gap-2">
           <TrafficStatus traffic={traffic} />
+          <TrailsToggle traffic={traffic} />
           <RadarToggle radar={radar} />
         </div>
         <div className="pointer-events-auto mt-1 self-start">
@@ -416,7 +419,7 @@ function TrafficStatus({ traffic }: { traffic: TrafficFrames }) {
   return (
     <div className="pointer-events-auto min-w-0 max-w-xs rounded border border-border-strong bg-surface/95 px-2 py-1.5 backdrop-blur-sm">
       <p className="text-xs text-text" title={message[1]}>{message[0]}</p>
-      <p className="mt-0.5 hidden text-[0.75rem] leading-snug text-text-dim @min-[580px]:block">{message[1]}</p>
+      <p className="mt-0.5 hidden text-[0.75rem] leading-snug text-text-dim @min-[580px]:[@media(min-height:441px)]:block">{message[1]}</p>
     </div>
   );
 }

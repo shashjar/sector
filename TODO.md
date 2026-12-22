@@ -82,7 +82,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Use a dot when an aircraft's track is unknown so it doesn't appear to be flying north
 - [x] Share the traffic cache and rate limit across server instances with [an optional Redis store](docs/traffic-cache.md)
 - [ ] Configure and verify the shared traffic store in production
-- [ ] Draw recent aircraft positions as fading trails
+- [x] Draw recent aircraft positions as fading trails
 - [ ] Follow a selected aircraft as it moves
 - [ ] Filter by altitude, aircraft type, airborne or ground status, and distance from an airport
 - [ ] Allow hiding aircraft data blocks and improve label placement in congested airspace
