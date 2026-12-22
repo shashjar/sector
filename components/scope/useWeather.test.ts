@@ -89,6 +89,43 @@ const airports = indexAirports({
 } as AirportCollection);
 
 describe("weather map and bar", () => {
+  it("compares successive measured values, keeping reports separate by field and expiring old history", async () => {
+    const previous = {
+      ...sql, observedAt: now - 180 * 60_000, raw: "Previous SQL report", visibilitySm: 3,
+      visibilityAtLeast: false, windSpeedKt: 12, ceilingFt: 400,
+    };
+    fetchWeather.mockResolvedValueOnce(Response.json({
+      observations: [sql, haf],
+      history: {
+        KSQL: [previous],
+        KHAF: [{ ...haf, observedAt: now - 60_000, raw: "Previous HAF report" }],
+      },
+    }));
+    const { bar, setTarget } = await start();
+    expect(bar()).toContain("Previous SQL report");
+    expect(bar()).not.toContain("Previous HAF report");
+    expect(bar().match(/aria-label="increased"/g)).toHaveLength(1);
+    expect(bar().match(/aria-label="decreased"/g)).toHaveLength(1);
+    await setTarget(weatherTarget(airports, "HAF"));
+    expect(bar()).toContain("Previous HAF report");
+    expect(bar()).not.toContain("Previous SQL report");
+    await setTarget(null);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(bar()).not.toContain("Previous SQL report");
+    expect(bar()).toContain("No earlier reports");
+  });
+
+  it("does not infer a drop from 15 SM to 10+ SM or compare an unknown ceiling", async () => {
+    fetchWeather.mockResolvedValueOnce(Response.json({
+      observations: [sql],
+      history: { KSQL: [{
+        ...sql, observedAt: now - 60_000, visibilitySm: 15, visibilityAtLeast: false, clouds: [],
+      }] },
+    }));
+    const { bar } = await start();
+    expect(bar()).not.toMatch(/aria-label="(increased|decreased)"/);
+  });
+
   it("repaints replaced sources without deleting state on missing features", async () => {
     fetchWeather.mockResolvedValueOnce(batch(sql));
     const { map, move, features } = await start();

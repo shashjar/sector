@@ -52,6 +52,19 @@ describe("weather route", () => {
     });
   });
 
+  it("reuses the same NOAA batch to return earlier station reports", async () => {
+    upstream.mockResolvedValueOnce(Response.json([
+      { icaoId: "KSQL", obsTime: now / 1000 - 60, rawOb: "earlier" },
+      { icaoId: "KSQL", obsTime: now / 1000, rawOb: "latest" },
+      { icaoId: "KHAF", obsTime: now / 1000 - 120, rawOb: "other field" },
+    ]));
+    expect(await (await GET(request())).json()).toMatchObject({
+      observations: [{ raw: "latest" }, { raw: "other field" }],
+      history: { KSQL: [{ raw: "earlier" }] },
+    });
+    expect(upstream).toHaveBeenCalledOnce();
+  });
+
   it("returns an empty snapshot for 204 and empty arrays", async () => {
     upstream.mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(Response.json([]));
@@ -59,7 +72,7 @@ describe("weather route", () => {
       const response = await GET(request());
       expect(response.status).toBe(200);
       expect(response.headers.get("cache-control")).toBe("no-store");
-      expect(await response.json()).toEqual({ observations: [], fetchedAt: now });
+      expect(await response.json()).toEqual({ observations: [], history: {}, fetchedAt: now });
     }
   });
 

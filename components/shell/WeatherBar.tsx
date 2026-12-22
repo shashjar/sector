@@ -12,6 +12,7 @@ import {
   type Observation,
 } from "@/lib/metar";
 import { RunwaySummary, WindTable } from "./RunwayWinds";
+import { RecentMetars } from "./RecentMetars";
 
 const CATEGORY_CLASS: Record<FlightCategory, string> = {
   VFR: "text-vfr",
@@ -219,7 +220,7 @@ export const WeatherBar = memo(function WeatherBar({
             aria-label={`${focused.icao} weather report`}
             className="fixed inset-auto top-12 left-2 m-0 max-h-[calc(100dvh-3.5rem)] w-[31rem] max-w-[calc(100vw-1rem)] overflow-auto overscroll-contain rounded-lg border border-border-strong bg-surface p-3 text-text shadow-xl sm:left-24 sm:p-4"
           >
-            <div className="mb-1 flex items-center justify-between gap-2">
+            <div className="sticky -top-3 z-10 -mx-3 mb-1 flex items-center justify-between gap-2 bg-surface px-3 sm:-top-4 sm:-mx-4 sm:px-4">
               <h2 className="flex flex-wrap items-center gap-2 text-base">{station}{age}</h2>
               <button
                 type="button"
@@ -238,7 +239,8 @@ export const WeatherBar = memo(function WeatherBar({
               </p>
             )}
             <Conditions observation={focused} />
-            {runways && <div className="mt-4"><WindTable winds={runways} /></div>}
+            <RecentMetars key={focused.icao} latest={focused} history={weather.history} />
+            {runways && <div className="mt-2 border-t border-border pt-3"><WindTable winds={runways} /></div>}
           </section>
         </div>
       ) : <WeatherStatus {...weather} />}

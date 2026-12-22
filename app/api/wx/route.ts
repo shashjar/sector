@@ -1,4 +1,4 @@
-import { latestPerStation, LOOKBACK_HOURS } from "@/lib/metar";
+import { groupObservations, LOOKBACK_HOURS } from "@/lib/metar";
 import { retryAfterMs } from "@/lib/trafficRetry";
 
 /**
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     .slice(0, MAX_STATIONS);
 
   if (ids.length === 0) {
-    return json({ observations: [], fetchedAt: Date.now() });
+    return json({ observations: [], history: {}, fetchedAt: Date.now() });
   }
 
   try {
@@ -63,7 +63,7 @@ export async function GET(request: Request) {
     const records = response.status === 204 ? [] : await response.json();
     if (!Array.isArray(records)) return json({ error: "invalid weather response" }, 502);
     const fetchedAt = Date.now();
-    return json({ observations: latestPerStation(records, fetchedAt), fetchedAt });
+    return json({ ...groupObservations(records, fetchedAt), fetchedAt });
   } catch (error) {
     if (error instanceof SyntaxError) return json({ error: "invalid weather response" }, 502);
     const timedOut = error instanceof Error && error.name === "TimeoutError";

@@ -34,6 +34,7 @@ export interface WeatherState {
   byIcao: Map<string, Observation>;
   /** The reporting station nearest the selection, otherwise the map centre. */
   focused: Observation | null;
+  history: Observation[];
   focusedName: string | null;
   focusedRunways: RunwayWinds | null;
   targetIdent: string | null;
@@ -46,6 +47,7 @@ const INITIAL: WeatherState = {
   now: 0,
   byIcao: new Map(),
   focused: null,
+  history: [],
   focusedName: null,
   focusedRunways: null,
   targetIdent: null,
@@ -103,6 +105,7 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
   let viewport: Station[] = [];
   let stations: Station[] = [];
   let observations = new Map<string, Observation>();
+  let history: Record<string, Observation[]> = {};
   let colorSource: maplibregl.Source | undefined;
   let colors = new Map<string, FlightCategory>();
   let runways = new Map<string, RunwayEnd[]>();
@@ -165,6 +168,9 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
     update({
       status: !focused && inFlight ? "loading" : status,
       now, byIcao, focused, focusedRunways,
+      history: focused ? (history[focused.icao] ?? []).filter((report) =>
+        report.icao === focused.icao && observationFreshness(report.observedAt, now) !== "expired",
+      ) : [],
       focusedName: station?.name ?? null,
       targetIdent: target?.ident ?? null,
       distanceNm: offField ? station.distanceNm : null,
@@ -203,6 +209,7 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
     if (stations.length === 0) {
       inFlight = undefined;
       observations.clear();
+      history = {};
       status = "ok";
       publish();
       return;
@@ -229,9 +236,13 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
         return;
       }
       if (!response.ok) throw new Error(`weather: HTTP ${response.status}`);
-      const payload = (await response.json()) as { observations: Observation[] };
+      const payload = (await response.json()) as {
+        observations: Observation[];
+        history?: Record<string, Observation[]>;
+      };
       if (signal.aborted) return;
       observations = new Map(payload.observations.map((o) => [o.icao, o]));
+      history = payload.history ?? {};
       status = "ok";
     } catch {
       if (signal.aborted) return;

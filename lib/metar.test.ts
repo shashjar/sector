@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   categoryFrom,
   ceilingFrom,
-  latestPerStation,
+  groupObservations,
   normalizeObservation,
   observationFreshness,
   parseVisibility,
@@ -231,23 +231,27 @@ describe("reducing a batch", () => {
     expect(observationFreshness(now - 180 * 60_000 - 1, now)).toBe("expired");
   });
 
-  it("keeps only the newest observation for each station", () => {
+  it("separates each station's newest observation from earlier reports in reverse time order", () => {
     // Requesting an hours window returns several reports per station, because
     // the default lookback drops any field that has not reported recently.
-    const observations = latestPerStation([
+    const { observations, history } = groupObservations([
       { ...KSFO, obsTime: 1786309000, rawOb: "older" },
       { ...KSFO, obsTime: 1786312560, rawOb: "newest" },
       { ...KSFO, obsTime: 1786311000, rawOb: "middle" },
+      { ...KSFO, obsTime: 1786311000, rawOb: "duplicate" },
+      { ...KSFO, obsTime: 1786301700, rawOb: "expired" },
       { ...KSFO, icaoId: "KSQL", obsTime: 1786312000 },
     ], now);
 
     expect(observations).toHaveLength(2);
     expect(observations.find((o) => o.icao === "KSFO")?.raw).toBe("newest");
+    expect(history.KSFO.map((report) => report.raw)).toEqual(["middle", "older"]);
+    expect(history.KSQL).toBeUndefined();
   });
 
   it("survives an empty or unusable batch", () => {
-    expect(latestPerStation([], now)).toEqual([]);
-    expect(latestPerStation([{ rawOb: "junk" }], now)).toEqual([]);
+    expect(groupObservations([], now)).toEqual({ observations: [], history: {} });
+    expect(groupObservations([{ rawOb: "junk" }], now)).toEqual({ observations: [], history: {} });
   });
 });
 

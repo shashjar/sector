@@ -13,7 +13,10 @@ test("pinned weather follows the radio across the map and retunes", async ({ pag
         icaoId, obsTime: Math.floor(Date.now() / 1000), cover: "SKC", visib: "10+",
         wdir: 330, wspd: 8, wgst: 18, rawOb: `METAR ${icaoId} 33008G18KT 10SM SKC`,
       }));
-    return route.fulfill({ json: { observations } });
+    const history = Object.fromEntries(observations.map((report) => [report!.icao, [{
+      ...report, observedAt: report!.observedAt - 3_600_000, raw: `Earlier ${report!.icao}`, windSpeedKt: 6,
+    }]]));
+    return route.fulfill({ json: { observations, history } });
   });
 
   await page.goto("/");
@@ -46,6 +49,10 @@ test("pinned weather follows the radio across the map and retunes", async ({ pag
   const report = page.getByRole("region", { name: "KSFO weather report" });
   await expect(report).toContainText("METAR KSFO");
   await expect(report).toContainText("Wind components");
+  await report.getByText("Recent METARs").click();
+  await expect(report.getByRole("img", { name: "increased" })).toBeVisible();
+  await report.locator("details details summary").last().click();
+  await expect(report.getByText("Earlier KSFO")).toBeVisible();
   expect(await report.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(report).toBeHidden();

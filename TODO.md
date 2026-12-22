@@ -41,7 +41,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
   - [x] Show the raw METAR alongside decoded conditions and the observation time in UTC and local time
   - [x] Include temperature, dew point, altimeter setting and cloud layers
   - [x] Draw the wind direction relative to the runways
-- [ ] Show recent METARs and trends in visibility, ceiling and wind
+- [x] Show recent METARs and trends in visibility, ceiling and wind
 - [ ] Add TAF forecasts where available
 - [ ] Add an optional precipitation radar overlay with a timestamp
 - [x] Fix stale weather in the weather bar. On Dec 21, 2026, KSQL showed a 134-day-old METAR as VFR and favored runway 30.

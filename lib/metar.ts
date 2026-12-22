@@ -222,22 +222,27 @@ export function normalizeObservation(raw: RawMetar): Observation | null {
   };
 }
 
-/**
- * Reduce a batch to the latest observation per station.
- */
-export function latestPerStation(raws: RawMetar[], now: number): Observation[] {
-  const latest = new Map<string, Observation>();
+/** Keep recent observations from the same fetch, with one row per reporting time. */
+export function groupObservations(raws: RawMetar[], now: number) {
+  const stations = new Map<string, Map<number, Observation>>();
 
   for (const raw of raws) {
     const observation = normalizeObservation(raw);
     if (!observation || observationFreshness(observation.observedAt, now) === "expired") continue;
-    const existing = latest.get(observation.icao);
-    if (!existing || observation.observedAt > existing.observedAt) {
-      latest.set(observation.icao, observation);
-    }
+    const { icao, observedAt } = observation;
+    const reports = stations.get(icao) ?? new Map<number, Observation>();
+    if (!reports.has(observedAt)) reports.set(observedAt, observation);
+    stations.set(icao, reports);
   }
 
-  return [...latest.values()];
+  const observations: Observation[] = [];
+  const history: Record<string, Observation[]> = {};
+  for (const reports of stations.values()) {
+    const [latest, ...earlier] = [...reports.values()].sort((a, b) => b.observedAt - a.observedAt);
+    observations.push(latest);
+    if (earlier.length) history[latest.icao] = earlier;
+  }
+  return { observations, history };
 }
 
 export interface RunwayEnd {
