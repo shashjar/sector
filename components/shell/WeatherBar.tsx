@@ -151,7 +151,7 @@ export const WeatherBar = memo(function WeatherBar({
   const runways = !warning && focusedRunways;
 
   const station = focused && (
-    <span className="flex min-w-0 items-center gap-2 whitespace-nowrap">
+    <span className="flex min-w-0 max-w-full items-center gap-2 whitespace-nowrap">
       <span className="font-mono">{focused.icao}</span>
       {warning ? (
         <span role="status" className="truncate text-xs text-ifr">{warning}</span>
@@ -187,7 +187,7 @@ export const WeatherBar = memo(function WeatherBar({
             <span className="sr-only">Weather report for </span>
             <span className="flex min-w-0 flex-col items-start @min-[52rem]:flex-row @min-[52rem]:items-center @min-[52rem]:gap-3">
               {station}
-              {nearby && <span className="truncate text-[0.7rem] leading-tight text-accent-bright">{nearby}</span>}
+              {nearby && <span className="max-w-full truncate text-[0.7rem] leading-tight text-accent-bright">{nearby}</span>}
             </span>
             <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 text-accent-bright">
               <path d="M3 6l5 5 5-5" stroke="currentColor" strokeWidth="1.7" fill="none" />
@@ -226,7 +226,7 @@ export const WeatherBar = memo(function WeatherBar({
             className="fixed inset-auto top-12 left-2 m-0 max-h-[calc(100dvh-3.5rem)] w-[31rem] max-w-[calc(100vw-1rem)] overflow-auto overscroll-contain rounded-lg border border-border-strong bg-surface p-3 text-text shadow-xl sm:left-24 sm:p-4"
           >
             <div className="sticky -top-3 z-10 -mx-3 mb-1 flex items-center justify-between gap-2 bg-surface px-3 sm:-top-4 sm:-mx-4 sm:px-4">
-              <h2 className="flex flex-wrap items-center gap-2 text-base">{station}{age}</h2>
+              <h2 className="flex min-w-0 flex-wrap items-center gap-2 text-base">{station}{age}</h2>
               <button
                 type="button"
                 popoverTarget={reportId}
@@ -264,7 +264,7 @@ export const WeatherBar = memo(function WeatherBar({
             <path d="M10 12v6" />
           </svg>
           <span className="hidden min-[400px]:inline">{pinned ? "Pinned" : "Pin"}</span>
-          <span className="font-mono">{tunedIdent}</span>
+          <span className="hidden font-mono min-[360px]:inline">{tunedIdent}</span>
         </button>
       )}
     </header>

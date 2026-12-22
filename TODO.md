@@ -169,7 +169,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 ## Usability and Accessibility
 
 - [x] Make the transcript panel collapsible so there's room for the map on smaller screens
-- [ ] Adapt the map, weather bar and panels to phones and tablets and keep tuner controls reachable on narrow screens
+- [x] Adapt the map, weather bar and panels to phones and tablets and keep tuner controls reachable on narrow screens
 - [x] Support keyboard navigation for choosing airports and tuning feeds
 - [ ] Increase the clickable area of small airport markers
 - [ ] Improve secondary text contrast and give weather categories cues beyond color

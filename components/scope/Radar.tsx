@@ -162,17 +162,17 @@ export function RadarToggle({ radar: { snapshot, toggle } }: Props) {
       aria-pressed={!!snapshot}
       title="NOAA/NWS radar reflectivity at map center. Delayed, with possible coverage gaps. For study only."
       onClick={toggle}
-      className="pointer-events-auto flex max-w-full cursor-pointer items-center gap-1.5 rounded border border-border-strong bg-surface/95 px-2 py-1.5 text-xs text-text hover:bg-surface-2 aria-pressed:border-accent"
+      className="pointer-events-auto flex shrink-0 max-w-[55%] cursor-pointer items-center gap-1.5 rounded border border-border-strong bg-surface/95 px-2 py-1.5 text-xs text-text hover:bg-surface-2 aria-pressed:border-accent"
     >
       <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true" className={snapshot ? "text-accent-bright" : "text-text-dim"}>
         <circle cx="9" cy="9" r="7.5" /><circle cx="9" cy="9" r="4" />
         <path d="M9 9l5-5a7 7 0 0 1 2 5Z" fill="currentColor" />
       </svg>
-      Radar
+      <span className={snapshot ? "hidden @min-[450px]:inline" : undefined}>Radar</span>
       {snapshot && (
-        <span role="status" className="tnum text-accent-bright">
+        <span role="status" className="tnum text-[0.7rem] text-accent-bright @min-[450px]:text-xs">
           {frame && snapshot.status === "Ready"
-            ? `${frame.region.label} ${time} · ${snapshot.ageMin}m ago`
+            ? <>{frame.region.label} {time}<span className="hidden @min-[390px]:inline"> · {snapshot.ageMin}m ago</span></>
             : snapshot.status}
         </span>
       )}

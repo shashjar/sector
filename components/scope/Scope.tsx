@@ -212,8 +212,13 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
 
       {chart && <ChartKey failed={chartError} />}
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col-reverse items-start px-3 pt-14 @min-[740px]:flex-row @min-[740px]:justify-between @min-[740px]:pt-3">
-        <div className="pointer-events-auto @min-[740px]:mt-10">
+      <div className="pointer-events-none absolute inset-x-3 top-14 flex flex-col items-start @min-[740px]:top-3 @min-[740px]:items-end">
+        <BasemapSwitcher value={basemapId} onChange={selectBasemap} />
+        <div className="mt-2 flex w-full items-start justify-between gap-2">
+          <TrafficStatus status={traffic.status} count={traffic.count} />
+          <RadarToggle radar={radar} />
+        </div>
+        <div className="pointer-events-auto mt-1 self-start">
           {coverageGap ? (
             <div className="max-w-xs rounded border border-border-strong bg-surface/95 px-3 py-2 backdrop-blur-sm">
               <p className="text-[0.8rem] text-text">
@@ -236,18 +241,12 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
             </div>
           ) : null}
 
-          <TrafficStatus status={traffic.status} count={traffic.count} />
           {runways.failed && !basemap.drawsOwnRunways && (
             <button type="button" onClick={runways.retry} className="mt-2 block rounded bg-surface p-2 text-xs text-accent">
               Runways unavailable · Try again
             </button>
           )}
         </div>
-
-        <BasemapSwitcher value={basemapId} onChange={selectBasemap} />
-      </div>
-      <div className="absolute top-24 right-3 @min-[740px]:top-14">
-        <RadarToggle radar={radar} />
       </div>
     </div>
   );
@@ -265,7 +264,7 @@ function TrafficStatus({
 }) {
   if (status === "ok") {
     return (
-      <p className="mt-2 inline-block rounded border border-border bg-surface/90 px-2 py-1 font-mono text-[0.68rem] uppercase tracking-[0.1em] text-text-dim backdrop-blur-sm">
+      <p className="inline-block shrink-0 rounded border border-border bg-surface/90 px-2 py-1 font-mono text-[0.68rem] uppercase tracking-[0.1em] text-text-dim backdrop-blur-sm">
         {count} contact{count === 1 ? "" : "s"}
       </p>
     );
@@ -292,9 +291,9 @@ function TrafficStatus({
   }[status];
 
   return (
-    <div className="mt-2 max-w-xs rounded border border-border-strong bg-surface/95 px-3 py-2 backdrop-blur-sm">
-      <p className="text-[0.8rem] text-text">{message[0]}</p>
-      <p className="mt-0.5 text-[0.75rem] leading-snug text-text-dim">{message[1]}</p>
+    <div className="pointer-events-auto min-w-0 max-w-xs rounded border border-border-strong bg-surface/95 px-2 py-1.5 backdrop-blur-sm">
+      <p className="text-xs text-text" title={message[1]}>{message[0]}</p>
+      <p className="mt-0.5 hidden text-[0.75rem] leading-snug text-text-dim @min-[580px]:block">{message[1]}</p>
     </div>
   );
 }

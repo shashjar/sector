@@ -38,7 +38,7 @@ export function AircraftPanel({
   return (
     <section
       aria-label="Aircraft details"
-      className="absolute bottom-3 left-3 z-10 max-h-[calc(100%-4rem)] w-80 max-w-[calc(100%-1.5rem)] overflow-y-auto rounded border border-border-strong bg-surface/95 shadow-lg backdrop-blur-sm"
+      className="absolute bottom-3 left-3 z-10 max-h-[calc(100%-4.25rem)] w-80 max-w-[calc(100%-1.5rem)] overscroll-contain overflow-y-auto rounded border border-border-strong bg-surface/95 shadow-lg backdrop-blur-sm"
     >
       <header className="sticky top-0 flex items-center gap-3 border-b border-border bg-surface px-3 py-2">
         <h2 className="truncate font-mono text-base text-accent-bright">
@@ -49,7 +49,7 @@ export function AircraftPanel({
           type="button"
           onClick={onClose}
           aria-label="Close aircraft details"
-          className="ml-auto px-1 text-sm text-text-dim hover:text-text"
+          className="ml-auto size-9 shrink-0 rounded text-sm hover:bg-surface-2 text-text-dim hover:text-text"
         >
           ✕
         </button>

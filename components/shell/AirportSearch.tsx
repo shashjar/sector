@@ -60,6 +60,8 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
     const option = options[index];
     if (!option) return;
     onChoose(option.airport, option.feed);
+    // Dismiss the on-screen keyboard after a selection.
+    if (window.matchMedia("(pointer: coarse)").matches) input.current?.blur();
     close();
   }
 
@@ -126,8 +128,8 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
               aria-autocomplete="list"
               autoComplete="off"
               spellCheck={false}
-              placeholder="Search airports or browse receivers"
-              className="min-w-0 flex-1 text-[0.82rem] text-text placeholder:text-text-dim focus-visible:outline-none"
+              placeholder="Find airport or receiver"
+              className="min-w-0 flex-1 text-base pointer-fine:text-[0.82rem] text-text placeholder:text-text-dim focus-visible:outline-none"
               value={query}
               onFocus={() => setOpen(true)}
               onClick={() => setOpen(true)}
@@ -204,7 +206,7 @@ function AirportGroup({ airport, start, optionProps, tunedMount }: {
         type="button"
         {...optionProps(start)}
         aria-label={`Show ${ident}, ${label} on map, ${count || "no"} receiver${count === 1 ? "" : "s"}`}
-        className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-surface-2 aria-selected:bg-accent-wash aria-selected:ring-1 aria-selected:ring-inset aria-selected:ring-accent"
+        className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 pointer-coarse:min-h-10 text-left hover:bg-surface-2 aria-selected:bg-accent-wash aria-selected:ring-1 aria-selected:ring-inset aria-selected:ring-accent"
       >
         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${count ? "bg-accent" : "border border-text-dim"}`} />
         <span className="font-mono text-[0.82rem]">{ident}</span>
