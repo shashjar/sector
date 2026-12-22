@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const chart = (page: Page) => page.locator(".maplibregl-canvas");
@@ -184,4 +185,44 @@ test("map retries preserve work after a WebGL failure, missing tiles or lost con
   await expect(reason(page)).toHaveValue("First point.");
   await button(page, "Briefing").click();
   await expect(page.getByLabel("Altitudes")).toHaveValue("Review terrain and altitude choices.");
+});
+
+test("the GPX study file reopens alongside a track without sharing briefing notes", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/practice/route");
+  await button(page, "Add KSQL").click();
+  await button(page, "Notes (1)").click();
+  await button(page, "Review").click();
+  await expect(button(page, "Download GPX plan")).toHaveCount(0);
+  await button(page, "Chart (1)").click();
+  await chart(page).click({ position: { x: 240, y: 130 } });
+  await button(page, "Notes (2)").click();
+  await page.getByLabel("Name", { exact: true }).fill("Bay & <Bridge>");
+  await reason(page).fill("Private explanation");
+  await button(page, "Briefing").click();
+  await page.getByLabel("Altitudes").fill("Private altitude");
+  await button(page, "Review").click();
+  await page.getByText("Save a plan for Flight debrief").click();
+  const debrief = page.getByRole("link", { name: /Flight debrief/ });
+  await expect(debrief).toHaveAttribute("href", "/practice/debrief");
+  await expect(debrief).toHaveAttribute("target", "_blank");
+  await expect(page.getByText(/Do not use for navigation/)).toBeVisible();
+  const download = page.waitForEvent("download");
+  await button(page, "Download GPX plan").click();
+  const result = await download;
+  expect(result.suggestedFilename()).toBe("sector-study-route.gpx");
+  const body = await readFile(await result.path(), "utf-8");
+  expect(body).toContain("Bay &amp; &lt;Bridge&gt;");
+  expect(body).not.toMatch(/Private|<ele>|<time>/);
+  await page.goto("/practice/debrief");
+  const input = page.locator('input[type="file"]');
+  await input.setInputFiles({
+    name: "sample.gpx", mimeType: "application/gpx+xml",
+    buffer: Buffer.from('<gpx version="1.1"><trk><trkseg><trkpt lat="37.51313" lon="-122.250838"/><trkpt lat="37.52" lon="-122.24"/></trkseg></trk></gpx>'),
+  });
+  await expect(button(page, "Add GPX plan")).toBeVisible();
+  await input.setInputFiles({ name: result.suggestedFilename(), mimeType: "application/gpx+xml", buffer: Buffer.from(body) });
+  const details = page.getByRole("region", { name: "Point details" });
+  await expect(details).toContainText("KSQL → Bay & <Bridge>");
+  await expect(details).toContainText("0.00 NM from this leg");
 });

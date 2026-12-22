@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { distanceLabel } from "@/lib/measure";
+import { downloadStudyFile } from "@/lib/practice/download";
 import { analyzeTrack, formatNotes, gapSeconds, planLegs, stamp, type Annotation, type Flight, type Notes } from "@/lib/practice/debrief";
 import { limits, readFlight, readGpx, readPlan } from "@/lib/practice/gpx";
 import { example } from "./example";
@@ -88,12 +89,7 @@ function Review({ flight, demo, update, clear }: {
   }
 
   function download() {
-    const content = formatNotes(samples, track, notes, demo);
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
-    link.download = "sector-debrief.txt";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    downloadStudyFile("sector-debrief.txt", "text/plain;charset=utf-8", formatNotes(samples, track, notes, demo));
   }
 
   async function loadPlan(file: File) {

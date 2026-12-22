@@ -1,5 +1,9 @@
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import { bearingLabel, distanceLabel } from "@/lib/measure";
+import { downloadStudyFile } from "@/lib/practice/download";
+import { maxPlan } from "@/lib/practice/gpx";
+import { studyRouteGpx } from "@/lib/practice/gpxPlan";
 import {
   pointTitle, prompts, topics, type Briefing, type Checkpoint, type RouteSummary, type Topic,
 } from "@/lib/practice/route";
@@ -36,6 +40,25 @@ function legText(summary: RouteSummary, i: number) {
 
 function position({ position: [lon, lat] }: Checkpoint) {
   return `${Math.abs(lat).toFixed(4)}°${lat < 0 ? "S" : "N"} · ${Math.abs(lon).toFixed(4)}°${lon < 0 ? "W" : "E"}`;
+}
+
+function ExportPlan({ points }: { points: Checkpoint[] }) {
+  if (points.length < 2) return null;
+  if (points.length > maxPlan) return <p className={hint}>GPX export supports up to {maxPlan} checkpoints.</p>;
+  return (
+    <details className="mt-4 rounded-lg border border-border-strong bg-bg px-3 open:pb-3">
+      <summary className="cursor-pointer py-2.5 font-medium">Save a plan for Flight debrief</summary>
+      <p className={hint}>Save checkpoint names and coordinates to this device. Briefing notes and altitudes stay out of the file.</p>
+      <p className="my-2 text-xs leading-relaxed text-accent-bright">Study only. Chart edition unverified. Do not use for navigation.</p>
+      <button className={secondary} onClick={() => downloadStudyFile(
+        "sector-study-route.gpx", "application/gpx+xml;charset=utf-8", studyRouteGpx(points),
+      )}>Download GPX plan</button>
+      <p className="mt-2 text-xs leading-relaxed text-text-dim">
+        In <Link href="/practice/debrief" target="_blank" rel="noreferrer" prefetch={false}
+          className="text-text underline underline-offset-2">Flight debrief ↗</Link>, open a track, then add this plan.
+      </p>
+    </details>
+  );
 }
 
 function Points({ points, summary, selected, select, patch, center, remove, issue }: NoteProps) {
@@ -152,6 +175,7 @@ export function RouteNotes(props: NoteProps) {
           <section aria-label="Briefing review" className="text-sm leading-relaxed wrap-anywhere">
             <h2 className="text-lg font-medium text-[#edf3f8]">Review with your instructor</h2>
             <p className={hint}>Study only. Sector counts written notes without checking airspace, terrain, weather or flight safety.</p>
+            <ExportPlan points={points} />
             <h3 className="mt-5 mb-2 font-medium">{points.length} checkpoints · {distanceLabel(summary.miles)}</h3>
             {points.map((point, i) => (
               <div key={i} className="border-t border-border py-2">
