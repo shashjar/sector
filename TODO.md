@@ -152,8 +152,8 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Return clear errors to users without exposing raw model provider responses
 - [ ] Verify permissions for redistributing, processing and retaining LiveATC audio before expanding public availability
 - [ ] Explain that traffic and weather can be delayed and that AI transcripts and runway suggestions are for information only
-- [ ] Document what traffic, weather and matching data go to external services and how long each service retains audio and data
-- [ ] Review attribution and usage requirements for each data provider
+- [x] Document what traffic, weather and matching data go to external services and how long each service retains audio and data
+- [x] Review attribution and usage requirements for each data provider
 - [x] Limit audio uploads to 2 MiB even when the request arrives in chunks
 - [x] Explain in the README what LiveATC sees when I tune in and when audio clips leave the browser
 

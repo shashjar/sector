@@ -84,6 +84,8 @@ Next.js 16 · React 19 · MapLibre GL · AI SDK 7 through Vercel AI Gateway · T
 
 Data: [adsb.lol](https://adsb.lol) (ODbL) · [NOAA Aviation Weather Center](https://aviationweather.gov) · [OurAirports](https://ourairports.com) (public domain) · FAA Aeronautical Information Services · Esri ArcGIS Online · [LiveATC.net](https://liveatc.net)
 
+See [Data flows and provider review](docs/providers.md) for external services, retention, attribution and unresolved permissions. Verify LiveATC authorization before expanding receiver access or automated live checks. Use the synthetic fixtures for routine testing.
+
 ### Browser tests
 
 Run `npx playwright install chromium`, then `npm run build` and `npm run test:browser`.
