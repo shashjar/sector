@@ -89,3 +89,20 @@ test("rotating a phone keeps filtered clips and replay controls in reach", async
   await toolbar.getByRole("button", { name: "Play selected clip" }).click();
   await expect(page.getByRole("listitem").last().getByRole("button", { name: "Stop" })).toBeVisible();
 });
+
+test("a failed media decoder falls back to PCM and the playhead advances after a seek", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Audio = class extends Audio {
+      play() { return Promise.reject(new DOMException("No decoder", "NotSupportedError")); }
+    };
+  });
+  const emit = await simulatedReceiver(page);
+  await emit(6);
+  await page.getByRole("button", { name: "Play selected clip" }).click();
+  const seek = page.getByRole("slider", { name: "Seek within clip" });
+  await expect.poll(async () => Number(await seek.inputValue())).toBeGreaterThan(0.3);
+  await seek.fill("3");
+  await expect.poll(async () => Number(await seek.inputValue())).toBeGreaterThan(3.2);
+  await page.getByRole("button", { name: "End selected clip" }).click();
+  await expect(page.getByRole("button", { name: "Play selected clip" })).toBeVisible();
+});

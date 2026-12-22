@@ -4,18 +4,16 @@ import type { Transmission } from "@/components/scope/useSegmenter";
 
 /** Subscribe only while a clip is playing. Seeking should not redraw the map
  * or the list of cards, even while scrubbing a long transmission. */
-function useProgress(player: HTMLAudioElement | null) {
-  const [progress, setProgress] = useState<{ source: HTMLAudioElement; time: number } | null>(null);
+function useProgress(player: Replay["player"]) {
+  const [progress, setProgress] = useState<{ source: Replay["player"]; time: number } | null>(null);
   useEffect(() => {
     if (!player) return;
     function update() {
       if (player) setProgress({ source: player, time: player.currentTime });
     }
     const interval = setInterval(update, 80);
-    player.addEventListener("seeking", update);
     return () => {
       clearInterval(interval);
-      player.removeEventListener("seeking", update);
     };
   }, [player]);
   return progress && progress.source === player ? progress.time : 0;

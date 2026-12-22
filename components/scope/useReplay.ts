@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createClipPlayer, type ClipPlayer } from "./clipPlayer";
 import type { Transmission } from "./useSegmenter";
 
 export const REPLAY_SPEEDS = [0.5, 0.75, 1, 1.25] as const;
@@ -9,7 +10,7 @@ export type ReplaySpeed = typeof REPLAY_SPEEDS[number];
 export interface Replay {
   playingId: string | null;
   selectedId: string | null;
-  player: HTMLAudioElement | null;
+  player: ClipPlayer | null;
   speed: ReplaySpeed;
   setSpeed: (speed: ReplaySpeed) => void;
   setPracticing: (active: boolean) => void;
@@ -17,30 +18,11 @@ export interface Replay {
   seek: (clip: Transmission, offset: number) => void;
 }
 
-/** Keep mutable media operations outside React state. */
-function createPlayer(clip: Transmission, speed: ReplaySpeed, offset: number) {
-  const audio = new Audio(clip.audioUrl);
-  audio.defaultPlaybackRate = speed;
-  audio.playbackRate = speed;
-  if (offset > 0) audio.currentTime = offset;
-  return {
-    audio,
-    setSpeed(value: number) { audio.playbackRate = value; },
-    seek(time: number) { audio.currentTime = time; },
-    dispose() {
-      audio.onended = audio.onpause = audio.onerror = null;
-      audio.pause();
-      audio.removeAttribute("src");
-      audio.load();
-    },
-  };
-}
-
 /** One active clip shared by the transcript and aircraft history. */
 export function useReplay(clips: Transmission[], duckGain: GainNode | null): Replay {
   const [speed, setSpeed] = useState<ReplaySpeed>(1);
   const [practicing, setPracticing] = useState(false);
-  const [current, setCurrent] = useState<{ clip: Transmission; player: ReturnType<typeof createPlayer> | null } | null>(null);
+  const [current, setCurrent] = useState<{ clip: Transmission; player: ClipPlayer | null } | null>(null);
   const selected = current && clips.includes(current.clip) ? current : null;
   if (current && !selected) setCurrent(null);
   const player = selected?.player ?? null;
@@ -65,19 +47,18 @@ export function useReplay(clips: Transmission[], duckGain: GainNode | null): Rep
   }, [player]);
 
   const play = useCallback((clip: Transmission, offset = 0) => {
-    player?.audio.pause();
-    const next = createPlayer(clip, speed, offset);
-
-    // A late error, play rejection or pause cannot stop a different clip.
-    const clear = () => setCurrent((value) => value?.player === next ? { clip, player: null } : value);
-    next.audio.onended = next.audio.onpause = next.audio.onerror = clear;
+    player?.pause();
+    // A late decoder event cannot stop a different clip.
+    const next = createClipPlayer(clip.audioUrl, speed, offset, () => {
+      setCurrent(value => value?.player === next ? { clip, player: null } : value);
+    });
     setCurrent({ clip, player: next });
-    void next.audio.play().catch(clear);
+    next.play();
   }, [player, speed]);
 
   const toggle = useCallback((clip: Transmission) => {
     if (player && selected?.clip === clip) {
-      player.audio.pause();
+      player.pause();
       setCurrent({ clip, player: null });
     } else play(clip);
   }, [player, selected, play]);
@@ -92,6 +73,6 @@ export function useReplay(clips: Transmission[], duckGain: GainNode | null): Rep
   return {
     playingId: selected?.player ? selected.clip.id : null,
     selectedId: selected?.clip.id ?? null,
-    player: player?.audio ?? null, speed, setSpeed, setPracticing, toggle, seek,
+    player, speed, setSpeed, setPracticing, toggle, seek,
   };
 }
