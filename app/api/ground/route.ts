@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { describeCandidates } from "@/lib/candidates";
 import { modelError } from "../modelError";
+import { monitorUpstream } from "../upstream";
 import { readGroundingRequest } from "./request";
 import { fieldRunways } from "./runways";
 import { Proposal, verifyTransmissions } from "./verify";
@@ -27,6 +28,7 @@ import { Proposal, verifyTransmissions } from "./verify";
  * provider, so trying a different model costs a redeploy, not an integration.
  */
 const MODEL = process.env.GROUND_MODEL ?? "anthropic/claude-haiku-4.5";
+const beginGrounding = monitorUpstream("grounding", MODEL);
 
 export const maxDuration = 60;
 
@@ -82,13 +84,16 @@ export async function POST(request: Request) {
   if (payload instanceof Response) return payload;
   const { transcript, candidates } = payload;
 
+  let attempt: ReturnType<typeof beginGrounding> | undefined;
   try {
     candidates.runways = await fieldRunways(candidates);
+    const context = describeCandidates(candidates);
+    attempt = beginGrounding();
     const { object } = await generateObject({
       model: MODEL,
       schema: Grounded,
       system: SYSTEM,
-      prompt: `${describeCandidates(candidates)}
+      prompt: `${context}
 
 Transcript of the clip:
 """
@@ -97,11 +102,13 @@ ${transcript}
       maxRetries: 1,
       abortSignal: request.signal,
     });
+    attempt.success();
 
     const transmissions = verifyTransmissions(transcript, object.transmissions, candidates);
 
     return Response.json({ transmissions, model: MODEL });
   } catch (error) {
+    attempt?.failure(error, request.signal);
     return modelError("Traffic matching", error, request.signal);
   }
 }

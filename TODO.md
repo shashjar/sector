@@ -276,9 +276,9 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 
 Keep this barebones. Start with Vercel's existing logs and only add telemetry that answers a specific debugging question.
 
-- [ ] Log failed upstream requests with the service, operation, elapsed time and HTTP status or underlying error code
-  - [ ] For traffic and weather, flag timeouts and rate limits. For transcription and grounding, include the model that failed.
-- [ ] For traffic, weather, transcription and matching, skip successful polls, warn once per outage and keep audio, transcripts and credentials out of logs
+- [x] Log failed upstream requests with the service, operation, elapsed time and HTTP status or underlying error code
+  - [x] For traffic and weather, flag timeouts and rate limits. For transcription and grounding, include the model that failed.
+- [x] For traffic, weather, transcription and matching, skip successful polls, warn once per outage and keep audio, transcripts and credentials out of logs
 - [x] Warn in the browser console when audio setup or capture fails. On stream failure, log the mount, connection or read stage, HTTP status when available and whether the request timed out.
 - [x] Skip normal stops and repeated stream failures during retries. Keep audio and credentials out of playback logs.
 

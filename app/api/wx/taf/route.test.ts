@@ -19,12 +19,14 @@ const report = {
 };
 
 beforeEach(() => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.useFakeTimers();
   vi.setSystemTime(now);
   vi.stubGlobal("fetch", upstream);
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   upstream.mockReset();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -116,5 +118,17 @@ describe("TAF forecasts", () => {
     expect(limited.headers.get("retry-after")).toBe("180");
     expect((await request()).status).toBe(502);
     expect((await request()).status).toBe(504);
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith("[upstream] request failed", {
+      service: "aviationweather.gov", operation: "taf", status: 429, elapsedMs: 0, timedOut: false, rateLimited: true,
+    });
+
+    upstream.mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockRejectedValueOnce(new DOMException("private URL", "TimeoutError"));
+    expect((await request()).status).toBe(200);
+    expect((await request()).status).toBe(504);
+    expect(console.warn).toHaveBeenCalledTimes(2);
+    expect(console.warn).toHaveBeenLastCalledWith("[upstream] request failed", {
+      service: "aviationweather.gov", operation: "taf", code: "ETIMEDOUT", elapsedMs: 0, timedOut: true, rateLimited: false,
+    });
   });
 });

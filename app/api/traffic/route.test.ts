@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let GET: typeof import("./route").GET;
 beforeEach(async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.resetModules();
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-09-12T18:00:00Z"));
@@ -13,6 +14,7 @@ const request = () => new Request(
 );
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -46,6 +48,7 @@ describe("traffic feed", () => {
       "https://api.adsb.lol/v2/point/37.51313/-122.25084/38",
       expect.objectContaining({ cache: "no-store" }),
     );
+    expect(console.warn).not.toHaveBeenCalled();
   });
 
   it("reports upstream rejection as an error rather than an empty traffic picture", async () => {
@@ -87,6 +90,7 @@ describe("traffic feed", () => {
     expect(limited.status).toBe(429);
     expect(limited.headers.get("retry-after")).toBe("1");
     expect(upstream).toHaveBeenCalledOnce();
+    expect(console.warn).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1000);
     upstream.mockResolvedValue(Response.json({ ac: [] }));
     expect((await GET(other())).status).toBe(200);
@@ -118,11 +122,15 @@ describe("traffic feed", () => {
     expect((await GET(request())).headers.get("retry-after")).toBe("30");
     vi.advanceTimersByTime(30_000);
     expect((await GET(request())).headers.get("retry-after")).toBe("60");
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith("[upstream] request failed", {
+      service: "adsb.lol", operation: "traffic", elapsedMs: 0, status: 429, timedOut: false, rateLimited: true,
+    });
     vi.advanceTimersByTime(60_000);
     upstream.mockResolvedValueOnce(Response.json({ ac: [] }));
     expect((await GET(request())).status).toBe(200);
     vi.advanceTimersByTime(5000);
     expect((await GET(request())).headers.get("retry-after")).toBe("30");
+    expect(console.warn).toHaveBeenCalledTimes(2);
   });
 
   it("releases the pending request after network failures", async () => {
@@ -132,5 +140,22 @@ describe("traffic feed", () => {
     vi.advanceTimersByTime(5000);
     upstream.mockResolvedValue(Response.json({ ac: [] }));
     expect((await GET(request())).status).toBe(200);
+  });
+
+  it("logs a read timeout once even when the network request is shared", async () => {
+    const timeout = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
+    const response = Response.json({ ac: [] });
+    vi.spyOn(response, "json").mockImplementation(async () => {
+      vi.advanceTimersByTime(8000);
+      timeout.abort(new DOMException("private URL", "TimeoutError"));
+      throw new DOMException("private URL", "AbortError");
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+    const results = await Promise.all([GET(request()), GET(request())]);
+    expect(results.map((result) => result.status)).toEqual([504, 504]);
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith("[upstream] request failed", {
+      service: "adsb.lol", operation: "traffic", elapsedMs: 8000, code: "ETIMEDOUT", timedOut: true, rateLimited: false,
+    });
   });
 });

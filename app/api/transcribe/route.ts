@@ -3,6 +3,7 @@ import { transcribe } from "ai";
 import { validateClip } from "@/lib/wav";
 import { modelError } from "../modelError";
 import { readBody } from "../readBody";
+import { monitorUpstream } from "../upstream";
 
 /**
  * Transcribe one transmission.
@@ -40,6 +41,7 @@ const MAX_BYTES = 2 * 1024 * 1024;
  * grounding layer can work around, while a confident wrong runway is not.
  */
 const MODEL = process.env.TRANSCRIBE_MODEL ?? "openai/gpt-4o-transcribe";
+const beginTranscription = monitorUpstream("transcription", MODEL);
 
 export const maxDuration = 60;
 
@@ -71,6 +73,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Clips must be between 0.25 and 25 seconds." }, { status: 400 });
   }
 
+  const attempt = beginTranscription();
   try {
     const result = await transcribe({
       model: MODEL,
@@ -80,6 +83,7 @@ export async function POST(request: Request) {
       maxRetries: 1,
       abortSignal: request.signal,
     });
+    attempt.success();
 
     return Response.json({
       text: result.text.trim(),
@@ -87,6 +91,7 @@ export async function POST(request: Request) {
       durationSec: result.durationInSeconds ?? null,
     });
   } catch (error) {
+    attempt.failure(error, request.signal);
     return modelError("Transcription", error, request.signal);
   }
 }

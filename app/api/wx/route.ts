@@ -1,11 +1,13 @@
 import { groupObservations, LOOKBACK_HOURS } from "@/lib/metar";
 import { retryAfterMs } from "@/lib/trafficRetry";
+import { monitorUpstream } from "../upstream";
 
 /**
  * Current weather for a batch of stations.
  */
 
 const UPSTREAM = "https://aviationweather.gov/api/data/metar";
+const beginMetar = monitorUpstream("metar");
 
 const MAX_STATIONS = 120;
 
@@ -38,17 +40,20 @@ export async function GET(request: Request) {
     return json({ observations: [], history: {}, fetchedAt: Date.now() });
   }
 
+  const attempt = beginMetar();
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
   try {
     const response = await fetch(
       `${UPSTREAM}?ids=${ids.join(",")}&format=json&hours=${LOOKBACK_HOURS}`,
       {
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: timeout,
         headers: { accept: "application/json", "user-agent": "Sector/0.1" },
         // Time-based revalidation can serve an old batch during a refresh.
         cache: "no-store",
       },
     );
 
+    if (!response.ok) attempt.failure(response);
     if (response.status === 429) {
       const delay = retryAfterMs(response.headers.get("retry-after"), 120_000);
       return Response.json({ error: "weather feed rate limited" }, {
@@ -61,10 +66,15 @@ export async function GET(request: Request) {
     }
 
     const records = response.status === 204 ? [] : await response.json();
-    if (!Array.isArray(records)) return json({ error: "invalid weather response" }, 502);
+    if (!Array.isArray(records)) {
+      attempt.failure(new SyntaxError());
+      return json({ error: "invalid weather response" }, 502);
+    }
+    attempt.success();
     const fetchedAt = Date.now();
     return json({ ...groupObservations(records, fetchedAt), fetchedAt });
   } catch (error) {
+    attempt.failure(timeout.aborted ? timeout.reason : error);
     if (error instanceof SyntaxError) return json({ error: "invalid weather response" }, 502);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     return json(

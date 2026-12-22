@@ -7,12 +7,14 @@ const now = Date.parse("2026-12-22T00:26:40Z");
 const upstream = vi.fn<typeof fetch>();
 
 beforeEach(() => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.useFakeTimers();
   vi.setSystemTime(now);
   vi.stubGlobal("fetch", upstream);
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   upstream.mockReset();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -83,6 +85,9 @@ describe("weather route", () => {
     const response = await GET(request());
     expect(response.status).toBe(429);
     expect(response.headers.get("retry-after")).toBe("180");
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith("[upstream] request failed", {
+      service: "aviationweather.gov", operation: "metar", status: 429, elapsedMs: 0, timedOut: false, rateLimited: true,
+    });
   });
 
   it("surfaces failures and recovers on the next successful request for the same stations", async () => {
@@ -105,5 +110,8 @@ describe("weather route", () => {
       observations: [{ icao: "KSQL", observedAt: now }],
     });
     expect(upstream).toHaveBeenCalledTimes(7);
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith("[upstream] request failed", {
+      service: "aviationweather.gov", operation: "metar", status: 503, elapsedMs: 0, timedOut: false, rateLimited: false,
+    });
   });
 });

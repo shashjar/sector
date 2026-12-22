@@ -1,11 +1,13 @@
 import { MAX_QUERY_RADIUS_NM, normalizeResponse } from "@/lib/adsb";
 import { retryAfterMs } from "@/lib/trafficRetry";
+import { monitorUpstream } from "../upstream";
 
 /**
  * Live traffic for a point and radius.
  */
 
 const UPSTREAM = "https://api.adsb.lol/v2/point";
+const beginTraffic = monitorUpstream("traffic");
 const TIMEOUT_MS = 8000;
 const CACHE_MS = 5000;
 const MIN_REQUEST_INTERVAL_MS = 1000;
@@ -98,11 +100,13 @@ export async function GET(request: Request) {
 }
 
 async function fetchTraffic(url: string) {
+  const attempt = beginTraffic();
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
   try {
     const response = await fetch(
       url,
       {
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: timeout,
         headers: {
           accept: "application/json",
           "user-agent": "Sector/0.1",
@@ -111,6 +115,7 @@ async function fetchTraffic(url: string) {
       },
     );
 
+    if (!response.ok) attempt.failure(response);
     if (response.status === 429) {
       const delay = retryAfterMs(response.headers.get("retry-after"), backoffMs);
       cooldownUntil = Date.now() + delay;
@@ -126,6 +131,7 @@ async function fetchTraffic(url: string) {
     }
 
     const aircraft = normalizeResponse(await response.json());
+    attempt.success();
     const picture = { aircraft, fetchedAt: Date.now() };
     backoffMs = INITIAL_BACKOFF_MS;
     if (cache.size >= 64) cache.delete(cache.keys().next().value!);
@@ -135,6 +141,7 @@ async function fetchTraffic(url: string) {
       { headers: { "cache-control": "no-store" } },
     );
   } catch (error) {
+    attempt.failure(timeout.aborted ? timeout.reason : error);
     // A timeout and a network failure are the same thing to the client: the
     // feed is unreachable and the last known picture should be kept.
     const timedOut = error instanceof Error && error.name === "TimeoutError";

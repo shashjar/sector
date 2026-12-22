@@ -7,9 +7,13 @@ import { POST as upload } from "./transcribe/route";
 
 vi.mock("ai", () => ({ transcribe: vi.fn(), generateObject: vi.fn() }));
 
-beforeEach(() => vi.stubEnv("AI_GATEWAY_API_KEY", "private-key"));
+beforeEach(() => {
+  vi.stubEnv("AI_GATEWAY_API_KEY", "private-key");
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 
@@ -21,13 +25,41 @@ const snapshot = JSON.stringify({
 const secret = "private-key, private transcript and provider details";
 
 describe.each([
-  { service: "Transcription", body: clip, handler: upload, model: transcribe },
-  { service: "Traffic matching", body: snapshot, handler: ground, model: generateObject },
-])("$service errors", ({ service, body, handler, model }) => {
+  { service: "Transcription", operation: "transcription", body: clip, handler: upload, model: transcribe },
+  { service: "Traffic matching", operation: "grounding", body: snapshot, handler: ground, model: generateObject },
+])("$service errors", ({ service, operation, body, handler, model }) => {
   async function fail(error: unknown) {
     vi.mocked(model).mockRejectedValueOnce(error);
     return handler(new Request("http://localhost", { method: "POST", body }));
   }
+
+  it("logs only the first failed model request until a genuine recovery", async () => {
+    async function recover() {
+      vi.mocked(model, { partial: true }).mockResolvedValueOnce({
+        text: secret, object: { transmissions: [] },
+      });
+      const response = await handler(new Request("http://localhost", { method: "POST", body }));
+      expect(response.status).toBe(200);
+      return (await response.json()).model;
+    }
+    const modelId = await recover();
+    await fail(new DOMException(secret, "AbortError"));
+    expect(console.warn).not.toHaveBeenCalled();
+    const error = { lastError: { statusCode: 401, message: secret, requestBodyValues: body, model: secret } };
+    await fail(error);
+    await fail(error);
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith("[upstream] request failed", {
+      service: "ai-gateway", operation, model: modelId,
+      elapsedMs: expect.any(Number), status: 401, timedOut: false, rateLimited: false,
+    });
+    await recover();
+    await fail(new Error(secret, { cause: { code: "ECONNRESET", message: secret } }));
+    expect(console.warn).toHaveBeenCalledTimes(2);
+    expect(console.warn).toHaveBeenLastCalledWith("[upstream] request failed", {
+      service: "ai-gateway", operation, model: modelId,
+      elapsedMs: expect.any(Number), code: "ECONNRESET", timedOut: false, rateLimited: false,
+    });
+  });
 
   it.each([
     [401, 503, "is temporarily unavailable."],
