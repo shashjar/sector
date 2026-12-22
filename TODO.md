@@ -55,6 +55,10 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 ## Transcription and Callsign Matching
 
+- [x] [Compare three transcription models and two matchers](scripts/speech/comparison.md) on noisy synthetic calls and real radio, including runway sides, hold-short instructions, false clearances, cost and latency
+- [ ] Require explicit words supporting clearance labels. A pilot reporting ready for takeoff and a taxi fragment received false takeoff labels in the radio benchmark. Test requests, cancellations, readbacks and actual clearances separately.
+- [ ] Evaluate Haiku 5.5 on a larger set of independently labeled real calls and investigate slow responses before changing the matcher
+- [ ] Choose a successor before [GPT-4o Transcribe retires on February 26, 2027](https://developers.openai.com/api/docs/deprecations). Include parallel runways, clipped callsigns and empty transcription responses.
 - [x] Track aircraft within 15 NM of the tuned airport when I pan away or zoom out too far for map traffic
 - [x] Drop matching candidates when their positions expire on the map at 30 seconds, including during failed refreshes
 - [x] Clear the previous airport's context on retune and snapshot the originating field and eligible aircraft for each clip
