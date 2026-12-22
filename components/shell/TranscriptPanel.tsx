@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo, useRef, useState } from "react";
+
 import { useTranscriptScroll } from "./useTranscriptScroll";
 
 import type { Replay } from "@/components/scope/useReplay";
@@ -8,8 +10,10 @@ import type { TranscriptEntry } from "@/components/scope/useTranscripts";
 import type { TranscriptionMode } from "@/components/scope/useTranscriptionMode";
 import type { TunerState } from "@/components/scope/useTuner";
 import type { AircraftSelection } from "@/components/scope/useTraffic";
+import { EMPTY_FILTER, filterTranscript, type TranscriptFilter } from "./filterTranscript";
 import { LevelMeter } from "./LevelMeter";
 import { PracticeLink } from "./PracticeLink";
+import { TranscriptSearch } from "./TranscriptSearch";
 import { TransmissionCard } from "./TransmissionCard";
 
 const pauseMessage: Partial<Record<TranscriptionMode, string>> = {
@@ -18,21 +22,7 @@ const pauseMessage: Partial<Record<TranscriptionMode, string>> = {
   rate_limited: "Transcription rate limit reached.",
 };
 
-/**
- * Right region of the app. One card per transmission, oldest at the top.
- */
-export function TranscriptPanel({
-  visible = true,
-  overlay = false,
-  onClose,
-  tuner,
-  replay,
-  onSelectAircraft,
-  segmenter,
-  transcripts,
-  transcriptionMode,
-  onTranscribingChange,
-}: {
+interface TranscriptPanelProps {
   visible?: boolean;
   overlay?: boolean;
   onClose?: () => void;
@@ -43,21 +33,55 @@ export function TranscriptPanel({
   transcripts: Map<string, TranscriptEntry>;
   transcriptionMode: TranscriptionMode;
   onTranscribingChange: (transcribing: boolean) => void;
-}) {
+}
+
+/** A stopped receiver retains its clips and search. A different feed
+ * starts with an empty search and follows the latest transmission. */
+export function TranscriptPanel(props: TranscriptPanelProps) {
+  const mount = props.tuner.feed?.mount ?? props.segmenter.transmissions[0]?.mount;
+  return <ReceiverPanel key={mount} {...props} />;
+}
+
+function ReceiverPanel({
+  visible = true,
+  overlay = false,
+  onClose,
+  tuner,
+  replay,
+  onSelectAircraft,
+  segmenter,
+  transcripts,
+  transcriptionMode,
+  onTranscribingChange,
+}: TranscriptPanelProps) {
   const { transmissions, error } = segmenter;
   const reason = pauseMessage[transcriptionMode];
 
   const queued = transmissions.filter((clip) => transcripts.get(clip.id)?.status === "queued").length;
-
-  const { listRef, onScroll, away, scrollToLatest } = useTranscriptScroll(transmissions, transcripts, visible);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const [filter, setFilter] = useState<TranscriptFilter | null>(null);
+  const searchable = transmissions.some((clip) => transcripts.get(clip.id)?.raw);
+  const { clips, entries } = useMemo(
+    () => filterTranscript(transmissions, transcripts, filter), [transmissions, transcripts, filter],
+  );
+  const hiddenReplay = replay.playingId && !entries.has(replay.playingId)
+    ? transmissions.find((clip) => clip.id === replay.playingId) : null;
+  const { listRef, onScroll, away, scrollToLatest } = useTranscriptScroll(clips, entries, visible);
 
   return (
     <aside
       id="transmissions"
       aria-label="Transmissions"
       hidden={!visible}
-      onKeyDown={(event) => { if (event.key === "Escape") onClose?.(); }}
-      className={`${visible ? "flex" : "hidden"} ${overlay ? "absolute inset-0 z-30" : "w-[340px] border-l"} shrink-0 flex-col border-border bg-surface`}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+        if (filter) {
+          event.preventDefault();
+          setFilter(null);
+          searchButton.current?.focus();
+        } else onClose?.();
+      }}
+      className={`${visible ? "flex" : "hidden"} ${overlay ? "absolute inset-0 z-30" : "w-[340px] border-l"} @container shrink-0 flex-col border-border bg-surface`}
     >
       <div className="flex h-11 shrink-0 items-center justify-between gap-1 border-b border-border px-2">
         <span className="label flex min-w-0 items-center gap-1">
@@ -75,13 +99,35 @@ export function TranscriptPanel({
             <button
               type="button"
               onClick={scrollToLatest}
-              className="h-8 rounded px-1 text-xs text-accent-bright hover:bg-surface-2"
+              className="h-8 whitespace-nowrap rounded px-1 text-xs tracking-normal text-accent-bright hover:bg-surface-2"
             >
               Latest ↓
             </button>
-          ) : <span className="truncate">Transmissions</span>}
+          ) : (
+            <span className="tnum whitespace-nowrap">
+              {filter ? "Search" : transmissions.length
+                ? `${transmissions.length} ${transmissions.length === 1 ? "clip" : "clips"}`
+                : "Transmissions"}
+            </span>
+          )}
         </span>
-        <span className="flex shrink-0 items-center gap-2">
+        <span className="flex shrink-0 items-center gap-1.5">
+          {(searchable || filter) && (
+            <button
+              ref={searchButton}
+              type="button"
+              aria-expanded={!!filter}
+              aria-label={filter ? "Close transcript search" : "Search transcript"}
+              title={filter ? "Close search and clear filters" : "Search and filter the transcript"}
+              onClick={() => setFilter(filter ? null : EMPTY_FILTER)}
+              className="flex size-8 items-center justify-center rounded hover:bg-surface-2 aria-expanded:bg-accent-wash aria-expanded:text-accent-bright"
+            >
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <circle cx="8" cy="8" r="5.5" />
+                <path d="m12 12 5.5 5.5" />
+              </svg>
+            </button>
+          )}
           <TranscribeSwitch mode={transcriptionMode} onChange={onTranscribingChange} />
           {tuner.worklet && visible ? <LevelMeter node={tuner.worklet} /> : null}
         </span>
@@ -107,23 +153,36 @@ export function TranscriptPanel({
         </div>
       ) : null}
 
-      {transmissions.length > 0 ? (
+      {filter && (
+        <TranscriptSearch
+          filter={filter}
+          entries={transcripts}
+          count={clips.length}
+          total={transmissions.length}
+          onChange={setFilter}
+          onStopReplay={hiddenReplay ? () => replay.toggle(hiddenReplay) : undefined}
+        />
+      )}
+
+      {clips.length > 0 ? (
         <ol
           ref={listRef}
           onScroll={onScroll}
           className="flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
-          {transmissions.map((transmission) => (
+          {clips.map((transmission) => (
             <TransmissionCard
               key={transmission.id}
               transmission={transmission}
-              transcript={transcripts.get(transmission.id)}
+              transcript={entries.get(transmission.id)}
               playing={replay.playingId === transmission.id}
               onToggle={replay.toggle}
               onSelectAircraft={onSelectAircraft}
             />
           ))}
         </ol>
+      ) : filter && transmissions.length ? (
+        <Empty title="No matching clips" body="Try different words or clear the filters." />
       ) : !tuner.feed ? (
         <Empty
           title="Nothing tuned"
