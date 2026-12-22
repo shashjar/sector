@@ -37,9 +37,9 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 ## Weather
 
-- [ ] Label wind-favored runways separately from runways known to be in use
-  - [ ] Group equally favored parallel runways such as KSFO 28L and 28R and avoid picking a winner in a direct crosswind
-  - [ ] Show headwind, tailwind and crosswind components for each runway, including gusts. At KSQL, 330° at 8 kt produced about 1.7 kt of crosswind on runway 30 and was labeled “straight down the runway.”
+- [x] Label wind-favored runways separately from runways known to be in use
+  - [x] Group equally favored parallel runways such as KSFO 28L and 28R and avoid picking a winner in a direct crosswind
+  - [x] Show headwind, tailwind and crosswind components for each runway, including gusts. At KSQL, 330° at 8 kt produced about 1.7 kt of crosswind on runway 30 and was labeled “straight down the runway.”
 - [ ] Let me pin the weather bar to the airport I'm listening to while I pan around
 - [ ] Identify the reporting station and its distance from the selected airport when they differ
 - [ ] Expand the weather bar to see the full report
@@ -63,9 +63,11 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Track aircraft within 15 NM of the tuned airport when I pan away or zoom out too far for map traffic
 - [x] Drop matching candidates when their positions expire on the map at 30 seconds, including during failed refreshes
 - [x] Clear the previous airport's context on retune and snapshot the originating field and eligible aircraft for each clip
+- [x] Reject nearby callsigns that contradict the quoted identifier and preserve the original wording
 - [x] Keep rejected callsigns out of the corrected text as well as the callsign badge
 - [x] Preserve the raw transcript if matching fails, including network errors and unreadable responses
 - [x] Check runway assignments against the field's runways before displaying them
+  - [x] Require the spoken number and side to agree with the proposed runway and keep the original wording on failure
 - [ ] Check extracted headings, squawk codes, frequencies and other instruction values before displaying them
 - [x] Flag ambiguous matches when several nearby aircraft share the same abbreviated callsign
 - [x] Show uncertain matches prominently and keep the original wording visible for low-confidence corrections
@@ -96,8 +98,9 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 - [ ] Click a matched callsign in the transcript to highlight the aircraft on the map
 - [ ] Lower live audio during replay, keep capturing new transmissions and restore the previous volume when replay ends
-- [ ] Abort in-flight transcription and matching requests when changing feeds or removing clips
-- [ ] Bound the processing queue and show when transcription is falling behind live audio
+- [x] Abort in-flight transcription and matching requests on retune, clip removal, unmount or switching to replay-only mode
+- [x] Bound the processing queue and show when transcription is falling behind live audio
+  - [x] Process two clips at a time and keep up to eight waiting. Leave older overflow clips available for replay.
 - [ ] Keep following new transmissions once the list reaches 60 unless I've scrolled up
 - [ ] Retry failed clips and allow manual transcription of clips captured in replay-only mode
 - [ ] Filter the transcript to one callsign and search by callsign, runway or instruction
@@ -214,11 +217,12 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 ## Testing
 
 - [ ] Add a production smoke test for live audio, weather freshness and traffic availability
-- [ ] Test parallel runways, direct crosswinds, gusts and missing runway geometry
+- [x] Test parallel runways, direct crosswinds, gusts and missing runway geometry
 - [ ] Add a browser test that switches layers, tunes a feed, replays a clip and retunes while transcription is in progress
+- [x] Test contradictory callsigns and runway numbers through the grounding route, including incomplete quotes
 - [x] Test ambiguous abbreviated callsigns and rejected callsigns that remain in corrected text
 - [x] Test grounding failures after successful transcription
-- [ ] Test queue cancellation and switching to replay-only mode with transcription requests already in flight
+- [x] Test queue cancellation and switching to replay-only mode with transcription requests already in flight
 - [x] Add regression tests for Ground vs. Tower labels
 - [x] Test callsign matching across pans, zooms, expired positions, failed refreshes and rapid retuning
 - [ ] Run tests, lint and a production build on every pull request
