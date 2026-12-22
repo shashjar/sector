@@ -6,51 +6,86 @@ export const metadata: Metadata = {
   description: "Plan a lesson, study your cockpit and rehearse a simulated flight at San Carlos.",
 };
 
-const activities = [
+const groups = [
   {
-    href: "/practice/plan", title: "Lesson planner", tag: "Prepare",
-    description: "Turn instructor notes into a draft with reading, common mistakes and standards to review.",
-    icon: "M6 3h12v18H6z M9 8h6M9 12h6M9 16h3",
+    id: "prepare", title: "Lesson prep",
+    activities: [
+      {
+        href: "/practice/plan", title: "Lesson planner", tag: "Prepare",
+        description: "Turn instructor notes into a draft with reading, common mistakes and standards to review.",
+        icon: "M6 3h12v18H6z M9 8h6M9 12h6M9 16h3",
+      },
+      {
+        href: "/practice/minimums", title: "Personal minimums", tag: "Compare",
+        description: "Compare a fictional lesson with your limits and your instructor’s. Decide what would change the plan.",
+        icon: "M3 7h4m4 0h10M3 17h10m4 0h4M7 4v6h4V4zM13 14v6h4v-6z",
+      },
+      {
+        href: "/practice/readiness", title: "Readiness quiz", tag: "Review",
+        description: "Work through six questions about your planned flight, pilot privileges, aircraft records and equipment.",
+        icon: "M7 4H4v17h16V4h-3M8 2h8v5H8zM8 14l3 3 5-6",
+      },
+    ],
   },
   {
-    href: "/practice/minimums", title: "Personal minimums", tag: "Compare",
-    description: "Compare a fictional lesson with your limits and your instructor’s. Decide what would change the plan.",
-    icon: "M3 7h4m4 0h10M3 17h10m4 0h4M7 4v6h4V4zM13 14v6h4v-6z",
+    id: "cockpit", title: "Cockpit",
+    activities: [
+      {
+        href: "/practice/aircraft", title: "Aircraft profiles", tag: "Study",
+        description: "Keep panel photos, speeds, equipment and manual references together. Flag gaps for your instructor.",
+        icon: "M12 2q2 0 2 7l8 5v2l-8-2v5l3 2v1l-5-1-5 1v-1l3-2v-5l-8 2v-2l8-5q0-7 2-7z",
+      },
+      {
+        href: "/practice/panel", title: "Cockpit recall", tag: "Rehearse",
+        description: "Mark controls on your own panel photo or try a sample. Find them again with the labels hidden.",
+        icon: "M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M4 12h2m12 0h2M12 4v2m0 12v2M8 16l8-8",
+      },
+      {
+        href: "/practice/flows", title: "Flow rehearsal", tag: "Recall",
+        description: "Write a flow from memory, check each step against your checklist and practice resuming after a pause.",
+        icon: "M2 6l2 2 4-4M2 13l2 2 4-4M2 20l2 2 4-4M11 6h10M11 13h10M11 20h10",
+      },
+    ],
   },
   {
-    href: "/practice/ksql/kneeboard", title: "KSQL kneeboard", tag: "Print",
-    description: "Build a one-page study sheet with the airport diagram, frequencies and expected calls.",
-    icon: "M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7zM16 11h1",
+    id: "navigation", title: "Navigation",
+    activities: [
+      {
+        href: "/practice/route", title: "Sectional route", tag: "Navigate",
+        description: "Plot checkpoints on a sectional. Brief the terrain, airspace, calls and diversion options along the way.",
+        icon: "M3 18l5-12 7 8 6-9M2 21h20M15 11v6M12 14h6",
+      },
+      {
+        href: "/practice/navlog", title: "Navigation log", tag: "Calculate",
+        description: "Work out wind correction, heading, time and fuel by hand. Check each leg against a wind triangle.",
+        icon: "M3 21l5-16 13 16zM8 5l5 5M8 5l-2 7M3 21h18",
+      },
+      {
+        href: "/practice/ksql/kneeboard", title: "KSQL kneeboard", tag: "Print",
+        description: "Build a one-page study sheet with the airport diagram, frequencies and expected calls.",
+        icon: "M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7zM16 11h1",
+      },
+    ],
   },
   {
-    href: "/practice/aircraft", title: "Aircraft profiles", tag: "Study",
-    description: "Keep panel photos, speeds, equipment and manual references together. Flag gaps for your instructor.",
-    icon: "M12 2q2 0 2 7l8 5v2l-8-2v5l3 2v1l-5-1-5 1v-1l3-2v-5l-8 2v-2l8-5q0-7 2-7z",
-  },
-  {
-    href: "/practice/panel", title: "Cockpit recall", tag: "Rehearse",
-    description: "Mark controls on your own panel photo or try a sample. Find them again with the labels hidden.",
-    icon: "M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M4 12h2m12 0h2M12 4v2m0 12v2M8 16l8-8",
-  },
-  {
-    href: "/practice/flows", title: "Flow rehearsal", tag: "Recall",
-    description: "Write a flow from memory, check each step against your checklist and practice resuming after a pause.",
-    icon: "M2 6l2 2 4-4M2 13l2 2 4-4M2 20l2 2 4-4M11 6h10M11 13h10M11 20h10",
-  },
-  {
-    href: "/practice/maneuvers", title: "Maneuver cards", tag: "Brief",
-    description: "Choose a skill, picture the sight cues and pause midway to spot a developing error.",
-    icon: "M2 10l8 3 2 5 2-5 8-3M4 17l16-9M10 5h4M11 21h2",
-  },
-  {
-    href: "/practice/route", title: "Sectional route", tag: "Navigate",
-    description: "Plot checkpoints on a sectional. Brief the terrain, airspace, calls and diversion options along the way.",
-    icon: "M3 18l5-12 7 8 6-9M2 21h20M15 11v6M12 14h6",
-  },
-  {
-    href: "/practice/navlog", title: "Navigation log", tag: "Calculate",
-    description: "Work out wind correction, heading, time and fuel by hand. Check each leg against a wind triangle.",
-    icon: "M3 21l5-16 13 16zM8 5l5 5M8 5l-2 7M3 21h18",
+    id: "review", title: "Skills & review",
+    activities: [
+      {
+        href: "/practice/maneuvers", title: "Maneuver cards", tag: "Brief",
+        description: "Choose a skill, picture the sight cues and pause midway to spot a developing error.",
+        icon: "M2 10l8 3 2 5 2-5 8-3M4 17l16-9M10 5h4M11 21h2",
+      },
+      {
+        href: "/practice/scenarios", title: "Judgment scenarios", tag: "Decide",
+        description: "Respond to a surprise, then change one pressure and try again. Write a scenario for someone else.",
+        icon: "M12 22V11L5 4M2 11V2h9M12 12l9-9M13 2h9v9",
+      },
+      {
+        href: "/practice/debrief", title: "Flight debrief", tag: "Reflect",
+        description: "Compare a GPX track with your plan. Pin feedback to specific points and flag gaps for your instructor.",
+        icon: "M3 18l5-10 5 6 7-9M3 22h18M3 2v20M18 17h3",
+      },
+    ],
   },
 ];
 
@@ -107,21 +142,34 @@ export default function PracticeHome() {
           </div>
           <div className="hidden pr-5 sm:block"><Circuit /></div>
         </Link>
-        <nav aria-label="Practice activities" className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {activities.map(({ title, description, tag, href, icon }) => (
-            <Link href={href} prefetch={false} key={href}
-              className="group rounded-xl border border-border bg-surface p-5 hover:border-border-strong hover:bg-surface-2">
-              <div className="flex items-center gap-2">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  strokeWidth="1.6" className="text-accent-bright" aria-hidden="true"><path d={icon} /></svg>
-                <span className="label">{tag}</span>
-                <span className="ml-auto text-text-dim group-hover:text-accent-bright" aria-hidden="true">↗</span>
-              </div>
-              <h2 className="mt-3 text-lg font-medium text-[#edf3f8]">{title}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-text-dim">{description}</p>
-            </Link>
+        <nav aria-label="Jump to practice category" className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {groups.map(({ id, title }) => (
+            <a key={id} href={`#${id}`}
+              className="flex min-h-11 items-center justify-between gap-1 rounded-md border border-border px-3 text-sm hover:border-border-strong hover:bg-surface">
+              {title} <span aria-hidden="true" className="text-text-dim">↓</span>
+            </a>
           ))}
         </nav>
+        {groups.map(({ id, title, activities }) => (
+          <section key={id} aria-labelledby={id} className="mt-8">
+            <h2 id={id} tabIndex={-1} className="scroll-mt-4 text-xl font-medium tracking-tight text-[#edf3f8]">{title}</h2>
+            <div className="mt-3 grid gap-3 md:grid-cols-3">
+              {activities.map(({ title, description, tag, href, icon }) => (
+                <Link href={href} prefetch={false} key={href}
+                  className="group rounded-xl border border-border bg-surface p-5 hover:border-border-strong hover:bg-surface-2">
+                  <div className="flex items-center gap-2">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      strokeWidth="1.6" className="text-accent-bright" aria-hidden="true"><path d={icon} /></svg>
+                    <span className="label">{tag}</span>
+                    <span className="ml-auto text-text-dim group-hover:text-accent-bright" aria-hidden="true">↗</span>
+                  </div>
+                  <h3 className="mt-2 text-lg font-medium text-[#edf3f8]">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-text-dim">{description}</p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ))}
         <p className="mt-6 text-xs leading-relaxed text-text-dim">For study only. Review your work with an instructor and check current official sources before flying.</p>
       </div>
     </main>

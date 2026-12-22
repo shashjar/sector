@@ -12,6 +12,9 @@ test("desktop practice navigation works without tuning or contacting live servic
   for (const [name, title] of [
     ["Lesson planner", "Plan your next lesson"],
     ["Personal minimums", "Compare your minimums"],
+    ["Readiness quiz", "Readiness quiz"],
+    ["Flight debrief", "Flight debrief"],
+    ["Judgment scenarios", "Judgment scenarios"],
     ["Aircraft profiles", "Aircraft profiles"],
     ["Cockpit recall", "Know your panel"],
     ["Flow rehearsal", "Flow rehearsal"],
@@ -39,6 +42,8 @@ test("phone menu explains the effect of leaving a receiver and links to practice
   await practice.click();
   await expect(page.getByRole("heading", { name: "Flight practice" })).toBeInViewport();
   await expect(page.getByRole("link", { name: /Cockpit recall/ })).toBeVisible();
+  await page.getByRole("link", { name: "Skills & review" }).click();
+  await expect(page.getByRole("link", { name: /Flight debrief/ })).toBeInViewport();
   expect(await page.locator("main").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
   await page.getByRole("link", { name: /Live map/ }).click();
   await expect(page.getByText("No frequency tuned")).toBeVisible();
