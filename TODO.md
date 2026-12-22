@@ -128,7 +128,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Let me recenter on the tuned airport in one click
 - [x] Label both runway ends on Satellite and Street
 - [x] Add a legend for airport colors, receiver indicators and aircraft symbols
-- [ ] Draw extended runway centerlines with configurable distance markers
+- [x] Draw extended runway centerlines with configurable distance markers
 - [ ] Add optional distance rings around the selected airport
 - [ ] Measure distance and bearing between two points
 - [x] Remember the last map position, zoom and layer

@@ -31,6 +31,8 @@ import { buildChartIcons } from "./chartIcons";
 import { chartLayers, CHART_SOURCES } from "./chartLayers";
 import { MapCredits } from "./MapCredits";
 import { ShareMap, ShareMapButton } from "./ShareMap";
+import { ClearGuides, GuideLayers } from "./GuideLayers";
+import type { AirportGuides } from "./useAirportGuides";
 import { ChartKey } from "./ChartKey";
 import { MapFallback, MapReady, type MapFailure, type MapStatus } from "./MapFallback";
 import { RadarLayer, RadarToggle, useRadar } from "./Radar";
@@ -73,6 +75,7 @@ for (const name of CHART_SOURCES) {
 const EMPTY_LINES: GeoJSON.FeatureCollection<GeoJSON.LineString> = { type: "FeatureCollection", features: [] };
 
 interface ScopeProps {
+  guides: AirportGuides;
   airports: AirportCollection;
   mapRef: React.RefObject<MapRef | null>;
   initialCenter?: LonLat;
@@ -103,7 +106,7 @@ export function Scope(props: ScopeProps) {
 }
 
 function MapScene({
-  airports, mapRef, initialCenter, airportIdent, feed, onOfferFeed, onStatus, onSelectAirport, onSelectAircraft, traffic,
+  airports, guides, mapRef, initialCenter, airportIdent, feed, onOfferFeed, onStatus, onSelectAirport, onSelectAircraft, traffic,
 }: ScopeProps) {
   const [shared, setShared] = useState(() => parseMapLink(window.location.hash));
   const [initial] = useState(() => shared?.view ?? readMapView());
@@ -294,9 +297,8 @@ function MapScene({
         {CHART_SOURCES.flatMap((name) => chartLayers(name, chart)).map((layer) => (
           <Layer key={layer.id} {...layer} />
         ))}
-        {/*
-          Runways are suppressed on the sectional, which already draws them.
-        */}
+        <GuideLayers guides={guides} />
+        {/* Runways are suppressed on the sectional, which already draws them. */}
         <Source id={RUNWAY_SOURCE} type="geojson" data={runways.data?.collection ?? EMPTY_LINES}>
           {runwayLayers(!basemap.drawsOwnRunways).map((layer) => <Layer key={layer.id} {...layer} />)}
         </Source>
@@ -327,6 +329,7 @@ function MapScene({
 
       <MapCredits basemap={basemapId} radar={!!radar.snapshot} />
       <ChartKey basemap={basemapId} failed={chartError} />
+      <ClearGuides guides={guides} />
       <ShareMapButton className={`absolute right-2 bottom-20 [@media(max-height:420px)_and_(min-width:520px)]:right-60 [@media(max-height:420px)_and_(min-width:520px)]:bottom-2 ${airportIdent ? "@max-[640px]:hidden" : ""}`} />
       <ShareMap getSnapshot={() => ({
         view: mapRef.current ? camera(mapRef.current, basemapId) : { ...initial, basemap: basemapId },

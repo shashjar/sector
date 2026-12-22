@@ -2,6 +2,7 @@
 
 import { feedsFor, isPublishedFrequency, type Feed } from "@/lib/feeds";
 import { ShareMapButton } from "@/components/scope/ShareMap";
+import type { AirportGuides } from "@/components/scope/useAirportGuides";
 import frequencyData from "@/public/data/frequencies.meta.json";
 import airportData from "@/public/data/airspace.meta.json";
 import type { Frequency } from "@/lib/airspace";
@@ -15,6 +16,7 @@ export interface SelectedAirport {
 }
 
 interface AirportPickerProps {
+  guides: AirportGuides;
   mapReady: boolean;
   hasClips: boolean;
   airport: SelectedAirport;
@@ -29,6 +31,7 @@ interface AirportPickerProps {
  * What you can hear at an airport, and what is published there.
  */
 export function AirportPicker({
+  guides,
   mapReady,
   hasClips,
   airport,
@@ -100,7 +103,7 @@ export function AirportPicker({
         <div className="px-3 pb-3"><PracticeLink listening={!!tunedMount || hasClips} /></div>
       )}
 
-      <AirportRunways ident={airport.ident} elevation={elevation} />
+      <AirportRunways ident={airport.ident} elevation={elevation} guides={mapReady ? guides : null} onClose={onClose} />
       <AirportProcedures ident={airport.ident} />
 
       <div className="border-t border-border px-3 py-3">

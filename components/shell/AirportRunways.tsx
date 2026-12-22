@@ -1,5 +1,7 @@
 import { useRunways } from "@/components/scope/useRunways";
+import type { AirportGuides } from "@/components/scope/useAirportGuides";
 import type { RunwayProperties } from "@/lib/airspace";
+import { CenterlineForm } from "./CenterlineForm";
 
 const feet = new Intl.NumberFormat("en-US");
 const surfaces: Record<string, string> = {
@@ -28,7 +30,12 @@ function Runway({ runway }: { runway: RunwayProperties }) {
   );
 }
 
-export function AirportRunways({ ident, elevation }: { ident: string; elevation: number | null }) {
+export function AirportRunways({ ident, elevation, guides, onClose }: {
+  ident: string;
+  elevation: number | null;
+  guides: AirportGuides | null;
+  onClose: () => void;
+}) {
   const { data, failed, retry } = useRunways();
   const runways = data?.byAirport.get(ident);
   return (
@@ -46,6 +53,9 @@ export function AirportRunways({ ident, elevation }: { ident: string; elevation:
           {runways.map((runway, i) => <Runway key={runway.designator + i} runway={runway} />)}
         </ul>
       ) : <p>No runway geometry in this dataset.</p>}
+      {guides && data && (
+        <CenterlineForm airport={ident} collection={data.collection} guides={guides} onClose={onClose} />
+      )}
     </section>
   );
 }

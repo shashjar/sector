@@ -5,6 +5,7 @@ import type { MapRef } from "react-map-gl/maplibre";
 
 import type { MapStatus } from "@/components/scope/MapFallback";
 import { Scope } from "@/components/scope/Scope";
+import { useAirportGuides } from "@/components/scope/useAirportGuides";
 import { useReplay } from "@/components/scope/useReplay";
 import { useSegmenter } from "@/components/scope/useSegmenter";
 import { useTraffic, type AircraftSelection } from "@/components/scope/useTraffic";
@@ -80,6 +81,7 @@ export function Cockpit() {
 
 function Instruments({ display }: { display: ReturnType<typeof useDisplaySettings> }) {
   const mapRef = useRef<MapRef>(null);
+  const guides = useAirportGuides(mapRef);
   const panel = useTranscriptVisibility();
   const panelToggle = useRef<HTMLButtonElement>(null);
   const [mapStatus, setMapStatus] = useState<MapStatus>("loading");
@@ -237,6 +239,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
             onChoose={showAirport}
           />
           <Scope
+            guides={guides}
             airportIdent={airport?.ident}
             feed={tuner.feed ?? offeredFeed}
             onOfferFeed={setOfferedFeed}
@@ -263,6 +266,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
 
           {airport ? (
             <AirportPicker
+              guides={guides}
               mapReady={mapReady}
               key={airport.ident}
               hasClips={segmenter.transmissions.length > 0}
