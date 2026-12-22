@@ -26,7 +26,7 @@ async function setup(page: Page) {
 }
 
 async function tune(page: Page, ident = "KSQL") {
-  await page.getByRole("combobox").fill(ident);
+  await page.getByRole("combobox", { name: /Search airports/ }).fill(ident);
   await page.getByRole("option", { name: `Tune ${ident} Tower` }).click();
 }
 

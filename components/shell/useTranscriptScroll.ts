@@ -14,12 +14,18 @@ export function useTranscriptScroll(
 ) {
   const listRef = useRef<HTMLOListElement>(null);
   const stick = useRef(true);
+  const size = useRef({ width: 0, height: 0 });
   const [away, setAway] = useState(false);
   if (!clips.length && away) setAway(false);
 
   const onScroll = useCallback(() => {
     const list = listRef.current;
     if (!list?.clientHeight) return;
+    // Scroll anchoring can run before ResizeObserver during rotation.
+    if (stick.current && (size.current.width !== list.clientWidth || size.current.height !== list.clientHeight)) {
+      list.scrollTop = list.scrollHeight;
+      return;
+    }
     stick.current = list.scrollHeight - list.scrollTop - list.clientHeight <= NEAR_BOTTOM_PX;
     setAway(!stick.current);
   }, []);
@@ -39,6 +45,7 @@ export function useTranscriptScroll(
     const list = listRef.current;
     if (!list || !visible) return;
     const follow = () => {
+      size.current = { width: list.clientWidth, height: list.clientHeight };
       if (stick.current) list.scrollTop = list.scrollHeight;
     };
     follow();

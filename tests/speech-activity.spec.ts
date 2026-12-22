@@ -24,7 +24,7 @@ test("a completed clip updates speech age across retries and resets on a new tun
 
   await bar.getByRole("button", { name: "Stop", exact: true }).click();
   await expect(bar).toContainText("No frequency tuned");
-  await page.getByRole("combobox").fill("KSQL");
+  await page.getByRole("combobox", { name: /Search airports/ }).fill("KSQL");
   await page.getByRole("option", { name: "Tune KSQL Tower" }).click();
   await expect(bar.getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeVisible();

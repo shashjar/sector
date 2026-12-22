@@ -70,7 +70,7 @@ export function TranscriptSearch({ filter, entries, count, total, onChange, onSt
           Stop replay · clip outside results
         </button>
       ) : active && count > 0 ? (
-        <p className="mt-1 px-1 text-xs text-text-dim">
+        <p className="mt-1 px-1 text-xs text-text-dim [@media(max-height:480px)]:sr-only">
           {filter.tag?.group === "Verified callsigns" ? "Verified matches" : "Matches only"} · Replay includes the full clip
         </p>
       ) : null}

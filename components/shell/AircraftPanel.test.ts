@@ -31,7 +31,7 @@ function render(target: typeof aircraft | null, transcripts = new Map<string, Tr
     traffic,
     transmissions: [clip, { ...clip, id: "two", receivedAt: 2000, audioUrl: "blob:two" }],
     transcripts,
-    replay: { playingId: "two", toggle: vi.fn() },
+    replay: { player: null, selectedId: null, speed: 1, setSpeed: vi.fn(), seek: vi.fn(), playingId: "two", toggle: vi.fn() },
     onClose: vi.fn(),
   }));
 }

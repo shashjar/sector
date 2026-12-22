@@ -12,6 +12,7 @@ import type { TunerState } from "@/components/scope/useTuner";
 import type { AircraftSelection } from "@/components/scope/useTraffic";
 import { EMPTY_FILTER, filterTranscript, type TranscriptFilter } from "./filterTranscript";
 import { LevelMeter } from "./LevelMeter";
+import { ReplayBar } from "./ReplayBar";
 import { PracticeLink } from "./PracticeLink";
 import { TranscriptSearch } from "./TranscriptSearch";
 import { TransmissionCard } from "./TransmissionCard";
@@ -81,7 +82,7 @@ function ReceiverPanel({
           searchButton.current?.focus();
         } else onClose?.();
       }}
-      className={`${visible ? "flex" : "hidden"} ${overlay ? "absolute inset-0 z-30" : "w-[340px] border-l"} @container shrink-0 flex-col border-border bg-surface`}
+      className={`${visible ? "flex" : "hidden"} ${overlay ? "absolute inset-0 z-30" : "w-[340px] border-l"} @container shrink-0 flex-col overflow-y-auto overscroll-contain border-border bg-surface`}
     >
       <div className="flex h-11 shrink-0 items-center justify-between gap-1 border-b border-border px-2">
         <span className="label flex min-w-0 items-center gap-1">
@@ -168,7 +169,7 @@ function ReceiverPanel({
         <ol
           ref={listRef}
           onScroll={onScroll}
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+          className="flex min-h-12 flex-1 flex-col overflow-y-auto"
         >
           {clips.map((transmission) => (
             <TransmissionCard
@@ -205,13 +206,14 @@ function ReceiverPanel({
             : "Waiting for audio from " + tuner.feed.label + "."}
         />
       )}
+      {visible && clips.length > 0 && !hiddenReplay && <ReplayBar clips={clips} replay={replay} />}
     </aside>
   );
 }
 
 function Empty({ title, body, practice }: { title: string; body: string; practice?: boolean }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-2 overflow-auto px-6 py-3 text-center">
+    <div className="flex min-h-20 flex-1 flex-col items-center justify-center-safe gap-2 overflow-auto px-6 py-3 text-center">
       <p className="text-[0.9rem] text-text-dim">{title}</p>
       <p className="text-[0.82rem] leading-relaxed text-text-faint">{body}</p>
       {practice && <div className="mt-4 w-full max-w-72"><PracticeLink listening={false} /></div>}

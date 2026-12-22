@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function tune(page: Page, field: string) {
-  await page.getByRole("combobox").fill(field);
+  await page.getByRole("combobox", { name: /Search airports/ }).fill(field);
   await page.getByRole("option", { name: `Tune ${field} Tower` }).click();
   await expect(page.getByRole("contentinfo")).toContainText(field);
 }

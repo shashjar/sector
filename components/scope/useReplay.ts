@@ -3,16 +3,46 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Transmission } from "./useSegmenter";
 
+export const REPLAY_SPEEDS = [0.5, 0.75, 1, 1.25] as const;
+export type ReplaySpeed = typeof REPLAY_SPEEDS[number];
+
 export interface Replay {
   playingId: string | null;
+  selectedId: string | null;
+  player: HTMLAudioElement | null;
+  speed: ReplaySpeed;
+  setSpeed: (speed: ReplaySpeed) => void;
   toggle: (clip: Transmission) => void;
+  seek: (clip: Transmission, offset: number) => void;
+}
+
+/** Keep mutable media operations outside React state. */
+function createPlayer(clip: Transmission, speed: ReplaySpeed, offset: number) {
+  const audio = new Audio(clip.audioUrl);
+  audio.defaultPlaybackRate = speed;
+  audio.playbackRate = speed;
+  if (offset > 0) audio.currentTime = offset;
+  return {
+    audio,
+    setSpeed(value: number) { audio.playbackRate = value; },
+    seek(time: number) { audio.currentTime = time; },
+    dispose() {
+      audio.onended = audio.onpause = audio.onerror = null;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    },
+  };
 }
 
 /** One active clip shared by the transcript and aircraft history. */
 export function useReplay(clips: Transmission[], duckGain: GainNode | null): Replay {
-  const [current, setCurrent] = useState<{ clip: Transmission; player: HTMLAudioElement } | null>(null);
-  const active = current && clips.includes(current.clip) ? current : null;
-  const duck = active !== null;
+  const [speed, setSpeed] = useState<ReplaySpeed>(1);
+  const [current, setCurrent] = useState<{ clip: Transmission; player: ReturnType<typeof createPlayer> | null } | null>(null);
+  const selected = current && clips.includes(current.clip) ? current : null;
+  if (current && !selected) setCurrent(null);
+  const player = selected?.player ?? null;
+  const duck = player !== null;
 
   useEffect(() => {
     if (!duckGain || !duck) return;
@@ -23,26 +53,43 @@ export function useReplay(clips: Transmission[], duckGain: GainNode | null): Rep
     };
   }, [duckGain, duck]);
 
-  // Also stop on eviction, retune or unmount.
   useEffect(() => {
-    if (!active) return;
-    return () => active.player.pause();
-  }, [active]);
+    player?.setSpeed(speed);
+  }, [player, speed]);
+
+  // Release the browser's decoder as well as pausing on eviction or retune.
+  useEffect(() => {
+    return player?.dispose;
+  }, [player]);
+
+  const play = useCallback((clip: Transmission, offset = 0) => {
+    player?.audio.pause();
+    const next = createPlayer(clip, speed, offset);
+
+    // A late error, play rejection or pause cannot stop a different clip.
+    const clear = () => setCurrent((value) => value?.player === next ? { clip, player: null } : value);
+    next.audio.onended = next.audio.onpause = next.audio.onerror = clear;
+    setCurrent({ clip, player: next });
+    void next.audio.play().catch(clear);
+  }, [player, speed]);
 
   const toggle = useCallback((clip: Transmission) => {
-    active?.player.pause();
-    if (active?.clip === clip) {
-      setCurrent(null);
-      return;
-    }
+    if (player && selected?.clip === clip) {
+      player.audio.pause();
+      setCurrent({ clip, player: null });
+    } else play(clip);
+  }, [player, selected, play]);
 
-    // A late failure or pause from one clip cannot stop the next.
-    const player = new Audio(clip.audioUrl);
-    const clear = () => setCurrent((value) => value?.player === player ? null : value);
-    player.onended = player.onpause = player.onerror = clear;
-    setCurrent({ clip, player });
-    void player.play().catch(clear);
-  }, [active]);
+  const seek = useCallback((clip: Transmission, offset: number) => {
+    if (!Number.isFinite(offset)) return;
+    const time = Math.min(Math.max(0, offset), clip.durationSec);
+    if (player && selected?.clip === clip) player.seek(time);
+    else play(clip, time);
+  }, [player, selected, play]);
 
-  return { playingId: active?.clip.id ?? null, toggle };
+  return {
+    playingId: selected?.player ? selected.clip.id : null,
+    selectedId: selected?.clip.id ?? null,
+    player: player?.audio ?? null, speed, setSpeed, toggle, seek,
+  };
 }
