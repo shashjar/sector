@@ -3,6 +3,7 @@ import { useContext, useId } from "react";
 import { useNow } from "@/components/useNow";
 import { TARGET_FADE_AFTER_SEC, TARGET_STALE_AFTER_SEC } from "@/lib/aviation";
 import { BASEMAPS, type BasemapId } from "@/lib/basemaps";
+import { cycleAge } from "@/lib/chartAge";
 import { NasrContext } from "@/components/NasrContext";
 import { cycleWarning, upcoming } from "@/lib/nasr";
 
@@ -115,8 +116,8 @@ function RunwayKey({ sectional }: { sectional: boolean }) {
   );
 }
 
-function AirspaceKey() {
-  const { chart } = useContext(NasrContext);
+function AirspaceKey({ now }: { now: number }) {
+  const { chart, start, end } = useContext(NasrContext);
   return (
     <section className="py-3">
       <h3 className={heading}>US airspace</h3>
@@ -151,6 +152,7 @@ function AirspaceKey() {
       </div>
       <div className="text-text-dim">
         <a href={chart.url} target="_blank" rel="noreferrer" className={link}>FAA NASR · {chart.effectiveDate}</a>
+        <p>{cycleAge(start, end, now)}</p>
         <p className="my-1">Cycle ends {chart.nextEffectiveDate} at 09:01 UTC.</p>
         {chart.coverage} Operating schedules, temporary restrictions and special-use airspace are omitted.
       </div>
@@ -158,7 +160,7 @@ function AirspaceKey() {
   );
 }
 
-export function ChartKey({ failed, basemap }: { failed: boolean; basemap: BasemapId }) {
+export function ChartKey({ failed, basemap, creditsId }: { failed: boolean; basemap: BasemapId; creditsId: string }) {
   const id = useId();
   const now = useNow(60_000);
   const aeronautical = basemap === "aeronautical";
@@ -181,17 +183,23 @@ export function ChartKey({ failed, basemap }: { failed: boolean; basemap: Basema
         {aeronautical && (caution ? (
           <span role="status" className="text-accent-bright">{caution}</span>
         ) : <span className="text-text-dim">Study only</span>)}
+        {basemap === "sectional" && <span className="text-accent-bright">Edition unverified</span>}
       </button>
       <section
         id={id}
         popover="auto"
         aria-label={`${layer.label} chart key`}
+        onToggle={(event) => { if (event.newState === "open") event.currentTarget.scrollTop = 0; }}
         className="fixed inset-auto bottom-24 left-3 m-0 max-h-[min(44rem,calc(100dvh-7rem))] w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-border-strong bg-surface px-4 text-xs leading-relaxed text-text shadow-xl"
       >
         <header className="sticky top-0 flex items-center justify-between border-b border-border bg-surface py-2">
           <h2 className="font-medium text-sm">{layer.label} map key</h2>
           <button type="button" popoverTarget={id} popoverTargetAction="hide" aria-label="Close chart key" className="size-8 rounded text-base hover:bg-surface-2">✕</button>
         </header>
+        <button type="button" popoverTarget={creditsId}
+          className="mt-2 flex min-h-10 w-full items-center justify-between rounded-md border border-border-strong px-3 text-accent-bright hover:bg-surface-2">
+          Source dates and briefing links <span aria-hidden="true">↗</span>
+        </button>
         {aeronautical && failed && <p className="pt-2 text-accent-bright">Some chart data failed to load. Reload the page to retry.</p>}
         {aeronautical && warning && (
           <p className="pt-2 text-accent-bright">
@@ -203,7 +211,7 @@ export function ChartKey({ failed, basemap }: { failed: boolean; basemap: Basema
           <AirportKey />
           <AircraftKey />
           <RunwayKey sectional={layer.drawsOwnRunways} />
-          {aeronautical && <AirspaceKey />}
+          {aeronautical && <AirspaceKey now={now} />}
           <p className="py-3">For study only. Use current official charts for navigation.</p>
         </div>
       </section>

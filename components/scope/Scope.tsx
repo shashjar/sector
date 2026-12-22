@@ -4,7 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import type { ErrorEvent, Map as MapLibreMap } from "maplibre-gl";
 import type { MapLayerMouseEvent } from "react-map-gl/maplibre";
-import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import Map, {
   Layer,
@@ -116,6 +116,7 @@ function MapScene({
   airports, guides, mapRef, initialCenter, airportIdent, feed, onOfferFeed, onStatus, onSelectAirport, onSelectAircraft, traffic,
 }: ScopeProps) {
   const { base } = useContext(NasrContext);
+  const creditsId = useId();
   const style = useMemo(() => chartStyle(base), [base]);
   const [shared, setShared] = useState(() => parseMapLink(window.location.hash));
   const [initial] = useState(() => shared?.view ?? readMapView());
@@ -345,10 +346,10 @@ function MapScene({
         <ScaleControl position="bottom-left" unit="nautical" />
       </Map>
 
-      <MapCredits basemap={basemapId} radar={!!radar.snapshot} />
+      <MapCredits id={creditsId} basemap={basemapId} radar={!!radar.snapshot} />
       {!measurement.points && (
         <>
-          <ChartKey basemap={basemapId} failed={chartError} />
+          <ChartKey creditsId={creditsId} basemap={basemapId} failed={chartError} />
           <ClearGuides guides={guides} />
         </>
       )}

@@ -7,7 +7,8 @@ import { useContext } from "react";
 import { NasrContext } from "@/components/NasrContext";
 import { useNow } from "@/components/useNow";
 import { cycleWarning } from "@/lib/nasr";
-import airportData from "@/public/data/airspace.meta.json";
+import { AirportSnapshot } from "@/components/ChartSources";
+import { cycleAge } from "@/lib/chartAge";
 import type { Frequency, LonLat } from "@/lib/airspace";
 import { PracticeLink } from "./PracticeLink";
 import { AirportRunways } from "./AirportRunways";
@@ -50,7 +51,8 @@ export function AirportPicker({
 }: AirportPickerProps) {
   const cycle = useContext(NasrContext);
   const frequencyData = cycle.frequencies;
-  const warning = cycleWarning(cycle, useNow(60_000));
+  const now = useNow(60_000);
+  const warning = cycleWarning(cycle, now);
   const feeds = feedsFor(airport.ident);
   const published = frequencies?.filter(isPublishedFrequency);
   const favorite = useSavedAirports().favorites.includes(airport.ident);
@@ -160,13 +162,10 @@ export function AirportPicker({
         <a href={frequencyData.url} className="mt-3 inline-block text-xs text-text-dim underline underline-offset-2 hover:text-text" target="_blank" rel="noreferrer">
           {frequencyData.source} · {frequencyData.effectiveDate}
         </a>
+        <p className="mt-1 text-xs text-text-dim">{cycleAge(cycle.start, cycle.end, now)}</p>
       </div>
       <p className="border-t border-border px-3 py-2.5 text-xs leading-relaxed text-text-dim">
-        Airport and runway data from{" "}
-        <a href="https://ourairports.com/data/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-text">
-          OurAirports
-        </a>
-        {" "}· downloaded <time dateTime={airportData.updatedAt}>{airportData.updatedAt.slice(0, 10)}</time>
+        Airport and runway data from <AirportSnapshot />
       </p>
     </section>
   );

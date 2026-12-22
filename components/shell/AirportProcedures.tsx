@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { useNow } from "@/components/useNow";
+import { briefingLinks } from "@/lib/briefingLinks";
+import { cycleAge } from "@/lib/chartAge";
 import {
   activeCycle, chartUrl, loadCharts, procedureSearch, type AirportCharts, type Chart, type ProcedureCycle,
 } from "@/lib/procedures";
@@ -26,7 +28,7 @@ function ChartLink({ cycle, chart }: { cycle: ProcedureCycle; chart: Chart }) {
   );
 }
 
-function ChartList({ ident, cycle }: { ident: string; cycle?: ProcedureCycle }) {
+function ChartList({ ident, cycle, now }: { ident: string; cycle?: ProcedureCycle; now: number }) {
   const [charts, setCharts] = useState<AirportCharts | null | "failed">();
   const [attempt, retry] = useState(0);
 
@@ -41,7 +43,7 @@ function ChartList({ ident, cycle }: { ident: string; cycle?: ProcedureCycle }) 
   }, [cycle, ident, attempt]);
 
   return (
-    <div className="border-t border-border px-3 py-2.5 text-xs text-text-dim">
+    <section aria-label="FAA charts" className="border-t border-border px-3 py-2.5 text-xs text-text-dim">
       <div className="mb-1.5 flex items-center justify-between">
         <h3 className="label">FAA charts</h3>
         <a
@@ -84,13 +86,20 @@ function ChartList({ ident, cycle }: { ident: string; cycle?: ProcedureCycle }) 
               </details>
             )}
           </div>
-          <p className="mt-1 text-[0.7rem]">
-            <time dateTime={cycle.start}>{date.format(Date.parse(cycle.start))}</time> –{" "}
-            <time dateTime={cycle.end}>{date.format(Date.parse(cycle.end))}</time> · {cycle.end.slice(11, 16)} UTC
-          </p>
+          <div className="mt-2 space-y-0.5 text-xs leading-relaxed">
+            <a className="underline underline-offset-2 hover:text-text" href={briefingLinks.dtpp} target="_blank" rel="noreferrer">
+              FAA d-TPP · {cycle.cycle}
+            </a>
+            <p>From <time dateTime={cycle.start}>{date.format(Date.parse(cycle.start))} at {cycle.start.slice(11, 16)} UTC</time></p>
+            <p>Until <time dateTime={cycle.end}>{date.format(Date.parse(cycle.end))} at {cycle.end.slice(11, 16)} UTC</time></p>
+            <p>{cycleAge(Date.parse(cycle.start), Date.parse(cycle.end), now)}</p>
+            <p>Individual chart revisions vary.{" "}
+              <a className="underline underline-offset-2 hover:text-text" href={briefingLinks.alerts} target="_blank" rel="noreferrer">Chart alerts ↗</a>
+            </p>
+          </div>
         </>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -98,5 +107,5 @@ export function AirportProcedures({ ident }: { ident: string }) {
   const now = useNow(1000);
   const cycle = activeCycle(now);
   // A change in airport or effective cycle must remove the old links immediately.
-  return now ? <ChartList key={`${ident}-${cycle?.cycle}`} cycle={cycle} ident={ident} /> : null;
+  return now ? <ChartList key={`${ident}-${cycle?.cycle}`} cycle={cycle} ident={ident} now={now} /> : null;
 }

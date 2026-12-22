@@ -143,7 +143,9 @@ test.describe("touch controls", () => {
       const sources = page.getByRole("region", { name: "Sectional sources" });
       await expect(sources).toBeInViewport({ ratio: 1 });
       await expect(sources).toContainText("effective date and age");
-      await expect(sources.getByRole("link", { name: "current FAA charts" })).toHaveAttribute("href", /^https:\/\/www\.faa\.gov\//);
+      await expect(sources.getByRole("link", { name: "FAA VFR charts" })).toHaveAttribute("href", /faa\.gov\/.*digital_products\/vfr\//);
+      await expect(sources.getByRole("link", { name: "Flight Service" })).toHaveAttribute("href", "https://www.1800wxbrief.com/Website/");
+      await expect(sources.getByRole("link", { name: "NOTAM Search" })).toHaveAttribute("href", "https://notams.aim.faa.gov/notamSearch/");
       expect(await sources.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       await page.keyboard.press("Escape");
       await expect(sources).toBeHidden();

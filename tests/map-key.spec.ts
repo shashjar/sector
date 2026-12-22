@@ -9,6 +9,7 @@ const towers = ["KSQL", "KSFO", "KPAO", "KOAK"];
 const spacing = 56;
 
 async function emptyMap(page: Page) {
+  await page.route("**/api/transcribe", (route) => route.fulfill({ json: { configured: false } }));
   await page.route("**/api/traffic?*", (route) =>
     route.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
   await page.route("**/data/runways.geojson", (route) =>
@@ -71,7 +72,52 @@ test("weather shapes age back to neutral rings while receiver badges remain", as
 
   await page.clock.fastForward(76 * 60_000);
   await expect(page.getByRole("button", { name: /Chart key/ }).getByRole("status")).toHaveText("Past cycle");
+  await page.getByRole("button", { name: "Map data credits" }).click();
+  await expect(page.getByRole("region", { name: "Map data credits" })).toContainText("Past cycle · 28 days since start");
+  await page.keyboard.press("Escape");
   await expect.poll(() => markers(page)).toEqual(towers.map((id) => ({ symbol: 4, receiver: id !== "KPAO" })));
+});
+
+test("map sources separate layer ages from provider metadata, including long sessions", async ({ page }) => {
+  await emptyMap(page);
+  await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations: [] } }));
+  await page.clock.install({ time: new Date(chart.effectiveDate + "T09:01:01Z") });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  const credits = page.getByRole("region", { name: "Map data credits" });
+  await page.getByRole("button", { name: /Chart key/ }).click();
+  await page.getByRole("button", { name: "Source dates and briefing links" }).click();
+  await expect(credits).toContainText("Cycle age · less than 1 hour");
+  await expect(credits.getByRole("link", { name: "FAA NASR" })).toHaveAttribute("href", chart.url);
+  await expect(credits).toContainText("Check device clock");
+  await page.clock.fastForward(86_400_000);
+  await expect(credits).toContainText("Cycle age · 1 day");
+  await expect(credits.getByRole("link", { name: "Esri Dark Gray Canvas" })).toHaveAttribute("href", /World_Dark_Gray_Base\/MapServer$/);
+  await expect(credits).toContainText("Tile date and age unknown");
+  await expect(credits).toBeInViewport({ ratio: 0.99 });
+  const brief = credits.getByRole("navigation", { name: "US briefing sources" });
+  await expect(brief.getByRole("link", { name: "NOTAM Search" })).toHaveAttribute("href", "https://notams.aim.faa.gov/notamSearch/");
+  await expect(brief.getByRole("link", { name: "Temporary restrictions" })).toHaveAttribute("href", "https://tfr.faa.gov/");
+  await expect(brief.getByRole("link", { name: "Flight Service" })).toHaveAttribute("href", "https://www.1800wxbrief.com/Website/");
+  await expect(brief.getByRole("link", { name: "Aviation Weather Center" })).toHaveAttribute("href", "https://aviationweather.gov/");
+  for (const link of await brief.getByRole("link").all()) {
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noreferrer");
+  }
+  await credits.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
+  for (const [name, info] of [["Street", "Tile date and age unknown"], ["Satellite", "Capture date and age unknown"],
+    ["Sectional", "effective date and age of the displayed tiles are unknown"]]) {
+    await page.getByRole("radio", { name }).click();
+    if (name === "Sectional") await expect(page.getByRole("button", { name: /Map key.*Edition unverified/ })).toBeInViewport();
+    await page.getByRole("button", { name: "Map data credits" }).click();
+    await expect(credits).toContainText(info);
+    await expect.poll(() => credits.evaluate((el) => el.scrollTop)).toBe(0);
+    await expect(credits).not.toContainText("Cycle age");
+    expect(await credits.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await credits.getByRole("link", { name: "ODbL 1.0" }).scrollIntoViewIfNeeded();
+    await page.keyboard.press("Escape");
+  }
 });
 
 test("each basemap explains its overlays and the key scrolls on a phone", async ({ page }) => {
