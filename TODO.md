@@ -43,7 +43,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
   - [x] Draw the wind direction relative to the runways
 - [x] Show recent METARs and trends in visibility, ceiling and wind
 - [x] Add TAF forecasts where available
-- [ ] Add an optional precipitation radar overlay with a timestamp
+- [x] Add an optional precipitation radar overlay with a timestamp
 - [x] Fix stale weather in the weather bar. On Dec 21, 2026, KSQL showed a 134-day-old METAR as VFR and favored runway 30.
   - [x] Investigate cache revalidation and reject observations older than the three-hour lookback window
   - [x] Hide the flight category and runway recommendation when the METAR is stale

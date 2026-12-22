@@ -28,6 +28,7 @@ import type { AirportCollection } from "@/lib/airportIndex";
 import { buildChartIcons } from "./chartIcons";
 import { chartLayers, CHART_SOURCES } from "./chartLayers";
 import { ChartKey } from "./ChartKey";
+import { RadarLayer, RadarToggle, useRadar } from "./Radar";
 import { BasemapSwitcher } from "./BasemapSwitcher";
 import {
   AIRPORT_LAYER,
@@ -72,6 +73,7 @@ interface ScopeProps {
 export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAircraft, traffic }: ScopeProps) {
   const [basemapId, setBasemapId] = useState<BasemapId>(DEFAULT_BASEMAP);
   const runways = useRunways();
+  const radar = useRadar();
   const chart = basemapId === "aeronautical";
   const [chartError, setChartError] = useState(false);
   const [hovering, setHovering] = useState(false);
@@ -96,6 +98,7 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
   const handleError = useCallback((event: ErrorEvent) => {
     const { sourceId } = event as ErrorEvent & { sourceId?: string };
 
+    if (sourceId?.startsWith("radar-")) return;
     if (sourceId?.startsWith("chart-")) setChartError(true);
     if (sourceId?.startsWith("base-")) {
       if (sourceId !== `base-${basemapId}`) return;
@@ -168,6 +171,7 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
         style={{ width: "100%", height: "100%" }}
       >
         {BASEMAP_ORDER.map((id) => <Layer key={id} {...rasterLayer(id, basemapId)} />)}
+        <RadarLayer radar={radar} />
         {CHART_SOURCES.flatMap((name) => chartLayers(name, chart)).map((layer) => (
           <Layer key={layer.id} {...layer} />
         ))}
@@ -236,6 +240,9 @@ export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAirc
         </div>
 
         <BasemapSwitcher value={basemapId} onChange={selectBasemap} />
+      </div>
+      <div className="absolute top-24 right-3 @min-[740px]:top-14">
+        <RadarToggle radar={radar} />
       </div>
     </div>
   );
