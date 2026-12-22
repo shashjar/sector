@@ -47,6 +47,8 @@ An explicitly saved [aircraft profile](../app/practice/aircraft/AircraftProfiles
 
 In [judgment scenarios](../app/practice/scenarios/), only explicitly saved scripts persist in local storage on this browser profile. Remove scripts in the library or clear site data. Decisions and written reflections stay in page memory and clear on exit.
 
+[Flight debrief](../app/practice/debrief/) reads GPX files in this tab. The track, planned route, annotations and time gaps are drawn locally without sending positions to a map provider. Downloaded notes can include times and coordinates. Keep these files private and delete exported copies separately.
+
 ## Hosting and AI retention
 
 Production uses [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) for visitor and page-view counts. Sector [allows known static pages](../lib/pageView.ts) and drops query strings and shared map fragments from event URLs. It sends no custom events, answers, audio or transcript contents to Analytics. Vercel also receives request metadata and may report referrers, device or browser type and approximate region. Local and preview builds omit the component.
