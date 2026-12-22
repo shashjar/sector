@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function tune(page: Page, field: string) {
+async function tune(page: Page, field: string, position = "Tower") {
   await page.getByRole("combobox", { name: /Search airports/ }).fill(field);
-  await page.getByRole("option", { name: `Tune ${field} Tower` }).click();
+  await page.getByRole("option", { name: `Tune ${field} ${position}`, exact: true }).click();
   await expect(page.getByRole("contentinfo")).toContainText(field);
 }
 
@@ -58,7 +58,7 @@ test("capture and replay survive map changes, retuning cancels an upload", async
   await expect(list).toContainText("Transcribing");
 
   const cancelled = page.waitForEvent("requestfailed", (request) => request === clip);
-  await tune(page, "KSFO");
+  await tune(page, "KSFO", "Tower + Ground + Delivery");
   await cancelled;
   upload.resolve();
   await expect(list).toBeHidden();
@@ -99,7 +99,7 @@ test("replay-only fallback keeps clips local until an explicit retry", async ({ 
   await expect(toggle).toBeChecked();
   await expect(replay).toBeVisible();
   expect(uploads).toBe(0);
-  await tune(page, "KSFO");
+  await tune(page, "KSFO", "Tower + Ground + Delivery");
   await expect(page.getByText(/Transcription rate limit reached/)).toBeVisible();
   await expect(toggle).not.toBeChecked();
   await expect(page.getByText("internal provider details")).toHaveCount(0);
