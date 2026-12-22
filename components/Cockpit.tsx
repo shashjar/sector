@@ -72,9 +72,13 @@ export function Cockpit() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [transcribing, setTranscribing] = useState(true);
 
-  const weather = useWeather(mapRef, mapReady, airports, airport?.ident ?? null);
   const tuner = useTuner();
   const feedAirport = tuner.feed && airports?.byIdent.get(tuner.feed.airport);
+  const [weatherPinned, setWeatherPinned] = useState(false);
+  const weather = useWeather(
+    mapRef, mapReady, airports,
+    weatherPinned && feedAirport ? feedAirport.ident : airport?.ident ?? null,
+  );
   const [loadedField, setLoadedField] = useState<TunedField | null>(null);
   // Invalidate synchronously, before the new field's effect or indexes load.
   const field = loadedField?.ident === feedAirport?.ident ? loadedField : null;
@@ -176,7 +180,12 @@ export function Cockpit() {
 
   return (
     <div className="flex h-full flex-col">
-      <WeatherBar weather={weather} />
+      <WeatherBar
+        weather={weather}
+        tunedIdent={feedAirport?.ident}
+        pinned={weatherPinned}
+        onPinChange={setWeatherPinned}
+      />
 
       <div className="flex min-h-0 flex-1">
         <main className="@container relative min-w-0 flex-1 bg-scope-void">

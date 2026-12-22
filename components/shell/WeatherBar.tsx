@@ -109,7 +109,16 @@ function Conditions({ observation }: { observation: Observation }) {
   );
 }
 
-export const WeatherBar = memo(function WeatherBar({ weather }: { weather: WeatherState }) {
+interface WeatherBarProps {
+  weather: WeatherState;
+  tunedIdent?: string;
+  pinned?: boolean;
+  onPinChange?: (pinned: boolean) => void;
+}
+
+export const WeatherBar = memo(function WeatherBar({
+  weather, tunedIdent, pinned = false, onPinChange,
+}: WeatherBarProps) {
   const { focused, focusedName, focusedRunways, status, now, targetIdent, distanceNm } = weather;
   const nearby = distanceNm === null ? null : `${distanceNm.toFixed(1)} NM from ${targetIdent}`;
   const reportId = useId();
@@ -165,7 +174,7 @@ export const WeatherBar = memo(function WeatherBar({ weather }: { weather: Weath
             {warning && <span className="hidden @min-[25rem]:inline">{age}</span>}
             {!warning && (
               <>
-                <span className="hidden @min-[15rem]:inline">{age}</span>
+                <span className="hidden @min-[13rem]:inline">{age}</span>
                 <span className="hidden gap-1.5 whitespace-nowrap @min-[26rem]:inline">
                   <span className="label">Wind</span> {wind(focused)}
                 </span>
@@ -216,7 +225,7 @@ export const WeatherBar = memo(function WeatherBar({ weather }: { weather: Weath
         </div>
       ) : (
         <div className="flex min-w-0 flex-1 items-baseline gap-2">
-          <span className="shrink-0 text-xs text-text-dim sm:text-[0.82rem]">
+          <span className="max-w-full shrink-0 text-xs text-text-dim sm:text-[0.82rem]">
             {status === "unreachable"
               ? "Weather unavailable"
               : status === "loading"
@@ -233,6 +242,23 @@ export const WeatherBar = memo(function WeatherBar({ weather }: { weather: Weath
                 : targetIdent ? "" : "Not every field has a weather station. Pan toward a larger airport."}
           </span>
         </div>
+      )}
+      {tunedIdent && onPinChange && (
+        <button
+          type="button"
+          aria-pressed={pinned}
+          aria-label={`Pin weather to ${tunedIdent}`}
+          title={pinned ? "Follow the selected airport or map center" : `Keep weather on ${tunedIdent} while listening`}
+          onClick={() => onPinChange(!pinned)}
+          className="flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded border border-border-strong px-2 text-xs hover:bg-surface-2 aria-pressed:border-accent aria-pressed:bg-accent-wash aria-pressed:text-accent-bright"
+        >
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <path d="M5 2h10l-2 2v4l3 3v1H4v-1l3-3V4Z" fill={pinned ? "currentColor" : "none"} />
+            <path d="M10 12v6" />
+          </svg>
+          <span className="hidden min-[400px]:inline">{pinned ? "Pinned" : "Pin"}</span>
+          <span className="font-mono">{tunedIdent}</span>
+        </button>
       )}
     </header>
   );
