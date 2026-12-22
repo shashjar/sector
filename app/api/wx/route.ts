@@ -1,4 +1,4 @@
-import { latestPerStation } from "@/lib/metar";
+import { latestPerStation, LOOKBACK_HOURS } from "@/lib/metar";
 
 /**
  * Current weather for a batch of stations.
@@ -6,25 +6,18 @@ import { latestPerStation } from "@/lib/metar";
 
 const UPSTREAM = "https://aviationweather.gov/api/data/metar";
 
-/**
- * How far back to ask.
- *
- * Without an explicit window the API only returns stations that reported inside
- * the last hour, and answers 204 No Content for everything else. Small general-aviation
- * fields report late or hourly, so the default silently excludes exactly the airports
- * this app is for. Three hours covers them; staleness is then reported from the
- * observation time rather than hidden by the query.
- */
-const LOOKBACK_HOURS = 3;
-
 const MAX_STATIONS = 120;
 
 const TIMEOUT_MS = 8000;
 
+function json(body: unknown, status = 200) {
+  return Response.json(body, { status, headers: { "cache-control": "no-store" } });
+}
+
 export async function GET(request: Request) {
   const raw = new URL(request.url).searchParams.get("ids");
   if (!raw || raw.trim() === "") {
-    return Response.json({ error: "ids is required" }, { status: 400 });
+    return json({ error: "ids is required" }, 400);
   }
 
   const ids = [
@@ -41,7 +34,7 @@ export async function GET(request: Request) {
     .slice(0, MAX_STATIONS);
 
   if (ids.length === 0) {
-    return Response.json({ observations: [], fetchedAt: Date.now() });
+    return json({ observations: [], fetchedAt: Date.now() });
   }
 
   try {
@@ -49,30 +42,26 @@ export async function GET(request: Request) {
       `${UPSTREAM}?ids=${ids.join(",")}&format=json&hours=${LOOKBACK_HOURS}`,
       {
         signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: { accept: "application/json" },
-        next: { revalidate: 120 },
+        headers: { accept: "application/json", "user-agent": "Sector/0.1" },
+        // Time-based revalidation can serve an old batch during a refresh.
+        cache: "no-store",
       },
     );
 
     if (!response.ok) {
-      return Response.json(
-        { error: `weather service returned ${response.status}` },
-        { status: 502 },
-      );
+      return json({ error: `weather service returned ${response.status}` }, 502);
     }
 
-    const observations =
-      response.status === 204 ? [] : latestPerStation(await response.json());
-
-    return Response.json(
-      { observations, fetchedAt: Date.now() },
-      { headers: { "cache-control": "public, max-age=60" } },
-    );
+    const records = response.status === 204 ? [] : await response.json();
+    if (!Array.isArray(records)) return json({ error: "invalid weather response" }, 502);
+    const fetchedAt = Date.now();
+    return json({ observations: latestPerStation(records, fetchedAt), fetchedAt });
   } catch (error) {
+    if (error instanceof SyntaxError) return json({ error: "invalid weather response" }, 502);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
-    return Response.json(
+    return json(
       { error: timedOut ? "weather service timed out" : "weather service unreachable" },
-      { status: 504 },
+      504,
     );
   }
 }

@@ -8,6 +8,18 @@
 
 export type FlightCategory = "VFR" | "MVFR" | "IFR" | "LIFR" | "UNKNOWN";
 
+export const LOOKBACK_HOURS = 3;
+// Hourly reports have missed a cycle after 75 minutes.
+const STALE_AFTER_MS = 75 * 60_000;
+
+export function observationFreshness(observedAt: number, now: number) {
+  const age = now - observedAt;
+  if (!Number.isFinite(age) || age < 0 || age > LOOKBACK_HOURS * 3_600_000) {
+    return "expired";
+  }
+  return age > STALE_AFTER_MS ? "stale" : "current";
+}
+
 export interface CloudLayer {
   /** FEW, SCT, BKN, OVC, CLR, SKC, OVX. */
   cover: string;
@@ -27,7 +39,7 @@ export interface Observation {
   windSpeedKt: number | null;
   windGustKt: number | null;
   visibilitySm: number | null;
-  /** Lowest broken or overcast layer, in feet AGL. Null when the sky is open. */
+  /** Feet AGL. Null for both open skies and unknown ceilings. */
   ceilingFt: number | null;
   clouds: CloudLayer[];
   altimeterInHg: number | null;
@@ -50,7 +62,8 @@ export interface RawMetar {
   altim?: number | null;
   fltCat?: string | null;
   wxString?: string | null;
-  clouds?: { cover?: string; base?: number | null }[];
+  cover?: string | null;
+  clouds?: { cover?: string; base?: number | null }[] | null;
 }
 
 /** Hectopascals to inches of mercury. US altimeter settings are inHg. */
@@ -68,33 +81,36 @@ const finite = (value: unknown): number | null =>
  * means ten or more, and low visibilities arrive as fractions — "1/2", "1 1/2".
  */
 export function parseVisibility(value: number | string | null | undefined): number | null {
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "number") return value >= 0 ? finite(value) : null;
   if (typeof value !== "string") return null;
 
-  const text = value.trim().replace("+", "");
-  if (text === "") return null;
-
-  // "1 1/2" — a whole number and a fraction.
-  const mixed = text.match(/^(\d+)\s+(\d+)\/(\d+)$/);
-  if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
-
-  const fraction = text.match(/^(\d+)\/(\d+)$/);
-  if (fraction) return Number(fraction[1]) / Number(fraction[2]);
-
-  const plain = Number(text);
-  return Number.isFinite(plain) ? plain : null;
+  const text = value.trim();
+  const fraction = text.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/);
+  if (fraction) {
+    return finite(Number(fraction[1] ?? 0) + Number(fraction[2]) / Number(fraction[3]));
+  }
+  return /^(?:\d+|\d*\.\d+)\+?$/.test(text) ? finite(parseFloat(text)) : null;
 }
 
 /**
  * The ceiling: the lowest broken, overcast, or obscured layer.
  */
 export function ceilingFrom(clouds: CloudLayer[]): number | null {
-  const bases = clouds
-    .filter((layer) => CEILING_COVERS.has(layer.cover.toUpperCase()))
-    .map((layer) => layer.baseFt)
-    .filter((base): base is number => base !== null);
+  let lowest: number | null = null;
+  for (const { cover, baseFt } of clouds) {
+    if (!CEILING_COVERS.has(cover.toUpperCase())) continue;
+    if (baseFt === null || baseFt < 0) return null;
+    lowest = lowest === null ? baseFt : Math.min(lowest, baseFt);
+  }
+  return lowest;
+}
 
-  return bases.length > 0 ? Math.min(...bases) : null;
+/** Interpret a null ceiling only when the report accounts for the sky. */
+export function skyWithoutCeiling(clouds: CloudLayer[]) {
+  if (clouds.length === 0) return "unknown";
+  if (clouds.every(({ cover }) => cover === "CLR" || cover === "SKC")) return "clear";
+  if (clouds.every(({ cover }) => cover === "FEW" || cover === "SCT")) return "no ceiling";
+  return "unknown";
 }
 
 /**
@@ -103,15 +119,15 @@ export function ceilingFrom(clouds: CloudLayer[]): number | null {
 export function categoryFrom(
   ceilingFt: number | null,
   visibilitySm: number | null,
+  clouds: CloudLayer[] = [],
 ): FlightCategory {
-  if (ceilingFt === null && visibilitySm === null) return "UNKNOWN";
+  if (visibilitySm === null || !Number.isFinite(visibilitySm) || visibilitySm < 0) return "UNKNOWN";
+  if (ceilingFt === null && skyWithoutCeiling(clouds) === "unknown") return "UNKNOWN";
 
   const ceiling = ceilingFt ?? Infinity;
-  const visibility = visibilitySm ?? Infinity;
-
-  if (ceiling < 500 || visibility < 1) return "LIFR";
-  if (ceiling < 1000 || visibility < 3) return "IFR";
-  if (ceiling <= 3000 || visibility <= 5) return "MVFR";
+  if (ceiling < 500 || visibilitySm < 1) return "LIFR";
+  if (ceiling < 1000 || visibilitySm < 3) return "IFR";
+  if (ceiling <= 3000 || visibilitySm <= 5) return "MVFR";
   return "VFR";
 }
 
@@ -123,16 +139,20 @@ function isFlightCategory(value: unknown): value is FlightCategory {
 
 /** Convert one upstream record, or reject it if it has no identity or time. */
 export function normalizeObservation(raw: RawMetar): Observation | null {
-  const icao = raw.icaoId?.trim();
+  const icao = typeof raw?.icaoId === "string" ? raw.icaoId.trim() : "";
+  if (!icao) return null;
   const obsTime = finite(raw.obsTime);
-  if (!icao || obsTime === null) return null;
+  if (obsTime === null) return null;
 
-  const clouds: CloudLayer[] = (raw.clouds ?? [])
-    .filter((layer) => typeof layer.cover === "string")
-    .map((layer) => ({
-      cover: layer.cover as string,
-      baseFt: finite(layer.base),
-    }));
+  // AWC puts SKC/CLR in the top-level cover field with an empty layer list.
+  const layers = Array.isArray(raw.clouds) && raw.clouds.length ? raw.clouds : [];
+  const clouds: CloudLayer[] = layers.map((layer) => ({
+    cover: typeof layer?.cover === "string" ? layer.cover.trim().toUpperCase() : "",
+    baseFt: finite(layer?.base),
+  }));
+  if (clouds.length === 0 && typeof raw.cover === "string") {
+    clouds.push({ cover: raw.cover.trim().toUpperCase(), baseFt: null });
+  }
 
   const ceilingFt = ceilingFrom(clouds);
   const visibilitySm = parseVisibility(raw.visib);
@@ -153,11 +173,10 @@ export function normalizeObservation(raw: RawMetar): Observation | null {
     ceilingFt,
     clouds,
     altimeterInHg: altimHpa === null ? null : altimHpa / HPA_PER_INHG,
-    // Prefer what NOAA published. Computing it ourselves is the fallback for
-    // stations reporting too little for the upstream to classify.
+    // Only derive an unpublished category when both inputs are known.
     category: isFlightCategory(raw.fltCat)
       ? raw.fltCat
-      : categoryFrom(ceilingFt, visibilitySm),
+      : categoryFrom(ceilingFt, visibilitySm, clouds),
     wxString: raw.wxString?.trim() || null,
   };
 }
@@ -165,12 +184,12 @@ export function normalizeObservation(raw: RawMetar): Observation | null {
 /**
  * Reduce a batch to the latest observation per station.
  */
-export function latestPerStation(raws: RawMetar[]): Observation[] {
+export function latestPerStation(raws: RawMetar[], now: number): Observation[] {
   const latest = new Map<string, Observation>();
 
   for (const raw of raws) {
     const observation = normalizeObservation(raw);
-    if (!observation) continue;
+    if (!observation || observationFreshness(observation.observedAt, now) === "expired") continue;
     const existing = latest.get(observation.icao);
     if (!existing || observation.observedAt > existing.observedAt) {
       latest.set(observation.icao, observation);

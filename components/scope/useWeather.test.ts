@@ -1,0 +1,190 @@
+import type maplibregl from "maplibre-gl";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { WeatherBar } from "@/components/shell/WeatherBar";
+import { normalizeObservation, type Observation } from "@/lib/metar";
+import { watchWeather, type WeatherState } from "./useWeather";
+
+vi.mock("@/lib/runwayIndex", () => ({
+  loadRunwayIndex: async () => new Map([["SQL", [
+    { ident: "12", headingTrue: 138 },
+    { ident: "30", headingTrue: 318 },
+  ]]]),
+}));
+
+const now = Date.parse("2026-12-22T00:26:40Z");
+const sql = normalizeObservation({
+  icaoId: "KSQL", obsTime: now / 1000, wdir: 330, wspd: 8, visib: "10+", cover: "SKC",
+})!;
+const haf = normalizeObservation({
+  icaoId: "KHAF", obsTime: now / 1000, clouds: [{ cover: "BKN", base: 4000 }],
+})!;
+const batch = (...observations: Observation[]) => Response.json({ observations, fetchedAt: now });
+const fetchWeather = vi.fn<typeof fetch>();
+let stop: () => void;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(now);
+  vi.stubGlobal("fetch", fetchWeather);
+});
+
+afterEach(() => {
+  stop();
+  fetchWeather.mockReset();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+async function start() {
+  const features = ["SQL", "HAF"].map((ident, i) => ({
+    properties: { ident, icao: "K" + ident },
+    geometry: { type: "Point", coordinates: [-122.25 - i / 4, 37.51] },
+  }));
+  const map = {
+    style: {},
+    getCenter: vi.fn(() => ({ lng: -122.25, lat: 37.51 })),
+    getSource: () => ({}),
+    querySourceFeatures: () => features,
+    setFeatureState: vi.fn(),
+    removeFeatureState: vi.fn(),
+    on: vi.fn(),
+    off: vi.fn(),
+  };
+  let weather: WeatherState;
+  stop = watchWeather(map as unknown as maplibregl.Map, (state) => { weather = state; });
+  await vi.advanceTimersByTimeAsync(0);
+  return {
+    map, features,
+    state: () => weather,
+    bar: () => renderToStaticMarkup(createElement(WeatherBar, { weather })),
+    move: map.on.mock.calls.find(([event]) => event === "moveend")![1] as () => Promise<void>,
+  };
+}
+
+const target = { source: "airports", id: "SQL" };
+
+describe("weather map and bar", () => {
+  it("ignores an expired KSQL response even when the browser gets a fresh fetchedAt", async () => {
+    fetchWeather.mockResolvedValueOnce(batch({ ...sql, observedAt: 1786326420000 }));
+    const { map, state, bar } = await start();
+    expect(fetchWeather).toHaveBeenCalledWith("/api/wx?ids=KSQL,KHAF", expect.objectContaining({
+      cache: "no-store",
+    }));
+    expect(state().byIcao.size).toBe(0);
+    expect(state().focusedRunway).toBeNull();
+    expect(map.setFeatureState).not.toHaveBeenCalled();
+    expect(bar()).not.toMatch(/VFR|RWY|KSQL/);
+  });
+
+  it("removes colors and runway advice at 75 minutes without waiting for another poll", async () => {
+    fetchWeather.mockResolvedValueOnce(batch({ ...sql, observedAt: now - 75 * 60_000 }));
+    const { map, state, bar } = await start();
+    expect(bar()).toContain("RWY 30");
+    expect(bar()).toContain("VFR");
+    expect(bar()).toContain("clear");
+    expect(map.setFeatureState).toHaveBeenCalledWith(target, { category: "VFR" });
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(fetchWeather).toHaveBeenCalledOnce();
+    expect(bar()).toContain("Stale METAR");
+    expect(bar()).not.toMatch(/VFR|Favors|RWY/);
+    expect(state().focusedRunway).toBeNull();
+    expect(map.removeFeatureState).toHaveBeenCalledWith(target, "category");
+  });
+
+  it("withholds guidance on the first render of a late KSQL report and expires it", async () => {
+    const late = normalizeObservation({
+      icaoId: "KSQL", obsTime: 1797889620, fltCat: "VFR",
+      rawOb: "METAR KSQL 212147Z 30013G20KT 30SM SCT030 13/05 A3003",
+      wdir: 300, wspd: 13, wgst: 20, visib: 30, clouds: [{ cover: "SCT", base: 3000 }],
+    })!;
+    vi.setSystemTime(late.observedAt + 177 * 60_000);
+    fetchWeather.mockResolvedValueOnce(batch(late)).mockResolvedValueOnce(batch(late));
+    const { map, state, bar } = await start();
+    expect(bar()).toContain("Stale METAR");
+    expect(bar()).toContain("177 min ago");
+    expect(bar()).not.toMatch(/VFR|RWY|Favors/);
+    expect(state().focusedRunway).toBeNull();
+    await vi.advanceTimersByTimeAsync(210_000);
+    expect(bar()).toContain("No reporting station");
+    expect(state().byIcao.size).toBe(0);
+    expect(map.setFeatureState).not.toHaveBeenCalled();
+  });
+
+  it("clears a missing station, reports incomplete KHAF data, and handles an empty batch", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql, haf))
+      .mockResolvedValueOnce(batch(haf))
+      .mockResolvedValueOnce(batch());
+    const { map, bar } = await start();
+    expect(map.setFeatureState).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(map.removeFeatureState).toHaveBeenCalledWith(target, "category");
+    expect(bar()).toContain("KHAF");
+    expect(bar()).toContain("UNKNOWN");
+    expect(bar()).toContain("unknown");
+    expect(bar()).not.toMatch(/VFR|RWY|clear/);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(bar()).toContain("No reporting station");
+  });
+
+  it("warns on a failed refresh, expires retained readings, and restores new conditions", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql))
+      .mockResolvedValueOnce(new Response(null, { status: 504 }))
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockResolvedValueOnce(batch({ ...sql, observedAt: now + 185 * 60_000, windDirDeg: 140 }));
+    const { map, state, bar } = await start();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(bar()).toContain("KSQL");
+    expect(bar()).toContain("Refresh failed");
+    expect(bar()).not.toMatch(/VFR|RWY/);
+    expect(map.removeFeatureState).toHaveBeenCalledWith(target, "category");
+
+    vi.setSystemTime(now + 181 * 60_000);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(bar()).toContain("Weather unavailable");
+    expect(state().byIcao.size).toBe(0);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(bar()).not.toContain("Refresh failed");
+    expect(bar()).toContain("RWY 12");
+    expect(map.setFeatureState).toHaveBeenCalledTimes(2);
+  });
+
+  it("never describes a missing sky as clear", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(normalizeObservation({
+      icaoId: "KSQL", obsTime: now / 1000, visib: 10,
+    })!));
+    const { bar } = await start();
+    expect(bar()).toContain("unknown");
+    expect(bar()).not.toMatch(/clear|no ceiling|VFR/);
+  });
+
+  it("refocuses without refetching the same stations on a pan", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql, haf));
+    const { map, move, bar } = await start();
+    expect(bar()).toContain("RWY 30");
+    map.getCenter.mockReturnValue({ lng: -122.50, lat: 37.51 });
+    await move();
+    expect(bar()).toContain("KHAF");
+    expect(bar()).not.toContain("RWY");
+    expect(fetchWeather).toHaveBeenCalledOnce();
+  });
+
+  it("ignores late results when the map moves to an empty view", async () => {
+    const pending = Promise.withResolvers<Response>();
+    fetchWeather.mockResolvedValueOnce(batch(sql)).mockReturnValueOnce(pending.promise);
+    const { features, map, move, bar } = await start();
+    features.pop();
+    const late = move();
+    expect(fetchWeather).toHaveBeenCalledTimes(2);
+    features.length = 0;
+    await move();
+    pending.resolve(batch(sql));
+    await late;
+    expect(bar()).toContain("No reporting station");
+    expect(map.removeFeatureState).toHaveBeenCalledWith(target, "category");
+    expect(map.setFeatureState).toHaveBeenCalledOnce();
+  });
+});

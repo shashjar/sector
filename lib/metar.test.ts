@@ -6,7 +6,9 @@ import {
   favoredRunway,
   latestPerStation,
   normalizeObservation,
+  observationFreshness,
   parseVisibility,
+  skyWithoutCeiling,
   type RawMetar,
 } from "./metar";
 
@@ -45,6 +47,9 @@ describe("visibility", () => {
     expect(parseVisibility(undefined)).toBeNull();
     expect(parseVisibility("")).toBeNull();
     expect(parseVisibility("M")).toBeNull();
+    expect(parseVisibility("1/0")).toBeNull();
+    expect(parseVisibility("1 1/0")).toBeNull();
+    expect(parseVisibility(-1)).toBeNull();
   });
 });
 
@@ -89,10 +94,11 @@ describe("flight category", () => {
     expect(categoryFrom(300, 10)).toBe("LIFR");
   });
 
-  it("lets visibility alone drive the category", () => {
-    expect(categoryFrom(null, 4)).toBe("MVFR");
-    expect(categoryFrom(null, 2)).toBe("IFR");
-    expect(categoryFrom(null, 0.5)).toBe("LIFR");
+  it("uses visibility when the sky is explicitly clear", () => {
+    const clear = [{ cover: "SKC", baseFt: null }];
+    expect(categoryFrom(null, 4, clear)).toBe("MVFR");
+    expect(categoryFrom(null, 2, clear)).toBe("IFR");
+    expect(categoryFrom(null, 0.5, clear)).toBe("LIFR");
   });
 
   it("takes whichever of ceiling and visibility is worse", () => {
@@ -101,11 +107,10 @@ describe("flight category", () => {
     expect(categoryFrom(300, 10)).toBe("LIFR");
   });
 
-  it("treats a missing value as unrestricting rather than as zero", () => {
-    // Most stations report no cloud layers on a clear day. Reading that as a
-    // zero-foot ceiling would paint every clear airport magenta.
-    expect(categoryFrom(null, 10)).toBe("VFR");
-    expect(categoryFrom(5000, null)).toBe("VFR");
+  it("needs both visibility and a known sky to derive a category", () => {
+    expect(categoryFrom(null, 10)).toBe("UNKNOWN");
+    expect(categoryFrom(5000, null)).toBe("UNKNOWN");
+    expect(categoryFrom(null, null, [{ cover: "CLR", baseFt: null }])).toBe("UNKNOWN");
   });
 
   it("is unknown when the station reports neither", () => {
@@ -144,8 +149,41 @@ describe("normalizing observations", () => {
     expect(partial?.category).toBe("IFR");
   });
 
-  it("prefers the upstream category over its own arithmetic", () => {
-    expect(normalizeObservation(KSFO)?.category).toBe("VFR");
+  it("preserves a published category even when inputs are missing", () => {
+    expect(normalizeObservation({ ...KSFO, visib: null, fltCat: "IFR" })?.category).toBe("IFR");
+  });
+
+  it("leaves KHAF unclassified when visibility and fltCat are absent", () => {
+    const haf = normalizeObservation({
+      icaoId: "KHAF",
+      obsTime: 1797898500,
+      rawOb: "METAR KHAF 220015Z AUTO 34017G26KT SCT033 BKN040 BKN046 12/06 A3005 RMK AO2",
+      clouds: [{ cover: "SCT", base: 3300 }, { cover: "BKN", base: 4000 }, { cover: "BKN", base: 4600 }],
+    });
+    expect(haf).toMatchObject({ ceilingFt: 4000, visibilitySm: null, category: "UNKNOWN" });
+  });
+
+  it.each(["SKC", "CLR"])("recognizes top-level %s with no layers", (cover) => {
+    const report = normalizeObservation({ ...KSFO, clouds: [], cover, fltCat: null })!;
+    expect(skyWithoutCeiling(report.clouds)).toBe("clear");
+    expect(report.category).toBe("VFR");
+  });
+
+  it.each(["FEW", "SCT"])("distinguishes %s from a clear or unknown sky", (cover) => {
+    const report = normalizeObservation({ ...KSFO, clouds: [{ cover, base: 900 }], fltCat: null })!;
+    expect(skyWithoutCeiling(report.clouds)).toBe("no ceiling");
+    expect(report.category).toBe("VFR");
+  });
+
+  it.each([
+    { clouds: undefined }, { clouds: [] }, { clouds: [{ cover: "///" }] },
+    { clouds: [{ cover: "BKN" }, { cover: "OVC", base: 5000 }] },
+    { clouds: [{ cover: "VV", base: null }] },
+  ])("treats missing sky or unknown ceiling heights as unknown: %j", ({ clouds }) => {
+    const report = normalizeObservation({ ...KSFO, clouds, fltCat: null })!;
+    expect(skyWithoutCeiling(report.clouds)).toBe("unknown");
+    expect(report.ceilingFt).toBeNull();
+    expect(report.category).toBe("UNKNOWN");
   });
 
   it("rejects records with no station or no time", () => {
@@ -155,6 +193,15 @@ describe("normalizing observations", () => {
 });
 
 describe("reducing a batch", () => {
+  const now = 1786312560 * 1000;
+
+  it("ages hourly reports independently of fetch time", () => {
+    expect(observationFreshness(now - 75 * 60_000, now)).toBe("current");
+    expect(observationFreshness(now - 75 * 60_000 - 1, now)).toBe("stale");
+    expect(observationFreshness(now - 180 * 60_000, now)).toBe("stale");
+    expect(observationFreshness(now - 180 * 60_000 - 1, now)).toBe("expired");
+  });
+
   it("keeps only the newest observation for each station", () => {
     // Requesting an hours window returns several reports per station, because
     // the default lookback drops any field that has not reported recently.
@@ -163,15 +210,15 @@ describe("reducing a batch", () => {
       { ...KSFO, obsTime: 1786312560, rawOb: "newest" },
       { ...KSFO, obsTime: 1786311000, rawOb: "middle" },
       { ...KSFO, icaoId: "KSQL", obsTime: 1786312000 },
-    ]);
+    ], now);
 
     expect(observations).toHaveLength(2);
     expect(observations.find((o) => o.icao === "KSFO")?.raw).toBe("newest");
   });
 
   it("survives an empty or unusable batch", () => {
-    expect(latestPerStation([])).toEqual([]);
-    expect(latestPerStation([{ rawOb: "junk" }])).toEqual([]);
+    expect(latestPerStation([], now)).toEqual([]);
+    expect(latestPerStation([{ rawOb: "junk" }], now)).toEqual([]);
   });
 });
 

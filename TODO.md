@@ -7,17 +7,16 @@ This is a living list of features I've built and things I'd like to add or impro
 Start here when choosing what to work on next. Within each section, open tasks run from highest to lowest priority. Completed work stays with its feature.
 
 1. [Restore live audio in production](#atc-audio)
-2. [Fix stale and incomplete weather reports](#weather)
-3. [Keep callsign matching accurate as the map moves](#transcription-and-callsign-matching)
-4. [Select an aircraft and replay its conversation history](#aircraft-and-traffic)
-5. [Jump from a transcript to the aircraft on the map](#transcript-and-replay)
-6. [Recover stalled audio](#atc-audio) and [keep live speech from drowning out replays](#transcript-and-replay)
-7. [Search for an airport](#map) and [browse available receivers](#receiver-directory-and-coverage)
-8. [Limit AI usage and costs](#production-and-costs)
-9. [Improve transcript accuracy and show uncertainty](#transcription-and-callsign-matching)
-10. [Build the Aeronautical layer](#map)
-11. [Expand weather details](#weather) and [airport information](#airport-information)
-12. [Add student pilot listening practice](#learning-and-training)
+2. [Keep callsign matching accurate as the map moves](#transcription-and-callsign-matching)
+3. [Select an aircraft and replay its conversation history](#aircraft-and-traffic)
+4. [Jump from a transcript to the aircraft on the map](#transcript-and-replay)
+5. [Recover stalled audio](#atc-audio) and [keep live speech from drowning out replays](#transcript-and-replay)
+6. [Search for an airport](#map) and [browse available receivers](#receiver-directory-and-coverage)
+7. [Limit AI usage and costs](#production-and-costs)
+8. [Improve transcript accuracy and show uncertainty](#transcription-and-callsign-matching)
+9. [Build the Aeronautical layer](#map)
+10. [Expand weather details](#weather) and [airport information](#airport-information)
+11. [Add student pilot listening practice](#learning-and-training)
 
 ## ATC Audio
 
@@ -41,13 +40,6 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 ## Weather
 
-- [ ] Fix stale weather in the weather bar. On Dec 21, 2026, KSQL showed a 134-day-old METAR as VFR and favored runway 30.
-  - [ ] Investigate cache revalidation and reject observations older than the three-hour lookback window
-  - [ ] Hide the flight category and runway recommendation when the METAR is stale
-- [ ] Distinguish incomplete METARs from clear conditions
-  - [ ] Flag missing visibility or ceiling data when deriving a flight category. A KHAF report with no visibility or published category was displayed as VFR.
-  - [ ] Show unknown sky conditions when cloud data is missing. Only show clear when the report indicates it.
-- [ ] Clear old flight category colors when a station stops reporting and flag failed refreshes even if we have a previous METAR
 - [ ] Label wind-favored runways separately from runways known to be in use
   - [ ] Group equally favored parallel runways such as KSFO 28L and 28R and avoid picking a winner in a direct crosswind
   - [ ] Show headwind, tailwind and crosswind components for each runway, including gusts. At KSQL, 330° at 8 kt produced about 1.7 kt of crosswind on runway 30 and was labeled “straight down the runway.”
@@ -60,6 +52,13 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [ ] Show recent METARs and trends in visibility, ceiling and wind
 - [ ] Add TAF forecasts where available
 - [ ] Add an optional precipitation radar overlay with a timestamp
+- [x] Fix stale weather in the weather bar. On Dec 21, 2026, KSQL showed a 134-day-old METAR as VFR and favored runway 30.
+  - [x] Investigate cache revalidation and reject observations older than the three-hour lookback window
+  - [x] Hide the flight category and runway recommendation when the METAR is stale
+- [x] Distinguish incomplete METARs from clear conditions
+  - [x] Flag missing visibility or ceiling data when deriving a flight category. A KHAF report with no visibility or published category was displayed as VFR.
+  - [x] Show unknown sky conditions when cloud data is missing. Only show clear when the report indicates it.
+- [x] Clear old flight category colors when a station stops reporting and flag failed refreshes even if we have a previous METAR
 - [x] Color airports by flight category and show the nearest reporting station's METAR, observation age and wind-favored runway
 
 ## Transcription and Callsign Matching
@@ -216,9 +215,6 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 ## Testing
 
 - [ ] Add a production smoke test for live audio, weather freshness and traffic availability
-- [ ] Reproduce the Dec 21 KSQL incident with the cached August METAR and verify that stale conditions and runway suggestions disappear
-- [ ] Test weather API caching, empty responses, upstream failures and recovery
-- [ ] Test incomplete METARs, missing visibility and absent cloud reports
 - [ ] Test parallel runways, direct crosswinds, gusts and missing runway geometry
 - [ ] Test stalled streams, blocked autoplay, reconnects and rapid retuning
 - [ ] Listen through multiple five-minute proxy execution windows and verify that capture and replay keep working
@@ -231,3 +227,6 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 - [ ] Test audio capture, backgrounding, reconnects and replay in Safari, Chrome, Firefox and on iOS
 - [ ] Check memory use, audio object URL cleanup and reconnects over multi-hour sessions
 - [ ] Add visual regression tests for dense traffic and small screens
+- [x] Reproduce the Dec 21 KSQL incident with the cached August METAR and verify that stale conditions and runway suggestions disappear
+- [x] Test weather API caching, empty responses, upstream failures and recovery
+- [x] Test incomplete METARs, missing visibility and absent cloud reports

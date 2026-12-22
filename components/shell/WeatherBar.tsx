@@ -1,11 +1,13 @@
 "use client";
 
-import { useNow } from "@/components/useNow";
-import type { FlightCategory, Observation, RunwayWind } from "@/lib/metar";
 import {
-  OBSERVATION_STALE_AFTER_MS,
-  type WeatherState,
-} from "@/components/scope/useWeather";
+  observationFreshness,
+  skyWithoutCeiling,
+  type FlightCategory,
+  type Observation,
+  type RunwayWind,
+} from "@/lib/metar";
+import type { WeatherState } from "@/components/scope/useWeather";
 
 /** Matches the semantic tokens in globals.css. */
 const CATEGORY_CLASS: Record<FlightCategory, string> = {
@@ -49,7 +51,7 @@ function ceiling(observation: Observation): string {
   if (observation.ceilingFt !== null) {
     return `${observation.ceilingFt.toLocaleString()} ft`;
   }
-  return observation.clouds.length === 0 ? "clear" : "no ceiling";
+  return skyWithoutCeiling(observation.clouds);
 }
 
 function runwayAdvice(favored: RunwayWind): string {
@@ -60,7 +62,8 @@ function runwayAdvice(favored: RunwayWind): string {
 }
 
 export function WeatherBar({ weather }: { weather: WeatherState }) {
-  const { focused, focusedName, focusedRunway, status } = weather;
+  const { focused, focusedName, focusedRunway, status, now } = weather;
+  const freshness = focused && observationFreshness(focused.observedAt, now);
 
   return (
     <header className="flex h-11 shrink-0 items-center gap-4 overflow-x-auto border-b border-border bg-surface px-4">
@@ -69,11 +72,14 @@ export function WeatherBar({ weather }: { weather: WeatherState }) {
       </span>
       <div className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
 
-      {focused ? (
+      {focused && freshness !== "expired" ? (
         <Conditions
           observation={focused}
           name={focusedName}
           favored={focusedRunway}
+          ageMin={Math.round((now - focused.observedAt) / 60_000)}
+          stale={freshness === "stale"}
+          failed={status === "unreachable"}
         />
       ) : (
         <div className="flex min-w-0 items-baseline gap-2">
@@ -101,40 +107,47 @@ function Conditions({
   observation,
   name,
   favored,
+  ageMin,
+  stale,
+  failed,
 }: {
   observation: Observation;
   name: string | null;
   favored: RunwayWind | null;
+  ageMin: number;
+  stale: boolean;
+  failed: boolean;
 }) {
-  const now = useNow(30_000);
-  const ageMs = now === 0 ? 0 : now - observation.observedAt;
-  const ageMin = Math.max(0, Math.round(ageMs / 60_000));
-  // METARs are hourly, so 55 minutes old is normal and not worth flagging.
-  // Past 75 the station has missed a cycle, which is.
-  const stale = ageMs > OBSERVATION_STALE_AFTER_MS;
-
   return (
     <div className="flex min-w-0 items-center gap-4">
       <span className="flex shrink-0 items-baseline gap-2">
         <span className="font-mono text-[0.82rem] text-text">{observation.icao}</span>
-        <span
-          className={`flex items-center gap-1.5 font-mono text-[0.72rem] tracking-[0.1em] ${CATEGORY_CLASS[observation.category]}`}
-        >
+        {failed || stale ? (
+          <span role="status" className="whitespace-nowrap text-[0.78rem] text-ifr">
+            {failed && "Refresh failed · retrying"}
+            {failed && stale && " · "}
+            {stale && "Stale METAR"}
+          </span>
+        ) : (
           <span
-            className={`inline-block h-2 w-2 rounded-full ${CATEGORY_DOT[observation.category]}`}
-            aria-hidden="true"
-          />
-          {observation.category}
-        </span>
+            className={`flex items-center gap-1.5 font-mono text-[0.72rem] tracking-[0.1em] ${CATEGORY_CLASS[observation.category]}`}
+          >
+            <span
+              className={`inline-block h-2 w-2 rounded-full ${CATEGORY_DOT[observation.category]}`}
+              aria-hidden="true"
+            />
+            {observation.category}
+          </span>
+        )}
       </span>
 
       <Field label="Wind">{wind(observation)}</Field>
       <Field label="Vis">
-        {observation.visibilitySm !== null ? `${observation.visibilitySm} SM` : "—"}
+        {observation.visibilitySm !== null ? `${observation.visibilitySm} SM` : "unknown"}
       </Field>
       <Field label="Ceil">{ceiling(observation)}</Field>
 
-      {favored ? (
+      {favored && !failed && !stale ? (
         <span className="flex items-baseline gap-1.5 whitespace-nowrap">
           <span className="label">Favors</span>
           <span className="tnum text-[0.82rem] text-text">RWY {favored.ident}</span>
@@ -146,14 +159,12 @@ function Conditions({
         <Field label="Wx">{observation.wxString}</Field>
       ) : null}
 
-      {now === 0 ? null : (
-        <span
-          className={`shrink-0 whitespace-nowrap text-[0.75rem] ${stale ? "text-ifr" : "text-text-faint"}`}
-          title={observation.raw}
-        >
-          {stale ? `${ageMin} min old — missed a cycle` : `${ageMin} min ago`}
-        </span>
-      )}
+      <span
+        className={`shrink-0 whitespace-nowrap text-[0.75rem] ${stale ? "text-ifr" : "text-text-faint"}`}
+        title={observation.raw}
+      >
+        {ageMin} min ago
+      </span>
 
       {name ? (
         <span className="truncate text-[0.78rem] text-text-faint">{name}</span>
