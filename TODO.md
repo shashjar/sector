@@ -130,7 +130,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [ ] Draw extended runway centerlines with configurable distance markers
 - [ ] Add optional distance rings around the selected airport
 - [ ] Measure distance and bearing between two points
-- [ ] Remember the last map position, zoom and layer
+- [x] Remember the last map position, zoom and layer
 - [ ] Share a URL that opens an airport, map view and selected feed
 - [x] Switch between the FAA Sectional and Esri Satellite and Street maps
 - [x] Draw airport markers, mark fields that have receivers and show runway centerlines on Satellite and Street

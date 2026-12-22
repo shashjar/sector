@@ -4,7 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import type { ErrorEvent, Map as MapLibreMap } from "maplibre-gl";
 import type { MapLayerMouseEvent } from "react-map-gl/maplibre";
-import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import Map, {
   Layer,
@@ -18,10 +18,10 @@ import {
   BASEMAPS,
   rasterLayer,
   buildStyle,
-  DEFAULT_BASEMAP,
   type BasemapId,
 } from "@/lib/basemaps";
-import { DEFAULT_CENTER, DEFAULT_ZOOM } from "@/lib/constants";
+import { DEFAULT_ZOOM } from "@/lib/constants";
+import { readMapView, rememberMapView, type MapView } from "@/lib/mapView";
 import type { AirportCollection } from "@/lib/airportIndex";
 import type { LonLat } from "@/lib/airspace";
 
@@ -78,9 +78,20 @@ interface ScopeProps {
   traffic: TrafficFrames;
 }
 
-export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirport, onSelectAircraft, traffic }: ScopeProps) {
+const subscribe = () => () => {};
+
+// Resolve the device's camera before constructing MapLibre. An effect that
+// jumps to a saved position later can override a search and poll the wrong area.
+export function Scope(props: ScopeProps) {
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  return hydrated ? <MapScene {...props} /> : null;
+}
+
+function MapScene({ airports, mapRef, initialCenter, onStatus, onSelectAirport, onSelectAircraft, traffic }: ScopeProps) {
+  const [initial] = useState(readMapView);
   const [failure, setFailure] = useState<MapFailure | null>(null);
-  const [basemapId, setBasemapId] = useState<BasemapId>(DEFAULT_BASEMAP);
+  const [basemapId, setBasemapId] = useState(initial.basemap);
+  const pending = useRef<MapView | null>(null);
   const runways = useRunways();
   const radar = useRadar();
   const chart = basemapId === "aeronautical";
@@ -91,6 +102,20 @@ export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirpo
 
   const basemap = BASEMAPS[basemapId];
 
+  const flushView = useCallback(() => {
+    if (pending.current) rememberMapView(pending.current);
+    pending.current = null;
+  }, []);
+
+  // Save on settled movements, and also when leaving mid-pan for practice.
+  useEffect(() => {
+    window.addEventListener("pagehide", flushView);
+    return () => {
+      window.removeEventListener("pagehide", flushView);
+      flushView();
+    };
+  }, [flushView]);
+
   const resetCoverage = useCallback(() => {
     tileFailures.current = 0;
     setCoverageGap(false);
@@ -100,8 +125,17 @@ export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirpo
     (id: BasemapId) => {
       resetCoverage();
       setBasemapId(id);
+      const map = mapRef.current;
+      if (map) {
+        const { lng, lat } = map.getCenter();
+        pending.current = {
+          longitude: lng, latitude: lat, zoom: map.getZoom(), pitch: map.getPitch(),
+          bearing: map.getBearing(), basemap: id,
+        };
+        flushView();
+      }
     },
-    [resetCoverage],
+    [mapRef, resetCoverage, flushView],
   );
 
   const handleError = useCallback((event: ErrorEvent) => {
@@ -182,15 +216,19 @@ export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirpo
     <div className="relative h-full w-full">
       <Map
         initialViewState={{
-          longitude: initialCenter?.[0] ?? DEFAULT_CENTER.lon,
-          latitude: initialCenter?.[1] ?? DEFAULT_CENTER.lat,
-          zoom: DEFAULT_ZOOM,
+          longitude: initialCenter?.[0] ?? initial.longitude,
+          latitude: initialCenter?.[1] ?? initial.latitude,
+          zoom: initialCenter ? Math.max(DEFAULT_ZOOM, initial.zoom) : initial.zoom,
+          pitch: initial.pitch,
+          bearing: initial.bearing,
         }}
         mapStyle={STYLE}
         attributionControl={false}
         ref={mapRef}
         onError={handleError}
         onMoveStart={resetCoverage}
+        onMove={(event) => { pending.current = { ...event.viewState, basemap: basemapId }; }}
+        onMoveEnd={flushView}
         onStyleData={registerIcons}
         onLoad={(event) => {
           registerIcons(event);
