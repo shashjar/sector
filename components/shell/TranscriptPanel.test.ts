@@ -63,7 +63,7 @@ it("flags withheld instruction values while preserving the original", () => {
   const html = renderClip("ksfo_twr", {
     grounded: [{ ...turn, corrected: null, instructionUnverified: true }],
   });
-  expect(html).toContain("Unverified values hidden");
+  expect(html).toContain("Unverified instruction details hidden");
   expect(html).toContain(turn.original);
   expect(html).not.toContain(turn.corrected);
 });

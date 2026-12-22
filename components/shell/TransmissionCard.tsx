@@ -243,7 +243,7 @@ function GroundedCard({
           <span className="text-xs text-accent-bright">Unverified runway</span>
         ) : null}
         {grounded.instructionUnverified && (
-          <span className="text-xs text-accent-bright">Unverified values hidden</span>
+          <span className="text-xs text-accent-bright">Unverified instruction details hidden</span>
         )}
       </div>
 

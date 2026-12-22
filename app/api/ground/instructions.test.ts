@@ -148,3 +148,75 @@ describe("numeric instruction verification", () => {
     });
   });
 });
+
+describe("runway action evidence", () => {
+  it.each([
+    "Citation Five One Eight Alpha Romeo ready for takeoff runway two eight.",
+    "Alpha Three depart.",
+    "Runway two eight, clear for takeoff.",
+    "Not cleared for takeoff.",
+    "Cleared for takeoff? Confirm.",
+    "We were cleared for takeoff earlier.",
+    "Request to be cleared for takeoff.",
+    "If cleared for takeoff, turn left.",
+    "You are not yet cleared for takeoff.",
+    "Cleared for takeoff, correction, hold short.",
+    "Cleared for takeoff. Cancel takeoff clearance.",
+    "Expect to be cleared for takeoff.",
+    "Are we cleared for takeoff",
+    "Cleared for takeoff, disregard.",
+  ])("withholds unsupported takeoff permission for %s", async original => {
+    const [result] = await ground(turn(original, { type: "takeoff_clearance" }));
+    expect(result).toMatchObject({ original, corrected: null, instructionUnverified: true, instructions: [] });
+  });
+
+  it.each([
+    ["Runway 28, cleared for immediate take-off.", "takeoff_clearance"],
+    ["Runway 28, CLEARED FOR TAKEOFF.", "takeoff_clearance"],
+    ["Runway two eight, cleared to land.", "landing_clearance"],
+    ["Line up and wait.", "line_up_and_wait"],
+    ["Hold short of runway 28.", "hold_short"],
+  ] as const)("keeps an explicit controller action in %s", async (text, type) => {
+    const [result] = await ground(turn(text, { type }));
+    expect(result.instructions).toEqual([{ ...empty, type }]);
+    expect(result.instructionUnverified).toBeUndefined();
+  });
+
+  it.each([
+    ["Traffic on final for runway two eight.", "landing_clearance"],
+    ["Cleared for the option.", "landing_clearance"],
+    ["Line up behind the departing traffic.", "line_up_and_wait"],
+    ["Holding short of runway 28.", "hold_short"],
+    ["Hold your position.", "hold_short"],
+    ["Wind three zero zero at five, runway two eight.", "takeoff_clearance"],
+  ] as const)("requires an exact action in %s", async (text, type) => {
+    const [result] = await ground(turn(text, { type }));
+    expect(result.instructions).toEqual([]);
+  });
+
+  it("treats a pilot repeating an explicit clearance as a readback", async () => {
+    const [result] = await ground({ ...turn("Cleared to land.", { type: "landing_clearance" }), speaker: "aircraft" });
+    expect(result.instructions).toEqual([{ ...empty, type: "readback" }]);
+  });
+
+  it("does not issue a clearance when the speaker is unknown", async () => {
+    const [result] = await ground({ ...turn("Cleared to land.", { type: "landing_clearance" }), speaker: "unknown" });
+    expect(result.instructions).toEqual([]);
+  });
+
+  it("does not let a model split isolate negation or cancellation", async () => {
+    const results = await ground(turn("Not"), turn("cleared for takeoff.", { type: "takeoff_clearance" }));
+    expect(results[1].instructions).toEqual([]);
+    const cancelled = await ground(turn("Cleared to land.", { type: "landing_clearance" }), turn("Go around."));
+    expect(cancelled[0].instructions).toEqual([]);
+  });
+
+  it("keeps verified numeric instructions and never borrows another turn's clearance", async () => {
+    const [first, second] = await ground(
+      turn("Fly heading two two zero.", { type: "heading", headingDeg: 220 }, { type: "takeoff_clearance" }),
+      turn("Cleared for takeoff.", { type: "takeoff_clearance" }),
+    );
+    expect(first.instructions).toEqual([{ ...empty, type: "heading", headingDeg: 220 }]);
+    expect(second.instructions).toEqual([{ ...empty, type: "takeoff_clearance" }]);
+  });
+});

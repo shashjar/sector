@@ -43,6 +43,13 @@ Rules:
 - If several candidates fit an abbreviation equally well, return a null callsign
   and keep the abbreviation in callsignAsHeard.
 - Only assign a runway listed at this field. Never guess a missing side.
+- Label a takeoff or landing clearance only when a controller explicitly
+  clears the aircraft. Readiness, taxi instructions, requests, questions,
+  cancellations and expected clearances are not permission. Use readback for
+  a pilot repeating an instruction, especially if the callsign comes last.
+  A pilot reporting ready is not reading back a clearance.
+  Never infer hold short or line up and
+  wait from a runway mention. Leave unsupported instructions out.
 - Set confidence honestly. Below 0.5 means you are guessing.`;
 
 /** Keep the offline comparison and production matcher on the same inputs. */

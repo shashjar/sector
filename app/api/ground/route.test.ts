@@ -216,6 +216,15 @@ describe("callsign corrections", () => {
 });
 
 describe("runway assignments", () => {
+  it("withholds a possible readback mislabeled as a new controller clearance", async () => {
+    const original = "Cleared to land, runway two eight left, Five four three two lima.";
+    const [result] = await ground(original, [{ ...turn, original, instructions: [{
+      type: "landing_clearance", runway: "28L", runwayAsHeard: "two eight left", headingDeg: null,
+      altitudeFt: null, speedKt: null, squawk: null, frequencyMhz: null,
+    }] }]);
+    expect(result).toMatchObject({ speaker: "unknown", original, corrected: null, instructionUnverified: true, instructions: [] });
+  });
+
   async function landing(runway: string, phrase: string, context = candidates, runwayAsHeard = phrase) {
     const original = turn.callsignAsHeard + ", runway " + phrase + ", cleared to land.";
     const instruction = {

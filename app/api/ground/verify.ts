@@ -7,6 +7,7 @@ import {
   isLetterWord, isNumberWord, radioWords, runwaySpokenForms, spellOut, spokenForms, spokenWords,
 } from "@/lib/phonetics";
 import { verifyInstructionValues } from "./instructions";
+import { verifyRunwayActions } from "./runwayActions";
 import { runwayKey } from "./runways";
 
 export const Proposal = Transmission.extend({
@@ -159,7 +160,12 @@ export function verifyTransmissions(
     const withoutCallsign = phrase
       ? original.slice(0, phrase.start) + " … " + original.slice(phrase.end)
       : original;
-    const { instructions, instructionUnverified } = verifyInstructionValues(withoutCallsign, proposed);
+    const numeric = verifyInstructionValues(withoutCallsign, proposed);
+    const trailingCallsign = !!phrase && phrase.start > 0 && !/[a-z0-9]/i.test(original.slice(phrase.end));
+    const { instructions, withheld, possibleReadback } = verifyRunwayActions(
+      transcript, withoutCallsign, speaker, numeric.instructions, trailingCallsign,
+    );
+    const instructionUnverified = numeric.instructionUnverified || withheld;
 
     // Apply right to left so offsets always refer to the untouched transcript.
     let corrected = original;
@@ -170,7 +176,7 @@ export function verifyTransmissions(
       boundary = start;
     }
     return {
-      speaker,
+      speaker: possibleReadback ? "unknown" : speaker,
       match,
       matchReason,
       // Only a uniquely located quote may support local conversation context.
