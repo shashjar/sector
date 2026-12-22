@@ -190,7 +190,7 @@ def overlay(cycle):
     return {"airspace": boundaries, "labels": labels}
 
 
-def build(cycle):
+def build(cycle, output=OUTPUT):
     layers = {
         **overlay(cycle),
         "navaids": list(navigation_points(cycle, "nav")),
@@ -201,15 +201,17 @@ def build(cycle):
         "coverage": "US Class B, C, D and selected E surface areas, public navaids and selected VFR, low enroute, arrival and departure fixes.",
         "counts": {name: len(features) for name, features in layers.items()},
     }
-    OUTPUT.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
     for name, features in layers.items():
         data = {"type": "FeatureCollection", "features": features}
-        (OUTPUT / f"{name}.geojson").write_text(json.dumps(data, separators=(",", ":"), allow_nan=False))
-    (OUTPUT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+        (output / f"{name}.geojson").write_text(json.dumps(data, separators=(",", ":"), allow_nan=False))
+    (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(manifest["counts"])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cycle", type=date.fromisoformat, help="NASR effective date, YYYY-MM-DD")
-    build(parser.parse_args().cycle)
+    parser.add_argument("--next", action="store_true", help="stage an upcoming cycle separately")
+    args = parser.parse_args()
+    build(args.cycle, OUTPUT.parent / "next" / "chart" if args.next else OUTPUT)

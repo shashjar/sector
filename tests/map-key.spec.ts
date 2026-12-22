@@ -13,7 +13,7 @@ async function emptyMap(page: Page) {
     route.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
   await page.route("**/data/runways.geojson", (route) =>
     route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
-  await page.route("**/data/chart/*.geojson", (route) =>
+  await page.route("**/chart/*.geojson", (route) =>
     route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
   await page.route(/https:\/\/[^/]+\.arcgis(?:online)?\.com\//, (route) =>
     route.fulfill({ status: 204 }));
@@ -51,7 +51,7 @@ async function markers(page: Page) {
 
 test("weather shapes age back to neutral rings while receiver badges remain", async ({ page }) => {
   await emptyMap(page);
-  const observed = Date.parse(chart.nextEffectiveDate) - 3_600_000;
+  const observed = Date.parse(chart.nextEffectiveDate + "T09:01:00Z") - 3_600_000;
   await page.clock.install({ time: new Date(observed) });
   const pixel = 360 / (512 * 2 ** DEFAULT_ZOOM);
   const features = towers.map((ident, i) => ({

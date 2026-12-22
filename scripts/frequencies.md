@@ -13,6 +13,23 @@ npm test -- lib/frequencies.test.ts lib/airspaceData.test.ts
 
 The importer caches ZIPs by cycle under `.cache/nasr/`. Review added and removed airport counts and any rejected channels. Commit both `public/data/frequencies.json` and `public/data/frequencies.meta.json`. Review the dated regression examples against the new cycle when a frequency changes.
 
+## Two-cycle release
+
+Sector chooses the data directory when the live map opens. It uses the device clock and a 09:01 UTC display boundary aligned with the US procedure index. The primary release is in `public/data`. Its successor is in `public/data/next`. Older sessions keep their original files and show a warning after expiry so a radio session never needs to reload automatically. Reloading the page stops listening and clears the clips. After the final bundled cycle ends, both the chart key and frequency panel flag the data as past cycle.
+
+Rebuild **both** releases together when advancing the directory pair. Use the active cycle for the first two commands and the following cycle for the next two. Do not publish a partial update. When the next files are unavailable, retain and label the existing data.
+
+```sh
+uv run scripts/build-chart.py 2026-11-26
+python3 scripts/build-frequencies.py 2026-11-26
+uv run scripts/build-chart.py 2026-12-24 --next
+python3 scripts/build-frequencies.py 2026-12-24 --next
+npm test -- lib/nasr.test.ts lib/chartData.test.ts lib/frequencies.test.ts
+npm run test:browser -- nasr.spec.ts map-key.spec.ts
+```
+
+Use a fresh production build for the browser tests. Compare assignments and manifests across releases and update any date-specific examples. The December 24 cycle runs through the January 21, 2027 changeover. It contains 16,209 assignments for 3,762 fields. The selection changed at 27 fields, including two with no remaining matching service (K3HO and K72F). The browser regression uses KATL, where a selected approach frequency changes between these cycles.
+
 ## Selection and checks
 
 - Match an airport to an open FAA APT record by ICAO or local identifier and a reference point within one nautical mile. Require both checks because identifiers can change or be reused.

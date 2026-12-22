@@ -59,7 +59,7 @@ test("labels both ends of surveyed and projected runways and suppresses them on 
     route.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
   await page.route("**/data/runways.geojson", (route) =>
     route.fulfill({ json: { type: "FeatureCollection", features } }));
-  await page.route("**/data/chart/*.geojson", (route) =>
+  await page.route("**/chart/*.geojson", (route) =>
     route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
   await page.route(/https:\/\/[^/]+\.arcgis(?:online)?\.com\//, (route) =>
     route.fulfill({ status: 204 }));

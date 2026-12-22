@@ -3,7 +3,10 @@
 import { feedsFor, isPublishedFrequency, type Feed } from "@/lib/feeds";
 import { ShareMapButton } from "@/components/scope/ShareMap";
 import type { AirportGuides } from "@/components/scope/useAirportGuides";
-import frequencyData from "@/public/data/frequencies.meta.json";
+import { useContext } from "react";
+import { NasrContext } from "@/components/NasrContext";
+import { useNow } from "@/components/useNow";
+import { cycleWarning } from "@/lib/nasr";
 import airportData from "@/public/data/airspace.meta.json";
 import type { Frequency, LonLat } from "@/lib/airspace";
 import { PracticeLink } from "./PracticeLink";
@@ -45,6 +48,9 @@ export function AirportPicker({
   onTune,
   onClose,
 }: AirportPickerProps) {
+  const cycle = useContext(NasrContext);
+  const frequencyData = cycle.frequencies;
+  const warning = cycleWarning(cycle, useNow(60_000));
   const feeds = feedsFor(airport.ident);
   const published = frequencies?.filter(isPublishedFrequency);
   const favorite = useSavedAirports().favorites.includes(airport.ident);
@@ -129,6 +135,7 @@ export function AirportPicker({
 
       <div className="border-t border-border px-3 py-3">
         <p className="label mb-2.5">Frequencies · MHz</p>
+        {warning && <p className="mb-2 text-xs text-accent-bright">{warning} · Check current FAA frequencies.</p>}
         {published?.length ? (
           <ul className="flex flex-col gap-1.5">
             {published.map((frequency) => (

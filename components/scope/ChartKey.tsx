@@ -1,9 +1,10 @@
-import { useId } from "react";
+import { useContext, useId } from "react";
 
 import { useNow } from "@/components/useNow";
 import { TARGET_FADE_AFTER_SEC, TARGET_STALE_AFTER_SEC } from "@/lib/aviation";
 import { BASEMAPS, type BasemapId } from "@/lib/basemaps";
-import chart from "@/public/data/chart/manifest.json";
+import { NasrContext } from "@/components/NasrContext";
+import { cycleWarning, upcoming } from "@/lib/nasr";
 
 import { AIRPORT_RING, AIRPORT_SYMBOLS } from "./airportSymbols";
 import { CLASS_COLORS } from "./chartLayers";
@@ -114,7 +115,8 @@ function RunwayKey({ sectional }: { sectional: boolean }) {
   );
 }
 
-function AirspaceKey({ expired }: { expired: boolean }) {
+function AirspaceKey() {
+  const { chart } = useContext(NasrContext);
   return (
     <section className="py-3">
       <h3 className={heading}>US airspace</h3>
@@ -149,7 +151,7 @@ function AirspaceKey({ expired }: { expired: boolean }) {
       </div>
       <div className="text-text-dim">
         <a href={chart.url} target="_blank" rel="noreferrer" className={link}>FAA NASR · {chart.effectiveDate}</a>
-        <p className="my-1">{expired ? "Past cycle." : "Next cycle"} {chart.nextEffectiveDate}.</p>
+        <p className="my-1">Cycle ends {chart.nextEffectiveDate} at 09:01 UTC.</p>
         {chart.coverage} Operating schedules, temporary restrictions and special-use airspace are omitted.
       </div>
     </section>
@@ -160,8 +162,9 @@ export function ChartKey({ failed, basemap }: { failed: boolean; basemap: Basema
   const id = useId();
   const now = useNow(60_000);
   const aeronautical = basemap === "aeronautical";
-  const expired = now >= Date.parse(chart.nextEffectiveDate);
-  const caution = failed ? "Incomplete chart" : expired ? "Past cycle" : null;
+  const cycle = useContext(NasrContext);
+  const warning = cycleWarning(cycle, now);
+  const caution = failed ? "Incomplete chart" : warning;
   const layer = BASEMAPS[basemap];
 
   return (
@@ -190,12 +193,17 @@ export function ChartKey({ failed, basemap }: { failed: boolean; basemap: Basema
           <button type="button" popoverTarget={id} popoverTargetAction="hide" aria-label="Close chart key" className="size-8 rounded text-base hover:bg-surface-2">✕</button>
         </header>
         {aeronautical && failed && <p className="pt-2 text-accent-bright">Some chart data failed to load. Reload the page to retry.</p>}
-        {aeronautical && expired && <p className="pt-2 text-accent-bright">Past cycle. Chart data expired on {chart.nextEffectiveDate}.</p>}
+        {aeronautical && warning && (
+          <p className="pt-2 text-accent-bright">
+            {warning}. {now >= upcoming.start && now < upcoming.end && cycle !== upcoming
+              ? "Reload to switch cycles. Reloading stops audio and clears clips." : "Check current FAA publications."}
+          </p>
+        )}
         <div className="divide-y divide-border">
           <AirportKey />
           <AircraftKey />
           <RunwayKey sectional={layer.drawsOwnRunways} />
-          {aeronautical && <AirspaceKey expired={expired} />}
+          {aeronautical && <AirspaceKey />}
           <p className="py-3">For study only. Use current official charts for navigation.</p>
         </div>
       </section>

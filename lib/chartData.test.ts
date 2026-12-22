@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import manifest from "../public/data/chart/manifest.json";
+import { primary, upcoming } from "./nasr";
 
 type Sector = {
   class: "B" | "C" | "D" | "E";
@@ -11,22 +11,22 @@ type Sector = {
   label: string;
 };
 
-function read<G extends GeoJSON.Geometry, P>(name: keyof typeof manifest.counts) {
-  const file = readFileSync(`public/data/chart/${name}.geojson`, "utf8");
+function read<G extends GeoJSON.Geometry, P>(base: string, name: keyof typeof primary.chart.counts) {
+  const file = readFileSync(`public${base}/chart/${name}.geojson`, "utf8");
   const layer: GeoJSON.FeatureCollection<G, P> = JSON.parse(file);
   return layer.features;
 }
-
-const airspace = read<GeoJSON.Polygon, Sector>("airspace");
-const labels = read<GeoJSON.Point, Sector & { minZoom: number }>("labels");
-const navaids = read<GeoJSON.Point, { ident: string; type: string; frequency: string }>("navaids");
-const fixes = read<GeoJSON.Point, { ident: string; vfr: boolean }>("fixes");
 
 function validPosition([lon, lat]: GeoJSON.Position) {
   return Math.abs(lon) <= 180 && Math.abs(lat) <= 90 && (lon !== 0 || lat !== 0);
 }
 
-describe("FAA Aeronautical overlay", () => {
+describe.each([primary, upcoming])("FAA Aeronautical overlay · $base", ({ base, chart: manifest }) => {
+  const airspace = read<GeoJSON.Polygon, Sector>(base, "airspace");
+  const labels = read<GeoJSON.Point, Sector & { minZoom: number }>(base, "labels");
+  const navaids = read<GeoJSON.Point, { ident: string; type: string; frequency: string }>(base, "navaids");
+  const fixes = read<GeoJSON.Point, { ident: string; vfr: boolean }>(base, "fixes");
+
   it("ships all four collections from a dated 28-day subscription", () => {
     expect(manifest.url).toContain(manifest.effectiveDate);
     expect(Date.parse(manifest.nextEffectiveDate) - Date.parse(manifest.effectiveDate))

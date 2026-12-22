@@ -13,7 +13,6 @@ import re
 
 from nasr import DATA, SITE_TYPES, match_airports, rows, subscription
 
-OUTPUT = DATA / "frequencies.json"
 
 # Keep airport functions, not procedure names, navigation aids or remarks.
 # Order doubles as the reading order in the airport panel.
@@ -105,7 +104,7 @@ def describe(sectors):
     return description
 
 
-def build(cycle):
+def build(cycle, directory=DATA):
     airports = match_airports(cycle)
     weather = {r["ASOS_AWOS_ID"]: r for r in rows(cycle, "awos", "AWOS")}
     facilities = {(r["FACILITY_ID"], r["SITE_NO"]): r for r in rows(cycle, "atc", "ATC_BASE")}
@@ -149,14 +148,17 @@ def build(cycle):
         "counts": {"airports": len(result), "frequencies": sum(map(len, result.values()))},
     }
     print(metadata["counts"])
-    if OUTPUT.exists():
-        old = json.loads(OUTPUT.read_text())
+    if (DATA / "frequencies.json").exists():
+        old = json.loads((DATA / "frequencies.json").read_text())
         print(f"Airports added: {len(result.keys() - old.keys())}, removed: {len(old.keys() - result.keys())}")
-    OUTPUT.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
-    (DATA / "frequencies.meta.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "frequencies.json").write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+    (directory / "frequencies.meta.json").write_text(json.dumps(metadata, indent=2) + "\n")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cycle", type=date.fromisoformat, help="NASR effective date, YYYY-MM-DD")
-    build(parser.parse_args().cycle)
+    parser.add_argument("--next", action="store_true", help="stage an upcoming cycle separately")
+    args = parser.parse_args()
+    build(args.cycle, DATA / "next" if args.next else DATA)

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 
 import type { MapStatus } from "@/components/scope/MapFallback";
@@ -33,6 +33,8 @@ import type { Frequency } from "@/lib/airspace";
 import { buildCandidateSet, type TunedField } from "@/lib/candidates";
 import { DEFAULT_AIRPORT, DEFAULT_ZOOM } from "@/lib/constants";
 import type { Feed } from "@/lib/feeds";
+import { NasrContext } from "./NasrContext";
+import { nasrAt } from "@/lib/nasr";
 import { loadRunwayIndex } from "@/lib/runwayIndex";
 
 const EMPTY_AIRPORTS: AirportCollection = { type: "FeatureCollection", features: [] };
@@ -43,18 +45,21 @@ const EMPTY_AIRPORTS: AirportCollection = { type: "FeatureCollection", features:
  * Needed both for the airport panel and for the candidate set, so it is worth
  * caching across both rather than fetching per use.
  */
-let frequenciesCache: Promise<Record<string, Frequency[]> | null> | null = null;
-function loadFrequencies(): Promise<Record<string, Frequency[]> | null> {
-  frequenciesCache ??= fetch("/data/frequencies.json")
+const frequenciesCache = new Map<string, Promise<Record<string, Frequency[]> | null>>();
+function loadFrequencies(base: string): Promise<Record<string, Frequency[]> | null> {
+  const previous = frequenciesCache.get(base);
+  if (previous) return previous;
+  const request = fetch(base + "/frequencies.json")
     .then((response) => {
       if (!response.ok) throw new Error("Frequencies unavailable");
       return response.json() as Promise<Record<string, Frequency[]>>;
     })
     .catch(() => {
-      frequenciesCache = null;
+      frequenciesCache.delete(base);
       return null;
     });
-  return frequenciesCache;
+  frequenciesCache.set(base, request);
+  return request;
 }
 
 /**
@@ -75,14 +80,18 @@ function loadFrequencies(): Promise<Record<string, Frequency[]> | null> {
  */
 export function Cockpit() {
   const display = useDisplaySettings();
+  const [cycle] = useState(() => nasrAt(Date.now()));
   return (
     <PreferencesContext value={display.value}>
-      <Instruments display={display} />
+      <NasrContext value={cycle}>
+        <Instruments display={display} />
+      </NasrContext>
     </PreferencesContext>
   );
 }
 
 function Instruments({ display }: { display: ReturnType<typeof useDisplaySettings> }) {
+  const { base } = useContext(NasrContext);
   const mapRef = useRef<MapRef>(null);
   const guides = useAirportGuides(mapRef);
   const panel = useTranscriptVisibility();
@@ -141,7 +150,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
     let current = true;
     void Promise.all([
       loadRunwayIndex(),
-      loadFrequencies(),
+      loadFrequencies(base),
     ]).then(([runways, allFrequencies]) => {
       if (!current) return;
       const { position, ident } = feedAirport;
@@ -155,7 +164,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
     return () => {
       current = false;
     };
-  }, [feedAirport]);
+  }, [feedAirport, base]);
 
   const segmenter = useSegmenter(
     tuner.worklet,
@@ -187,13 +196,13 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
   useEffect(() => {
     if (!airport) return;
     let current = true;
-    void loadFrequencies().then((all) => {
+    void loadFrequencies(base).then((all) => {
       if (current) setFrequencies(all);
     });
     return () => {
       current = false;
     };
-  }, [airport]);
+  }, [airport, base]);
 
   function showAircraft(target: AircraftSelection, fromMap = false) {
     if (panel.compact) panel.setVisible(false);

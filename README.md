@@ -128,8 +128,6 @@ for coverage, exclusions and sources.
 ### Aeronautical data
 
 The chart overlay uses the [FAA 28-day NASR subscription](https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/).
-To rebuild, use `uv run scripts/build-chart.py 2026-11-26` with the desired cycle's
-effective date, then `npm test -- lib/chartData.test.ts`. Downloads are cached
-by cycle under `.cache/nasr`. Review the generated manifest, coverage and changes
-before deployment. The dataset omits operating schedules, special-use airspace,
+Chart and frequency data switch together. See the [cycle refresh instructions](scripts/frequencies.md#two-cycle-release).
+The dataset omits operating schedules, special-use airspace,
 temporary restrictions and some fixes. Use current official charts for navigation.

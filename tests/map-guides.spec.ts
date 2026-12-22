@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations: [] } }));
   await page.route("**/api/transcribe", (route) => route.fulfill({ json: { configured: false } }));
   await page.route("https://d.liveatc.net/**", (route) => route.abort());
-  await page.route("**/data/chart/*.geojson", (route) =>
+  await page.route("**/chart/*.geojson", (route) =>
     route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
   await page.route(/https:\/\/[^/]+\.arcgis(?:online)?\.com\//, (route) => route.fulfill({ status: 204 }));
 });

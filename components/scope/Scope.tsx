@@ -4,7 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import type { ErrorEvent, Map as MapLibreMap } from "maplibre-gl";
 import type { MapLayerMouseEvent } from "react-map-gl/maplibre";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import Map, {
   Layer,
@@ -20,6 +20,7 @@ import {
   buildStyle,
   type BasemapId,
 } from "@/lib/basemaps";
+import { NasrContext } from "@/components/NasrContext";
 import { DEFAULT_ZOOM } from "@/lib/constants";
 import { readMapView, rememberMapView, type MapView } from "@/lib/mapView";
 import { parseMapLink, type MapLink } from "@/lib/mapLink";
@@ -70,10 +71,14 @@ import type { AircraftSelection, TrafficFrames } from "./useTraffic";
  * missing rather than letting them wonder.
  */
 const COVERAGE_GAP_THRESHOLD = 4;
-const STYLE = buildStyle();
-for (const name of CHART_SOURCES) {
-  STYLE.sources[`chart-${name}`] = { type: "geojson", data: `/data/chart/${name}.geojson` };
+function chartStyle(base: string) {
+  const style = buildStyle();
+  for (const name of CHART_SOURCES) {
+    style.sources[`chart-${name}`] = { type: "geojson", data: `${base}/chart/${name}.geojson` };
+  }
+  return style;
 }
+
 const EMPTY_LINES: GeoJSON.FeatureCollection<GeoJSON.LineString> = { type: "FeatureCollection", features: [] };
 
 interface ScopeProps {
@@ -110,6 +115,8 @@ export function Scope(props: ScopeProps) {
 function MapScene({
   airports, guides, mapRef, initialCenter, airportIdent, feed, onOfferFeed, onStatus, onSelectAirport, onSelectAircraft, traffic,
 }: ScopeProps) {
+  const { base } = useContext(NasrContext);
+  const style = useMemo(() => chartStyle(base), [base]);
   const [shared, setShared] = useState(() => parseMapLink(window.location.hash));
   const [initial] = useState(() => shared?.view ?? readMapView());
   const measurement = useMeasurement(mapRef, airportIdent);
@@ -277,7 +284,7 @@ function MapScene({
           pitch: initial.pitch,
           bearing: initial.bearing,
         }}
-        mapStyle={STYLE}
+        mapStyle={style}
         attributionControl={false}
         ref={mapRef}
         onError={handleError}
