@@ -80,3 +80,14 @@ scripts/          airport data build
 Next.js 16 · React 19 · MapLibre GL · AI SDK 7 through Vercel AI Gateway · Turf · Tailwind · Vitest
 
 Data: [adsb.lol](https://adsb.lol) (ODbL) · [NOAA Aviation Weather Center](https://aviationweather.gov) · [OurAirports](https://ourairports.com) (public domain) · FAA Aeronautical Information Services · Esri ArcGIS Online · [LiveATC.net](https://liveatc.net)
+
+### Browser tests
+
+Run `npx playwright install chromium`, then `npm run build` and `npm run test:browser`.
+Set `CHROME_CHANNEL=chrome` to use an installed Chrome, or `SECTOR_URL` to test
+a running server. The listening regression uses intercepted services and a
+synthetic tone. Regenerate the fixture with
+
+```bash
+ffmpeg -f lavfi -i 'sine=frequency=440:sample_rate=22050:duration=1.5' -af 'apad=pad_dur=0.75' -b:a 16k -write_xing 0 tests/fixtures/tone.mp3
+```

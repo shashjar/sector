@@ -298,7 +298,7 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 
 - [ ] Add a production smoke test for live audio, weather freshness and traffic availability
 - [x] Test parallel runways, direct crosswinds, gusts and missing runway geometry
-- [ ] Add a browser test that switches layers, tunes a feed, replays a clip and retunes while transcription is in progress
+- [x] Add a browser test that switches layers, tunes a feed, replays a clip and retunes while transcription is in progress
 - [x] Test contradictory callsigns and runway numbers through the grounding route, including incomplete quotes
 - [x] Test ambiguous abbreviated callsigns and rejected callsigns that remain in corrected text
 - [x] Test grounding failures after successful transcription
