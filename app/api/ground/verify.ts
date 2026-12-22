@@ -127,6 +127,18 @@ export function verifyTransmissions(
     else if (!callsign) match = proposal.callsign === null ? "unmatched" : "rejected";
     else match = confidence < LOW_CONFIDENCE ? "low_confidence" : "matched";
 
+    // Report only what we can establish from this turn and its saved traffic.
+    // Never pass a rejected identifier (or the model's explanation) to the UI.
+    let matchReason: GroundedTransmission["matchReason"];
+    if (match === "unmatched" || match === "rejected") {
+      if (!callsignAsHeard?.trim()) matchReason = "no_identifier";
+      else if (!phrase) matchReason = "unclear_quote";
+      else if (!candidates.callsigns.length) matchReason = "no_candidates";
+      else if (!proposal.callsign) matchReason = "unresolved";
+      else if (!resolveCallsign(proposal.callsign, candidates)) matchReason = "outside_set";
+      else matchReason = "words_disagree";
+    }
+
     const edits: { start: number; end: number; replacement: string }[] = [];
     if (match === "matched" && phrase && callsign) {
       edits.push({ ...phrase, replacement: callsign });
@@ -157,6 +169,7 @@ export function verifyTransmissions(
     return {
       speaker,
       match,
+      matchReason,
       callsign,
       confidence: callsign ? confidence : 0,
       original,

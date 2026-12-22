@@ -66,7 +66,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [ ] Check extracted headings, squawk codes, frequencies and other instruction values before displaying them
 - [x] Flag ambiguous matches when several nearby aircraft share the same abbreviated callsign
 - [x] Show uncertain matches prominently and keep the original wording visible for low-confidence corrections
-- [ ] Explain why a match failed without guessing whether the aircraft has ADS-B Out
+- [x] Explain why a match failed without guessing whether the aircraft has ADS-B Out
 - [x] Show Ground for KSFO Ground transmissions instead of labeling every controller Tower. Use Controller for mixed feeds.
 - [x] Match both flight IDs and registrations when they differ
 - [ ] Use recent exchanges on the same feed to resolve abbreviated callsigns

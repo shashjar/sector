@@ -47,6 +47,9 @@ export const Transmission = z.object({
 export const GroundingResponse = z.object({
   transmissions: z.array(Transmission.extend({
     match: z.enum(["matched", "unmatched", "rejected", "ambiguous", "low_confidence"]),
+    matchReason: z.enum([
+      "no_identifier", "unclear_quote", "no_candidates", "outside_set", "words_disagree", "unresolved",
+    ]).optional(),
     corrected: z.string().nullable(),
     runwayUnverified: z.boolean(),
     instructions: z.array(Instruction),

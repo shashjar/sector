@@ -118,11 +118,20 @@ function Transcript({ entry, mount, onSelectAircraft }: {
 
 function Note({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mt-1.5 text-[0.78rem] italic leading-snug text-text-faint">
+    <p className="mt-1.5 text-[0.78rem] leading-snug text-text-dim">
       {children}
     </p>
   );
 }
+
+const matchReasons: Record<NonNullable<TranscriptTurn["matchReason"]>, string> = {
+  no_identifier: "No callsign was identified in this part of the clip.",
+  unclear_quote: "Couldn’t isolate a complete, unique callsign in the transcript.",
+  no_candidates: "No eligible callsigns were available near the field when this clip arrived.",
+  outside_set: "The proposed callsign wasn’t in this clip’s nearby traffic.",
+  words_disagree: "The proposed aircraft’s callsign didn’t match the words in the transcript.",
+  unresolved: "Couldn’t link these words to a nearby aircraft.",
+};
 
 function GroundedCard({
   grounded,
@@ -176,9 +185,6 @@ function GroundedCard({
         ) : (
           <span
             className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[0.62rem] uppercase tracking-[0.08em] text-text-dim"
-            title={grounded.match === "rejected"
-              ? "The proposed callsign could not be verified against this clip and nearby traffic."
-              : "No nearby aircraft matched this transmission."}
           >
             Unmatched
           </span>
@@ -193,6 +199,12 @@ function GroundedCard({
           <><span className="mr-1 text-xs text-text-dim">Original</span> {grounded.original}</>
         ) : grounded.corrected}
       </p>
+
+      {grounded.match === "ambiguous" ? (
+        <Note>More than one nearby aircraft fits this callsign.</Note>
+      ) : grounded.matchReason ? (
+        <Note>{matchReasons[grounded.matchReason]}</Note>
+      ) : null}
 
       {chips.length > 0 ? (
         <div className="mt-1.5 flex flex-wrap gap-1">

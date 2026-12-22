@@ -47,6 +47,23 @@ async function ground(transcript: string, transmissions: unknown[], context = ca
 }
 
 describe("callsign corrections", () => {
+  it.each([
+    [null, null, "no_identifier"],
+    ["Three two lima", "N5432L", "unclear_quote"],
+    [turn.callsignAsHeard, null, "unresolved"],
+    [turn.callsignAsHeard, "N444XX", "outside_set"],
+    [turn.callsignAsHeard, "N8732L", "words_disagree"],
+  ] as const)("explains a failed match for %s and %s", async (callsignAsHeard, callsign, matchReason) => {
+    const [result] = await ground(turn.original, [{ ...turn, callsignAsHeard, callsign }]);
+    expect(result).toMatchObject({ callsign: null, matchReason });
+    if (callsign) expect(JSON.stringify(result)).not.toContain(callsign);
+  });
+
+  it("distinguishes an empty traffic snapshot from a conflicting callsign", async () => {
+    const [result] = await ground(turn.original, [turn], { ...candidates, callsigns: [] });
+    expect(result).toMatchObject({ matchReason: "no_candidates", callsign: null });
+  });
+
   it.each(["Five four three two lima", "N5432L", "Cessna fife four tree two lima"])(
     "rejects another nearby aircraft for %s even with a shared suffix", async (phrase) => {
       const raw = phrase + ", cleared to land.";

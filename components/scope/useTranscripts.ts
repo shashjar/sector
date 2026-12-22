@@ -55,7 +55,7 @@ export function createTranscriptQueue(publish: (entries: Entries) => void) {
 
     const raw = payload.text.trim();
     if (!raw) return { status: "done", raw, grounded: [] };
-    if (!clip.candidates) return { status: "done", raw };
+    if (!clip.candidates) return { status: "done", raw, error: "Airport context unavailable for this clip" };
     entries.set(clip.id, { status: "grounding", raw });
     publish(new Map(entries));
     return groundTranscript(raw, clip.candidates, clip.mount, signal);

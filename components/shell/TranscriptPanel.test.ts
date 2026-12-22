@@ -56,6 +56,14 @@ it("shows raw text on a matching failure", () => {
   expect(html).toContain("Traffic matching unavailable");
 });
 
+it("explains an unmatched callsign in the card without speculating about equipment", () => {
+  const html = renderClip("ksfo_twr", {
+    grounded: [{ ...turn, match: "unmatched", callsign: null, corrected: null, matchReason: "no_candidates" }],
+  });
+  expect(html).toContain("No eligible callsigns");
+  expect(html).not.toContain("ADS-B");
+});
+
 it.each([
   ["low_confidence", "Low confidence"], ["ambiguous", "Ambiguous callsign"], ["rejected", "Unmatched"],
 ] as const)("labels %s and displays the original words", (match, label) => {
