@@ -9,6 +9,7 @@ import { MAX_QUERY_RADIUS_NM, type Aircraft, type TrafficPicture } from "@/lib/a
 import type { LonLat } from "@/lib/airspace";
 import { CALLSIGN_RADIUS_NM } from "@/lib/candidates";
 import { retryAfterMs } from "@/lib/trafficRetry";
+import { matchesTrafficFilters, type TrafficFilters } from "@/lib/trafficFilters";
 import {
   deadReckon,
   livePositionAge,
@@ -311,6 +312,9 @@ export function watchTraffic(
 /** One display clock per map. Matching reads the original reports. */
 export function createTrafficFrames() {
   let view: MapTraffic = { status: "loading", picture: null };
+  let filters: TrafficFilters | null = null;
+  let visible: TrafficPicture | null = null;
+  let filteredIds: Set<string> | null = null;
   let field: TrafficPicture | null = null;
   let selectedId: string | null = null;
   let selected: Contact | null = null;
@@ -320,6 +324,19 @@ export function createTrafficFrames() {
   let badge = { status: view.status, count: 0 };
   const listeners = new Set<() => void>();
 
+  // Keep the complete picture for matching, transcript selection and follow.
+  // Filtering the reports only on a change also keeps distance calculations
+  // out of the animation loop.
+  function applyFilters(active: TrafficFilters | null) {
+    visible = view.picture;
+    filteredIds = null;
+    if (active && view.picture) {
+      const aircraft = view.picture.aircraft.filter(target => matchesTrafficFilters(target, active));
+      visible = { ...view.picture, aircraft };
+      filteredIds = new Set(aircraft.map(target => target.id));
+    }
+  }
+
   function locate(id: string) {
     return findContact(id, view.picture, field, Date.now())?.position;
   }
@@ -327,10 +344,10 @@ export function createTrafficFrames() {
   function render() {
     const now = Date.now();
     selected = selectedId ? findContact(selectedId, view.picture, field, now) : null;
-    trails = history?.frame(now, selectedId) ?? null;
-    features = view.status === "too-wide" || (!view.picture?.aircraft.length && !selected)
+    trails = history?.frame(now, selectedId, filteredIds) ?? null;
+    features = view.status === "too-wide" || (!visible?.aircraft.length && !selected)
       ? EMPTY
-      : trafficFeatures(view.picture, now, selected);
+      : trafficFeatures(visible, now, selected);
     const count = features.features.length;
     const status = view.status === "empty" && count ? "ok" : view.status;
     if (count !== badge.count || status !== badge.status) badge = { count, status };
@@ -344,6 +361,12 @@ export function createTrafficFrames() {
     },
     getBadge: () => badge,
     getFeatures: () => features,
+    getFilters: () => filters,
+    setFilters(next: TrafficFilters | null) {
+      filters = next;
+      applyFilters(next);
+      render();
+    },
     getTrails: () => trails,
     trailsEnabled: () => !!history,
     toggleTrails() {
@@ -354,8 +377,12 @@ export function createTrafficFrames() {
     getSelection: () => selected,
     locate,
     setView(next: MapTraffic) {
-      if (next.picture !== view.picture) history?.observe(next.picture, Date.now());
+      const changed = next.picture !== view.picture;
       view = next;
+      if (changed) {
+        history?.observe(next.picture, Date.now());
+        applyFilters(filters);
+      }
       render();
     },
     setField(next: TrafficPicture | null) {

@@ -50,3 +50,28 @@ it("keeps the selected field report available without drawing targets at excessi
   frames.setField(null);
   expect(frames.getSelection()).toBeNull();
 });
+
+it("filters markers and trails together while leaving transcript selection and follow intact", () => {
+  const frames = createTrafficFrames();
+  const traffic = [{ ...aircraft, type: "C172" }, { ...aircraft, id: "ffddee", type: "B738", lon: -122.4 }];
+  frames.setView({ status: "ok", picture: { aircraft: traffic, fetchedAt: Date.now() } });
+  frames.toggleTrails();
+  frames.setFilters({ types: ["B738"], status: "all", minFt: null, maxFt: null, near: null });
+  const markers = () => frames.getFeatures().features.map(feature => feature.id);
+  const dots = () => frames.getTrails()?.features.map(feature => feature.geometry.coordinates[0]);
+  expect(markers()).toEqual(["ffddee"]);
+  expect(dots()).toEqual([-122.4]);
+  expect(frames.locate(aircraft.id)).toBeDefined();
+  frames.select(aircraft.id);
+  expect(frames.getBadge().count).toBe(2);
+  expect(frames.getSelection()?.aircraft.id).toBe(aircraft.id);
+  expect(dots()).toEqual([aircraft.lon, -122.4]);
+  frames.select(null);
+  expect(dots()).toEqual([-122.4]);
+  frames.setView({ status: "ok", picture: { aircraft: [traffic[0]], fetchedAt: Date.now() } });
+  expect(markers()).toEqual([]);
+  expect(dots()).toEqual([]);
+  frames.setFilters(null);
+  expect(markers()).toEqual([aircraft.id]);
+  expect(dots()).toEqual([aircraft.lon]);
+});

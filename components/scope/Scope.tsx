@@ -357,7 +357,7 @@ function MapScene({
           <BasemapSwitcher value={basemapId} onChange={selectBasemap} />
         </div>
         <div className="mt-2 flex w-full items-start justify-end gap-2 [@media(max-height:440px)]:pr-9">
-          <TrafficControls traffic={traffic} labels={labels} setLabels={setLabels} />
+          <TrafficControls traffic={traffic} labels={labels} setLabels={setLabels} airports={airports} />
           <RadarToggle radar={radar} />
         </div>
         <div className="pointer-events-auto mt-1 self-start">

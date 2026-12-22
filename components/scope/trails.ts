@@ -17,6 +17,7 @@ export function createTrails() {
   let tracks = new Map<string, Observation[]>();
   let data: GeoJSON.FeatureCollection<GeoJSON.Point> = { type: "FeatureCollection", features: [] };
   let selection: string | null = null;
+  let visible: ReadonlySet<string> | null = null;
   let refreshAt = 0;
 
   function observe(picture: TrafficPicture | null, now: number) {
@@ -40,11 +41,12 @@ export function createTrails() {
     refreshAt = 0;
   }
 
-  function frame(now: number, selectedId: string | null) {
+  function frame(now: number, selectedId: string | null, filteredIds: ReadonlySet<string> | null) {
     // Fade once per second, independently of the faster marker animation.
-    if (now < refreshAt && selectedId === selection) return data;
+    if (now < refreshAt && selectedId === selection && visible === filteredIds) return data;
     refreshAt = now + 1000;
     selection = selectedId;
+    visible = filteredIds;
     const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
     for (const [id, reports] of tracks) {
       const expires = reports[reports.length - 1].at + STALE_MS;
@@ -54,6 +56,7 @@ export function createTrails() {
       }
       refreshAt = Math.min(refreshAt, expires);
       while (reports[0].at <= now - HISTORY_MS) reports.shift();
+      if (visible && id !== selectedId && !visible.has(id)) continue;
       for (const { at, lon, lat } of reports) {
         features.push({
           type: "Feature",

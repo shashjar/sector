@@ -84,7 +84,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [ ] Configure and verify the shared traffic store in production
 - [x] Draw recent aircraft positions as fading trails
 - [x] Follow a selected aircraft as it moves
-- [ ] Filter by altitude, aircraft type, airborne or ground status, and distance from an airport
+- [x] Filter by altitude, aircraft type, airborne or ground status, and distance from an airport
 - [x] Allow hiding aircraft data blocks and improve label placement in congested airspace
 - [x] Show live ADS-B traffic with callsign, altitude, climb/descent and groundspeed
 - [x] Estimate positions between updates and fade out stale contacts
