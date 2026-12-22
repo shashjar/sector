@@ -1,4 +1,4 @@
-import { receiverChannels, receiverForChannel, type Feed } from "@/lib/feeds";
+import { receiverChannels, receiverForChannel, receiverSubtitle, type Feed } from "@/lib/feeds";
 import { LISTING_DATE } from "@/lib/receiverCatalog";
 import type { Frequency } from "@/lib/airspace";
 
@@ -12,13 +12,14 @@ function ReceiverList({ feeds, tunedMount, onTune }: Props) {
   return <ul className="flex flex-col gap-1">
     {feeds.map(feed => {
       const tuned = feed.mount === tunedMount;
+      const channels = receiverSubtitle(feed);
       return <li key={feed.mount}>
         <button type="button" onClick={() => onTune(feed)} aria-pressed={tuned}
           className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-border px-2 py-1.5 text-left hover:border-border-strong hover:bg-surface-2 aria-pressed:border-accent aria-pressed:bg-accent-wash">
           <span className="min-w-0">
             <span className="block text-[0.8rem] font-medium">{feed.label}</span>
-            {!!feed.mhz.length && <span className="mt-0.5 block font-mono text-[0.7rem] leading-relaxed text-text-dim">
-              {receiverChannels(feed)}
+            {channels && <span className="mt-0.5 block font-mono text-[0.7rem] leading-relaxed text-text-dim">
+              {channels}
             </span>}
             {feed.down && <span className="block text-xs text-accent-bright">Listed offline · {LISTING_DATE}</span>}
           </span>

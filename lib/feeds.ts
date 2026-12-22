@@ -27,6 +27,12 @@ export function receiverChannels(feed: Feed) {
   return feed.mhz.map(value => value.toFixed(3)).join(" · ");
 }
 
+/** Some sectors are identified by their frequency in the position name. */
+export function receiverSubtitle(feed: Feed) {
+  const channels = receiverChannels(feed);
+  return feed.mhz.length === 1 && feed.positions.endsWith(channels) ? "" : channels;
+}
+
 /** Prefer a dedicated receiver to a scanner for a specific channel. */
 export function receiverForChannel(feeds: readonly Feed[], mhz: number) {
   let best: Feed | undefined;

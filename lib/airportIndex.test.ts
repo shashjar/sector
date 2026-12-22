@@ -44,7 +44,10 @@ it("finds the Bay Area receivers by city, position or MHz", () => {
   expect(searchAirports(airports, "San Jose").map(a => a.ident)).toEqual(expect.arrayContaining(["KSJC", "KRHV"]));
   expect(searchAirports(airports, "CCR Ground")[0].feeds[0].mount).toBe("kccr1_gnd");
   expect(searchAirports(airports, "KLVK 128.2")[0].feeds.map(f => f.mount))
-    .toEqual(["klvk1_twr", "klvk1_twr_128200", "klvk1_gnd_twr"]);
+    .toEqual(["klvk1_twr_128200", "klvk1_twr", "klvk1_gnd_twr"]);
+  expect(searchAirports(airports, "BOS 132.225 MHz")[0].feeds[0].positions).toBe("East tower");
+  expect(searchAirports(airports, "KBOS 135")[0].feeds[0].positions).toBe("ATIS");
+  expect(searchAirports(airports, "SFO 120.500")[0].feeds[0].mount).toBe("ksfo_gnd_twr");
   expect(searchAirports(airports, "118.600").map(a => a.ident)).toContain("KPAO");
 });
 

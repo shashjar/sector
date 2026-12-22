@@ -18,7 +18,9 @@ General speech models mangle ATC audio, and they fail hardest on exactly the tok
 
 **Airport search** opens in the upper-left corner of the map. Leave it empty to browse receivers grouped by airport, or type an identifier, name or city such as `KSFO`, `SFO` or `San Francisco`. Use the up and down arrows to highlight an airport or feed, Enter to select it and Escape to close the list. Selecting an airport opens its details and keeps the current audio playing. Selecting a feed tunes it. **Recenter** in the bottom bar takes you back to the tuned airport.
 
-**Audio** streams directly from LiveATC over HTTPS when you tune a receiver. LiveATC sees your IP address. The request omits credentials and the referrer. Sector reconnects if the stream ends or stops delivering valid MP3 frames for 15 seconds. An offline receiver gets a slower retry.
+Search for `BOS ground` or `KBOS 132.225` to narrow the choices. A frequency search favors dedicated receivers. In airport details, **More receivers** shows additional sectors. Select a highlighted FAA frequency to listen. **Mix** means you may hear other channels on the same receiver. The [receiver catalog](lib/receiverCatalog.ts) is curated from LiveATC listings, so availability can change between reviews.
+
+**Audio** streams directly from LiveATC over HTTPS when you tune a receiver. LiveATC sees your IP address. The request omits credentials and the referrer. Sector reconnects if the stream ends or stops delivering valid MP3 frames for 15 seconds. Where available, Sector tries a backup covering the same channels before slowing down retries.
 
 The browser loads `mpg123-decoder` on demand and sends the decoded samples through an `AudioWorklet` to the speakers. The worklet splits speech into replayable clips. With transcription enabled, Sector sends those clips to the transcription service. Replay-only mode keeps new clips in the browser, even if you later re-enable automatic transcription. To send just one, choose **Transcribe clip…** and confirm **Send this clip**. A retry for failed traffic matching uses existing text and the captured airport context without resending audio.
 

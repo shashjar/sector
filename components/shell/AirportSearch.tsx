@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { searchAirports, type Airport, type AirportIndex } from "@/lib/airportIndex";
-import { findFeed, receiverChannels, type Feed } from "@/lib/feeds";
+import { findFeed, receiverSubtitle, type Feed } from "@/lib/feeds";
 import { clearRecent, useSavedAirports } from "./savedAirports";
 
 interface AirportSearchProps {
@@ -339,20 +339,25 @@ function AirportGroup({ airport, start, visible, optionProps, tunedMount }: {
           {visible.map((feed, i) => {
             const tuned = feed.mount === tunedMount;
             const positions = feed.positions.replaceAll(", ", " + ");
+            const channels = receiverSubtitle(feed);
+            const description = [feed.down && "Listed offline", channels && `${channels} MHz`].filter(Boolean).join(", ");
+            const props = optionProps(start + 1 + i);
             return (
               <button
                 key={feed.mount}
                 type="button"
-                {...optionProps(start + 1 + i)}
+                {...props}
                 aria-label={`${tuned ? "Tuned to" : "Tune"} ${ident} ${positions}`}
-                title={`${feed.label} · ${receiverChannels(feed) || "Multiple channels"}${feed.down ? " · Listed offline" : ""}`}
+                aria-describedby={description ? `${props.id}-channels` : undefined}
+                title={[feed.label, description].filter(Boolean).join(" · ")}
                 className="flex max-w-full flex-wrap items-center gap-1.5 rounded border border-border-strong px-2 py-1.5 text-left text-xs text-accent hover:bg-surface-2 aria-selected:border-accent aria-selected:bg-accent aria-selected:text-bg pointer-coarse:min-h-10"
               >
                 <span aria-hidden="true" className="text-[0.65rem]">{tuned ? "✓" : "▶"}</span>
                 {positions}
                 {feed.down ? <span className="text-[0.66rem]">Listed offline</span>
-                  : feed.mhz.length === 1 && <span className="font-mono text-[0.68rem]">{receiverChannels(feed)}</span>}
+                  : feed.mhz.length === 1 && channels && <span className="font-mono text-[0.68rem]">{channels}</span>}
                 {tuned && " · Tuned"}
+                {description && <span className="sr-only" id={`${props.id}-channels`}>{description}</span>}
               </button>
             );
           })}
