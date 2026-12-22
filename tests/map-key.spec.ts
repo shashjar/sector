@@ -5,7 +5,7 @@ import { normalizeObservation } from "../lib/metar";
 import chart from "../public/data/chart/manifest.json";
 
 const categories = ["VFR", "MVFR", "IFR", "LIFR"] as const;
-const towers = ["KSQL", "KSFO", "KPAO", "KOAK"];
+const towers = ["KSQL", "KSFO", "KSTS", "KPAO"];
 const spacing = 56;
 
 async function emptyMap(page: Page) {
@@ -68,14 +68,14 @@ test("weather shapes age back to neutral rings while receiver badges remain", as
   await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations } }));
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Chart key.*Study only/ })).toBeVisible();
-  await expect.poll(() => markers(page)).toEqual(towers.map((id, i) => ({ symbol: i, receiver: id !== "KPAO" })));
+  await expect.poll(() => markers(page)).toEqual(towers.map((id, i) => ({ symbol: i, receiver: id !== "KSTS" })));
 
   await page.clock.fastForward(76 * 60_000);
   await expect(page.getByRole("button", { name: /Chart key/ }).getByRole("status")).toHaveText("Past cycle");
   await page.getByRole("button", { name: "Map data credits" }).click();
   await expect(page.getByRole("region", { name: "Map data credits" })).toContainText("Past cycle · 28 days since start");
   await page.keyboard.press("Escape");
-  await expect.poll(() => markers(page)).toEqual(towers.map((id) => ({ symbol: 4, receiver: id !== "KPAO" })));
+  await expect.poll(() => markers(page)).toEqual(towers.map((id) => ({ symbol: 4, receiver: id !== "KSTS" })));
 });
 
 test("map sources separate layer ages from provider metadata, including long sessions", async ({ page }) => {

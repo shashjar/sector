@@ -35,8 +35,17 @@ it("offers all catalog feeds exactly once, grouped by field, when empty", () => 
 });
 
 it("distinguishes uncovered airports from no matches", () => {
-  expect(searchAirports(airports, "half moon bay")[0]).toMatchObject({ ident: "KHAF", feeds: [] });
+  expect(searchAirports(airports, "KSTS")[0]).toMatchObject({ ident: "KSTS", feeds: [] });
   expect(searchAirports(airports, "no such airport")).toEqual([]);
+});
+
+it("finds the Bay Area receivers by city, position or MHz", () => {
+  expect(searchAirports(airports, "half moon bay")[0].feeds).toMatchObject([{ mount: "khaf2", positions: "CTAF" }]);
+  expect(searchAirports(airports, "San Jose").map(a => a.ident)).toEqual(expect.arrayContaining(["KSJC", "KRHV"]));
+  expect(searchAirports(airports, "CCR Ground")[0].feeds[0].mount).toBe("kccr1_gnd");
+  expect(searchAirports(airports, "KLVK 128.2")[0].feeds.map(f => f.mount))
+    .toEqual(["klvk1_twr", "klvk1_twr_128200", "klvk1_gnd_twr"]);
+  expect(searchAirports(airports, "118.600").map(a => a.ident)).toContain("KPAO");
 });
 
 it("avoids incidental city substrings but keeps name and municipality lookups", () => {

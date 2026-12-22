@@ -12,6 +12,44 @@ type Receiver = [
 
 export const catalog: Record<string, Receiver[]> = {
   // Bay Area and nearby fields
+  KHAF: [
+    ["CTAF", "khaf2", [122.800]],
+  ],
+  KCCR: [
+    ["Tower", "kccr1_twr", [119.700], { backups: ["kccr1_twr_r"] }],
+    ["Ground", "kccr1_gnd", [121.900]],
+    ["ATIS", "kccr1_atis", [124.700]],
+    ["Combined · Tower, Ground", "kccr1_gnd_twr", [119.700, 121.900], { backups: ["kccr2"] }],
+  ],
+  KLVK: [
+    ["Tower", "klvk1_twr", [118.100, 128.200]],
+    ["Ground", "klvk1_gnd", [121.600]],
+    ["ATIS", "klvk1_atis", [119.650]],
+    ["Tower · 118.1", "klvk1_twr_118100", [118.100]],
+    ["Tower · 128.2", "klvk1_twr_128200", [128.200]],
+    ["Combined · Tower, Ground", "klvk1_gnd_twr", [118.100, 128.200, 121.600]],
+  ],
+  KSJC: [
+    ["Tower", "ksjc6_twr", [124.000], { backups: ["krhv1_ksjc_twr"] }],
+    ["Ground", "ksjc6_gnd", [121.700]],
+    ["Both towers", "ksjc_twr2", [120.700, 124.000]],
+    ["NORCAL approach", "ksjc_app2", [120.100, 121.300]],
+  ],
+  KRHV: [
+    ["Tower", "krhv1_twr", [119.800, 126.100]],
+    ["Ground", "krhv1_gnd", [121.650]],
+    ["ATIS", "krhv1_atis", [125.200]],
+    ["Combined · Tower, Ground", "krhv1", [119.800, 126.100, 121.650]],
+  ],
+  KPAO: [
+    ["Tower", "kpao2", [118.600]],
+    ["Ground", "kpao2_gnd", [125.000]],
+    ["ATIS", "kpao2_atis", [135.275]],
+  ],
+  KAPC: [
+    ["Tower", "kapc1_twr", [118.700]],
+    ["Ground, Delivery", "kapc1_del_gnd", [121.700, 127.850]],
+  ],
   KSQL: [
     ["Tower", "ksql_twr", [119.000]],
   ],
