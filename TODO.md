@@ -206,7 +206,7 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 - [x] Let me mark controls and instruments on a cockpit photo, then practice locating them from the pilot's seat with labels hidden
 - [x] Rehearse a walkaround with photos and planted discrepancies. Ask what I'd inspect, why it matters and where I'd check an unfamiliar finding.
 - [x] Practice flows from memory, verify them against my checklist and resume after an interruption without losing my place
-- [ ] Let me tune and swap radios, adjust the audio panel, set the transponder and load or amend a GPS route on a practice panel
+- [x] Let me tune and swap radios, adjust the audio panel, set the transponder and load or amend a GPS route on a practice panel
 - [x] Build maneuver cards for climbs, descents, steep turns, slow flight, stalls, ground reference maneuvers and basic instrument flight
   - [x] Have me brief the objective, clearing checks, entry, outside references, instrument scan, recovery and common errors
   - [x] Pause mid-maneuver and ask what I should see, what changed and how I'd recognize and correct a developing error

@@ -53,6 +53,8 @@ The [readiness quiz](../app/practice/readiness/) uses one-time entries or an exp
 
 In [walkaround practice](../app/practice/walkaround/) the photos, clue positions and instructor notes are kept only in the open exercise. The comparison is geometric and does not classify actual aircraft defects.
 
+[Avionics practice](../app/practice/avionics/) uses local test tones and an in-memory simulated radio stack. It does not use the microphone, transmit, tune a receiver or resolve GPS labels against navigation data.
+
 ## Hosting and AI retention
 
 Production uses [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) for visitor and page-view counts. Sector [allows known static pages](../lib/pageView.ts) and drops query strings and shared map fragments from event URLs. It sends no custom events, answers, audio or transcript contents to Analytics. Vercel also receives request metadata and may report referrers, device or browser type and approximate region. Local and preview builds omit the component.
