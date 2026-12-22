@@ -1,6 +1,7 @@
 import { transcribe } from "ai";
 
 import { validateClip } from "@/lib/wav";
+import { modelError } from "../modelError";
 import { readBody } from "../readBody";
 
 /**
@@ -77,13 +78,6 @@ export async function POST(request: Request) {
       durationSec: result.durationInSeconds ?? null,
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      return new Response(null, { status: 499 });
-    }
-    // Surface the reason. A quota problem, an unsupported model, and a genuine
-    // failure all look identical from the client otherwise, and the first two
-    // are configuration mistakes worth seeing plainly during a demo.
-    const message = error instanceof Error ? error.message : "transcription failed";
-    return Response.json({ error: message }, { status: 502 });
+    return modelError("Transcription", error, request.signal);
   }
 }

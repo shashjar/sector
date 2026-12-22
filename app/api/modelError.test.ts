@@ -1,0 +1,58 @@
+import { generateObject, transcribe } from "ai";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { encodeWav } from "@/lib/wav";
+import { POST as ground } from "./ground/route";
+import { POST as upload } from "./transcribe/route";
+
+vi.mock("ai", () => ({ transcribe: vi.fn(), generateObject: vi.fn() }));
+
+beforeEach(() => vi.stubEnv("AI_GATEWAY_API_KEY", "private-key"));
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+});
+
+const clip = encodeWav(new Float32Array(16000), 16000);
+const snapshot = JSON.stringify({
+  transcript: "private transcript",
+  candidates: { airport: "KSFO", facility: null, callsigns: [], frequencies: [], runways: [] },
+});
+const secret = "private-key, private transcript and provider details";
+
+describe.each([
+  { service: "Transcription", body: clip, handler: upload, model: transcribe },
+  { service: "Traffic matching", body: snapshot, handler: ground, model: generateObject },
+])("$service errors", ({ service, body, handler, model }) => {
+  async function fail(error: unknown) {
+    vi.mocked(model).mockRejectedValueOnce(error);
+    return handler(new Request("http://localhost", { method: "POST", body }));
+  }
+
+  it.each([
+    [401, 503, "is temporarily unavailable."],
+    [503, 503, "is temporarily unavailable."],
+    [429, 429, "rate limit reached. Try again later."],
+    [504, 504, "timed out."],
+    [500, 502, "failed for this clip."],
+  ] as const)("sanitizes a %i failure even inside a retry error", async (statusCode, status, message) => {
+    const lastError = Object.assign(new Error(secret), { statusCode });
+    const response = await fail(Object.assign(new Error(secret), { lastError }));
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ error: `${service} ${message}` });
+  });
+
+  it("hides raw errors, including unexpected values", async () => {
+    for (const error of [new Error(secret), secret, null]) {
+      const response = await fail(error);
+      expect(response.status).toBe(502);
+      expect(await response.json()).toEqual({ error: `${service} failed for this clip.` });
+    }
+  });
+
+  it("preserves cancellation without exposing the reason", async () => {
+    const response = await fail(new DOMException(secret, "AbortError"));
+    expect(response.status).toBe(499);
+    expect(await response.text()).toBe("");
+  });
+});

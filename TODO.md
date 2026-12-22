@@ -149,7 +149,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [ ] Fall back to replay-only mode when transcription is unavailable. Explain when AI Gateway is unconfigured.
 - [x] Validate the full request body and limit its size in `/api/ground`
 - [x] Validate uploaded audio format and duration before submitting it to the model
-- [ ] Return clear errors to users without exposing raw model provider responses
+- [x] Return clear errors to users without exposing raw model provider responses
 - [ ] Verify permissions for redistributing, processing and retaining LiveATC audio before expanding public availability
 - [ ] Explain that traffic and weather can be delayed and that AI transcripts and runway suggestions are for information only
 - [ ] Document what traffic, weather and matching data go to external services and how long each service retains audio and data

@@ -2,6 +2,7 @@ import { generateObject } from "ai";
 import { z } from "zod";
 
 import { describeCandidates } from "@/lib/candidates";
+import { modelError } from "../modelError";
 import { readGroundingRequest } from "./request";
 import { fieldRunways } from "./runways";
 import { Proposal, verifyTransmissions } from "./verify";
@@ -101,10 +102,6 @@ ${transcript}
 
     return Response.json({ transmissions, model: MODEL });
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      return new Response(null, { status: 499 });
-    }
-    const message = error instanceof Error ? error.message : "grounding failed";
-    return Response.json({ error: message }, { status: 502 });
+    return modelError("Traffic matching", error, request.signal);
   }
 }
