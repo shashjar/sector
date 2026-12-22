@@ -41,6 +41,8 @@ The [flow trainer](../app/practice/flows/FlowTrainer.tsx) keeps the learner’s 
 
 The [navigation log](../app/practice/navlog/NavigationLog.tsx) and [maneuver cards](../app/practice/maneuvers/Deck.tsx) use in-memory entries. They do not request live reports or AI feedback. Opening a handbook link contacts the FAA.
 
+The [minimums exercise](../app/practice/minimums/Minimums.tsx) keeps personal limits, instructor limits, practice conditions and reflections in page memory. The [sectional exercise](../app/practice/route/RouteStudio.tsx) also keeps checkpoints and written explanations in memory. It uses the FAA sectional tile service, so map location and zoom are visible to the tile provider. Airport search uses Sector’s airport index. Neither exercise submits written answers.
+
 ## Hosting and AI retention
 
 - **Vercel hosting.** Sector’s [upstream warnings](../app/api/upstream.ts) omit request content, URLs and credentials. [Vercel runtime logs](https://vercel.com/docs/logs/runtime) can separately include query parameters such as viewport coordinates and station IDs. Hobby provides one hour of runtime log access. Check the actual plan, security logs and any drains separately. [Vercel’s terms](https://vercel.com/legal/terms) require rights to submitted content and limit Hobby use to personal or noncommercial projects.
