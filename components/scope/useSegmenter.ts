@@ -17,6 +17,8 @@ export interface Transmission {
   audioUrl: string;
   /** Feed this came from, so a retune does not mix two fields together. */
   mount: string;
+  /** Keep clips captured while disabled local even across batched updates. */
+  replayOnly: boolean;
   /** Frozen on receipt, before another poll, retune or React batch. */
   candidates: CandidateSet | null;
   /** Why capture stopped — a stuck mic reads differently from a normal end. */
@@ -50,9 +52,13 @@ export function useSegmenter(
   node: AudioWorkletNode | null,
   mount: string | null,
   error: string | null,
+  transcribing: boolean,
   getCandidates: (clip: Pick<Transmission, "mount" | "receivedAt">) => CandidateSet | null,
 ): SegmenterState {
-  const snapshot = useEffectEvent(getCandidates);
+  const snapshot = useEffectEvent((clip: Pick<Transmission, "mount" | "receivedAt">) => ({
+    replayOnly: !transcribing,
+    candidates: transcribing ? getCandidates(clip) : null,
+  }));
   const [transmissions, setTransmissions] = useState<Transmission[]>([]);
   const [level, setLevel] = useState(0);
   const [capturing, setCapturing] = useState(false);
@@ -102,7 +108,7 @@ export function useSegmenter(
       const clip: Transmission = {
         id: `${mount}-${++counter.current}`,
         receivedAt,
-        candidates: snapshot({ mount, receivedAt }),
+        ...snapshot({ mount, receivedAt }),
         durationSec: message.durationSec ?? 0,
         audioUrl: url,
         mount,

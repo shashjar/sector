@@ -97,11 +97,12 @@ export function Cockpit() {
     tuner.worklet,
     tuner.feed?.mount ?? null,
     tuner.error,
-    (clip) => transcribing && field
+    transcribing,
+    (clip) => field
       ? buildCandidateSet(clip, tuner.feed, field, pictureFor(field.position))
       : null,
   );
-  const transcripts = useTranscripts(segmenter.transmissions, transcribing);
+  const transcripts = useTranscripts(segmenter.transmissions, transcribing, tuner.feed?.mount ?? null);
 
   useEffect(() => {
     if (!selected) return;

@@ -20,7 +20,7 @@ const turn: GroundedTransmission = {
 function renderClip(mount: string, entry: Partial<TranscriptEntry> = {}) {
   const clip = {
     id: "clip", mount, durationSec: 3, receivedAt: 0, audioUrl: "blob:clip",
-    candidates: null, reason: "silence",
+    replayOnly: false, candidates: null, reason: "silence",
   } as const;
   return renderToStaticMarkup(createElement(TranscriptPanel, {
     tuner: {
@@ -67,4 +67,13 @@ it.each([
   expect(html).toContain(turn.original);
   expect(html).not.toContain(turn.corrected);
   if (match !== "low_confidence") expect(html).not.toContain(turn.callsign);
+});
+
+it("shows the processing backlog and distinguishes skipped overflow clips", () => {
+  const waiting = renderClip("ksfo_twr", { status: "queued" });
+  expect(waiting).toContain("Transcription behind live audio · 1 queued");
+  expect(waiting).toContain("Queued for transcription");
+  const overflow = renderClip("ksfo_twr", { status: "overflow" });
+  expect(overflow).toContain("Queue full · replay only");
+  expect(overflow).not.toContain("behind live audio");
 });

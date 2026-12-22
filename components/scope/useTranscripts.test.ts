@@ -1,0 +1,160 @@
+import { afterEach, expect, it, vi } from "vitest";
+
+import type { Transmission } from "./useSegmenter";
+import { createTranscriptQueue, MAX_QUEUED, type TranscriptEntry } from "./useTranscripts";
+
+const tower = "ksfo_twr";
+function clip(id: string, mount = tower): Transmission {
+  return {
+    id, mount, receivedAt: 0, durationSec: 2, reason: "silence", audioUrl: "blob:" + id,
+    replayOnly: false,
+    candidates: { airport: "KSFO", facility: null, callsigns: [], runways: [], frequencies: [] },
+  };
+}
+
+const three = [clip("a"), clip("b"), clip("c")];
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+// Deliberately ignore abort in the transport. Even a successful late reply
+// must never cause another upload or write into the new session.
+function start(holdAudio = false) {
+  const pending: { url: string; signal: AbortSignal; resolve: (response: Response) => void }[] = [];
+  const request = vi.fn((url: string, { signal }: { signal: AbortSignal }) => {
+    if (url.startsWith("blob:") && !holdAudio) return Promise.resolve(new Response(url));
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    pending.push({ url, signal, resolve });
+    return promise;
+  });
+  vi.stubGlobal("fetch", request);
+  const publish = vi.fn<(entries: Map<string, TranscriptEntry>) => void>();
+  const queue = createTranscriptQueue(publish);
+  return {
+    ...queue, publish, pending,
+    entries: () => publish.mock.lastCall![0],
+    requests: () => request.mock.calls.map(([url]) => url),
+  };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("switching off aborts both uploads and cannot ground or upload queued clips later", async () => {
+  const { sync, pending, entries, requests } = start();
+  sync(three, true, tower);
+  await flush();
+  expect(pending.map((req) => req.url)).toEqual(["/api/transcribe", "/api/transcribe"]);
+  expect(entries().get("c")?.status).toBe("queued");
+
+  sync(three, false, tower);
+  expect(pending.every((req) => req.signal.aborted)).toBe(true);
+  const clips = [...three, clip("d")];
+  sync(clips, false, tower);
+  pending[0].resolve(Response.json({ text: "hold short" }));
+  await flush();
+  sync(clips, true, tower);
+  pending[1].resolve(Response.json({ text: "cleared to land" }));
+  await flush();
+  expect(requests()).toEqual(["blob:a", "blob:b", "/api/transcribe", "/api/transcribe"]);
+  expect([...entries().values()].map((e) => e.status)).toEqual(Array(4).fill("skipped"));
+
+  sync([...clips, { ...clip("e"), replayOnly: true }, clip("f")], true, tower);
+  await flush();
+  expect(requests().slice(4)).toEqual(["blob:f", "/api/transcribe"]);
+  expect(entries().get("e")?.status).toBe("skipped");
+});
+
+it("cannot start uploading after a delayed local read", async () => {
+  const { sync, pending, requests } = start(true);
+  sync(three, true, tower);
+  sync(three, false, tower);
+  for (const read of pending) {
+    expect(read.signal.aborted).toBe(true);
+    read.resolve(new Response("audio"));
+  }
+  await flush();
+  expect(requests()).toEqual(["blob:a", "blob:b"]);
+});
+
+it("keeps completed transcripts and raw text when cancelling matching", async () => {
+  const { sync, pending, entries } = start();
+  sync(three.slice(0, 2), true, tower);
+  await flush();
+  pending[0].resolve(Response.json({ text: "hold" }));
+  pending[1].resolve(Response.json({ text: "" }));
+  await flush();
+  expect(pending[2].url).toBe("/api/ground");
+  expect(entries().get("a")).toEqual({ status: "grounding", raw: "hold" });
+  sync(three.slice(0, 2), false, tower);
+  expect(pending[2].signal.aborted).toBe(true);
+  pending[2].resolve(Response.json({ transmissions: [] }));
+  await flush();
+  expect(entries().get("a")).toEqual({ status: "done", raw: "hold" });
+  expect(entries().get("b")).toEqual({ status: "done", raw: "", grounded: [] });
+});
+
+it("retunes before the old list clears, releasing both slots without waiting on abort", async () => {
+  const { sync, pending, entries, requests } = start();
+  sync(three, true, tower);
+  await flush();
+  pending[0].resolve(Response.json({ text: "hold" }));
+  await flush();
+  const ground = "ksfo_gnd";
+  sync(three, true, ground);
+  expect(entries().size).toBe(0);
+  expect(pending[1].signal.aborted).toBe(true);
+  expect(pending[2].signal.aborted).toBe(true);
+
+  sync(three.map(({ id }) => clip(id, ground)), true, ground);
+  await flush();
+  pending[1].resolve(Response.json({ text: "late" }));
+  pending[2].resolve(Response.json({ transmissions: [] }));
+  await flush();
+  expect(requests().slice(5)).toEqual(["blob:a", "blob:b", "/api/transcribe", "/api/transcribe"]);
+  expect([...entries().values()].map((e) => e.status)).toEqual(["transcribing", "transcribing", "queued"]);
+});
+
+it("evicts active and waiting clips without disturbing retained work", async () => {
+  const { sync, pending, entries, requests } = start();
+  sync([...three, clip("d")], true, tower);
+  await flush();
+  sync([three[1], clip("d")], true, tower);
+  expect(pending[0].signal.aborted).toBe(true);
+  expect(pending[1].signal.aborted).toBe(false);
+  pending[0].resolve(Response.json({ text: "late" }));
+  await flush();
+  expect([...entries().keys()]).toEqual(["b", "d"]);
+  expect(requests().slice(4)).toEqual(["blob:d", "/api/transcribe"]);
+});
+
+it("aborts work on unmount and never publishes or dispatches again", async () => {
+  const { sync, pending, requests, dispose, publish } = start();
+  sync(three, true, tower);
+  await flush();
+  dispose();
+  for (const upload of pending) {
+    expect(upload.signal.aborted).toBe(true);
+    upload.resolve(Response.json({ text: "late" }));
+  }
+  await flush();
+  expect(requests()).toHaveLength(4);
+  expect(publish).toHaveBeenCalledOnce();
+});
+
+it("bounds waiting work, dropping the oldest waiters and draining the rest in order", async () => {
+  const { sync, pending, entries, requests } = start();
+  const clips = Array.from({ length: MAX_QUEUED + 4 }, (_, i) => clip(String(i)));
+  for (let i = 1; i <= clips.length; i++) sync(clips.slice(0, i), true, tower);
+  await flush();
+  expect([...entries().values()].map((e) => e.status)).toEqual([
+    "transcribing", "transcribing", "overflow", "overflow", ...Array(MAX_QUEUED).fill("queued"),
+  ]);
+  for (let i = 0; i < MAX_QUEUED + 2; i++) {
+    pending[i].resolve(Response.json({ text: "" }));
+    await flush();
+  }
+  sync(clips, true, tower);
+  expect(requests().filter((url) => url.startsWith("blob:"))).toEqual([
+    "blob:0", "blob:1", ...clips.slice(4).map((c) => c.audioUrl),
+  ]);
+  expect(entries().get("2")?.status).toBe("overflow");
+  expect([...entries().values()].filter((e) => e.status === "done")).toHaveLength(MAX_QUEUED + 2);
+});

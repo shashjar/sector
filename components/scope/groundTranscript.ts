@@ -9,6 +9,7 @@ export async function groundTranscript(
   raw: string,
   candidates: CandidateSet | null,
   mount: string,
+  signal?: AbortSignal,
 ): Promise<TranscriptEntry> {
   if (!candidates || candidates.airport !== findFeed(mount)?.airport) {
     return { status: "done", raw };
@@ -17,6 +18,7 @@ export async function groundTranscript(
   try {
     const response = await fetch("/api/ground", {
       method: "POST",
+      signal,
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ transcript: raw, candidates }),
     });

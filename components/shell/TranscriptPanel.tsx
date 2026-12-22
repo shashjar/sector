@@ -29,6 +29,8 @@ export function TranscriptPanel({
 }) {
   const { transmissions, level, capturing, error } = segmenter;
 
+  const queued = transmissions.filter((clip) => transcripts.get(clip.id)?.status === "queued").length;
+
   const playerRef = useRef<HTMLAudioElement | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
 
@@ -102,6 +104,12 @@ export function TranscriptPanel({
           {tuner.feed ? <LevelMeter level={level} capturing={capturing} /> : null}
         </span>
       </div>
+
+      {queued > 0 ? (
+        <div role="status" className="shrink-0 border-b border-border bg-accent-wash px-3 py-1.5 text-xs text-accent-bright">
+          Transcription behind live audio · {queued} queued
+        </div>
+      ) : null}
 
       {transmissions.length > 0 ? (
         <ol
@@ -184,7 +192,7 @@ function TranscribeSwitch({
       onClick={() => onChange(!value)}
       title={
         value
-          ? "Every transmission is transcribed and matched to traffic. Click to record only."
+          ? "Transcribe new clips and match traffic. Switch off to cancel pending requests and keep new clips local."
           : "Transmissions are captured for replay only — no transcription, no model calls. Click to resume."
       }
       className="flex items-center gap-1.5 rounded px-1 py-1 transition-colors hover:bg-surface-2"
@@ -273,6 +281,9 @@ function formatAge(seconds: number): string {
  */
 function Transcript({ entry, mount }: { entry: TranscriptEntry | undefined; mount: string }) {
   if (entry?.status === "skipped") return null;
+
+  if (entry?.status === "overflow") return <Note>Queue full · replay only</Note>;
+  if (entry?.status === "queued") return <Note>Queued for transcription…</Note>;
 
   if (!entry || entry.status === "transcribing") {
     return <Note>Transcribing…</Note>;
