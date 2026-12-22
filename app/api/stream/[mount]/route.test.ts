@@ -35,8 +35,8 @@ describe("LiveATC proxy", () => {
     const { request, response } = listen();
     const result = await response;
     expect(upstream).toHaveBeenCalledWith(
-      "http://d.liveatc.net/ksql_twr",
-      expect.objectContaining({ signal: request.signal, cache: "no-store", redirect: "follow" }),
+      "https://d.liveatc.net/ksql_twr",
+      expect.objectContaining({ signal: request.signal, cache: "no-store", redirect: "manual" }),
     );
     expect(result.body).toBe(audio);
     expect(result.headers.get("content-type")).toBe("audio/mpeg");
@@ -45,6 +45,28 @@ describe("LiveATC proxy", () => {
     expect(console.warn).not.toHaveBeenCalled();
     expect(console.error).not.toHaveBeenCalled();
     await result.body?.cancel();
+  });
+
+  it("identifies a reset on the audio host after a successful redirect", async () => {
+    const location = "https://s1-bos.liveatc.net/ksql_twr?nocache=123";
+    upstream.mockResolvedValueOnce(Response.redirect(location))
+      .mockRejectedValueOnce(new TypeError("fetch failed", {
+        cause: Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }),
+      }));
+    const { request, response } = listen();
+    expect((await response).status).toBe(502);
+    expect(upstream).toHaveBeenLastCalledWith(location, expect.objectContaining({
+      signal: request.signal,
+    }));
+    expect(console.error).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+      stage: "redirected fetch", host: "s1-bos.liveatc.net", code: "ECONNRESET",
+    }));
+  });
+
+  it("rejects redirects to unrelated hosts", async () => {
+    upstream.mockResolvedValueOnce(Response.redirect("https://other.example/"));
+    expect((await listen().response).status).toBe(502);
+    expect(upstream).toHaveBeenCalledOnce();
   });
 
   it("distinguishes an offline receiver from a failed connection", async () => {

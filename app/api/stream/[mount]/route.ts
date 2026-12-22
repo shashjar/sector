@@ -4,7 +4,7 @@ import { findFeed } from "@/lib/feeds";
  * Proxy a LiveATC feed.
  */
 
-const UPSTREAM = "http://d.liveatc.net";
+const UPSTREAM = "https://d.liveatc.net";
 const USER_AGENT = "Sector/0.1 (non-commercial personal project; +https://sector-sandy.vercel.app)";
 
 export const maxDuration = 300;
@@ -21,24 +21,37 @@ export async function GET(
   }
 
   const startedAt = Date.now();
-  let upstream: Response | undefined;
+  let url = new URL(`${UPSTREAM}/${feed.mount}`);
+  let stage = "fetch";
   try {
-    upstream = await fetch(`${UPSTREAM}/${feed.mount}`, {
-      headers: { "user-agent": USER_AGENT },
-      // Hand the client's abort straight through. Without this a listener who
-      // closes the tab leaves us holding an upstream connection — and LiveATC
-      // caps concurrent connections per feed, so leaking them takes slots away
-      // from other listeners.
-      signal: request.signal,
-      cache: "no-store",
-      redirect: "follow",
-    });
+    // Temporary diagnostic: separate the directory lookup from the audio host.
+    let upstream: Response;
+    for (let hop = 0; ; hop++) {
+      upstream = await fetch(url.href, {
+        headers: { "user-agent": USER_AGENT },
+        signal: request.signal,
+        cache: "no-store",
+        redirect: "manual",
+      });
+      if (![301, 302, 303, 307, 308].includes(upstream.status)) break;
+      void upstream.body?.cancel().catch(() => {});
+      const location = upstream.headers.get("location");
+      if (!location || hop >= 3) throw new Error("Invalid stream redirect");
+      const next = new URL(location, url);
+      if (next.protocol !== "https:" || !next.hostname.endsWith(".liveatc.net") ||
+          next.username || next.password || next.port) {
+        throw new Error("Unexpected stream destination");
+      }
+      url = next;
+      stage = "redirected fetch";
+    }
+    stage = "response";
 
     if (!upstream.ok || !upstream.body) {
       console.warn("[stream] LiveATC returned no audio", {
         mount,
         status: upstream.status,
-        redirected: upstream.redirected,
+        host: url.hostname,
         elapsedMs: Date.now() - startedAt,
       });
       // A listed feed answering 404 is offline, not broken. Volunteer receivers
@@ -69,7 +82,8 @@ export async function GET(
     const cause = error instanceof Error ? error.cause : undefined;
     console.error("[stream] LiveATC request failed", {
       mount,
-      stage: upstream ? "response" : "fetch",
+      stage,
+      host: url.hostname,
       elapsedMs: Date.now() - startedAt,
       error: error instanceof Error ? error.message : "unknown error",
       cause: cause instanceof Error ? cause.message : undefined,
