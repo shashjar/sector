@@ -80,7 +80,8 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Select an aircraft on the map to see its callsign, registration, type, altitude, groundspeed, track, vertical speed, squawk and last position update
 - [x] Show the selected aircraft's recent controller and pilot exchanges in chronological order with replay for each clip
 - [x] Use a dot when an aircraft's track is unknown so it doesn't appear to be flying north
-- [ ] Share the traffic cache and rate limit across server instances
+- [x] Share the traffic cache and rate limit across server instances with [an optional Redis store](docs/traffic-cache.md)
+- [ ] Configure and verify the shared traffic store in production
 - [ ] Draw recent aircraft positions as fading trails
 - [ ] Follow a selected aircraft as it moves
 - [ ] Filter by altitude, aircraft type, airborne or ground status, and distance from an airport

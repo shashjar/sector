@@ -1,6 +1,10 @@
-import { MAX_QUERY_RADIUS_NM, normalizeResponse } from "@/lib/adsb";
+import { MAX_QUERY_RADIUS_NM, normalizeResponse, type TrafficPicture } from "@/lib/adsb";
 import { retryAfterMs } from "@/lib/trafficRetry";
 import { monitorUpstream } from "../upstream";
+import {
+  CACHE_MS, fresh, INITIAL_BACKOFF_MS, MIN_REQUEST_INTERVAL_MS, nextBackoff,
+  sharedTraffic, sharedTrafficEnabled, TRAFFIC_TIMEOUT_MS, type TrafficResult,
+} from "./shared";
 
 /**
  * Live traffic for a point and radius.
@@ -8,14 +12,9 @@ import { monitorUpstream } from "../upstream";
 
 const UPSTREAM = "https://api.adsb.lol/v2/point";
 const beginTraffic = monitorUpstream("traffic");
-const TIMEOUT_MS = 8000;
-const CACHE_MS = 5000;
-const MIN_REQUEST_INTERVAL_MS = 1000;
-const INITIAL_BACKOFF_MS = 30_000;
 
-// Shared by requests in this server process, including different tabs. This
-// is not a distributed quota across serverless instances or deployments.
-const cache = new Map<string, { aircraft: ReturnType<typeof normalizeResponse>; fetchedAt: number }>();
+// Identical requests share work here even when the cross-instance store is on.
+const cache = new Map<string, TrafficPicture>();
 let pending: { url: string; response: Promise<Response> } | null = null;
 let nextRequestAt = 0;
 let cooldownUntil = 0;
@@ -36,7 +35,7 @@ function rateLimited(until: number) {
 
 // Only successful public snapshots can be shared by the CDN. Do not let
 // a late hit on the in-process cache start another full cache window.
-function snapshotResponse(picture: { aircraft: ReturnType<typeof normalizeResponse>; fetchedAt: number }) {
+function snapshotResponse(picture: TrafficPicture) {
   const remaining = Math.floor((CACHE_MS - Math.max(0, Date.now() - picture.fetchedAt)) / 1000);
   const headers = new Headers({ "cache-control": "no-store" });
   if (remaining > 0) headers.set("Vercel-CDN-Cache-Control", `public, s-maxage=${remaining}`);
@@ -87,7 +86,7 @@ export async function GET(request: Request) {
   const now = Date.now();
 
   for (const [key, picture] of cache) {
-    if (now - picture.fetchedAt >= CACHE_MS) cache.delete(key);
+    if (!fresh(picture, now)) cache.delete(key);
   }
   const picture = cache.get(url);
   if (picture) {
@@ -95,11 +94,12 @@ export async function GET(request: Request) {
     return snapshotResponse(picture);
   }
   if (now < cooldownUntil) return rateLimited(cooldownUntil);
+  const shared = sharedTrafficEnabled();
   if (pending?.url === url) return (await pending.response).clone();
-  if (pending || now < nextRequestAt) return rateLimited(Math.max(nextRequestAt, now + 1000));
+  if (pending || (!shared && now < nextRequestAt)) return rateLimited(Math.max(nextRequestAt, now + MIN_REQUEST_INTERVAL_MS));
 
-  nextRequestAt = now + MIN_REQUEST_INTERVAL_MS;
-  const response = fetchTraffic(url);
+  if (!shared) nextRequestAt = now + MIN_REQUEST_INTERVAL_MS;
+  const response = fetchTraffic(url, shared);
   pending = { url, response };
   try {
     return (await response).clone();
@@ -108,9 +108,29 @@ export async function GET(request: Request) {
   }
 }
 
-async function fetchTraffic(url: string) {
+async function fetchTraffic(url: string, shared: boolean) {
+  const result = shared
+    ? await sharedTraffic(url, (delay) => requestTraffic(url, delay))
+    : await requestTraffic(url, backoffMs);
+  if (result instanceof Response) return result;
+  if ("delayMs" in result) {
+    cooldownUntil = Date.now() + result.delayMs;
+    if (!shared) backoffMs = nextBackoff(backoffMs);
+    return rateLimited(cooldownUntil);
+  }
+  const { picture } = result;
+  if (!fresh(picture)) {
+    return Response.json({ error: "traffic snapshot expired" }, { status: 503, headers: { "cache-control": "no-store" } });
+  }
+  backoffMs = INITIAL_BACKOFF_MS;
+  if (cache.size >= 64) cache.delete(cache.keys().next().value!);
+  cache.set(url, picture);
+  return snapshotResponse(picture);
+}
+
+async function requestTraffic(url: string, fallbackMs: number): Promise<TrafficResult> {
   const attempt = beginTraffic();
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const timeout = AbortSignal.timeout(TRAFFIC_TIMEOUT_MS);
   try {
     const key = process.env.ADSB_LOL_API_KEY?.trim();
     const response = await fetch(
@@ -129,10 +149,7 @@ async function fetchTraffic(url: string) {
 
     if (!response.ok) attempt.failure(response);
     if (response.status === 429) {
-      const delay = retryAfterMs(response.headers.get("retry-after"), backoffMs);
-      cooldownUntil = Date.now() + delay;
-      backoffMs = Math.min(backoffMs * 2, 5 * 60_000);
-      return rateLimited(cooldownUntil);
+      return { delayMs: retryAfterMs(response.headers.get("retry-after"), fallbackMs) };
     }
 
     if (!response.ok) {
@@ -149,11 +166,7 @@ async function fetchTraffic(url: string) {
     }
     const aircraft = normalizeResponse(data);
     attempt.success();
-    const picture = { aircraft, fetchedAt: Date.now() };
-    backoffMs = INITIAL_BACKOFF_MS;
-    if (cache.size >= 64) cache.delete(cache.keys().next().value!);
-    cache.set(url, picture);
-    return snapshotResponse(picture);
+    return { picture: { aircraft, fetchedAt: Date.now() } };
   } catch (error) {
     attempt.failure(timeout.aborted ? timeout.reason : error);
     // A timeout and a network failure are the same thing to the client: the

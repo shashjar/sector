@@ -5,6 +5,8 @@ beforeEach(async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.resetModules();
   vi.stubEnv("ADSB_LOL_API_KEY", "");
+  vi.stubEnv("TRAFFIC_REDIS_REST_URL", "");
+  vi.stubEnv("TRAFFIC_REDIS_REST_TOKEN", "");
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-09-12T18:00:00Z"));
   ({ GET } = await import("./route"));

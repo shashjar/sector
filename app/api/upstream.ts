@@ -1,5 +1,6 @@
 const services = {
   traffic: "adsb.lol",
+  trafficCache: "upstash",
   metar: "aviationweather.gov",
   taf: "aviationweather.gov",
   transcription: "ai-gateway",

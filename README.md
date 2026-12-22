@@ -50,7 +50,7 @@ npm run dev
 
 Needs `AI_GATEWAY_API_KEY` in `.env.local` for transcription and grounding. Other features can run without a key.
 
-Traffic is subject to [adsb.lol request quotas](https://www.adsb.lol/docs/open-data/free-adsb-api). For sustained use, set `ADSB_LOL_API_KEY` in the server environment to a key with sufficient allowance. The keyless limit of 500 daily requests per IP covers roughly 42 minutes of uninterrupted five-second polling from one uncached view. Identical public snapshots can be shared by Vercel’s CDN for up to five seconds. Changed map views may require different queries. Sector honors provider cooldowns and expires old positions during outages.
+Traffic is subject to [adsb.lol request quotas](https://www.adsb.lol/docs/open-data/free-adsb-api). For sustained use, set `ADSB_LOL_API_KEY` in the server environment to a key with sufficient allowance. The keyless limit of 500 daily requests per IP covers roughly 42 minutes of uninterrupted five-second polling from one uncached view. Identical public snapshots can be shared by Vercel’s CDN for up to five seconds. Changed map views may require different queries. Sector honors provider cooldowns and expires old positions during outages. See [sharing traffic across instances](docs/traffic-cache.md) for optional Redis configuration and failure behavior.
 
 ```bash
 npm test          # vitest
