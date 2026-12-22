@@ -7,7 +7,6 @@ import type { MapLayerMouseEvent } from "react-map-gl/maplibre";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import Map, {
-  AttributionControl,
   Layer,
   NavigationControl,
   ScaleControl,
@@ -28,6 +27,7 @@ import type { LonLat } from "@/lib/airspace";
 
 import { buildChartIcons } from "./chartIcons";
 import { chartLayers, CHART_SOURCES } from "./chartLayers";
+import { MapCredits } from "./MapCredits";
 import { ChartKey } from "./ChartKey";
 import { MapFallback, MapReady, type MapFailure, type MapStatus } from "./MapFallback";
 import { RadarLayer, RadarToggle, useRadar } from "./Radar";
@@ -219,9 +219,9 @@ export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirpo
 
         <NavigationControl position="bottom-right" showCompass={false} />
         <ScaleControl position="bottom-left" unit="nautical" />
-        <AttributionControl position="bottom-right" compact />
       </Map>
 
+      <MapCredits basemap={basemapId} radar={!!radar.snapshot} />
       <ChartKey basemap={basemapId} failed={chartError} />
 
       <div className="pointer-events-none absolute inset-x-3 top-14 flex flex-col items-start @min-[740px]:top-3 @min-[740px]:items-end">

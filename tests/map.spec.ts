@@ -38,3 +38,27 @@ test("changing layers and zooming keeps the weather source and airport data inta
   expect(assets).toHaveLength(2);
   expect(errors).toEqual([]);
 });
+
+test("source credits follow the map and stay clear of the scale on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.route("**/api/traffic?*", (route) =>
+    route.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
+  await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations: [] } }));
+  await page.goto("/");
+  const source = page.getByRole("link", { name: "Powered by Esri" });
+  const scale = page.locator(".maplibregl-ctrl-scale");
+  await expect(scale).toBeVisible();
+  for (const [layer, credit] of Object.entries({
+    Street: "Intermap", Satellite: "Earthstar", Sectional: "FAA Aeronautical", Aeronautical: "FAA NASR",
+  })) {
+    await page.getByRole("radio", { name: layer }).click();
+    await expect(source).toBeInViewport();
+    const bounds = (await scale.boundingBox())!;
+    expect(bounds.x + bounds.width).toBeLessThan((await source.boundingBox())!.x);
+    await page.getByRole("button", { name: "Map data credits" }).click();
+    const credits = page.getByRole("region", { name: "Map data credits" });
+    await expect(credits).toContainText(credit);
+    await expect(credits.getByRole("link", { name: "ODbL 1.0" })).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+});
