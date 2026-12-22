@@ -4,15 +4,17 @@ import { radioLabels } from "./radio.ts";
 import { evaluate } from "./evaluate.ts";
 import { matchers, recognizers } from "./models.ts";
 
-const [folder, condition, radioFolder] = process.argv.slice(2);
-const pooled = condition === "common";
-if (!folder || (pooled && !radioFolder)) throw new Error("Supply run directories. See scripts/speech/README.md.");
-const all = pooled ? [...labels, ...radioLabels] : condition === "radio" ? radioLabels : labels;
+const [folder, condition, radioFolder, extraFolder] = process.argv.slice(2);
+const pooled = condition === "common" || condition === "all";
+const folders = pooled ? [folder, radioFolder, ...(extraFolder ? [extraFolder] : [])] : [folder];
+if (folders.some(dir => !dir)) throw new Error("Supply run directories. See scripts/speech/README.md.");
+const all = pooled ? [...labels, ...radioLabels("radio"), ...(extraFolder ? radioLabels("extended") : [])]
+  : condition === "radio" || condition === "extended" ? radioLabels(condition) : labels;
 const hashes = new Map<string, string>();
 const unpriced = new Set<string>();
 const runs = await Promise.all(recognizers.map(async speech => {
   const rows = [];
-  for (const dir of pooled ? [folder, radioFolder] : [folder]) {
+  for (const dir of folders) {
     const file = dir + "/" + speech.split("/")[1] + ".jsonl";
     const data = (await readFile(file, "utf8")).trim().split(/\r?\n/).map(line => JSON.parse(line));
     for (const r of data) {
@@ -23,7 +25,7 @@ const runs = await Promise.all(recognizers.map(async speech => {
   }
   return { speech, rows };
 }));
-const subset = all.filter(l => pooled ? !unpriced.has(l.id) : !condition || condition === l.condition);
+const subset = all.filter(l => condition === "common" ? !unpriced.has(l.id) : condition === "all" || !condition || condition === l.condition);
 if (!subset.length) throw new Error("No matching clips.");
 for (const { speech, rows } of runs) {
   for (const grounding of matchers) {

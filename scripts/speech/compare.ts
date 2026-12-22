@@ -11,12 +11,14 @@ import { radioCorpus } from "./radio";
 import { matchers, recognizers } from "./models";
 
 async function benchmark() {
-  const [mode, run, ...extra] = process.argv.slice(2).filter(arg => arg !== "--radio");
+  const args = process.argv.slice(2);
+  const radio = args.includes("--extended") ? "extended" : args.includes("--radio") ? "radio" : null;
+  const [mode, run, ...extra] = radio ? args.filter(arg => arg !== "--" + radio) : args;
   if (extra.length || (mode === "--check" && run)) throw new Error("Unexpected arguments");
   if (!(mode === "--check" || mode === "--send" && run && /^[a-z0-9-]+$/.test(run))) {
     throw new Error("Use --check or --send <run-name>");
   }
-  const clips = process.argv.includes("--radio") ? await radioCorpus()
+  const clips = radio ? await radioCorpus(radio)
     : (await corpus()).map(clip => ({ ...clip, candidates: snapshot(clip.airport) }));
   const folder = ".cache/speech/" + run;
   for (const clip of clips) {

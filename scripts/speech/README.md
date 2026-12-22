@@ -79,4 +79,18 @@ node scripts/speech/report.mts .cache/speech/tower radio
 node scripts/speech/report.mts .cache/speech/pilot common .cache/speech/tower
 ```
 
+## Additional radio clips
+
+The separate `--extended` set contains 53 more licensed KAGC clips. The following commands download and validate those clips, run a **paid** comparison (159 transcriptions and up to 318 matches before retries) and score the output. Stop after the first two commands for a check without AI requests.
+
+```sh
+node scripts/speech/fetch-radio.mts --extended
+node --import ./.cache/speech/node_modules/tsx/dist/loader.mjs scripts/speech/compare.ts --check --extended
+node --env-file=.env.local --import ./.cache/speech/node_modules/tsx/dist/loader.mjs scripts/speech/compare.ts --send additional --extended
+node scripts/speech/report.mts .cache/speech/additional extended
+node scripts/speech/report.mts .cache/speech/pilot all .cache/speech/tower .cache/speech/additional
+```
+
+The `matching` object isolates matching time and reported cost. It excludes requests skipped on empty transcripts. The scorer now treats pilot readbacks as negative controls for controller clearances and excludes disputed actions from the hold-short count. The original comparison used the earlier scorer.
+
 The original eight-case check still accepts `--check` or `--send <origin>`. Add `--expanded` for all 27 synthetic clips. This separate endpoint check uses the server’s configured defaults and never sends the radio corpus.

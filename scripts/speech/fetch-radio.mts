@@ -13,15 +13,22 @@ async function get(url: URL) {
   if (!response.ok) throw new Error("Sample download failed with HTTP " + response.status);
   return response;
 }
-for (const [name, offset, length] of [["cmu", 0, 11], ["more", 7000, 12]] as const) {
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 1 || args[0] !== "--extended")) throw new Error("Expected --extended or no arguments");
+const extended = args.length > 0;
+const pending = new Set(radioLabels(extended ? "extended" : "radio").map(label => label.id));
+const windows = extended ? [16000, 45000, 67500, 90000, 124000, 180000, 310000].map(offset => [offset, 40])
+  : [[0, 11], [7000, 12]];
+const metadata = [];
+for (const [offset, length] of windows) {
   const url = new URL("/rows", origin);
   url.search = new URLSearchParams({ dataset, config: "default", split: "train", offset: String(offset), length: String(length) }).toString();
   const { rows } = await (await get(url)).json();
-  const metadata = [];
   for (const { row_idx: index, row } of rows) {
+    if (!pending.delete("kagc-" + index)) continue;
     const src = new URL(row.audio[0].src);
     const path = "/" + dataset + "/--/" + revision + "/--/default/train/" + index + "/audio/audio.wav";
-    if (!radioLabels.some(label => label.id === "kagc-" + index) || row.airport !== "kagc" ||
+    if (row.airport !== "kagc" ||
         src.origin !== origin || !["/assets", "/cached-assets"].some(prefix => src.pathname === prefix + path)) {
       throw new Error("Dataset changed. Review annotations before running the benchmark.");
     }
@@ -30,5 +37,6 @@ for (const [name, offset, length] of [["cmu", 0, 11], ["more", 7000, 12]] as con
     await writeFile(folder + "/cmu-" + index + ".wav", bytes);
     metadata.push({ row_idx: index, row: { airport: row.airport, tails: row.tails } });
   }
-  await writeFile(folder + "/" + name + ".json", JSON.stringify({ rows: metadata }));
 }
+if (pending.size) throw new Error("Missing rows " + [...pending].join(", "));
+await writeFile(folder + (extended ? "/extended.json" : "/radio.json"), JSON.stringify({ rows: metadata }));

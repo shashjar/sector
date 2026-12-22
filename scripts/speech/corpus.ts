@@ -14,7 +14,7 @@ type Example = {
 
 const original: Record<typeof cases[number]["id"], Action | null> = {
   full: "landing_clearance", hold: "hold_short", side: "landing_clearance",
-  readback: "landing_clearance", "leading-zero": "line_up_and_wait",
+  readback: null, "leading-zero": "line_up_and_wait",
   abbreviation: "takeoff_clearance", ambiguous: "hold_short", "no-identifier": null,
 };
 
