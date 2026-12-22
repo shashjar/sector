@@ -33,7 +33,9 @@ describe("shared traffic cache", () => {
   ])("refuses partial or unsafe configuration (%s)", async (endpoint, token) => {
     vi.stubEnv("TRAFFIC_REDIS_REST_URL", endpoint);
     vi.stubEnv("TRAFFIC_REDIS_REST_TOKEN", token);
-    expect((await GET(request())).status).toBe(503);
+    const response = await GET(request());
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ code: "unconfigured", error: "traffic cache setup required" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -46,7 +48,9 @@ describe("shared traffic cache", () => {
       const reply = await worker.GET(request());
       expect(reply.status).toBe(503);
       expect(reply.headers.get("cache-control")).toBe("no-store");
-      expect(await reply.json()).toEqual({ error: "traffic cache unavailable" });
+      expect(await reply.json()).toEqual(i === 0
+        ? { code: "unconfigured", error: "traffic cache setup required" }
+        : { error: "traffic cache unavailable" });
     }
     for (const [endpoint, init] of fetchMock.mock.calls) {
       expect(endpoint).toBe(url);

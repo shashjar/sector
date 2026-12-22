@@ -151,6 +151,11 @@ async function requestTraffic(url: string, fallbackMs: number): Promise<TrafficR
     if (response.status === 429) {
       return { delayMs: retryAfterMs(response.headers.get("retry-after"), fallbackMs) };
     }
+    if (response.status === 401 || response.status === 403) {
+      return Response.json({ code: "access_denied", error: "traffic access denied" }, {
+        status: 502, headers: { "cache-control": "no-store" },
+      });
+    }
 
     if (!response.ok) {
       return Response.json(

@@ -50,6 +50,23 @@ async function start(span = 0.5) {
 }
 
 describe("traffic for the scope and tuned field", () => {
+  it.each([
+    ["access_denied", "access-denied", 502],
+    ["unconfigured", "unconfigured", 503],
+  ])("separates %s from an empty sky and slows retries while old contacts expire", async (code, status, http) => {
+    request.mockResolvedValueOnce(batch(plane))
+      .mockResolvedValueOnce(Response.json({ code, error: "private details" }, { status: http }))
+      .mockResolvedValueOnce(batch());
+    const { state, snapshot } = await start();
+    expect(snapshot().callsigns).toHaveLength(1);
+    await advance();
+    expect(state()?.status).toBe(status);
+    await advance(55_000);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(snapshot().callsigns).toHaveLength(0);
+    await advance();
+    expect(state()?.status).toBe("empty");
+  });
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-22T00:00:00Z"));

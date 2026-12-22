@@ -17,6 +17,7 @@ const beginCacheRequest = monitorUpstream("trafficCache");
 const REDIS_TIMEOUT_MS = 1_500;
 // Allow for both Redis round trips and the eight-second provider timeout.
 const LEASE_MS = 15_000;
+class InvalidCacheConfiguration extends Error {}
 
 // Every script uses the same Redis hash slot. KEYS are the viewport snapshot,
 // global in-flight owner, global cooldown/spacing gate and next backoff.
@@ -75,7 +76,7 @@ async function runScript(script: string, keys: string[], args: (string | number)
   const url = process.env.TRAFFIC_REDIS_REST_URL?.trim();
   const token = process.env.TRAFFIC_REDIS_REST_TOKEN?.trim();
   if (!url || !token || !/^https:\/\/[a-z0-9-]+\.upstash\.io\/?$/i.test(url)) {
-    throw new Error("Invalid traffic cache configuration");
+    throw new InvalidCacheConfiguration("Invalid traffic cache configuration");
   }
   const response = await fetch(url, {
     method: "POST",
@@ -160,7 +161,11 @@ export async function sharedTraffic(
     attempt.failure(error);
     // Even if publication fails, keep a provider cooldown on this instance.
     if (providerDelay) return { delayMs: providerDelay };
-    return Response.json({ error: "traffic cache unavailable" }, {
+    const setup = error instanceof InvalidCacheConfiguration ||
+      (error instanceof Response && (error.status === 401 || error.status === 403));
+    return Response.json(setup
+      ? { code: "unconfigured", error: "traffic cache setup required" }
+      : { error: "traffic cache unavailable" }, {
       status: 503, headers: { "cache-control": "no-store" },
     });
   }

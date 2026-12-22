@@ -87,7 +87,7 @@ describe("traffic feed", () => {
     const response = await GET(request());
 
     expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ error: "traffic feed returned 403" });
+    expect(await response.json()).toEqual({ code: "access_denied", error: "traffic access denied" });
   });
 
   it("shares concurrent requests and cached snapshots without refreshing their age", async () => {

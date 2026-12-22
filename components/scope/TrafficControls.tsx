@@ -17,7 +17,15 @@ const message = {
   ],
   unreachable: [
     "Traffic feed unreachable",
-    "Showing the last known picture. Retrying every few seconds.",
+    "Retrying every few seconds. Older positions fade out.",
+  ],
+  unconfigured: [
+    "Traffic setup required",
+    "Sector’s shared cache needs attention. Retrying in one minute.",
+  ],
+  "access-denied": [
+    "Traffic access denied",
+    "The provider refused Sector’s request. Retrying in one minute.",
   ],
   "rate-limited": [
     "Traffic feed cooling down",
@@ -73,7 +81,10 @@ export function TrafficControls({ traffic, labels, setLabels, airports }: {
             className="h-9 rounded px-2 text-xs text-accent-bright hover:bg-surface-2">Close</button>
         </header>
         <div className="space-y-3 p-4">
-          {details && <p className="text-xs leading-relaxed text-text-dim">{details[1]}</p>}
+          {details && <p className="text-xs leading-relaxed text-text-dim">
+            <span className="block font-medium text-text">{details[0]}</span>
+            {details[1]}
+          </p>}
           <label className="flex min-h-10 cursor-pointer items-center gap-4">
             <span className="flex-1">Aircraft data blocks
               <span className="mt-1 block text-xs text-text-dim">Show callsign, altitude and speed. Zoom in to see more labels.</span>

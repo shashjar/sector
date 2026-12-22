@@ -37,6 +37,8 @@ export type TrafficStatus =
   | "empty"
   | "too-wide"
   | "rate-limited"
+  | "unconfigured"
+  | "access-denied"
   | "unreachable";
 
 const EMPTY: GeoJSON.FeatureCollection<GeoJSON.Point> = {
@@ -249,6 +251,17 @@ export function watchTraffic(
         backoffMs = Math.min(backoffMs * 2, 5 * 60_000);
         if (!tooWide) update({ status: "rate-limited", picture: displayed });
         return;
+      }
+      if (response.status === 502 || response.status === 503) {
+        const details = await response.json().catch(() => null);
+        if (controller.signal.aborted) return;
+        if (details?.code === "unconfigured" || details?.code === "access_denied") {
+          // Neither setup problem will improve with rapid retries.
+          nextPollAt = Date.now() + 60_000;
+          const status = details.code === "unconfigured" ? "unconfigured" : "access-denied";
+          if (!tooWide) update({ status, picture: displayed });
+          return;
+        }
       }
       if (!response.ok) throw new Error(`traffic: HTTP ${response.status}`);
       const picture = (await response.json()) as TrafficPicture;
