@@ -1,4 +1,5 @@
 import { LOOKBACK_HOURS, skyWithoutCeiling, type Observation } from "@/lib/metar";
+import { reportAge } from "@/lib/reportAge";
 
 function change(
   value: number | null,
@@ -27,7 +28,7 @@ function wind({ windDirDeg, windVariable, windSpeedKt, windGustKt }: Observation
 
 const columns = "grid grid-cols-[1.1fr_1fr_1.2fr_1.65fr] items-center gap-1 text-right";
 
-export function RecentMetars({ latest, history }: { latest: Observation; history: Observation[] }) {
+export function RecentMetars({ latest, history, now }: { latest: Observation; history: Observation[]; now: number }) {
   const reports = [latest, ...history];
   return (
     <details className="mt-4 border-t border-border pt-2">
@@ -76,6 +77,7 @@ export function RecentMetars({ latest, history }: { latest: Observation; history
                     {change(windSpeedKt, previous?.windSpeedKt)}
                   </span>
                 </summary>
+                <p className="mb-1 text-xs text-text-dim">{time.slice(0, 10)} UTC · {reportAge(observedAt, now)}</p>
                 <code className="mb-2 block rounded bg-bg p-2 text-xs wrap-anywhere">
                   {raw || "Raw report unavailable"}
                 </code>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { Taf } from "@/lib/taf";
+import { reportAge } from "@/lib/reportAge";
 import { retryAfterMs } from "@/lib/trafficRetry";
 
 const utc = new Intl.DateTimeFormat("en-US", {
@@ -11,7 +12,7 @@ function Forecast({ forecast, now }: { forecast: Taf; now: number }) {
   const periods = forecast.periods.filter((p) => p.to > now);
   return (
     <div className="tnum text-xs">
-      <p className="text-text-dim">Issued {utc.format(forecast.issuedAt)} UTC</p>
+      <p className="text-text-dim">Issued {utc.format(forecast.issuedAt)} UTC · {reportAge(forecast.issuedAt, now)}</p>
       <p className="mt-1">Valid {utc.format(forecast.validFrom)} – {utc.format(forecast.validTo)} UTC</p>
       <code className="my-2 block select-text rounded border border-border bg-bg p-2 leading-relaxed wrap-anywhere">
         {forecast.raw}

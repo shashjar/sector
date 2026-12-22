@@ -67,6 +67,11 @@ test("pinned weather follows the radio across the map and retunes", async ({ pag
   expect(forecasts).toEqual([]);
   await report.getByText("TAF forecast").click();
   await expect(report.getByText("TAF KSFO test report")).toBeVisible();
+  await expect(report.getByText(/^Issued .* UTC · .*min ago/)).toBeVisible();
+  await expect(report.getByRole("link", { name: "NOAA Aviation Weather Center" }))
+    .toHaveAttribute("href", "https://aviationweather.gov/");
+  await expect(report.getByRole("link", { name: "Flight Service" }))
+    .toHaveAttribute("href", /^https:\/\/www\.1800wxbrief\.com\//);
   await expect(report.getByText("Temporary", { exact: true })).toBeVisible();
   expect(forecasts).toEqual(["KSFO"]);
   expect(await report.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

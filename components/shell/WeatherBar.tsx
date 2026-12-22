@@ -3,6 +3,8 @@
 import { memo, useId, useState } from "react";
 
 import { AIRPORT_SYMBOLS } from "@/components/scope/airportSymbols";
+import { briefingLinks } from "@/lib/briefingLinks";
+import { reportAge } from "@/lib/reportAge";
 import { WEATHER_RADIUS_NM, type WeatherState } from "@/components/scope/useWeather";
 import {
   HPA_PER_INHG,
@@ -176,7 +178,7 @@ export const WeatherBar = memo(function WeatherBar({
   );
   const age = focused && (
     <span className="tnum shrink-0 text-xs text-text-dim">
-      {Math.round((now - focused.observedAt) / 60_000)} min ago
+      {reportAge(focused.observedAt, now)}
     </span>
   );
 
@@ -253,9 +255,17 @@ export const WeatherBar = memo(function WeatherBar({
               </p>
             )}
             <Conditions observation={focused} />
-            <RecentMetars key={`metars-${focused.icao}`} latest={focused} history={weather.history} />
+            <RecentMetars key={`metars-${focused.icao}`} latest={focused} history={weather.history} now={now} />
             <TafPanel key={`taf-${focused.icao}`} station={focused.icao} now={now} active={reportOpen} />
             {runways && <div className="mt-2 border-t border-border pt-3"><WindTable winds={runways} /></div>}
+            <div className="mt-3 border-t border-border pt-3 text-xs leading-relaxed text-text-dim">
+              METAR and TAF data from{" "}
+              <a className="text-text underline underline-offset-2" href={briefingLinks.weather}
+                target="_blank" rel="noreferrer">NOAA Aviation Weather Center</a>.
+              {" "}Reports can be delayed. For a full U.S. briefing, visit{" "}
+              <a className="text-text underline underline-offset-2" href={briefingLinks.flightService}
+                target="_blank" rel="noreferrer">Flight Service</a>.
+            </div>
           </section>
         </div>
       ) : <WeatherStatus {...weather} />}
