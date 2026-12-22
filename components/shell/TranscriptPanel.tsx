@@ -8,6 +8,7 @@ import type { TranscriptEntry } from "@/components/scope/useTranscripts";
 import type { TranscriptionMode } from "@/components/scope/useTranscriptionMode";
 import type { TunerState } from "@/components/scope/useTuner";
 import type { AircraftSelection } from "@/components/scope/useTraffic";
+import { LevelMeter } from "./LevelMeter";
 import { PracticeLink } from "./PracticeLink";
 import { TransmissionCard } from "./TransmissionCard";
 
@@ -43,7 +44,7 @@ export function TranscriptPanel({
   transcriptionMode: TranscriptionMode;
   onTranscribingChange: (transcribing: boolean) => void;
 }) {
-  const { transmissions, level, capturing, error } = segmenter;
+  const { transmissions, error } = segmenter;
   const reason = pauseMessage[transcriptionMode];
 
   const queued = transmissions.filter((clip) => transcripts.get(clip.id)?.status === "queued").length;
@@ -82,7 +83,7 @@ export function TranscriptPanel({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <TranscribeSwitch mode={transcriptionMode} onChange={onTranscribingChange} />
-          {tuner.feed ? <LevelMeter level={level} capturing={capturing} /> : null}
+          {tuner.worklet && visible ? <LevelMeter node={tuner.worklet} /> : null}
         </span>
       </div>
 
@@ -156,22 +157,6 @@ function Empty({ title, body, practice }: { title: string; body: string; practic
       <p className="text-[0.82rem] leading-relaxed text-text-faint">{body}</p>
       {practice && <div className="mt-4 w-full max-w-72"><PracticeLink listening={false} /></div>}
     </div>
-  );
-}
-
-/**
- * A live level meter.
- */
-function LevelMeter({ level, capturing }: { level: number; capturing: boolean }) {
-  return (
-    <span className="flex items-center gap-1.5" title={capturing ? "Receiving" : "Quiet"}>
-      <span className="flex h-3 w-9 items-end overflow-hidden rounded-sm bg-surface-2">
-        <span
-          className={`h-full transition-[width] duration-100 ${capturing ? "bg-accent" : "bg-border-strong"}`}
-          style={{ width: `${Math.round(level * 100)}%` }}
-        />
-      </span>
-    </span>
   );
 }
 

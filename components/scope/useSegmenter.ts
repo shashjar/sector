@@ -33,10 +33,6 @@ export interface Transmission {
 export interface SegmenterState {
   transmissions: Transmission[];
   noisePaused?: boolean;
-  /** Smoothed level, 0 to 1, for the meter. */
-  level: number;
-  /** True while a transmission is in progress. */
-  capturing: boolean;
   /** Set when the audio graph could not be built at all. */
   error: string | null;
 }
@@ -48,8 +44,6 @@ interface WorkletMessage {
   sampleRate?: number;
   durationSec?: number;
   reason?: "silence" | "max-length";
-  value?: number;
-  open?: boolean;
 }
 
 /**
@@ -81,8 +75,6 @@ export function useSegmenter(
   });
   const [transmissions, setTransmissions] = useState<Transmission[]>([]);
   const [noisePaused, setNoisePaused] = useState(false);
-  const [level, setLevel] = useState(0);
-  const [capturing, setCapturing] = useState(false);
   const urlsRef = useRef<string[]>([]);
   const counter = useRef(0);
   /** The feed the clips on screen came from, which outlives its connection. */
@@ -105,17 +97,6 @@ export function useSegmenter(
     const observeNoise = createNoiseGuard();
     const receive = (event: MessageEvent<WorkletMessage>) => {
       const message = event.data;
-
-      if (message.type === "level") {
-        setLevel(Math.min(1, (message.value ?? 0) * 12));
-        setCapturing(Boolean(message.open));
-        return;
-      }
-
-      if (message.type === "open") {
-        setCapturing(true);
-        return;
-      }
 
       if (message.type !== "transmission" || !message.samples) return;
 
@@ -147,8 +128,6 @@ export function useSegmenter(
     return () => {
       node.port.removeEventListener("message", receive);
       setNoisePaused(false);
-      setCapturing(false);
-      setLevel(0);
     };
   }, [node, mount]);
 
@@ -160,5 +139,5 @@ export function useSegmenter(
     };
   }, []);
 
-  return { transmissions, level, capturing, noisePaused, error };
+  return { transmissions, noisePaused, error };
 }

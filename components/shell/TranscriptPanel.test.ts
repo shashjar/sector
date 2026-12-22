@@ -32,7 +32,7 @@ function renderClip(mount: string, entry: Partial<TranscriptEntry> = {}) {
     replay: { playingId: null, toggle: vi.fn() },
     segmenter: {
       transmissions: [clip],
-      level: 0, capturing: false, error: null,
+      error: null,
     },
     transcripts: new Map<string, TranscriptEntry>([["clip", { status: "done", raw: turn.original, grounded: [turn], ...entry }]]),
     transcriptionMode: "enabled",
