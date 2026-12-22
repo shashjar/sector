@@ -1,6 +1,7 @@
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { generateObject, NoTranscriptGeneratedError, transcribe } from "ai";
 import { groundingPrompt } from "../../app/api/ground/prompt";
+import { groundingModel } from "../../app/api/ground/model";
 import { readGroundingRequest } from "../../app/api/ground/request";
 import { fieldRunways } from "../../app/api/ground/runways";
 import { verifyTransmissions } from "../../app/api/ground/verify";
@@ -74,7 +75,7 @@ async function benchmark() {
         data.candidates.runways = await fieldRunways(data.candidates);
         const prompt = groundingPrompt(data.transcript, data.candidates);
         if (mode === "--check") continue;
-        const result = await generateObject({ model: grounding, ...prompt, maxRetries: 1, abortSignal: AbortSignal.timeout(60000) });
+        const result = await generateObject({ ...groundingModel(grounding), ...prompt, maxRetries: 1, abortSignal: AbortSignal.timeout(60000) });
         let turns;
         try {
           turns = verifyTransmissions(data.transcript, result.object.transmissions, data.candidates);

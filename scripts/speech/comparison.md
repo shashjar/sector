@@ -1,5 +1,7 @@
 # Sector model comparison · 22 December 2026
 
+This is the original baseline. See the [follow-up on 103 clips](follow-up.md) for the current matcher, revised scoring and clearance checks.
+
 **Keep the current speech model for now. Evaluate Haiku 5.5 first for matching.** It retained the current pipeline’s correct callsign and runway counts, avoided two false takeoff labels on the same transcripts and reduced measured cost by 74%. The slowest responses took longer. No production model setting changed.
 
 The most important finding is a verification gap. A pilot reporting readiness can receive a **Cleared for takeoff** label in Sector. Require evidence of an actual clearance in the quoted words before displaying a clearance label. Keep the original audio and text available when the evidence is weak. This is a study tool.

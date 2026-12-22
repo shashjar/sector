@@ -62,11 +62,11 @@ npm run build:airspace   # regenerate airport/runway data from OurAirports
 python3 scripts/build-frequencies.py 2026-11-26   # rebuild from a dated FAA cycle
 ```
 
-Models are swappable by environment variable through the AI Gateway, since one key reaches every provider:
+These optional AI Gateway settings show the defaults. [The model evaluation](scripts/speech/follow-up.md) covers the tradeoffs and the remaining speech migration.
 
 ```
 TRANSCRIBE_MODEL=openai/gpt-4o-transcribe
-GROUND_MODEL=anthropic/claude-haiku-4.5
+GROUND_MODEL=anthropic/claude-haiku-5.5
 ```
 
 ## Layout

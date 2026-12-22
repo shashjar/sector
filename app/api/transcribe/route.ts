@@ -19,27 +19,9 @@ import { monitorUpstream } from "../upstream";
  */
 const MAX_BYTES = 2 * 1024 * 1024;
 
-/**
- * Chosen by testing four models on the same five KSFO Tower transmissions,
- * because general benchmarks say nothing useful about narrowband radio full of
- * proper nouns. An environment variable so the comparison can be repeated
- * without a deploy.
- *
- *   gpt-4o-transcribe   Best. Two of five effectively perfect, including
- *                       "Tower, United 1334, ILS 28R" and "line up and wait" —
- *                       exact phraseology, and the correct spoken form of a
- *                       callsign. Truncates rather than invents.
- *   whisper-1           Close. Captured the most complete exchange of any
- *                       model, but rambles, and on quiet audio hallucinates
- *                       whole sentences that were never said.
- *   gpt-4o-mini         Disqualified. Reported "runway 33R" where the aircraft
- *                       was cleared to 28R. A fabricated runway number is the
- *                       worst error this app can make.
- *   grok-stt            Unusable here. "Sorry, 9 13 34 L S 2 8 right."
- *
- * Truncation beats invention for our purposes: a missing word is a gap the
- * grounding layer can work around, while a confident wrong runway is not.
- */
+// Keep the recognizer unhinted. Even on this small sample, replacement
+// candidates lost runway numbers or changed a side. All models can invent
+// words on static. See scripts/speech/follow-up.md for the migration criteria.
 const MODEL = process.env.TRANSCRIBE_MODEL ?? "openai/gpt-4o-transcribe";
 const beginTranscription = monitorUpstream("transcription", MODEL);
 

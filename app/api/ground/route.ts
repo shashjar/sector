@@ -2,6 +2,7 @@ import { generateObject } from "ai";
 
 import { modelError } from "../modelError";
 import { monitorUpstream } from "../upstream";
+import { groundingModel } from "./model";
 import { readGroundingRequest } from "./request";
 import { fieldRunways } from "./runways";
 import { groundingPrompt } from "./prompt";
@@ -20,14 +21,8 @@ import { verifyTransmissions } from "./verify";
  * reaches the client. Only verified replacements can change the text.
  */
 
-/**
- * Instruction-following matters more than raw capability here: the job is to
- * pick from a supplied list and fill a schema, not to reason. Swappable by
- * environment variable through AI Gateway — the same one key reaches every
- * provider, so trying a different model costs a redeploy, not an integration.
- */
-const MODEL = process.env.GROUND_MODEL ?? "anthropic/claude-haiku-4.5";
-const beginGrounding = monitorUpstream("grounding", MODEL);
+const matcher = groundingModel(process.env.GROUND_MODEL?.trim() || undefined);
+const beginGrounding = monitorUpstream("grounding", matcher.model);
 
 export const maxDuration = 60;
 
@@ -46,7 +41,7 @@ export async function POST(request: Request) {
     const prompt = groundingPrompt(transcript, candidates);
     attempt = beginGrounding();
     const { object } = await generateObject({
-      model: MODEL,
+      ...matcher,
       ...prompt,
       maxRetries: 1,
       abortSignal: request.signal,
@@ -55,7 +50,7 @@ export async function POST(request: Request) {
 
     const transmissions = verifyTransmissions(transcript, object.transmissions, candidates);
 
-    return Response.json({ transmissions, model: MODEL });
+    return Response.json({ transmissions, model: matcher.model });
   } catch (error) {
     attempt?.failure(error, request.signal);
     return modelError("Traffic matching", error, request.signal);

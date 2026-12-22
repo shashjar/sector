@@ -5,6 +5,7 @@ import { runwayCandidates, type CandidateSet } from "@/lib/candidates";
 import { GroundingResponse } from "@/lib/grounding";
 import { spokenForms } from "@/lib/phonetics";
 import { POST } from "./route";
+import { groundingModel } from "./model";
 
 vi.mock("ai", () => ({ generateObject: vi.fn() }));
 
@@ -45,6 +46,18 @@ async function ground(transcript: string, transmissions: unknown[], context = ca
   expect(response.status).toBe(200);
   return GroundingResponse.parse(await response.json()).transmissions;
 }
+
+it("uses the evaluated matcher settings and keeps other model overrides provider-neutral", async () => {
+  expect(groundingModel()).toEqual({
+    model: "anthropic/claude-haiku-5.5",
+    providerOptions: { anthropic: { thinking: { type: "disabled" } } },
+  });
+  expect(groundingModel("other/model")).toEqual({ model: "other/model" });
+  await ground(turn.original, [turn]);
+  expect(vi.mocked(generateObject).mock.calls[0][0]).toMatchObject(
+    groundingModel(process.env.GROUND_MODEL?.trim() || undefined),
+  );
+});
 
 describe("callsign corrections", () => {
   it.each([
