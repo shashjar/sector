@@ -4,11 +4,9 @@ Reviewed 22 December 2026 against the application code and the linked provider p
 
 ## Decisions before wider release
 
-**LiveATC permission is unresolved.** The [LiveATC site](https://www.liveatc.net/) and [terms](https://www.liveatc.net/legal/) returned HTTP 403 during review. The [privacy policy](https://www.liveatc.net/privacy) was also unavailable. A [historical copy of a 2018 notice](https://forum.flightgear.org/viewtopic.php?f=18&t=34086) describes a prohibition on third-party products using the streams. Treat that as a warning. Current wording, exceptions, audio and listener-log retention and any permission specific to Sector remain unverified. Successful playback and a credit in the tuner establish no permission.
+**LiveATC.** The [terms of use](https://www.liveatc.net/legal/) and [airport listings](https://www.liveatc.net/search/?icao=kbos) were accessible in desktop Chrome on December 22, 2026. The general terms restrict third-party products and automated retrieval and require prior consultation for direct stream links. Sector assumes separate authorization for in-app playback and processing. The repository does not establish the scope of a private agreement. Keep attribution visible and use synthetic clips for automated testing. Replay-only still connects to LiveATC and copies clips locally.
 
-1. Pause expansion and automated live-audio checks. For public use pending review, prefer linking to LiveATC and using scripted or separately licensed audio in Sector. Use the synthetic fixture in [browser tests](../README.md#browser-tests). Replay-only still connects to LiveATC and copies clips locally.
-2. Obtain and record the current terms and written authorization covering browser playback and reconnects, segmentation, local replay, third-party AI processing and retries, transcript display, derived matches and retention. Confirm whether automated smoke tests, public access, commercial use, attribution and any future recording, export or redistribution have separate conditions. Record scope, expiry and deletion requirements before relying on approval.
-3. Confirm the Esri entitlement and visible map credits below. Check traffic and weather quotas across the whole deployment. Verify actual AI routes and content-handling terms before promising a retention period.
+Confirm the Esri entitlement and visible map credits below. Check traffic and weather quotas across the whole deployment. Verify actual AI routes and content-handling terms before promising a retention period.
 
 ## What leaves the browser
 
