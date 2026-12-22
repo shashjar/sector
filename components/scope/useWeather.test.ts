@@ -380,7 +380,7 @@ describe("weather map and bar", () => {
     fetchWeather.mockResolvedValueOnce(batch(late)).mockResolvedValueOnce(batch(late));
     const { map, state, bar } = await start();
     expect(bar()).toContain("Stale METAR");
-    expect(bar()).toContain("177 min ago");
+    expect(bar()).toContain("2 hr 57 min ago");
     expect(bar()).not.toMatch(/VFR|RWY|Favors/);
     expect(state().focusedRunways).toBeNull();
     await vi.advanceTimersByTimeAsync(210_000);
