@@ -24,6 +24,7 @@ import { useTranscriptVisibility } from "@/components/shell/useTranscriptVisibil
 import { TunerBar } from "@/components/shell/TunerBar";
 import { WeatherBar } from "@/components/shell/WeatherBar";
 import { Settings } from "@/components/shell/Settings";
+import { FirstListen, type Tour } from "@/components/shell/FirstListen";
 import { rememberReceiver } from "@/components/shell/savedAirports";
 import { useListeningShortcuts } from "@/components/shell/useListeningShortcuts";
 import { PreferencesContext, useDisplaySettings } from "@/components/shell/preferences";
@@ -89,6 +90,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
   const [mapStatus, setMapStatus] = useState<MapStatus>("loading");
   const mapReady = mapStatus === "ready";
   const [selected, setSelected] = useState<SelectedAirport | AircraftSelection | null>(null);
+  const [tour, setTour] = useState<Tour | null>(null);
   const airport = selected && "ident" in selected ? selected : null;
   const aircraft = selected && "id" in selected ? selected : null;
   const [frequencies, setFrequencies] = useState<Record<string, Frequency[]> | null>();
@@ -221,6 +223,31 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
     setSelected(null);
   }
 
+  function startGuide() {
+    if (panel.compact) panel.setVisible(false);
+    setTour("listening");
+  }
+
+  function pickTarget() {
+    const map = mapRef.current;
+    if (!map) return false;
+    const bounds = map.getBounds();
+    const center = map.project(map.getCenter());
+    let choice: AircraftSelection | undefined;
+    let nearest = Infinity;
+    for (const { properties, geometry } of traffic.getFeatures().features) {
+      const [lon, lat] = geometry.coordinates;
+      if (!properties || !bounds.contains([lon, lat])) continue;
+      const distance = center.dist(map.project([lon, lat]));
+      if (distance >= nearest || !traffic.locate(properties.id)) continue;
+      choice = { id: properties.id, callsign: properties.callsign };
+      nearest = distance;
+    }
+    if (!choice) return false;
+    showAircraft(choice);
+    return true;
+  }
+
   function showAirport(target: Airport, feed?: Feed) {
     if (feed) handleTune(feed);
     else setSelected(target);
@@ -235,16 +262,23 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
     }
   }
 
+  const jfk = airports?.byIdent.get("KJFK");
   return (
     <div className="flex h-full flex-col">
       <WeatherBar
-        settings={<Settings display={display} transcription={transcription} tuner={tuner}
+        settings={<Settings display={display} transcription={transcription} tuner={tuner} startGuide={startGuide}
           listening={!!tuner.feed || segmenter.transmissions.length > 0} />}
         weather={weather}
         tunedIdent={feedAirport?.ident}
         pinned={weatherPinned}
         onPinChange={setWeatherPinned}
       />
+
+      {tour && <FirstListen stage={tour} change={setTour} tuner={tuner} traffic={traffic}
+        mapStatus={mapStatus} transcribing={transcribing} aircraft={aircraft?.id} airport={airport?.ident}
+        showJfk={jfk ? () => { showAirport(jfk); if (panel.compact) panel.setVisible(false); } : undefined}
+        skipAudio={() => { setSelected(null); setTour("traffic"); }}
+        pickTarget={pickTarget} />}
 
       <div className="relative flex min-h-0 flex-1">
         <main inert={panel.compact && panel.visible} className="@container relative min-w-0 flex-1 bg-scope-void">
@@ -271,6 +305,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
 
           {aircraft ? (
             <AircraftPanel
+              onFollow={tour && (tuner.feed || tour === "traffic") ? () => setTour("complete") : undefined}
               key={aircraft.id}
               selection={aircraft}
               mapRef={mapReady ? mapRef : null}
@@ -300,6 +335,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
         </main>
 
         <TranscriptPanel
+          startGuide={tour ? undefined : startGuide}
           onFlag={flagClip}
           onListenFirstChange={listenFirst => display.update({ listenFirst })}
           manual={manual}

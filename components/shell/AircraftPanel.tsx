@@ -24,7 +24,7 @@ function historyFor(
 }
 
 export function AircraftPanel({
-  selection, traffic, mapRef, transmissions, transcripts, replay, onClose,
+  selection, traffic, mapRef, transmissions, transcripts, replay, onClose, onFollow,
 }: {
   selection: AircraftSelection;
   traffic: TrafficFrames;
@@ -33,6 +33,7 @@ export function AircraftPanel({
   transcripts: Map<string, TranscriptEntry>;
   replay: Replay;
   onClose: () => void;
+  onFollow?: () => void;
 }) {
   const current = useSyncExternalStore(traffic.subscribe, traffic.getSelection, traffic.getSelection);
   const contact = current?.aircraft.id === selection.id ? current : null;
@@ -66,7 +67,10 @@ export function AircraftPanel({
             aria-pressed={following}
             aria-label="Follow aircraft"
             title={following ? "Stop following, or pan the map" : "Keep this aircraft in view"}
-            onClick={() => setFollowing(!following)}
+            onClick={() => {
+              if (!following) onFollow?.();
+              setFollowing(!following);
+            }}
             className="h-8 shrink-0 rounded border border-border-strong px-2 text-xs text-text hover:bg-surface-2 aria-pressed:border-accent aria-pressed:text-accent-bright"
           >
             {following ? "Following" : "Follow"}

@@ -103,7 +103,7 @@ function Guide() {
   );
 }
 
-export function Settings({ listening, ...props }: SettingsProps & { listening: boolean }) {
+export function Settings({ listening, startGuide, ...props }: SettingsProps & { listening: boolean; startGuide: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState<"Settings" | "Guide" | null>(null);
   return (
@@ -136,6 +136,9 @@ export function Settings({ listening, ...props }: SettingsProps & { listening: b
               </span>
               <span className="text-accent-bright" aria-hidden="true">→</span>
             </Link>
+            {page === "Guide" && <button type="button"
+              className="mb-4 min-h-10 w-full rounded-md bg-accent px-3 text-sm font-medium text-bg hover:bg-accent-bright"
+              onClick={() => { dialog.current?.close(); startGuide(); }}>Guide my first listen</button>}
             {page === "Settings" ? <Preferences {...props} /> : page === "Guide" && <Guide />}
             <p className="mt-4 rounded border border-accent/30 bg-accent-wash p-3 text-xs leading-relaxed">
               <strong className="font-medium text-accent-bright">For study only.</strong> Traffic and weather can be delayed or incomplete. AI transcripts and wind-favored runways can be wrong. Use official sources for flight decisions and navigation.

@@ -32,6 +32,7 @@ interface TranscriptPanelProps {
   onFlag: FlagClip;
   onListenFirstChange: (value: boolean) => void;
   manual?: ManualTranscription;
+  startGuide?: () => void;
   visible?: boolean;
   overlay?: boolean;
   onClose?: () => void;
@@ -53,6 +54,7 @@ export function TranscriptPanel(props: TranscriptPanelProps) {
 }
 
 function ReceiverPanel({
+  startGuide,
   onFlag,
   bookmarks,
   onListenFirstChange,
@@ -237,6 +239,7 @@ function ReceiverPanel({
       ) : !tuner.feed ? (
         <Empty
           title="Nothing tuned"
+          startGuide={startGuide}
           practice
           body="Open airport search to browse receivers, or pick an airport with an amber dot on the map."
         />
@@ -261,11 +264,17 @@ function ReceiverPanel({
   );
 }
 
-function Empty({ title, body, practice }: { title: string; body: string; practice?: boolean }) {
+function Empty({ title, body, practice, startGuide }: {
+  title: string; body: string; practice?: boolean; startGuide?: () => void;
+}) {
   return (
     <div className="flex min-h-20 flex-1 flex-col items-center justify-center-safe gap-2 overflow-auto px-6 py-3 text-center">
       <p className="text-[0.9rem] text-text-dim">{title}</p>
       <p className="text-[0.82rem] leading-relaxed text-text-faint">{body}</p>
+      {startGuide && <button type="button" onClick={startGuide}
+        className="min-h-10 shrink-0 rounded-md border border-border-strong px-4 text-[0.82rem] text-text hover:border-accent hover:text-accent-bright">
+        Guide my first listen
+      </button>}
       {practice && (
         <div className="mt-4 w-full max-w-72">
           <PracticeLink listening={false} />

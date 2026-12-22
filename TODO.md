@@ -234,7 +234,7 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 - [ ] Compare callsign, runway, hold-short instructions, heading, altitude, frequency and squawk with the scenario. Accept equivalent phrasing and explain consequential omissions.
 - [x] Add a student pilot mode with ATC terms, expanded abbreviations and instruction explanations on demand
 - [x] Show phonetic callsign spellings and explain how to read aircraft data blocks
-- [ ] Offer a guided first session at a busy airport that shows how to tune in and follow an aircraft
+- [x] Offer a guided first session at a busy airport that shows how to tune in and follow an aircraft
 
 ### Plan and rehearse a cross-country
 
