@@ -36,7 +36,8 @@ import type { AirportGuides } from "./useAirportGuides";
 import { ChartKey } from "./ChartKey";
 import { MapFallback, MapReady, type MapFailure, type MapStatus } from "./MapFallback";
 import { RadarLayer, RadarToggle, useRadar } from "./Radar";
-import { TrailsLayer, TrailsToggle } from "./TrailsLayer";
+import { TrafficControls } from "./TrafficControls";
+import { TrailsLayer } from "./TrailsLayer";
 import { BasemapSwitcher } from "./BasemapSwitcher";
 import {
   AIRPORT_PICK,
@@ -115,6 +116,7 @@ function MapScene({
   const pending = useRef<MapView | null>(null);
   const runways = useRunways();
   const radar = useRadar();
+  const [labels, setLabels] = useState(true);
   const chart = basemapId === "aeronautical";
   const [chartError, setChartError] = useState(false);
   const [hovering, setHovering] = useState(false);
@@ -284,7 +286,9 @@ function MapScene({
         onLoad={(event) => {
           registerIcons(event);
         }}
-        interactiveLayerIds={[AIRPORT_PICK, AIRPORT_LABEL, TRAFFIC_LAYER, TRAFFIC_LABEL_LAYER]}
+        interactiveLayerIds={labels
+          ? [AIRPORT_PICK, AIRPORT_LABEL, TRAFFIC_LAYER, TRAFFIC_LABEL_LAYER]
+          : [AIRPORT_PICK, AIRPORT_LABEL, TRAFFIC_LAYER]}
         onClick={handleClick}
         onMouseEnter={() => setHovering(true)}
         onMouseLeave={() => setHovering(false)}
@@ -320,7 +324,7 @@ function MapScene({
           <Layer {...feedBadgeLayer} />
         </Source>
 
-        <TrafficLayer traffic={traffic} />
+        <TrafficLayer traffic={traffic} labels={labels} />
         <TrailsLayer traffic={traffic} />
 
         <NavigationControl position="bottom-right" showCompass={false} />
@@ -339,9 +343,8 @@ function MapScene({
 
       <div className="pointer-events-none absolute inset-x-3 top-14 flex flex-col items-start @min-[740px]:top-3 @min-[740px]:items-end">
         <BasemapSwitcher value={basemapId} onChange={selectBasemap} />
-        <div className="mt-2 flex w-full items-start justify-between gap-2">
-          <TrafficStatus traffic={traffic} />
-          <TrailsToggle traffic={traffic} />
+        <div className="mt-2 flex w-full items-start justify-end gap-2 [@media(max-height:440px)]:pr-9">
+          <TrafficControls traffic={traffic} labels={labels} setLabels={setLabels} />
           <RadarToggle radar={radar} />
         </div>
         <div className="pointer-events-auto mt-1 self-start">
@@ -378,51 +381,16 @@ function MapScene({
   );
 }
 
-function TrafficLayer({ traffic }: { traffic: TrafficFrames }) {
+const hiddenLabels = { ...trafficLabelLayer.layout, visibility: "none" as const };
+
+function TrafficLayer({ traffic, labels }: { traffic: TrafficFrames; labels: boolean }) {
   const features = useSyncExternalStore(traffic.subscribe, traffic.getFeatures, traffic.getFeatures);
   return (
     <Source id={TRAFFIC_SOURCE} type="geojson" data={features}>
       <Layer {...selectionLayer} />
+      {/* MapLibre checks collisions from top to bottom. Place symbols first. */}
+      <Layer {...trafficLabelLayer} layout={labels ? trafficLabelLayer.layout : hiddenLabels} />
       <Layer {...trafficLayer} />
-      <Layer {...trafficLabelLayer} />
     </Source>
-  );
-}
-
-function TrafficStatus({ traffic }: { traffic: TrafficFrames }) {
-  const { status, count } = useSyncExternalStore(traffic.subscribe, traffic.getBadge, traffic.getBadge);
-  if (status === "ok") {
-    return (
-      <p className="inline-block shrink-0 rounded border border-border bg-surface/90 px-2 py-1 font-mono text-[0.68rem] uppercase tracking-[0.1em] text-text-dim backdrop-blur-sm">
-        {count} contact{count === 1 ? "" : "s"}
-      </p>
-    );
-  }
-
-  const message = {
-    loading: ["Acquiring traffic", "Asking the receiver network for this area."],
-    empty: [
-      "No aircraft in view",
-      "Coverage comes from volunteer receivers, so quiet areas may simply be unheard rather than empty.",
-    ],
-    "too-wide": [
-      "Zoomed out too far for traffic",
-      "The feed serves a 250 nm radius at most. Zoom in to see contacts.",
-    ],
-    unreachable: [
-      "Traffic feed unreachable",
-      "Showing the last known picture. Retrying every few seconds.",
-    ],
-    "rate-limited": [
-      "Traffic feed cooling down",
-      "The provider is limiting requests. Traffic will resume automatically; old contacts fade out while waiting.",
-    ],
-  }[status];
-
-  return (
-    <div className="pointer-events-auto min-w-0 max-w-xs rounded border border-border-strong bg-surface/95 px-2 py-1.5 backdrop-blur-sm">
-      <p className="text-xs text-text" title={message[1]}>{message[0]}</p>
-      <p className="mt-0.5 hidden text-[0.75rem] leading-snug text-text-dim @min-[580px]:[@media(min-height:441px)]:block">{message[1]}</p>
-    </div>
   );
 }

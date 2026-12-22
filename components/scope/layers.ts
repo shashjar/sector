@@ -223,7 +223,9 @@ export const trafficLayer: LayerProps = {
     "icon-rotate": ["get", "track"],
     "icon-rotation-alignment": "map",
     "icon-allow-overlap": true,
-    "icon-ignore-placement": true,
+    // Always show the aircraft, but reserve space so labels avoid its symbol.
+    "icon-ignore-placement": false,
+    "icon-padding": 0,
     "icon-size": ["interpolate", ["linear"], ["zoom"], 7, 0.6, 12, 0.85, 16, 1.1],
   },
   paint: {
@@ -234,7 +236,7 @@ export const trafficLayer: LayerProps = {
 /**
  * Aircraft data blocks.
  */
-export const trafficLabelLayer: LayerProps = {
+export const trafficLabelLayer: SymbolLayerSpecification = {
   id: TRAFFIC_LABEL_LAYER,
   type: "symbol",
   source: TRAFFIC_SOURCE,
@@ -251,9 +253,10 @@ export const trafficLabelLayer: LayerProps = {
     ],
     "text-font": ["Noto Sans Bold"],
     "text-size": 10,
-    "text-offset": ["case", ["get", "selected"], ["literal", [1.9, 0]], ["literal", [1.1, 0]]],
-    "text-anchor": "left",
-    "text-justify": "left",
+    "symbol-sort-key": ["case", ["get", "selected"], 0, 1],
+    "text-variable-anchor": ["left", "right", "top", "bottom"],
+    "text-radial-offset": ["case", ["get", "selected"], 2, 1.6],
+    "text-justify": "auto",
     "text-padding": 3,
     "text-line-height": 1.15,
     "text-optional": true,

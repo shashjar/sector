@@ -16,9 +16,12 @@ test("follow moves with the selected aircraft, keeps zoom and releases the camer
     route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const trails = page.getByRole("button", { name: "Aircraft trails" });
-  await expect(trails).toHaveAttribute("aria-pressed", "false");
+  const display = page.getByRole("button", { name: /Aircraft display/ });
+  const trails = page.getByRole("checkbox", { name: /Aircraft trails/ });
+  await display.click();
+  await expect(trails).not.toBeChecked();
   await trails.click();
+  await page.keyboard.press("Escape");
   await expect(page.getByText("1 contact", { exact: true })).toBeVisible();
   const bounds = (await page.locator(".maplibregl-canvas").boundingBox())!;
   const x = bounds.x + bounds.width / 2;
@@ -43,8 +46,9 @@ test("follow moves with the selected aircraft, keeps zoom and releases the camer
   await page.mouse.move(x + 60, y + 10, { steps: 10 });
   await page.mouse.up();
   await expect(follow).toHaveAttribute("aria-pressed", "false");
-  await expect(trails).toHaveAttribute("aria-pressed", "true");
+  await display.click();
+  await expect(trails).toBeChecked();
   await trails.click();
-  await expect(trails).toHaveAttribute("aria-pressed", "false");
+  await expect(trails).not.toBeChecked();
   expect(errors).toEqual([]);
 });

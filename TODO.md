@@ -85,7 +85,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Draw recent aircraft positions as fading trails
 - [x] Follow a selected aircraft as it moves
 - [ ] Filter by altitude, aircraft type, airborne or ground status, and distance from an airport
-- [ ] Allow hiding aircraft data blocks and improve label placement in congested airspace
+- [x] Allow hiding aircraft data blocks and improve label placement in congested airspace
 - [x] Show live ADS-B traffic with callsign, altitude, climb/descent and groundspeed
 - [x] Estimate positions between updates and fade out stale contacts
 - [x] Slow down traffic polling, share identical requests and back off when the provider rate limits us

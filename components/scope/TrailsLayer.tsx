@@ -27,23 +27,3 @@ export function TrailsLayer({ traffic }: { traffic: TrafficFrames }) {
     </Source>
   );
 }
-
-export function TrailsToggle({ traffic }: { traffic: TrafficFrames }) {
-  const enabled = useSyncExternalStore(traffic.subscribe, traffic.trailsEnabled, traffic.trailsEnabled);
-  return (
-    <button
-      type="button"
-      aria-label="Aircraft trails"
-      aria-pressed={enabled}
-      title="Show reported aircraft positions from the last minute. Older dots fade."
-      onClick={traffic.toggleTrails}
-      className="pointer-events-auto ml-auto flex shrink-0 cursor-pointer items-center gap-1.5 rounded border border-border-strong bg-surface/95 px-2 py-1.5 text-xs text-text hover:bg-surface-2 aria-pressed:border-accent"
-    >
-      <svg viewBox="0 0 18 18" width="16" height="16" fill="currentColor" aria-hidden="true" className={enabled ? "text-accent-bright" : "text-text-dim"}>
-        <circle cx="2" cy="14" r="1" opacity=".5" /><circle cx="6" cy="12" r="1.35" opacity=".75" />
-        <circle cx="10" cy="9" r="1.7" /><path d="m11 3 6-2-2 6-1-3z" />
-      </svg>
-      <span className="hidden @min-[450px]:inline">Trails</span>
-    </button>
-  );
-}

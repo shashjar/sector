@@ -89,7 +89,17 @@ describe("scope layers", () => {
   });
 
   it("accepts the traffic layers, including the formatted data block", () => {
-    expect(validate([selectionLayer, trafficLayer, trafficLabelLayer])).toEqual([]);
+    expect(validate([selectionLayer, trafficLabelLayer, trafficLayer])).toEqual([]);
+  });
+
+  it("keeps markers clear of labels and gives the selected data block first choice of anchor", () => {
+    expect(layoutOf(trafficLayer)).toMatchObject({ "icon-allow-overlap": true, "icon-ignore-placement": false });
+    expect(trafficLabelLayer.layout?.["text-variable-anchor"]).toEqual(["left", "right", "top", "bottom"]);
+    const result = createExpression(trafficLabelLayer.layout?.["symbol-sort-key"], "symbol-sort-key");
+    if (result.result === "error") throw result.value;
+    const priority = (selected: boolean) =>
+      result.value.evaluate({ zoom: 12 }, { type: "Point", properties: { selected } });
+    expect(priority(true)).toBeLessThan(priority(false));
   });
 
   it("chooses a dot only for an unknown track, including while selected", () => {
