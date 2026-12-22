@@ -13,7 +13,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 ## ATC Audio
 
-- [ ] Show when speech was last detected alongside the connection status
+- [x] Show when speech was last detected alongside the connection status
 - [x] Detect persistent background noise that repeatedly triggers transcription and pause automatic uploads until speech detection recovers
 - [x] Add volume and mute controls that leave transmission capture running
 - [x] Tune a LiveATC feed, stop listening and reconnect after a dropped stream

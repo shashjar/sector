@@ -276,6 +276,7 @@ export function Cockpit() {
       </div>
 
       <TunerBar
+        segmenter={segmenter}
         tuner={tuner}
         onRecenter={() => {
           if (panel.compact) panel.setVisible(false);

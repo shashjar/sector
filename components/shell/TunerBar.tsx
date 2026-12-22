@@ -1,6 +1,7 @@
 "use client";
 
 import { useNow } from "@/components/useNow";
+import type { SegmenterState } from "@/components/scope/useSegmenter";
 import type { TunerState } from "@/components/scope/useTuner";
 import { VolumeControl } from "./VolumeControl";
 
@@ -10,14 +11,15 @@ import { VolumeControl } from "./VolumeControl";
  */
 interface TunerBarProps {
   tuner: TunerState;
+  segmenter: SegmenterState;
   onRecenter: () => void;
   panelControl?: React.ReactNode;
 }
 
-export function TunerBar({ tuner, onRecenter, panelControl }: TunerBarProps) {
+export function TunerBar({ tuner, segmenter, onRecenter, panelControl }: TunerBarProps) {
   return (
     <footer className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-border bg-surface px-2 pt-1.5 pb-[max(.375rem,env(safe-area-inset-bottom))] min-[720px]:flex-nowrap min-[720px]:gap-3 sm:px-4">
-      {tuner.feed ? <Transport tuner={tuner} onRecenter={onRecenter} /> : <Idle />}
+      {tuner.feed ? <Transport tuner={tuner} segmenter={segmenter} onRecenter={onRecenter} /> : <Idle />}
 
       <p className="ml-auto shrink-0 text-[0.7rem] leading-tight text-text-dim max-[420px]:hidden">
         <span className="hidden lg:inline">Audio via </span>
@@ -58,9 +60,29 @@ const STATE_COPY: Record<
   dropped: { text: "Reconnecting", dot: "bg-accent animate-pulse", tone: "text-accent" },
 };
 
-function Transport({ tuner, onRecenter }: TunerBarProps) {
+// Replay history outlives a stop. A retry keeps the same listening session,
+// but tuning the same receiver again must start with a clean activity clock.
+function speechActivity(tuner: TunerState, segmenter: SegmenterState, now: number) {
+  const { feed, tunedAt } = tuner;
+  if (!feed || tunedAt === null || !now) return null;
+  const clip = segmenter.transmissions.findLast((entry) =>
+    entry.mount === feed.mount && entry.receivedAt >= tunedAt && !entry.noisePaused);
+  if (!clip) {
+    if (segmenter.noisePaused) return "Steady noise detected";
+    if (tuner.status !== "live") return null;
+    return segmenter.error ? "Speech detection unavailable" : "No speech detected yet";
+  }
+  const seconds = Math.max(0, Math.floor((now - clip.receivedAt) / 1000));
+  if (seconds < 2) return "Possible speech just now";
+  const age = seconds < 60 ? `${seconds}s`
+    : seconds < 3600 ? `${Math.floor(seconds / 60)}m` : `${Math.floor(seconds / 3600)}h`;
+  return `Possible speech ${age} ago`;
+}
+
+function Transport({ tuner, segmenter, onRecenter }: TunerBarProps) {
   const now = useNow(1000);
   const state = STATE_COPY[tuner.status];
+  const activity = speechActivity(tuner, segmenter, now);
 
   const elapsed =
     now === 0 || tuner.tunedAt === null
@@ -69,21 +91,35 @@ function Transport({ tuner, onRecenter }: TunerBarProps) {
 
   return (
     <>
-      <div className="flex min-w-0 basis-full items-center gap-2 px-1 min-[720px]:basis-auto min-[720px]:px-0">
-        <span className="flex shrink-0 items-center gap-1.5">
-          <span
-            className={`inline-block h-2 w-2 rounded-full ${state.dot}`}
-            aria-hidden="true"
-          />
-          <span className={`font-mono text-[0.68rem] tracking-[0.06em] ${state.tone}`}>
-            {state.text.toUpperCase()}
-          </span>
-        </span>
-        <span className="min-w-0 truncate text-[0.82rem] text-text" title={tuner.feed?.label}>
-          {tuner.feed?.label}
-        </span>
+      {/* Keep the adjacent transport buttons still as the activity label changes. */}
+      <div className="flex h-9 min-w-0 basis-full items-center gap-2 px-1 min-[720px]:basis-72 min-[720px]:px-0">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 leading-tight">
+            <span role="status" className="flex shrink-0 items-center gap-1.5">
+              <span
+                className={`inline-block h-2 w-2 rounded-full ${state.dot}`}
+                aria-hidden="true"
+              />
+              <span className={`font-mono text-[0.68rem] tracking-[0.06em] ${state.tone}`}>
+                {state.text.toUpperCase()}
+              </span>
+            </span>
+            <span className="truncate text-[0.82rem] text-text" title={tuner.feed?.label}>
+              {tuner.feed?.label}
+            </span>
+          </div>
+          {activity && (
+            <p
+              className="tnum mt-0.5 truncate text-[0.72rem] leading-tight text-text-dim"
+              title="Estimated from captured audio. Noise can trigger detection. No transcript is required."
+            >
+              {activity}
+            </p>
+          )}
+        </div>
         {elapsed !== null && tuner.status === "live" ? (
-          <span className="tnum ml-auto shrink-0 text-xs text-text-dim">
+          <span className="tnum ml-auto shrink-0 text-xs text-text-dim" title="Time tuned">
+            <span className="sr-only">Time tuned </span>
             {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
           </span>
         ) : null}
