@@ -40,14 +40,20 @@ export async function listPanels() {
 
 export async function loadPanel(name: string): Promise<Panel> {
   const record = await run("readonly", store => store.get(name));
-  if (!(record?.blob instanceof Blob) || record.blob.type !== "image/jpeg" || !validMarkers(record.markers)) {
+  // Keep reading the original Blob records without migrating or rewriting
+  // any saved photo until the user explicitly saves changes.
+  const blob = record?.bytes instanceof ArrayBuffer
+    ? new Blob([record.bytes], { type: "image/jpeg" }) : record?.blob;
+  if (!(blob instanceof Blob) || blob.type !== "image/jpeg" || !validMarkers(record.markers)) {
     throw new Error("This saved panel is unavailable.");
   }
-  return { name, photo: await readPanelPhoto(record.blob, true), markers: record.markers };
+  return { name, photo: await readPanelPhoto(blob, true), markers: record.markers };
 }
 
-export function savePanel(panel: Panel, overwrite: boolean) {
-  const record = { blob: panel.photo.blob, markers: panel.markers };
+export async function savePanel(panel: Panel, overwrite: boolean) {
+  // Private WebKit contexts can reject Blob values in IndexedDB. The same
+  // normalized JPEG bytes are portable as a structured-clone ArrayBuffer.
+  const record = { bytes: await panel.photo.blob.arrayBuffer(), markers: panel.markers };
   return run("readwrite", store => overwrite ? store.put(record, panel.name) : store.add(record, panel.name));
 }
 

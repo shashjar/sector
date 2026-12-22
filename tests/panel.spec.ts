@@ -104,7 +104,7 @@ test("save normalized copies only on request, update markers, reopen, and remove
   await save("Trainer");
   await expect(page.getByText(/Saved in this browser/)).toBeVisible();
   const stored = await page.evaluate(async () => {
-    const record = await new Promise<{ blob: Blob }>((resolve, reject) => {
+    const record = await new Promise<{ bytes: ArrayBuffer }>((resolve, reject) => {
       const db = indexedDB.open("sector-panel-practice");
       db.onerror = () => reject(db.error);
       db.onsuccess = () => {
@@ -114,10 +114,10 @@ test("save normalized copies only on request, update markers, reopen, and remove
         db.result.close();
       };
     });
-    const copy = await createImageBitmap(record.blob);
-    return { width: copy.width, type: record.blob.type, file: record.blob instanceof File, keys: Object.keys(record).sort() };
+    const copy = await createImageBitmap(new Blob([record.bytes], { type: "image/jpeg" }));
+    return { width: copy.width, jpeg: new DataView(record.bytes).getUint16(0), keys: Object.keys(record).sort() };
   });
-  expect(stored).toEqual({ width: 2560, type: "image/jpeg", file: false, keys: ["blob", "markers"] });
+  expect(stored).toEqual({ width: 2560, jpeg: 0xffd8, keys: ["bytes", "markers"] });
   await page.reload();
   await button(page, "Trainer").click();
   await expect(page.getByRole("heading", { name: /1 \/ 1.*Gauge/ })).toBeVisible();
