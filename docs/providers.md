@@ -43,6 +43,8 @@ The [navigation log](../app/practice/navlog/NavigationLog.tsx) and [maneuver car
 
 The [minimums exercise](../app/practice/minimums/Minimums.tsx) keeps personal limits, instructor limits, practice conditions and reflections in page memory. The [sectional exercise](../app/practice/route/RouteStudio.tsx) also keeps checkpoints and written explanations in memory. It uses the FAA sectional tile service, so map location and zoom are visible to the tile provider. Airport search uses Sector’s airport index. Neither exercise submits written answers.
 
+An explicitly saved [aircraft profile](../app/practice/aircraft/AircraftProfiles.tsx) stores the airplane’s information, document references and an optional resized photo in IndexedDB. Importing a saved cockpit panel copies the photo. Remove both copies separately or clear site data. Other users of this profile can read saved data. The editor highlights missing references and possible disagreements for human review. It cannot establish aircraft configuration or airworthiness.
+
 ## Hosting and AI retention
 
 - **Vercel hosting.** Sector’s [upstream warnings](../app/api/upstream.ts) omit request content, URLs and credentials. [Vercel runtime logs](https://vercel.com/docs/logs/runtime) can separately include query parameters such as viewport coordinates and station IDs. Hobby provides one hour of runtime log access. Check the actual plan, security logs and any drains separately. [Vercel’s terms](https://vercel.com/legal/terms) require rights to submitted content and limit Hobby use to personal or noncommercial projects.

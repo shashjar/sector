@@ -195,8 +195,8 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 
 - [x] Turn my instructor's notes or a syllabus entry into a lesson plan with prerequisites, reading, maneuvers, common mistakes and completion standards
 - [x] Build a one-page kneeboard sheet with my goals, airport diagram, frequencies, practice area, checkpoints, expected calls and open questions
-- [ ] Save a profile for each airplane I fly with its panel photo, installed equipment, fuel system, limitations, reference speeds and checklist revision
-- [ ] Link airplane-specific steps and numbers to the applicable flight manual, supplements or school checklist. Flag missing or conflicting values for instructor review.
+- [x] Save a profile for each airplane I fly with its panel photo, installed equipment, fuel system, limitations, reference speeds and checklist revision
+- [x] Link airplane-specific steps and numbers to the applicable flight manual, supplements or school checklist. Flag missing or conflicting values for instructor review.
 - [ ] Quiz me on pilot readiness, aircraft documents, inspections and equipment discrepancies using the airplane and flight I've planned
 - [x] Compare my personal minimums and instructor limits with the scenario. Ask what would make me delay, change the lesson or stay on the ground.
 - [ ] Save the briefing I practiced with and highlight changes in weather, runway closures, notices and restrictions before the lesson
