@@ -67,6 +67,44 @@ async function start() {
 const target = { source: "airports", id: "SQL" };
 
 describe("weather map and bar", () => {
+  it("expands a complete report, preserving UTC date, local time, raw wording and decoded layers", async () => {
+    const rawOb = "METAR KSQL 220026Z 33008KT 10SM -RA FEW010 BKN030 03/M02 A2984";
+    fetchWeather.mockResolvedValueOnce(batch(normalizeObservation({
+      icaoId: "KSQL", obsTime: now / 1000, rawOb, wdir: 330, wspd: 8, visib: "10+", altim: 1010.6,
+      temp: 3, dewp: -2, wxString: "-RA", clouds: [{ cover: "FEW", base: 1000 }, { cover: "BKN", base: 3000 }],
+    })!));
+    const { bar } = await start();
+    const html = bar();
+    expect(html).toContain('popover="auto"');
+    expect(html).toContain("KSQL weather report");
+    expect(html).toContain(rawOb);
+    expect(html).toContain("Dec 22, 00:26 UTC");
+    expect(html).toContain("Your time " + new Date(now).toLocaleString("en-US", {
+      month: "short", day: "numeric", hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZoneName: "short",
+    }));
+    expect(html).toContain("10+ SM");
+    expect(html).toContain("Few 1,000 ft · Broken 3,000 ft");
+    expect(html).toContain("Light rain");
+    expect(html).toContain("3 °C");
+    expect(html).toContain("-2 °C");
+    expect(html).toContain("29.84 inHg");
+    expect(html).toContain("rotate(12)");
+    expect(html).toContain("rotate(-168)");
+    expect(html).toContain("from left");
+    expect(html).toContain("from right");
+  });
+
+  it("does not draw fixed wind directions for variable winds or make up missing report data", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(normalizeObservation({
+      icaoId: "KSQL", obsTime: now / 1000, wdir: "VRB", wspd: 4, cover: "CLR",
+    })!));
+    const { bar } = await start();
+    expect(bar()).toContain("variable at 4 kt");
+    expect(bar()).toContain("No clouds detected at or below 12,000 ft");
+    expect(bar()).toContain("Raw report unavailable");
+    expect(bar()).not.toMatch(/inHg|°C|Wind components|rotate\(/);
+  });
+
   it("shows even a small crosswind and each end’s steady and gust components", async () => {
     fetchWeather.mockResolvedValueOnce(batch({ ...sql, windGustKt: 12 }));
     const { bar } = await start();

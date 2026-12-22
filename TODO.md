@@ -37,10 +37,10 @@ Start here when choosing what to work on next. Within each section, open tasks r
   - [x] Show headwind, tailwind and crosswind components for each runway, including gusts. At KSQL, 330° at 8 kt produced about 1.7 kt of crosswind on runway 30 and was labeled “straight down the runway.”
 - [ ] Let me pin the weather bar to the airport I'm listening to while I pan around
 - [ ] Identify the reporting station and its distance from the selected airport when they differ
-- [ ] Expand the weather bar to see the full report
-  - [ ] Show the raw METAR alongside decoded conditions and the observation time in UTC and local time
-  - [ ] Include temperature, dew point, altimeter setting and cloud layers
-  - [ ] Draw the wind direction relative to the runways
+- [x] Expand the weather bar to see the full report
+  - [x] Show the raw METAR alongside decoded conditions and the observation time in UTC and local time
+  - [x] Include temperature, dew point, altimeter setting and cloud layers
+  - [x] Draw the wind direction relative to the runways
 - [ ] Show recent METARs and trends in visibility, ceiling and wind
 - [ ] Add TAF forecasts where available
 - [ ] Add an optional precipitation radar overlay with a timestamp

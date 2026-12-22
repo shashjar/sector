@@ -7,6 +7,7 @@ import {
   normalizeObservation,
   observationFreshness,
   parseVisibility,
+  presentWeather,
   runwayWinds,
   skyWithoutCeiling,
   type RawMetar,
@@ -50,6 +51,22 @@ describe("visibility", () => {
     expect(parseVisibility("1/0")).toBeNull();
     expect(parseVisibility("1 1/0")).toBeNull();
     expect(parseVisibility(-1)).toBeNull();
+  });
+});
+
+describe("present weather", () => {
+  it.each([
+    ["-RA BR", "Light rain · Mist"],
+    ["VCSH", "Showers in the vicinity"],
+    ["+TSRAGR", "Thunderstorm with heavy rain, hail"],
+    ["-FZDZ", "Light freezing drizzle"],
+    ["+SHRASNPL", "Heavy rain showers, snow, ice pellets"],
+    ["+FC", "Tornado or waterspout"],
+    ["BCFG", "Patches of fog"],
+    ["FZXX", "FZXX"],
+    ["TS", "Thunderstorm"],
+  ])("decodes %s while retaining unknown groups", (codes, description) => {
+    expect(presentWeather(codes)).toBe(description);
   });
 });
 
@@ -127,6 +144,7 @@ describe("normalizing observations", () => {
       windSpeedKt: 20,
       windGustKt: 27,
       visibilitySm: 10,
+      visibilityAtLeast: true,
       ceilingFt: null,
       category: "VFR",
     });
@@ -137,6 +155,17 @@ describe("normalizing observations", () => {
   it("converts the altimeter from hectopascals to inches", () => {
     // 1010.6 hPa is 29.84 inHg — the number a pilot actually sets.
     expect(normalizeObservation(KSFO)?.altimeterInHg).toBeCloseTo(29.84, 2);
+  });
+
+  it("distinguishes variable wind from missing or invalid directions", () => {
+    expect(normalizeObservation({ ...KSFO, wdir: "VRB" })).toMatchObject({
+      windDirDeg: null, windVariable: true,
+    });
+    for (const wdir of [null, 999, -1]) {
+      expect(normalizeObservation({ ...KSFO, wdir })).toMatchObject({
+        windDirDeg: null, windVariable: false,
+      });
+    }
   });
 
   it("computes a category when the upstream omits one", () => {
@@ -245,6 +274,8 @@ describe("runway wind components", () => {
   it("projects steady and gust speeds onto both ends across the 360° wrap", () => {
     const [tail, head] = runwayWinds(wind(3, 20, 30), sql)!.ends;
     expect(head.offsetDeg).toBeCloseTo(45, 6);
+    expect(head.crosswindFrom).toBe("right");
+    expect(tail.crosswindFrom).toBe("left");
     expect(head.headwindKt).toBeCloseTo(14.14, 2);
     expect(head.crosswindKt).toBeCloseTo(14.14, 2);
     expect(head.gustHeadwindKt).toBeCloseTo(21.21, 2);
@@ -255,11 +286,14 @@ describe("runway wind components", () => {
     expect(tail.gustCrosswindKt).toBeCloseTo(21.21, 2);
   });
 
-  it("reports crosswind as a magnitude regardless of side", () => {
+  it("keeps direction separate from the crosswind magnitude", () => {
     const left = runwayWinds(wind(318 - 40, 15), sql)!.favored[0];
     const right = runwayWinds(wind(318 + 40, 15), sql)!.favored[0];
     expect(left.crosswindKt).toBeGreaterThan(0);
     expect(left.crosswindKt).toBeCloseTo(right.crosswindKt, 6);
+    expect(left.crosswindFrom).toBe("left");
+    expect(right.crosswindFrom).toBe("right");
+    expect(runwayWinds(wind(318, 15), sql)!.ends.map((end) => end.crosswindFrom)).toEqual([null, null]);
   });
 
   it("shows a direct crosswind with no preference in either input order", () => {

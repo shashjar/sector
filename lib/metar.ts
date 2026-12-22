@@ -36,9 +36,12 @@ export interface Observation {
   dewpointC: number | null;
   /** Degrees true. METAR wind is true-referenced; a tower reads it magnetic. */
   windDirDeg: number | null;
+  /** Only an explicit VRB means variable. A missing direction is unknown. */
+  windVariable: boolean;
   windSpeedKt: number | null;
   windGustKt: number | null;
   visibilitySm: number | null;
+  visibilityAtLeast: boolean;
   /** Feet AGL. Null for both open skies and unknown ceilings. */
   ceilingFt: number | null;
   clouds: CloudLayer[];
@@ -73,6 +76,41 @@ const CEILING_COVERS = new Set(["BKN", "OVC", "OVX", "VV"]);
 
 const finite = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
+
+// Decoded present weather groups, per https://aviationweather.gov/help/data/
+const WEATHER_CODES: Record<string, string> = {
+  DZ: "drizzle", RA: "rain", SN: "snow", SG: "snow grains",
+  IC: "ice crystals", PL: "ice pellets", GR: "hail", GS: "snow pellets", UP: "unknown precipitation",
+  BR: "mist", FG: "fog", FU: "smoke", VA: "volcanic ash", DU: "widespread dust",
+  SA: "sand", HZ: "haze", PY: "spray", PO: "dust or sand whirls", SQ: "squalls",
+  FC: "funnel cloud", SS: "sandstorm", DS: "dust storm",
+};
+
+const DESCRIPTORS: Record<string, string> = {
+  MI: "shallow", PR: "partial", BC: "patches of", DR: "low drifting",
+  BL: "blowing", FZ: "freezing",
+};
+
+/** Keep an unfamiliar group intact instead of decoding only part of it. */
+export function presentWeather(value: string): string {
+  return value.trim().split(/\s+/).map((group) => {
+    if (group === "+FC") return "Tornado or waterspout";
+    const parts = group.match(/^([-+]|VC)?(SH|TS|MI|PR|BC|DR|BL|FZ)?((?:[A-Z]{2}){0,3})$/);
+    if (!parts) return group;
+    const [, prefix, descriptor, rest] = parts;
+    const codes = rest.match(/../g) ?? [];
+    if (!codes.length && descriptor !== "SH" && descriptor !== "TS") return group;
+    if (!codes.every((code) => WEATHER_CODES[code])) return group;
+    const intensity = prefix === "-" ? "light " : prefix === "+" ? "heavy " : "";
+    const vicinity = prefix === "VC" ? " in the vicinity" : "";
+    const phenomena = codes.map((code) => WEATHER_CODES[code]);
+    if (descriptor === "SH") phenomena[0] = phenomena.length ? phenomena[0] + " showers" : "showers";
+    const modifier = DESCRIPTORS[descriptor] ? DESCRIPTORS[descriptor] + " " : "";
+    const storm = descriptor === "TS" ? (phenomena.length ? "thunderstorm with " : "thunderstorm") : "";
+    const text = storm + intensity + modifier + phenomena.join(", ") + vicinity;
+    return text[0].toUpperCase() + text.slice(1);
+  }).join(" · ");
+}
 
 /**
  * Visibility as reported, in statute miles.
@@ -157,6 +195,7 @@ export function normalizeObservation(raw: RawMetar): Observation | null {
   const ceilingFt = ceilingFrom(clouds);
   const visibilitySm = parseVisibility(raw.visib);
   const altimHpa = finite(raw.altim);
+  const direction = finite(raw.wdir);
 
   return {
     icao,
@@ -166,10 +205,12 @@ export function normalizeObservation(raw: RawMetar): Observation | null {
     tempC: finite(raw.temp),
     dewpointC: finite(raw.dewp),
     // "VRB" arrives where a direction would be, for wind too variable to name.
-    windDirDeg: finite(raw.wdir),
+    windDirDeg: direction !== null && direction >= 0 && direction <= 360 ? direction : null,
+    windVariable: raw.wdir === "VRB",
     windSpeedKt: finite(raw.wspd),
     windGustKt: finite(raw.wgst),
     visibilitySm,
+    visibilityAtLeast: typeof raw.visib === "string" && raw.visib.trim().endsWith("+"),
     ceilingFt,
     clouds,
     altimeterInHg: altimHpa === null ? null : altimHpa / HPA_PER_INHG,
@@ -213,6 +254,8 @@ export interface RunwayWind {
   gustHeadwindKt: number | null;
   gustCrosswindKt: number | null;
   offsetDeg: number;
+  /** Looking down this runway, which side is the wind coming from? */
+  crosswindFrom: "left" | "right" | null;
 }
 
 export interface RunwayWinds {
@@ -235,13 +278,14 @@ export function runwayWinds(
   const ends: RunwayWind[] = [];
   for (const { ident, headingTrue } of runways) {
     if (!ident || !Number.isFinite(headingTrue)) continue;
-    const diff = Math.abs((windDirDeg - headingTrue) % 360);
-    const offsetDeg = Math.min(diff, 360 - diff);
+    const diff = (windDirDeg - headingTrue + 540) % 360 - 180;
+    const offsetDeg = Math.abs(diff);
     const radians = offsetDeg * Math.PI / 180;
     const along = offsetDeg === 90 ? 0 : Math.cos(radians);
     const across = offsetDeg === 180 ? 0 : Math.sin(radians);
     ends.push({
       ident, offsetDeg,
+      crosswindFrom: across === 0 ? null : diff > 0 ? "right" : "left",
       headwindKt: windSpeedKt * along,
       crosswindKt: windSpeedKt * across,
       gustHeadwindKt: gust === null ? null : gust * along,

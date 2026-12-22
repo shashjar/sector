@@ -1,167 +1,220 @@
 "use client";
 
+import { memo, useId } from "react";
+
+import type { WeatherState } from "@/components/scope/useWeather";
 import {
   observationFreshness,
+  presentWeather,
   skyWithoutCeiling,
+  type CloudLayer,
   type FlightCategory,
   type Observation,
-  type RunwayWind,
-  type RunwayWinds,
 } from "@/lib/metar";
-import type { WeatherState } from "@/components/scope/useWeather";
+import { RunwaySummary, WindTable } from "./RunwayWinds";
 
-/** Matches the semantic tokens in globals.css. */
 const CATEGORY_CLASS: Record<FlightCategory, string> = {
   VFR: "text-vfr",
   MVFR: "text-mvfr",
   IFR: "text-ifr",
   LIFR: "text-lifr",
-  UNKNOWN: "text-text-faint",
+  UNKNOWN: "text-text-dim",
 };
-
-const CATEGORY_DOT: Record<FlightCategory, string> = {
-  VFR: "bg-vfr",
-  MVFR: "bg-mvfr",
-  IFR: "bg-ifr",
-  LIFR: "bg-lifr",
-  UNKNOWN: "bg-unknown",
-};
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <span className="flex items-baseline gap-1.5 whitespace-nowrap">
-      <span className="label">{label}</span>
-      <span className="tnum text-[0.82rem] text-text">{children}</span>
-    </span>
-  );
-}
 
 function wind(observation: Observation): string {
-  if (observation.windSpeedKt === null) return "—";
-  if (observation.windSpeedKt < 1) return "calm";
-  const direction =
-    observation.windDirDeg === null
-      ? "variable"
-      : String(Math.round(observation.windDirDeg)).padStart(3, "0");
-  const gust =
-    observation.windGustKt !== null ? `G${Math.round(observation.windGustKt)}` : "";
-  return `${direction} @ ${Math.round(observation.windSpeedKt)}${gust} kt`;
+  if (observation.windSpeedKt === null) return "unknown";
+  if (observation.windSpeedKt === 0) return "calm";
+  const direction = observation.windDirDeg === null
+    ? observation.windVariable ? "variable" : "direction unknown"
+    : String(observation.windDirDeg).padStart(3, "0") + "°";
+  const gust = observation.windGustKt !== null ? `G${observation.windGustKt}` : "";
+  return `${direction} at ${observation.windSpeedKt}${gust} kt`;
+}
+
+function visibility(observation: Observation): string {
+  if (observation.visibilitySm === null) return "unknown";
+  return `${observation.visibilitySm}${observation.visibilityAtLeast ? "+" : ""} SM`;
 }
 
 function ceiling(observation: Observation): string {
-  if (observation.ceilingFt !== null) {
-    return `${observation.ceilingFt.toLocaleString()} ft`;
-  }
-  return skyWithoutCeiling(observation.clouds);
+  return observation.ceilingFt === null
+    ? skyWithoutCeiling(observation.clouds)
+    : `${observation.ceilingFt.toLocaleString()} ft`;
 }
 
-function component(speed: number, gust: number | null): string {
-  const peak = gust === null ? "" : `G${Math.abs(gust).toFixed(1)}`;
-  return `${Math.abs(speed).toFixed(1)}${peak} kt`;
+const COVERS: Record<string, string> = {
+  FEW: "Few", SCT: "Scattered", BKN: "Broken", OVC: "Overcast",
+  OVX: "Obscured", VV: "Vertical visibility",
+};
+
+// https://aviationweather.gov/help/data/#metar
+function layer({ cover, baseFt }: CloudLayer) {
+  if (cover === "SKC") return "Clear";
+  if (cover === "CLR") return "No clouds detected at or below 12,000 ft";
+  const height = baseFt !== null && baseFt >= 0 ? `${baseFt.toLocaleString()} ft` : "height unknown";
+  return `${COVERS[cover] ?? "Unknown cover"} ${height}`;
 }
 
-function along(end: RunwayWind): string {
-  const speed = component(end.headwindKt, end.gustHeadwindKt);
-  if (end.headwindKt === 0) return speed;
-  return `${speed} ${end.headwindKt > 0 ? "headwind" : "tailwind"}`;
+function observedAt(epoch: number, timeZone?: string) {
+  return new Date(epoch).toLocaleString("en-US", {
+    month: "short", day: "numeric", hourCycle: "h23", hour: "2-digit", minute: "2-digit",
+    timeZone, timeZoneName: "short",
+  });
 }
 
-function across(end: RunwayWind): string {
-  return component(end.crosswindKt, end.gustCrosswindKt);
-}
-
-function RunwayComponents({ winds, icao }: { winds: RunwayWinds; icao: string }) {
-  const { ends, favored } = winds;
-  const group = favored.length ? favored : ends;
-  // Only use a shared summary when all the displayed values agree.
-  const summaries = new Set(group.map((end) =>
-    (end.headwindKt === 0 ? "" : along(end) + " · ") + across(end) + " crosswind",
-  ));
-  const summary = summaries.size === 1 ? [...summaries][0] : "View components";
+function Conditions({ observation }: { observation: Observation }) {
+  const { observedAt: epoch, altimeterInHg, tempC, dewpointC, clouds, raw, wxString } = observation;
+  const temperature = (value: number | null) => value === null ? "unknown" : `${value} °C`;
+  const fields = [
+    ["Wind (true)", wind(observation)],
+    ["Visibility", visibility(observation)],
+    ["Ceiling AGL", ceiling(observation)],
+    ["Temperature", temperature(tempC)],
+    ["Dew point", temperature(dewpointC)],
+    ["Altimeter", altimeterInHg === null ? "unknown" : `${altimeterInHg.toFixed(2)} inHg`],
+  ];
   return (
     <>
-      <button
-        type="button"
-        popoverTarget="runway-winds"
-        className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded px-1.5 py-1 text-[0.82rem] hover:bg-surface-2"
-        title="Show wind components for every runway. Runway use is unknown."
-      >
-        {favored.length ? (
-          <>
-            <span className="label">Wind favors</span>
-            <span className="tnum text-text">RWY {favored.map((end) => end.ident).join(" / ")}</span>
-          </>
-        ) : <span className="label">No wind preference</span>}
-        <span className="tnum text-[0.78rem] text-text-dim">{summary}</span>
-        <span aria-hidden="true" className="text-accent">▾</span>
-      </button>
-      <div
-        id="runway-winds"
-        popover="auto"
-        className="fixed inset-x-0 top-12 bottom-auto mx-auto mt-0 max-h-[calc(100dvh-4rem)] max-w-[calc(100vw-1rem)] overflow-auto rounded-lg border border-border-strong bg-surface p-4 text-text shadow-xl"
-      >
-        <table className="tnum w-full whitespace-nowrap text-right text-[0.8rem]">
-          <caption className="mb-3 text-left">
-            <span className="font-mono">{icao}</span> · Wind components
-            <span className="mt-1 block text-xs text-text-dim">
-              Runway use unknown{ends.some((end) => end.gustHeadwindKt !== null) ? " · G = gust at reported wind direction" : ""}
-            </span>
-          </caption>
-          <thead className="label">
-            <tr>
-              <th className="pb-2 text-left">Runway</th>
-              <th className="pb-2 pl-4">Along</th>
-              <th className="pb-2 pl-4">Crosswind</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ends.map((end) => (
-              <tr key={end.ident} className="border-t border-border">
-                <th scope="row" className="py-1.5 text-left font-mono font-normal">
-                  {end.ident}
-                  {favored.includes(end) ? <span className="ml-2 font-sans text-xs text-accent-bright">Wind favored</span> : null}
-                </th>
-                <td className="pl-4">{along(end)}</td>
-                <td className="pl-4">{across(end)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <time dateTime={new Date(epoch).toISOString()} className="tnum flex flex-wrap gap-x-3 text-xs text-text-dim">
+        <span>Observed {observedAt(epoch, "UTC")}</span>
+        <span>Your time {observedAt(epoch)}</span>
+      </time>
+
+      <dl className="tnum my-4 grid grid-cols-2 gap-x-3 gap-y-4 text-[0.82rem] min-[450px]:grid-cols-3">
+        {fields.map(([label, value]) => (
+          <div key={label}>
+            <dt className="label mb-1">{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+        <div className="col-span-full">
+          <dt className="label mb-1">Sky (AGL)</dt>
+          <dd>{clouds.length ? clouds.map(layer).join(" · ") : "unknown"}</dd>
+        </div>
+        {wxString && (
+          <div className="col-span-full">
+            <dt className="label mb-1">Present weather</dt>
+            <dd>{presentWeather(wxString)}</dd>
+          </div>
+        )}
+      </dl>
+
+      <div className="rounded border border-border bg-bg p-3">
+        <p className="label mb-1.5">Raw METAR</p>
+        <code className="block select-text text-xs leading-relaxed wrap-anywhere">
+          {raw || "Raw report unavailable"}
+        </code>
       </div>
     </>
   );
 }
 
-export function WeatherBar({ weather }: { weather: WeatherState }) {
+export const WeatherBar = memo(function WeatherBar({ weather }: { weather: WeatherState }) {
   const { focused, focusedName, focusedRunways, status, now } = weather;
+  const reportId = useId();
   const freshness = focused && observationFreshness(focused.observedAt, now);
+  const warning = [
+    status === "unreachable" && "Refresh failed · retrying",
+    freshness === "stale" && "Stale METAR",
+  ].filter(Boolean).join(" · ");
+  const runways = !warning && focusedRunways;
+
+  const station = focused && (
+    <span className="flex min-w-0 items-center gap-2 whitespace-nowrap">
+      <span className="font-mono">{focused.icao}</span>
+      {warning ? (
+        <span role="status" className="truncate text-xs text-ifr">{warning}</span>
+      ) : (
+        <span className={`flex items-center gap-1.5 font-mono text-xs tracking-wider ${CATEGORY_CLASS[focused.category]}`}>
+          <span className="size-2 rounded-full bg-current" aria-hidden="true" />
+          {focused.category}
+        </span>
+      )}
+    </span>
+  );
+  const age = focused && (
+    <span className="tnum shrink-0 text-xs text-text-dim">
+      {Math.round((now - focused.observedAt) / 60_000)} min ago
+    </span>
+  );
 
   return (
-    <header className="flex h-11 shrink-0 items-center gap-4 overflow-x-auto border-b border-border bg-surface px-4">
-      <span className="shrink-0 font-mono text-[0.78rem] font-medium tracking-[0.22em] text-text">
+    <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border bg-surface px-2 text-[0.82rem] sm:gap-4 sm:px-4">
+      <span className="shrink-0 font-mono text-[0.78rem] font-medium tracking-[0.22em]">
         SECTOR
       </span>
       <div className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
 
       {focused && freshness !== "expired" ? (
-        <Conditions
-          observation={focused}
-          name={focusedName}
-          runways={focusedRunways}
-          ageMin={Math.round((now - focused.observedAt) / 60_000)}
-          stale={freshness === "stale"}
-          failed={status === "unreachable"}
-        />
+        <div className="@container min-w-0 flex-1">
+          <button
+            type="button"
+            popoverTarget={reportId}
+            className="tnum flex h-9 max-w-full cursor-pointer items-center gap-2 rounded px-1 hover:bg-surface-2 @min-[26rem]:gap-4"
+            title="Full weather report and runway winds"
+          >
+            <span className="sr-only">Weather report for </span>
+            {station}
+            <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 text-accent-bright">
+              <path d="M3 6l5 5 5-5" stroke="currentColor" strokeWidth="1.7" fill="none" />
+            </svg>
+            {warning && <span className="hidden @min-[25rem]:inline">{age}</span>}
+            {!warning && (
+              <>
+                {age}
+                <span className="hidden gap-1.5 whitespace-nowrap @min-[26rem]:inline">
+                  <span className="label">Wind</span> {wind(focused)}
+                </span>
+                <span className="hidden whitespace-nowrap @min-[36rem]:inline">
+                  <span className="label">Vis</span> {visibility(focused)}
+                </span>
+                <span className="hidden whitespace-nowrap @min-[36rem]:inline">
+                  <span className="label">Ceil</span> {ceiling(focused)}
+                </span>
+                {runways && <RunwaySummary winds={runways} />}
+                {focused.wxString && (
+                  <span className="hidden truncate @min-[56rem]:inline">
+                    <span className="label">Wx</span> {focused.wxString}
+                  </span>
+                )}
+                {focusedName && <span className="hidden truncate text-xs text-text-dim @min-[76rem]:inline">{focusedName}</span>}
+              </>
+            )}
+          </button>
+
+          <section
+            id={reportId}
+            popover="auto"
+            aria-label={`${focused.icao} weather report`}
+            className="fixed inset-auto top-12 left-2 m-0 max-h-[calc(100dvh-3.5rem)] w-[31rem] max-w-[calc(100vw-1rem)] overflow-auto overscroll-contain rounded-lg border border-border-strong bg-surface p-3 text-text shadow-xl sm:left-24 sm:p-4"
+          >
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <h2 className="flex flex-wrap items-center gap-2 text-base">{station}{age}</h2>
+              <button
+                type="button"
+                popoverTarget={reportId}
+                popoverTargetAction="hide"
+                aria-label="Close weather report"
+                className="size-8 shrink-0 cursor-pointer rounded text-text-dim hover:bg-surface-2 hover:text-text"
+              >
+                ✕
+              </button>
+            </div>
+            {focusedName && <p className="mb-1 text-sm">{focusedName}</p>}
+            <Conditions observation={focused} />
+            {runways && <div className="mt-4"><WindTable winds={runways} /></div>}
+          </section>
+        </div>
       ) : (
         <div className="flex min-w-0 items-baseline gap-2">
-          <span className="text-[0.82rem] text-text-dim">
+          <span className="shrink-0 text-text-dim">
             {status === "unreachable"
               ? "Weather unavailable"
               : status === "loading"
                 ? "Reading conditions"
                 : "No reporting station in view"}
           </span>
-          <span className="truncate text-[0.82rem] text-text-faint">
+          <span className="truncate text-text-dim">
             {status === "unreachable"
               ? "The observation service is not responding. Retrying."
               : status === "loading"
@@ -172,70 +225,4 @@ export function WeatherBar({ weather }: { weather: WeatherState }) {
       )}
     </header>
   );
-}
-
-function Conditions({
-  observation,
-  name,
-  runways,
-  ageMin,
-  stale,
-  failed,
-}: {
-  observation: Observation;
-  name: string | null;
-  runways: RunwayWinds | null;
-  ageMin: number;
-  stale: boolean;
-  failed: boolean;
-}) {
-  return (
-    <div className="flex min-w-0 items-center gap-4">
-      <span className="flex shrink-0 items-baseline gap-2">
-        <span className="font-mono text-[0.82rem] text-text">{observation.icao}</span>
-        {failed || stale ? (
-          <span role="status" className="whitespace-nowrap text-[0.78rem] text-ifr">
-            {failed && "Refresh failed · retrying"}
-            {failed && stale && " · "}
-            {stale && "Stale METAR"}
-          </span>
-        ) : (
-          <span
-            className={`flex items-center gap-1.5 font-mono text-[0.72rem] tracking-[0.1em] ${CATEGORY_CLASS[observation.category]}`}
-          >
-            <span
-              className={`inline-block h-2 w-2 rounded-full ${CATEGORY_DOT[observation.category]}`}
-              aria-hidden="true"
-            />
-            {observation.category}
-          </span>
-        )}
-      </span>
-
-      <Field label="Wind">{wind(observation)}</Field>
-      <Field label="Vis">
-        {observation.visibilitySm !== null ? `${observation.visibilitySm} SM` : "unknown"}
-      </Field>
-      <Field label="Ceil">{ceiling(observation)}</Field>
-
-      {runways && !failed && !stale ? (
-        <RunwayComponents winds={runways} icao={observation.icao} />
-      ) : null}
-
-      {observation.wxString ? (
-        <Field label="Wx">{observation.wxString}</Field>
-      ) : null}
-
-      <span
-        className={`shrink-0 whitespace-nowrap text-[0.75rem] ${stale ? "text-ifr" : "text-text-faint"}`}
-        title={observation.raw}
-      >
-        {ageMin} min ago
-      </span>
-
-      {name ? (
-        <span className="truncate text-[0.78rem] text-text-faint">{name}</span>
-      ) : null}
-    </div>
-  );
-}
+});
