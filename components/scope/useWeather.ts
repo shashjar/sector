@@ -102,15 +102,23 @@ export function watchWeather(map: maplibregl.Map, update: (weather: WeatherState
   let viewport: Station[] = [];
   let stations: Station[] = [];
   let observations = new Map<string, Observation>();
+  let colorSource: maplibregl.Source | undefined;
   let colors = new Map<string, FlightCategory>();
   let runways = new Map<string, RunwayEnd[]>();
   let status: WeatherStatus = "loading";
   let inFlight: AbortController | undefined;
 
   function paint(next: Map<string, FlightCategory>) {
-    if (!map.getSource(AIRPORT_SOURCE)) return;
+    const source = map.getSource(AIRPORT_SOURCE);
+    if (!source) return;
+    if (source !== colorSource) {
+      colorSource = source;
+      colors.clear();
+    }
     for (const id of colors.keys()) {
-      if (!next.has(id)) map.removeFeatureState({ source: AIRPORT_SOURCE, id }, "category");
+      // MapLibre 5.24 can throw when coalescing a property deletion for a
+      // newly replaced feature. The airport color expression coalesces null.
+      if (!next.has(id)) map.setFeatureState({ source: AIRPORT_SOURCE, id }, { category: null });
     }
     for (const [id, category] of next) {
       if (colors.get(id) !== category) {

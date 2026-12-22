@@ -44,10 +44,11 @@ async function start() {
     properties: { ident, icao: "K" + ident },
     geometry: { type: "Point", coordinates: [-122.25 - i / 4, 37.51] },
   }));
+  const source = {};
   const map = {
     style: {},
     getCenter: vi.fn(() => ({ lng: -122.25, lat: 37.51 })),
-    getSource: () => ({}),
+    getSource: vi.fn(() => source),
     querySourceFeatures: () => features,
     setFeatureState: vi.fn(),
     removeFeatureState: vi.fn(),
@@ -82,6 +83,19 @@ const airports = indexAirports({
 } as AirportCollection);
 
 describe("weather map and bar", () => {
+  it("repaints replaced sources without deleting state on missing features", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql));
+    const { map, move, features } = await start();
+    map.getSource.mockReturnValue({});
+    await move();
+    expect(map.setFeatureState).toHaveBeenCalledTimes(2);
+    expect(map.setFeatureState).toHaveBeenLastCalledWith(target, { category: "VFR" });
+    features.length = 0;
+    await move();
+    expect(map.setFeatureState).toHaveBeenLastCalledWith(target, { category: null });
+    expect(map.removeFeatureState).not.toHaveBeenCalled();
+  });
+
   it("uses the selected field even away from map center, then follows the view again on closing", async () => {
     fetchWeather.mockResolvedValueOnce(batch(sql, haf));
     const { state, setTarget, bar } = await start();
@@ -212,7 +226,7 @@ describe("weather map and bar", () => {
     expect(bar()).toContain("Stale METAR");
     expect(bar()).not.toMatch(/VFR|Favors|RWY/);
     expect(state().focusedRunways).toBeNull();
-    expect(map.removeFeatureState).toHaveBeenCalledWith(target, "category");
+    expect(map.setFeatureState).toHaveBeenCalledWith(target, { category: null });
   });
 
   it("withholds guidance on the first render of a late KSQL report and expires it", async () => {
@@ -241,7 +255,7 @@ describe("weather map and bar", () => {
     const { map, bar } = await start();
     expect(map.setFeatureState).toHaveBeenCalledOnce();
     await vi.advanceTimersByTimeAsync(120_000);
-    expect(map.removeFeatureState).toHaveBeenCalledWith(target, "category");
+    expect(map.setFeatureState).toHaveBeenCalledWith(target, { category: null });
     expect(bar()).toContain("KHAF");
     expect(bar()).toContain("UNKNOWN");
     expect(bar()).toContain("unknown");
@@ -260,7 +274,7 @@ describe("weather map and bar", () => {
     expect(bar()).toContain("KSQL");
     expect(bar()).toContain("Refresh failed");
     expect(bar()).not.toMatch(/VFR|RWY/);
-    expect(map.removeFeatureState).toHaveBeenCalledWith(target, "category");
+    expect(map.setFeatureState).toHaveBeenCalledWith(target, { category: null });
 
     vi.setSystemTime(now + 181 * 60_000);
     await vi.advanceTimersByTimeAsync(120_000);
@@ -269,7 +283,7 @@ describe("weather map and bar", () => {
     await vi.advanceTimersByTimeAsync(120_000);
     expect(bar()).not.toContain("Refresh failed");
     expect(bar()).toContain("RWY 12");
-    expect(map.setFeatureState).toHaveBeenCalledTimes(2);
+    expect(map.setFeatureState).toHaveBeenCalledTimes(3);
   });
 
   it("never describes a missing sky as clear", async () => {
@@ -304,7 +318,7 @@ describe("weather map and bar", () => {
     pending.resolve(batch(sql));
     await late;
     expect(bar()).toContain("No reporting station");
-    expect(map.removeFeatureState).toHaveBeenCalledWith(target, "category");
-    expect(map.setFeatureState).toHaveBeenCalledOnce();
+    expect(map.setFeatureState).toHaveBeenCalledWith(target, { category: null });
+    expect(map.setFeatureState).toHaveBeenCalledTimes(2);
   });
 });
