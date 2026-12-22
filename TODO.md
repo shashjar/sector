@@ -6,15 +6,12 @@ This is a living list of features I've built and things I'd like to add or impro
 
 Start here when choosing what to work on next. Within each section, open tasks run from highest to lowest priority. Completed work stays with its feature.
 
-1. [Select an aircraft and replay its conversation history](#aircraft-and-traffic)
-2. [Jump from a transcript to the aircraft on the map](#transcript-and-replay)
-3. [Keep live speech from drowning out replays](#transcript-and-replay)
-4. [Search for an airport](#map) and [browse available receivers](#receiver-directory-and-coverage)
-5. [Limit AI usage and costs](#production-and-costs)
-6. [Improve transcript accuracy and show uncertainty](#transcription-and-callsign-matching)
-7. [Build the Aeronautical layer](#map)
-8. [Expand weather details](#weather) and [airport information](#airport-information)
-9. [Add student pilot listening practice](#learning-and-training)
+1. [Search for an airport](#map) and [browse available receivers](#receiver-directory-and-coverage)
+2. [Limit AI usage and costs](#production-and-costs)
+3. [Improve transcript accuracy and show uncertainty](#transcription-and-callsign-matching)
+4. [Build the Aeronautical layer](#map)
+5. [Expand weather details](#weather) and [airport information](#airport-information)
+6. [Add student pilot listening practice](#learning-and-training)
 
 ## ATC Audio
 
@@ -73,7 +70,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Show uncertain matches prominently and keep the original wording visible for low-confidence corrections
 - [ ] Explain why a match failed without guessing whether the aircraft has ADS-B Out
 - [x] Show Ground for KSFO Ground transmissions instead of labeling every controller Tower. Use Controller for mixed feeds.
-- [ ] Match both flight IDs and registrations when they differ
+- [x] Match both flight IDs and registrations when they differ
 - [ ] Use recent exchanges on the same feed to resolve abbreviated callsigns
 - [ ] Expand airline telephony names and aircraft manufacturer names used for matching
 - [x] Transcribe each clip through AI Gateway and allow switching to replay only
@@ -82,9 +79,9 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 ## Aircraft and Traffic
 
-- [ ] Select an aircraft on the map to see its callsign, registration, type, altitude, groundspeed, track, vertical speed, squawk and last position update
-- [ ] Show the selected aircraft's recent controller and pilot exchanges in chronological order with replay for each clip
-- [ ] Use a dot when an aircraft's track is unknown so it doesn't appear to be flying north
+- [x] Select an aircraft on the map to see its callsign, registration, type, altitude, groundspeed, track, vertical speed, squawk and last position update
+- [x] Show the selected aircraft's recent controller and pilot exchanges in chronological order with replay for each clip
+- [x] Use a dot when an aircraft's track is unknown so it doesn't appear to be flying north
 - [ ] Share the traffic cache and rate limit across server instances
 - [ ] Draw recent aircraft positions as fading trails
 - [ ] Follow a selected aircraft as it moves
@@ -96,8 +93,8 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 ## Transcript and Replay
 
-- [ ] Click a matched callsign in the transcript to highlight the aircraft on the map
-- [ ] Lower live audio during replay, keep capturing new transmissions and restore the previous volume when replay ends
+- [x] Click a matched callsign in the transcript to highlight the aircraft on the map
+- [x] Lower live audio during replay, keep capturing new transmissions and restore the previous volume when replay ends
 - [x] Abort in-flight transcription and matching requests on retune, clip removal, unmount or switching to replay-only mode
 - [x] Bound the processing queue and show when transcription is falling behind live audio
   - [x] Process two clips at a time and keep up to eight waiting. Leave older overflow clips available for replay.
