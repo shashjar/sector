@@ -45,6 +45,8 @@ The [minimums exercise](../app/practice/minimums/Minimums.tsx) keeps personal li
 
 An explicitly saved [aircraft profile](../app/practice/aircraft/AircraftProfiles.tsx) stores the airplane’s information, document references and an optional resized photo in IndexedDB. Importing a saved cockpit panel copies the photo. Remove both copies separately or clear site data. Other users of this profile can read saved data. The editor highlights missing references and possible disagreements for human review. It cannot establish aircraft configuration or airworthiness.
 
+In [judgment scenarios](../app/practice/scenarios/), only explicitly saved scripts persist in local storage on this browser profile. Remove scripts in the library or clear site data. Decisions and written reflections stay in page memory and clear on exit.
+
 ## Hosting and AI retention
 
 - **Vercel hosting.** Sector’s [upstream warnings](../app/api/upstream.ts) omit request content, URLs and credentials. [Vercel runtime logs](https://vercel.com/docs/logs/runtime) can separately include query parameters such as viewport coordinates and station IDs. Hobby provides one hour of runtime log access. Check the actual plan, security logs and any drains separately. [Vercel’s terms](https://vercel.com/legal/terms) require rights to submitted content and limit Hobby use to personal or noncommercial projects.

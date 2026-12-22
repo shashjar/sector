@@ -1,0 +1,10 @@
+const button = "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 py-2 text-sm disabled:cursor-not-allowed";
+export const primary = button + " bg-accent-bright font-semibold text-[#161207] hover:bg-[#ffcd68] disabled:bg-border-strong disabled:text-text";
+export const secondary = button + " border border-border-strong hover:bg-surface-2 disabled:opacity-50";
+export const quiet = "min-h-10 cursor-pointer rounded px-1 text-sm text-text-dim hover:text-text";
+export const card = "min-w-0 rounded-xl border border-border-strong bg-surface p-4 sm:p-5";
+export const field = "mt-1.5 block min-h-11 w-full min-w-0 resize-y rounded-lg border border-border-strong bg-bg px-3 py-2 text-base text-text placeholder:text-text-faint sm:text-sm";
+export const title = "text-3xl font-medium tracking-tight text-[#edf3f8] wrap-anywhere sm:text-4xl";
+export const label = "font-mono text-[0.68rem] font-medium tracking-[0.14em] text-accent-bright uppercase";
+export const prose = "text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere";
+export const hint = "text-sm leading-relaxed text-text-dim";

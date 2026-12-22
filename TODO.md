@@ -249,10 +249,10 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 
 ### Practice judgment and emergencies
 
-- [ ] Let my instructor or me create branching scenarios with a hidden event, a decision point and several defensible outcomes
+- [x] Let my instructor or me create branching scenarios with a hidden event, a decision point and several defensible outcomes
 - [ ] Rehearse a rejected takeoff, engine trouble at different phases of flight, electrical faults, radio failure, deteriorating visibility and a passenger emergency
 - [ ] Pause at the first symptom and ask what I noticed, what needs attention first, what can wait and which checklist applies
-- [ ] Add distractions, fatigue, a rushed departure or pressure to get home. Replay the same decision with one condition changed and compare my reasoning.
+- [x] Add distractions, fatigue, a rushed departure or pressure to get home. Replay the same decision with one condition changed and compare my reasoning.
 - [ ] Let me brief a passenger, coordinate with another pilot, explain a change of plan and practice asking ATC for help
 
 ### Debrief, prepare for a checkride and stay proficient
