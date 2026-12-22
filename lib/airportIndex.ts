@@ -45,7 +45,7 @@ export type AirportIndex = ReturnType<typeof indexAirports>;
 let cache: Promise<AirportIndex> | null = null;
 
 export function loadAirports() {
-  cache ??= fetch("/data/airports.geojson")
+  cache ??= fetch("/data/airports.geojson", { signal: AbortSignal.timeout(20_000) })
     .then((response) => {
       if (!response.ok) throw new Error(`airports: HTTP ${response.status}`);
       return response.json() as Promise<AirportCollection>;

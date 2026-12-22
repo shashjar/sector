@@ -37,3 +37,25 @@ test("field elevation and runway data follow the airport, including missing geom
     for (const value of values) await expect(runways).toContainText(value);
   }
 });
+
+test("search is ready only when the directory can accept a choice, including after retry", async ({ page }) => {
+  const ready = Promise.withResolvers<void>();
+  let attempts = 0;
+  await page.route("**/data/airports.geojson", async (route) => {
+    if (++attempts > 1) return route.continue();
+    await ready.promise;
+    await route.fulfill({ status: 503 });
+  });
+  await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations: [] } }));
+  await page.route("**/api/traffic?*", (route) =>
+    route.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const input = page.getByRole("combobox");
+  await expect(input).toBeDisabled();
+  ready.resolve();
+  await page.getByRole("button", { name: /Airports unavailable/ }).click();
+  await input.fill("KSQL");
+  await input.press("Enter");
+  await expect(page.getByRole("region", { name: "KSQL airport details" })).toBeVisible();
+  expect(attempts).toBe(2);
+});

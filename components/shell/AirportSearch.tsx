@@ -121,6 +121,8 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
             <input
               ref={input}
               role="combobox"
+              disabled={!airports}
+              aria-busy={!airports}
               aria-label="Search airports and browse receivers"
               aria-expanded={open}
               aria-controls={open ? listId : undefined}
@@ -128,7 +130,7 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
               aria-autocomplete="list"
               autoComplete="off"
               spellCheck={false}
-              placeholder="Find airport or receiver"
+              placeholder={airports ? "Find airport or receiver" : "Loading airports…"}
               className="min-w-0 flex-1 text-base pointer-fine:text-[0.82rem] text-text placeholder:text-text-dim focus-visible:outline-none"
               value={query}
               onFocus={() => setOpen(true)}
@@ -146,6 +148,7 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
           <button
             type="button"
             tabIndex={-1}
+            disabled={!airports}
             aria-label={open ? "Close airport search" : "Browse receivers"}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
