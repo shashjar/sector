@@ -306,7 +306,7 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 - [x] Test queue cancellation and switching to replay-only mode with transcription requests already in flight
 - [x] Add regression tests for Ground vs. Tower labels
 - [x] Test callsign matching across pans, zooms, expired positions, failed refreshes and rapid retuning
-- [ ] Run tests, lint and a production build on every pull request
+- [x] Run tests, lint and a production build on every pull request
 - [ ] Compare callsign and runway accuracy before and after grounding on a fixed set of labeled clips
 - [ ] Test capture, reconnects and replay in Safari, Firefox and on iOS
 - [ ] Check playback and capture after backgrounding and resuming in Chrome, Safari, Firefox and on iOS
