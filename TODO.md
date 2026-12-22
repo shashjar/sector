@@ -96,7 +96,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Abort in-flight transcription and matching requests on retune, clip removal, unmount or switching to replay-only mode
 - [x] Bound the processing queue and show when transcription is falling behind live audio
   - [x] Process two clips at a time and keep up to eight waiting. Leave older overflow clips available for replay.
-- [ ] Keep following new transmissions once the list reaches 60 unless I've scrolled up
+- [x] Keep following new transmissions once the list reaches 60 unless I've scrolled up
 - [ ] Retry failed clips and allow manual transcription of clips captured in replay-only mode
 - [ ] Filter the transcript to one callsign and search by callsign, runway or instruction
 - [ ] Let me compare the original transcript with the corrected version side by side

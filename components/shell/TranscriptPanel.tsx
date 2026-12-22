@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useTranscriptScroll } from "./useTranscriptScroll";
 
 import type { Replay } from "@/components/scope/useReplay";
 import type { SegmenterState } from "@/components/scope/useSegmenter";
@@ -10,7 +10,6 @@ import type { TunerState } from "@/components/scope/useTuner";
 import type { AircraftSelection } from "@/components/scope/useTraffic";
 import { TransmissionCard } from "./TransmissionCard";
 
-const STICK_THRESHOLD_PX = 48;
 const pauseMessage: Partial<Record<TranscriptionMode, string>> = {
   unconfigured: "AI Gateway is not configured.",
   unavailable: "Transcription is unavailable.",
@@ -48,28 +47,7 @@ export function TranscriptPanel({
 
   const queued = transmissions.filter((clip) => transcripts.get(clip.id)?.status === "queued").length;
 
-  const listRef = useRef<HTMLOListElement | null>(null);
-  /**
-   * Whether to follow new arrivals.
-   *
-   * True while the user is at the bottom. Scrolling up to re-read something
-   * turns it off, so a new transmission never yanks the view away mid-sentence
-   * — and returning to the bottom turns it back on.
-   */
-  const stick = useRef(true);
-
-  const onScroll = useCallback(() => {
-    const list = listRef.current;
-    if (!list) return;
-    const distance = list.scrollHeight - list.scrollTop - list.clientHeight;
-    stick.current = distance <= STICK_THRESHOLD_PX;
-  }, []);
-
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!list || !stick.current) return;
-    list.scrollTop = list.scrollHeight;
-  }, [transmissions.length, visible]);
+  const { listRef, onScroll, away, scrollToLatest } = useTranscriptScroll(transmissions, transcripts, visible);
 
   return (
     <aside
@@ -91,7 +69,15 @@ export function TranscriptPanel({
               <path d={overlay ? "M4 4l12 12M16 4 4 16" : "M6 4l6 6-6 6"} />
             </svg>
           </button>
-          <span className="truncate">Transmissions</span>
+          {away ? (
+            <button
+              type="button"
+              onClick={scrollToLatest}
+              className="h-8 rounded px-1 text-xs text-accent-bright hover:bg-surface-2"
+            >
+              Latest ↓
+            </button>
+          ) : <span className="truncate">Transmissions</span>}
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <TranscribeSwitch mode={transcriptionMode} onChange={onTranscribingChange} />

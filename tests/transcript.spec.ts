@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { simulatedReceiver } from "./clips";
 
 test("collapse and reopen the panel without losing the map or transcription preference", async ({ page }) => {
   await page.route("**/api/transcribe", (route) => route.fulfill({ json: { configured: true } }));
@@ -51,4 +52,27 @@ test("a narrow cockpit keeps receiver controls reachable beside the transcript t
   await expect(page.getByRole("complementary")).toBeHidden();
   await footer.getByRole("button", { name: "Stop" }).click();
   await expect(footer).toContainText("No frequency tuned");
+});
+
+test("clip 61 follows live unless reading history, Latest resumes tracking", async ({ page }) => {
+  const receive = await simulatedReceiver(page);
+  const list = page.getByRole("complementary").getByRole("list");
+  const cards = list.getByRole("listitem");
+  await receive(...Array(60).fill(1));
+  await expect(cards).toHaveCount(60);
+  await expect(cards.last()).toBeInViewport({ ratio: 0.98 });
+  await receive(2);
+  await expect(cards.last()).toContainText("2.0s");
+  await expect(cards.last()).toBeInViewport({ ratio: 0.98 });
+  await list.evaluate((node) => { node.scrollTop = 200; });
+  const latest = page.getByRole("button", { name: /Latest/ });
+  await expect(latest).toBeVisible();
+  await receive(3);
+  await expect(cards.last()).toContainText("3.0s");
+  await expect(cards.last()).not.toBeInViewport();
+  await latest.click();
+  await expect(cards.last()).toBeInViewport({ ratio: 0.98 });
+  await receive(4);
+  await expect(cards.last()).toContainText("4.0s");
+  await expect(cards.last()).toBeInViewport({ ratio: 0.98 });
 });
