@@ -3,6 +3,7 @@ import { z } from "zod";
 import { resolveCallsign, type CandidateSet } from "@/lib/candidates";
 import { Instruction, Transmission, type GroundedTransmission } from "@/lib/grounding";
 import { isLetterWord, isNumberWord, runwaySpokenForms, spellOut, spokenForms } from "@/lib/phonetics";
+import { verifyInstructionValues } from "./instructions";
 
 export const Proposal = Transmission.extend({
   callsignAsHeard: z.string().nullable().describe(
@@ -145,7 +146,7 @@ export function verifyTransmissions(
     }
 
     let runwayUnverified = false;
-    const instructions = proposal.instructions.map(({ runway, runwayAsHeard, ...instruction }) => {
+    const proposed = proposal.instructions.map(({ runway, runwayAsHeard, ...instruction }) => {
       if (runway === null && runwayAsHeard === null) return { ...instruction, runway: null };
       const key = runway && runwayKey(runway);
       const end = key && candidates.runways.find((r) => runwayKey(r.designator) === key);
@@ -157,6 +158,10 @@ export function verifyTransmissions(
       edits.push({ ...number, replacement: end.designator });
       return { ...instruction, runway: end.designator };
     });
+    const withoutCallsign = phrase
+      ? original.slice(0, phrase.start) + " … " + original.slice(phrase.end)
+      : original;
+    const { instructions, instructionUnverified } = verifyInstructionValues(withoutCallsign, proposed);
 
     // Apply right to left so offsets always refer to the untouched transcript.
     let corrected = original;
@@ -173,9 +178,10 @@ export function verifyTransmissions(
       callsign,
       confidence: callsign ? confidence : 0,
       original,
-      corrected: !runwayUnverified && (match === "matched" || match === "unmatched")
+      corrected: !runwayUnverified && !instructionUnverified && (match === "matched" || match === "unmatched")
         ? corrected : null,
       runwayUnverified,
+      ...(instructionUnverified && { instructionUnverified }),
       instructions,
     };
   });

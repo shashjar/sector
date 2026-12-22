@@ -63,7 +63,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Preserve the raw transcript if matching fails, including network errors and unreadable responses
 - [x] Check runway assignments against the field's runways before displaying them
   - [x] Require the spoken number and side to agree with the proposed runway and keep the original wording on failure
-- [ ] Check extracted headings, squawk codes, frequencies and other instruction values before displaying them
+- [x] Check extracted headings, squawk codes, frequencies and other instruction values before displaying them
 - [x] Flag ambiguous matches when several nearby aircraft share the same abbreviated callsign
 - [x] Show uncertain matches prominently and keep the original wording visible for low-confidence corrections
 - [x] Explain why a match failed without guessing whether the aircraft has ADS-B Out

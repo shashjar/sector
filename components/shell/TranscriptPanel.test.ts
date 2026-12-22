@@ -56,6 +56,15 @@ it("shows raw text on a matching failure", () => {
   expect(html).toContain("Traffic matching unavailable");
 });
 
+it("flags withheld instruction values while preserving the original", () => {
+  const html = renderClip("ksfo_twr", {
+    grounded: [{ ...turn, corrected: null, instructionUnverified: true }],
+  });
+  expect(html).toContain("Unverified values hidden");
+  expect(html).toContain(turn.original);
+  expect(html).not.toContain(turn.corrected);
+});
+
 it("explains an unmatched callsign in the card without speculating about equipment", () => {
   const html = renderClip("ksfo_twr", {
     grounded: [{ ...turn, match: "unmatched", callsign: null, corrected: null, matchReason: "no_candidates" }],

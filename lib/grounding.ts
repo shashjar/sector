@@ -52,6 +52,7 @@ export const GroundingResponse = z.object({
     ]).optional(),
     corrected: z.string().nullable(),
     runwayUnverified: z.boolean(),
+    instructionUnverified: z.boolean().optional(),
     instructions: z.array(Instruction),
   })),
 });

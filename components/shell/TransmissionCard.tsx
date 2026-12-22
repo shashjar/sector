@@ -192,6 +192,9 @@ function GroundedCard({
         {grounded.runwayUnverified ? (
           <span className="text-xs text-accent-bright">Unverified runway</span>
         ) : null}
+        {grounded.instructionUnverified && (
+          <span className="text-xs text-accent-bright">Unverified values hidden</span>
+        )}
       </div>
 
       <p className="mt-1 text-[0.82rem] leading-snug text-text">
@@ -233,7 +236,7 @@ const INSTRUCTION_LABELS: Record<string, string> = {
   altitude: "Altitude",
   speed: "Speed",
   squawk: "Squawk",
-  frequency_change: "Contact",
+  frequency_change: "Frequency",
   traffic_advisory: "Traffic",
   readback: "Readback",
   other: "",
@@ -253,7 +256,7 @@ function instructionChips(
     if (instruction.altitudeFt !== null)
       parts.push(`${instruction.altitudeFt.toLocaleString()} ft`);
     if (instruction.speedKt !== null) parts.push(`${instruction.speedKt} kt`);
-    if (instruction.squawk) parts.push(`SQ ${instruction.squawk}`);
+    if (instruction.squawk) parts.push(instruction.type === "squawk" ? instruction.squawk : `SQ ${instruction.squawk}`);
     if (instruction.frequencyMhz !== null)
       parts.push(instruction.frequencyMhz.toFixed(3));
     if (parts.length > 0) chips.push(parts.join(" "));
