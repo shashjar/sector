@@ -10,8 +10,8 @@
 
   /* Foreground */
   --text: #c8d3dd;
-  --text-dim: #7b8a96;
-  --text-faint: #55636e;
+  --text-dim: #98a9b8;
+  --text-faint: #83949f;
 
   /* Instrument-panel amber. The one bold color; everything else stays quiet. */
   --accent: #f0a202;

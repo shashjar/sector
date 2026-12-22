@@ -2,6 +2,7 @@
 
 import { memo, useId, useState } from "react";
 
+import { AIRPORT_SYMBOLS } from "@/components/scope/airportSymbols";
 import { WEATHER_RADIUS_NM, type WeatherState } from "@/components/scope/useWeather";
 import {
   observationFreshness,
@@ -157,7 +158,11 @@ export const WeatherBar = memo(function WeatherBar({
         <span role="status" className="truncate text-xs text-ifr">{warning}</span>
       ) : (
         <span className={`flex items-center gap-1.5 font-mono text-xs tracking-wider ${CATEGORY_CLASS[focused.category]}`}>
-          <span className="size-2 rounded-full bg-current" aria-hidden="true" />
+          <svg width="17" height="17" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round">
+            {focused.category === "UNKNOWN"
+              ? <circle cx="14" cy="14" r="8" />
+              : <path d={AIRPORT_SYMBOLS[focused.category].path} />}
+          </svg>
           {focused.category}
         </span>
       )}

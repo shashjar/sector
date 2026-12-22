@@ -172,7 +172,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Adapt the map, weather bar and panels to phones and tablets and keep tuner controls reachable on narrow screens
 - [x] Support keyboard navigation for choosing airports and tuning feeds
 - [ ] Increase the clickable area of small airport markers
-- [ ] Improve secondary text contrast and give weather categories cues beyond color
+- [x] Improve secondary text contrast and give weather categories cues beyond color
 - [ ] Add a shortcut to replay the latest transmission and shortcuts for common listening actions
 - [ ] Add settings for display preferences, units, audio and transcription and remember them across sessions
 - [ ] Add a short guide to the controls and data sources
