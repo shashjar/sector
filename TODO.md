@@ -64,14 +64,14 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [ ] Keep tracking aircraft near the tuned airport even if I pan away or zoom out too far for traffic
 - [ ] Drop aircraft from the candidate list when their positions expire on the map (currently after 30 seconds)
 - [ ] Clear the previous airport's matching context immediately on retune. Only match a clip against the field it came from.
-- [ ] Keep rejected callsigns out of the corrected text as well as the callsign badge
-- [ ] Preserve the raw transcript if matching fails, including network errors and unreadable responses
-- [ ] Check runway assignments against the field's runways before displaying them
+- [x] Keep rejected callsigns out of the corrected text as well as the callsign badge
+- [x] Preserve the raw transcript if matching fails, including network errors and unreadable responses
+- [x] Check runway assignments against the field's runways before displaying them
 - [ ] Check extracted headings, squawk codes, frequencies and other instruction values before displaying them
-- [ ] Flag ambiguous matches when several nearby aircraft share the same abbreviated callsign
-- [ ] Show uncertain matches prominently and keep the original wording visible for low-confidence corrections
+- [x] Flag ambiguous matches when several nearby aircraft share the same abbreviated callsign
+- [x] Show uncertain matches prominently and keep the original wording visible for low-confidence corrections
 - [ ] Explain why a match failed without guessing whether the aircraft has ADS-B Out
-- [ ] Show Ground for KSFO Ground transmissions instead of labeling every controller Tower. Use Controller for mixed feeds.
+- [x] Show Ground for KSFO Ground transmissions instead of labeling every controller Tower. Use Controller for mixed feeds.
 - [ ] Match both flight IDs and registrations when they differ
 - [ ] Use recent exchanges on the same feed to resolve abbreviated callsigns
 - [ ] Expand airline telephony names and aircraft manufacturer names used for matching
@@ -214,9 +214,11 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 - [ ] Add a production smoke test for live audio, weather freshness and traffic availability
 - [ ] Test parallel runways, direct crosswinds, gusts and missing runway geometry
 - [ ] Add a browser test that switches layers, tunes a feed, replays a clip and retunes while transcription is in progress
-- [ ] Test ambiguous abbreviated callsigns and rejected callsigns that remain in corrected text
-- [ ] Test grounding failures after successful transcription, queue cancellation and switching to replay-only mode
-- [ ] Add regression tests for stale callsigns and Ground vs. Tower labels
+- [x] Test ambiguous abbreviated callsigns and rejected callsigns that remain in corrected text
+- [x] Test grounding failures after successful transcription
+- [ ] Test queue cancellation and switching to replay-only mode
+- [x] Add regression tests for Ground vs. Tower labels
+- [ ] Add regression tests for stale callsigns
 - [ ] Run tests, lint and a production build on every pull request
 - [ ] Compare callsign and runway accuracy before and after grounding on a fixed set of labeled clips
 - [ ] Test audio capture, backgrounding, reconnects and replay in Safari, Chrome, Firefox and on iOS
