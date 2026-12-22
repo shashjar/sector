@@ -1,0 +1,13 @@
+{
+  "source": "FAA NASR",
+  "effectiveDate": "2026-11-26",
+  "nextEffectiveDate": "2026-12-24",
+  "url": "https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/2026-11-26/",
+  "coverage": "US Class B, C, D and selected E surface areas, public navaids and selected VFR, low enroute, arrival and departure fixes.",
+  "counts": {
+    "airspace": 1858,
+    "labels": 1856,
+    "navaids": 1284,
+    "fixes": 19803
+  }
+}

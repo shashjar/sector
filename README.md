@@ -91,3 +91,12 @@ synthetic tone. Regenerate the fixture with
 ```bash
 ffmpeg -f lavfi -i 'sine=frequency=440:sample_rate=22050:duration=1.5' -af 'apad=pad_dur=0.75' -b:a 16k -write_xing 0 tests/fixtures/tone.mp3
 ```
+
+### Aeronautical data
+
+The chart overlay uses the [FAA 28-day NASR subscription](https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/).
+To rebuild, use `uv run scripts/build-chart.py 2026-11-26` with the desired cycle's
+effective date, then `npm test -- lib/chartData.test.ts`. Downloads are cached
+by cycle under `.cache/nasr`. Review the generated manifest, coverage and changes
+before deployment. The dataset omits operating schedules, special-use airspace,
+temporary restrictions and some fixes. Use current official charts for navigation.
