@@ -7,6 +7,19 @@ async function tune(page: Page, field: string) {
 }
 
 test("capture and replay survive map changes, retuning cancels an upload", async ({ page }) => {
+  // WebKit doesn't expose Blob request bodies through Playwright's network
+  // events. Inspect the outgoing WAV at fetch without changing the payload.
+  await page.addInitScript(() => {
+    const fetch = window.fetch;
+    window.fetch = function (input, init) {
+      if (input === "/api/transcribe" && init?.method === "POST" && init.body instanceof Blob) {
+        void init.body.slice(0, 4).text().then(signature => {
+          document.documentElement.dataset.wavSignature = signature;
+        });
+      }
+      return fetch(input, init);
+    };
+  });
   // Synthetic tone + silence, through the real MP3 decoder and segmenter.
   // An exhausted stream reconnects. Only the first connection has audio.
   let connections = 0;
@@ -30,7 +43,7 @@ test("capture and replay survive map changes, retuning cancels an upload", async
   const request = page.waitForRequest((req) => req.method() === "POST" && req.url().endsWith("/api/transcribe"));
   await tune(page, "KSQL");
   const clip = await request;
-  expect(clip.postDataBuffer()?.subarray(0, 4).toString()).toBe("RIFF");
+  await expect(page.locator("html")).toHaveAttribute("data-wav-signature", "RIFF");
 
   for (const name of ["Sectional", "Street", "Satellite"]) {
     const option = page.getByRole("radio", { name });
@@ -97,4 +110,31 @@ test("replay-only fallback keeps clips local until an explicit retry", async ({ 
   await replay.click();
   await expect(page.getByRole("list").getByRole("button", { name: "Stop" })).toBeVisible();
   expect(uploads).toBe(1);
+});
+
+test("a dropped stream reconnects and captures another playable clip without retuning", async ({ page }) => {
+  let connections = 0;
+  const second = Promise.withResolvers<void>();
+  await page.route("https://d.liveatc.net/**", async route => {
+    const attempt = ++connections;
+    if (attempt > 2) return route.fulfill({ status: 404 });
+    if (attempt === 2) await second.promise;
+    return route.fulfill({ path: "tests/fixtures/tone.mp3", contentType: "audio/mpeg" });
+  });
+  await page.route("**/api/transcribe", route => route.fulfill({ json: { configured: false } }));
+  await page.route("**/api/wx?*", route => route.fulfill({ json: { observations: [] } }));
+  await page.route("**/api/traffic?*", route =>
+    route.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
+  await page.goto("/");
+  await tune(page, "KSQL");
+  const list = page.getByRole("list");
+  const replay = list.getByRole("button", { name: "Replay", exact: true });
+  await expect(replay).toHaveCount(1, { timeout: 10000 });
+  await expect.poll(() => connections).toBe(2);
+  second.resolve();
+  await expect(replay).toHaveCount(2, { timeout: 10000 });
+  await replay.last().click();
+  await expect(list.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
+  await expect(replay).toHaveCount(2);
+  await expect(page.getByRole("contentinfo")).toContainText("KSQL");
 });
