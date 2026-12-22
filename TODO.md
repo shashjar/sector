@@ -103,7 +103,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Let me compare the original transcript with the corrected version side by side
 - [x] Offer replay at 0.5×, 0.75×, 1× and 1.25× speed
 - [x] Add previous and next clip controls, a playback progress bar and seeking within a clip
-- [ ] Bookmark transmissions for the current session
+- [x] Bookmark transmissions for the current session
 - [ ] Let users flag incorrect callsigns and transcript errors
 - [x] Drop queued clips and ignore late results after a retune or when a clip falls off the list
 

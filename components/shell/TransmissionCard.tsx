@@ -9,10 +9,12 @@ import { usePreferences } from "./preferences";
 import { StudentNotes } from "./StudentNotes";
 import { Wording } from "./Wording";
 import { ListeningExercise } from "./ListeningExercise";
+import { BookmarkButton, type Bookmarks } from "./SessionBookmarks";
 
 type SelectAircraft = (aircraft: AircraftSelection) => void;
 
 export function TransmissionCard({
+  bookmarks,
   manual,
   transmission,
   transcript,
@@ -20,6 +22,7 @@ export function TransmissionCard({
   onToggle,
   onSelectAircraft,
 }: {
+  bookmarks?: Bookmarks;
   manual?: ManualTranscription;
   transmission: Transmission;
   transcript: TranscriptEntry | undefined;
@@ -55,9 +58,10 @@ export function TransmissionCard({
           {transmission.durationSec.toFixed(1)}s
         </span>
 
-        <span className="tnum shrink-0 text-[0.72rem] text-text-faint">
+        <span className="tnum ml-auto shrink-0 text-[0.72rem] text-text-faint">
           {now === 0 ? "" : formatAge(ageSec)}
         </span>
+        {bookmarks && <BookmarkButton clip={transmission} bookmarks={bookmarks} />}
       </div>
 
       {transmission.noisePaused ? (

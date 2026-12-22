@@ -17,6 +17,7 @@ import { PracticeLink } from "./PracticeLink";
 import { TranscriptSearch } from "./TranscriptSearch";
 import { TransmissionCard } from "./TransmissionCard";
 import { usePreferences } from "./preferences";
+import { SessionBookmarks, useBookmarks, type Bookmarks } from "./SessionBookmarks";
 
 const pauseMessage: Partial<Record<TranscriptionMode, string>> = {
   unconfigured: "AI Gateway is not configured.",
@@ -43,10 +44,12 @@ interface TranscriptPanelProps {
  * starts with an empty search and follows the latest transmission. */
 export function TranscriptPanel(props: TranscriptPanelProps) {
   const mount = props.tuner.feed?.mount ?? props.segmenter.transmissions[0]?.mount;
-  return <ReceiverPanel key={mount} {...props} />;
+  const bookmarks = useBookmarks(props.transcripts);
+  return <ReceiverPanel key={mount} bookmarks={bookmarks} {...props} />;
 }
 
 function ReceiverPanel({
+  bookmarks,
   onListenFirstChange,
   manual,
   visible = true,
@@ -59,7 +62,7 @@ function ReceiverPanel({
   transcripts,
   transcriptionMode,
   onTranscribingChange,
-}: TranscriptPanelProps) {
+}: TranscriptPanelProps & { bookmarks: Bookmarks }) {
   const { transmissions, error } = segmenter;
   const { listenFirst } = usePreferences();
   const reason = pauseMessage[transcriptionMode];
@@ -185,6 +188,8 @@ function ReceiverPanel({
         </div>
       ) : null}
 
+      <SessionBookmarks bookmarks={bookmarks} clips={transmissions} replay={replay} />
+
       {filter && (
         <TranscriptSearch
           filter={filter}
@@ -207,6 +212,7 @@ function ReceiverPanel({
         >
           {clips.map((transmission) => (
             <TransmissionCard
+              bookmarks={bookmarks}
               manual={manual}
               key={transmission.id}
               transmission={transmission}
