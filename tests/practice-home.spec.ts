@@ -11,6 +11,9 @@ test("desktop practice navigation works without tuning or contacting live servic
   for (const [name, title] of [
     ["Lesson planner", "Plan your next lesson"],
     ["Cockpit recall", "Know your panel"],
+    ["Flow rehearsal", "Flow rehearsal"],
+    ["Maneuver cards", "Maneuver cards"],
+    ["Navigation log", "Navigation log"],
     ["Open simulation", "Fly the pattern"],
   ]) {
     await page.getByRole("link", { name: new RegExp(name) }).click();

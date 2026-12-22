@@ -22,6 +22,21 @@ const activities = [
     description: "Mark controls on your own panel photo or try a sample. Find them again with the labels hidden.",
     icon: "M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M4 12h2m12 0h2M12 4v2m0 12v2M8 16l8-8",
   },
+  {
+    href: "/practice/flows", title: "Flow rehearsal", tag: "Recall",
+    description: "Write a flow from memory, check each step against your checklist and practice resuming after a pause.",
+    icon: "M2 6l2 2 4-4M2 13l2 2 4-4M2 20l2 2 4-4M11 6h10M11 13h10M11 20h10",
+  },
+  {
+    href: "/practice/maneuvers", title: "Maneuver cards", tag: "Brief",
+    description: "Choose a skill, picture the sight cues and pause midway to spot a developing error.",
+    icon: "M2 10l8 3 2 5 2-5 8-3M4 17l16-9M10 5h4M11 21h2",
+  },
+  {
+    href: "/practice/navlog", title: "Navigation log", tag: "Calculate",
+    description: "Work out wind correction, heading, time and fuel by hand. Check each leg against a wind triangle.",
+    icon: "M3 21l5-16 13 16zM8 5l5 5M8 5l-2 7M3 21h18",
+  },
 ];
 
 // A schematic circuit without geographic or scale cues.
