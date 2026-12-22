@@ -2,6 +2,7 @@
 
 import { useNow } from "@/components/useNow";
 import type { TunerState } from "@/components/scope/useTuner";
+import { VolumeControl } from "./VolumeControl";
 
 /**
  * Bottom region. The transport for the tuned feed, and it persists across
@@ -105,6 +106,8 @@ function Transport({ tuner, onRecenter }: TunerBarProps) {
         <span aria-hidden="true" className="size-2 rounded-[1px] bg-current" />
         Stop
       </button>
+
+      <VolumeControl volume={tuner.volume} setVolume={tuner.setVolume} />
 
       <button
         type="button"

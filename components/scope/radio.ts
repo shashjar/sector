@@ -10,15 +10,22 @@ export interface Playback {
   status: TunerStatus;
 }
 
+export interface Receiver {
+  stop: () => void;
+  /** Linear gain from 0 to 1 for the live receiver only. */
+  setVolume: (level: number) => void;
+}
+
 const RETRY_MS = [1000, 3000, 8000, 15000, 30000];
 const STALL_MS = 15000;
 
 /** One context per tune, one request and MP3 decoder per connection. */
-export function playFeed(feed: Feed, update: (state: Playback) => void) {
+export function playFeed(feed: Feed, update: (state: Playback) => void, level = 1): Receiver {
   const mount = encodeURIComponent(feed.mount);
   let context: AudioContext;
   let worklet: AudioWorkletNode | null = null;
   let duckGain: GainNode | null = null;
+  let output: GainNode | null = null;
   let error: string | null = null;
   let stopped = false;
   let failures = 0;
@@ -128,10 +135,13 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
       clearTimeout(resumeTimer);
     }
     if (stopped) return;
-    // Only the speaker path is attenuated. The segmenter always receives
-    // the unmodified samples, including during a replay.
+    // Keep the segmenter at full level. Replay ducking and user volume
+    // multiply, so finishing a replay can never undo a mute.
     duckGain = context.createGain();
-    duckGain.connect(context.destination);
+    output = context.createGain();
+    output.gain.value = level;
+    duckGain.connect(output);
+    output.connect(context.destination);
     try {
       await context.audioWorklet.addModule("/worklets/segmenter.js");
       if (stopped) return;
@@ -155,14 +165,30 @@ export function playFeed(feed: Feed, update: (state: Playback) => void) {
 
   emit("connecting");
   void start().catch(failed);
-  return () => {
-    stopped = true;
-    clearTimeout(resumeTimer);
-    clearTimeout(retry);
-    request?.abort();
-    worklet?.port.close();
-    worklet?.disconnect();
-    duckGain?.disconnect();
-    void context?.close();
+  return {
+    setVolume(next) {
+      // Remember changes made while waiting for browser audio permission.
+      level = next;
+      if (!output || stopped) return;
+      // Avoid clicks while dragging, and reach true silence when muted.
+      const now = context.currentTime;
+      const { gain } = output;
+      const current = gain.value;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(current, now);
+      gain.linearRampToValueAtTime(level, now + 0.015);
+    },
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(resumeTimer);
+      clearTimeout(retry);
+      request?.abort();
+      worklet?.port.close();
+      worklet?.disconnect();
+      duckGain?.disconnect();
+      output?.disconnect();
+      void context?.close();
+    },
   };
 }

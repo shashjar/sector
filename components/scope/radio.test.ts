@@ -17,6 +17,12 @@ const sourceConnect = vi.fn();
 const workletConnect = vi.fn();
 const speakers = {};
 const gain = { connect: vi.fn(), disconnect: vi.fn() };
+const output = {
+  connect: vi.fn(), disconnect: vi.fn(),
+  gain: {
+    value: 1, cancelScheduledValues: vi.fn(), setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(),
+  },
+};
 const addModule = vi.fn();
 const update = vi.fn<(state: Playback) => void>();
 let stream: ReadableStreamDefaultController<Uint8Array>;
@@ -29,7 +35,12 @@ beforeEach(() => {
   vi.stubGlobal("AudioContext", class {
     currentTime = 1;
     destination = speakers;
-    createGain() { return gain; }
+    private duckCreated = false;
+    createGain() {
+      if (this.duckCreated) return output;
+      this.duckCreated = true;
+      return gain;
+    }
     resume = resume;
     close = close;
     audioWorklet = { addModule };
@@ -64,7 +75,7 @@ afterEach(() => {
 });
 
 async function tune() {
-  stop = playFeed(FEEDS[0], update);
+  stop = playFeed(FEEDS[0], update).stop;
   await vi.waitFor(() => expect(request).toHaveBeenCalled(), { interval: 5 });
 }
 
@@ -80,14 +91,43 @@ it("plays contiguous samples from one credential-free request and cancels it on 
   expect(update.mock.lastCall?.[0].status).toBe("live");
   expect(sourceConnect).toHaveBeenCalledWith(update.mock.lastCall?.[0].worklet);
   expect(workletConnect).toHaveBeenCalledWith(gain);
-  expect(gain.connect).toHaveBeenCalledWith(speakers);
+  expect(gain.connect).toHaveBeenCalledWith(output);
+  expect(output.connect).toHaveBeenCalledWith(speakers);
   expect(update.mock.lastCall?.[0].duckGain).toBe(gain);
   expect(start.mock.calls[1][0] - start.mock.calls[0][0]).toBeCloseTo(4608 / 44100);
   stop();
   expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true);
   expect(close).toHaveBeenCalledOnce();
+  expect(output.disconnect).toHaveBeenCalledOnce();
   await vi.advanceTimersByTimeAsync(60000);
   expect(request).toHaveBeenCalledOnce();
+});
+
+it("applies a saved mute before scheduling samples and changes volume without retuning", async () => {
+  const receiver = playFeed(FEEDS[0], update, 0);
+  stop = receiver.stop;
+  await vi.waitFor(() => expect(request).toHaveBeenCalled());
+  expect(output.gain.value).toBe(0);
+  stream.enqueue(frames);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(sourceConnect).toHaveBeenCalledWith(update.mock.lastCall?.[0].worklet);
+  receiver.setVolume(0.4);
+  expect(output.gain.linearRampToValueAtTime).toHaveBeenCalledWith(0.4, 1.015);
+  receiver.setVolume(0);
+  expect(output.gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(0, 1.015);
+  expect(request).toHaveBeenCalledOnce();
+  expect(close).not.toHaveBeenCalled();
+});
+
+it("uses volume changes made while waiting for permission", async () => {
+  const pending = Promise.withResolvers<void>();
+  resume.mockReturnValueOnce(pending.promise);
+  const receiver = playFeed(FEEDS[0], update, 0.8);
+  stop = receiver.stop;
+  receiver.setVolume(0);
+  pending.resolve();
+  await vi.waitFor(() => expect(request).toHaveBeenCalled());
+  expect(output.gain.value).toBe(0);
 });
 
 it("keeps a quiet feed live and reconnects directly when decoded frames stop", async () => {
@@ -148,10 +188,10 @@ it.each([404, 429, 503])("backs off on HTTP %i without probing a second stream",
 it("does not resume an obsolete tune when its worklet finishes loading", async () => {
   const pending = Promise.withResolvers<void>();
   addModule.mockReturnValueOnce(pending.promise);
-  const cancel = playFeed(FEEDS[0], update);
+  const cancel = playFeed(FEEDS[0], update).stop;
   await vi.advanceTimersByTimeAsync(0);
   cancel();
-  stop = playFeed(FEEDS[1], update);
+  stop = playFeed(FEEDS[1], update).stop;
   pending.resolve();
   await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
   expect(request.mock.calls[0][0]).toContain("ksfo_twr");
@@ -159,7 +199,7 @@ it("does not resume an obsolete tune when its worklet finishes loading", async (
 
 it("offers a user gesture when resume hangs, without reserving a receiver", async () => {
   resume.mockReturnValueOnce(new Promise(() => {}));
-  stop = playFeed(FEEDS[0], update);
+  stop = playFeed(FEEDS[0], update).stop;
   await vi.advanceTimersByTimeAsync(5000);
   expect(update.mock.lastCall?.[0].status).toBe("blocked");
   expect(request).not.toHaveBeenCalled();

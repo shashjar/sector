@@ -26,6 +26,7 @@ function renderClip(mount: string, entry: Partial<TranscriptEntry> = {}) {
     tuner: {
       feed: null, worklet: null, duckGain: null, error: null, status: "idle", tunedAt: null,
       tune: vi.fn(), stop: vi.fn(), retry: vi.fn(),
+      volume: { percent: 100, muted: false }, setVolume: vi.fn(),
     },
     onSelectAircraft: vi.fn(),
     replay: { playingId: null, toggle: vi.fn() },

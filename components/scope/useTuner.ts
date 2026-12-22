@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Feed } from "@/lib/feeds";
-import { playFeed, type Playback } from "./radio";
+import { playFeed, type Playback, type Receiver } from "./radio";
+import { liveLevel, readVolume, saveVolume, type LiveVolume } from "./volume";
 
 export interface TunerState extends Playback {
   feed: Feed | null;
@@ -12,20 +13,29 @@ export interface TunerState extends Playback {
   tune: (feed: Feed) => void;
   stop: () => void;
   retry: () => void;
+  volume: LiveVolume;
+  setVolume: (volume: LiveVolume) => void;
 }
 
 const IDLE: Playback = { worklet: null, duckGain: null, error: null, status: "idle" };
 
 export function useTuner(): TunerState {
-  const disconnect = useRef<(() => void) | null>(null);
+  const receiver = useRef<Receiver | null>(null);
+  const [volume, setPreference] = useState(readVolume);
   const [feed, setFeed] = useState<Feed | null>(null);
   const [tunedAt, setTunedAt] = useState<number | null>(null);
   const [playback, setPlayback] = useState(IDLE);
 
   // Start Web Audio in the click handler so it has the user's playback permission.
   const connect = useCallback((target: Feed) => {
-    disconnect.current?.();
-    disconnect.current = playFeed(target, setPlayback);
+    receiver.current?.stop();
+    receiver.current = playFeed(target, setPlayback, liveLevel(volume));
+  }, [volume]);
+
+  const setVolume = useCallback((next: LiveVolume) => {
+    receiver.current?.setVolume(liveLevel(next));
+    setPreference(next);
+    saveVolume(next);
   }, []);
 
   const tune = useCallback((target: Feed) => {
@@ -35,8 +45,8 @@ export function useTuner(): TunerState {
   }, [connect]);
 
   const stop = useCallback(() => {
-    disconnect.current?.();
-    disconnect.current = null;
+    receiver.current?.stop();
+    receiver.current = null;
     setPlayback(IDLE);
     setFeed(null);
     setTunedAt(null);
@@ -46,7 +56,7 @@ export function useTuner(): TunerState {
     if (feed) connect(feed);
   }, [connect, feed]);
 
-  useEffect(() => () => disconnect.current?.(), []);
+  useEffect(() => () => receiver.current?.stop(), []);
 
-  return { feed, tunedAt, ...playback, tune, stop, retry };
+  return { feed, tunedAt, ...playback, tune, stop, retry, volume, setVolume };
 }

@@ -15,7 +15,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 - [ ] Show when speech was last detected alongside the connection status
 - [x] Detect persistent background noise that repeatedly triggers transcription and pause automatic uploads until speech detection recovers
-- [ ] Add volume and mute controls that leave transmission capture running
+- [x] Add volume and mute controls that leave transmission capture running
 - [x] Tune a LiveATC feed, stop listening and reconnect after a dropped stream
 - [x] Split the audio into individual transmissions and keep the last 60 around for replay
 - [x] Restore live audio in production. All 12 feeds on `sector-sandy.vercel.app` returned `502 feed unreachable` on Dec 21, 2026. Ten streamed locally.
