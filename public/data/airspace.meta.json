@@ -3,9 +3,10 @@
   "updatedAt": "2026-12-22T15:10:36.368Z",
   "counts": {
     "airports": 4052,
-    "runways": 5952,
-    "withoutGeometry": 51,
+    "runways": 5930,
+    "withoutGeometry": 63,
     "underdetermined": 75,
-    "rejected": 14
+    "rejected": 14,
+    "unverified": 22
   }
 }

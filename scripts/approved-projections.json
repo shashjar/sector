@@ -1,0 +1,50 @@
+{
+  "source": "FAA NASR",
+  "effectiveDate": "2026-11-26",
+  "nextEffectiveDate": "2026-12-24",
+  "url": "https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/2026-11-26/",
+  "runways": [
+    {
+      "airport": "KD23",
+      "designator": "09/27",
+      "coordinates": [
+        [
+          -78.43055,
+          42.56422
+        ],
+        [
+          -78.41898,
+          42.56651
+        ]
+      ],
+      "lengthFt": 3220,
+      "widthFt": 60,
+      "surface": "GVL",
+      "headings": [
+        75,
+        255
+      ]
+    },
+    {
+      "airport": "KD23",
+      "designator": "14/32",
+      "coordinates": [
+        [
+          -78.42869,
+          42.5677
+        ],
+        [
+          -78.42085,
+          42.56303
+        ]
+      ],
+      "lengthFt": 2710,
+      "widthFt": 80,
+      "surface": "GRE",
+      "headings": [
+        129,
+        309
+      ]
+    }
+  ]
+}

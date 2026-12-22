@@ -11,7 +11,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { runwayIssue, validPosition } from "./check-airspace.mts";
+import { approvedProjection, runwayIssue, validPosition, type Projection } from "./check-airspace.mts";
 import { loadOurAirports, type Row } from "./ourairports.mts";
 import {
   deriveRunwayGeometry,
@@ -117,6 +117,7 @@ async function main() {
 
   let surveyedCount = 0;
   let derivedCount = 0;
+  const candidates: Projection[] = [];
   let underdetermined = 0;
   let rejected = 0;
 
@@ -164,8 +165,22 @@ async function main() {
           rejected += 1;
           return null;
         }
-        if (geometry.surveyed) surveyedCount += 1;
-        else derivedCount += 1;
+        if (geometry.surveyed) {
+          surveyedCount += 1;
+        } else {
+          const candidate = {
+            airport: ident, designator, coordinates, lengthFt,
+            widthFt: num(runway.width_ft),
+            surface: runway.surface || null,
+            headings: [num(runway.le_heading_degT), num(runway.he_heading_degT)],
+          };
+          candidates.push(candidate);
+          if (!approvedProjection(candidate)) {
+            console.warn(`  Skipping ${ident} ${designator}: unverified projection`);
+            return null;
+          }
+          derivedCount += 1;
+        }
         return { runway, geometry, lengthFt, coordinates, designator };
       })
       .filter((entry) => entry !== null);
@@ -219,10 +234,12 @@ async function main() {
       withoutGeometry,
       underdetermined,
       rejected,
+      unverified: candidates.length - derivedCount,
     },
   };
   await mkdir(OUT_DIR, { recursive: true });
   await Promise.all([
+    writeFile(join(CACHE_DIR, "projection-candidates.json"), JSON.stringify(candidates, null, 2) + "\n"),
     writeFile(join(OUT_DIR, "airspace.meta.json"), JSON.stringify(metadata, null, 2) + "\n"),
     writeFile(
       join(OUT_DIR, "airports.geojson"),
@@ -247,6 +264,7 @@ async function main() {
   );
   console.log(`    surveyed thresholds  ${surveyedCount}`);
   console.log(`    projected            ${derivedCount}`);
+  console.log(`    unverified           ${metadata.counts.unverified}`);
   console.log(`    missing geometry     ${underdetermined}`);
   console.log(`    conflicting records  ${rejected}`);
   console.log(`  ${withoutGeometry} airports show as a point only.`);

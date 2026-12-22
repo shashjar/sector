@@ -1,6 +1,24 @@
 import distance from "@turf/distance";
+import { isDeepStrictEqual } from "node:util";
 
 import { FEET_PER_NAUTICAL_MILE } from "../lib/airspace.ts";
+import approvals from "./approved-projections.json" with { type: "json" };
+
+export interface Projection {
+  airport: string;
+  designator: string;
+  lengthFt: number | null;
+  widthFt: number | null;
+  surface: string | null;
+  coordinates: number[][];
+  headings: (number | null)[];
+}
+
+// An airport and runway number can outlive a particular runway alignment.
+// Require the exact reviewed geometry and source data on every offline build.
+export function approvedProjection(candidate: Projection): boolean {
+  return approvals.runways.some((approved) => isDeepStrictEqual(approved, candidate));
+}
 
 export function validPosition(position: number[]): boolean {
   const [lon, lat] = position;

@@ -28,7 +28,7 @@ test("field elevation and runway data follow the airport, including missing geom
   await page.goto("/");
   for (const [field, values] of [
     ["KSQL", ["Field elevation 5 ft", "12/30", "2,621 × 75 ft", "Asphalt · Lighted", "Surveyed ends"]],
-    ["7PA3", ["18/36", "4,000 × 50 ft", "Approximate centerline"]],
+    ["KD23", ["09/27", "3,220 × 60 ft", "Approximate centerline"]],
     ["01FL", ["No runway geometry in this dataset."]],
   ] as const) {
     await page.getByRole("combobox").fill(field);

@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import airportMeta from "../public/data/airspace.meta.json";
 import frequencyMeta from "../public/data/frequencies.meta.json";
-import { runwayIssue, validPosition } from "../scripts/check-airspace.mts";
+import approvals from "../scripts/approved-projections.json";
+import { approvedProjection, runwayIssue, validPosition, type Projection } from "../scripts/check-airspace.mts";
 import type { AirportProperties, Frequency, RunwayProperties } from "./airspace";
 import { isPublishedFrequency } from "./feeds";
 
@@ -65,6 +66,26 @@ describe("generated US airport index", () => {
     )).toEqual([]);
     expect(airports.features.length - counts.size).toBe(airportMeta.counts.withoutGeometry);
     expect(counts.get("KX04")).toBeGreaterThan(0);
+  });
+
+  it("withholds unsupported projections and invalidates approvals when the alignment changes", () => {
+    const projected = runways.features.filter(({ properties }) => !properties.surveyed);
+    const approved: Projection[] = approvals.runways;
+    const previousErrors = new Set(["1CA1", "3XS8", "US-0986", "7TN5", "FA38", "KCZK"]);
+    for (const { properties, geometry } of projected) {
+      expect(previousErrors.has(properties.airport)).toBe(false);
+      const reviewed = approved.find((r) =>
+        r.airport === properties.airport && r.designator === properties.designator);
+      expect(reviewed).toBeDefined();
+      expect(geometry.coordinates).toEqual(reviewed?.coordinates);
+    }
+    for (const runway of approved) {
+      expect(approvedProjection(structuredClone(runway))).toBe(true);
+      expect(approvedProjection({ ...runway, airport: "KCZK" })).toBe(false);
+      expect(approvedProjection({ ...runway, coordinates: [...runway.coordinates].reverse() })).toBe(false);
+      expect(approvedProjection({ ...runway, headings: [null, null] })).toBe(false);
+      expect(approvedProjection({ ...runway, widthFt: null })).toBe(false);
+    }
   });
 
   it("rejects orphaned, duplicate and invalid published frequencies", () => {
