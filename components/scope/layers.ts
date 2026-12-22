@@ -19,6 +19,8 @@ export const AIRPORT_SOURCE = "airports";
 export const RUNWAY_SOURCE = "runways";
 export const RUNWAY_END_SOURCE = "runway-ends";
 export const AIRPORT_LAYER = "airport-rings";
+export const AIRPORT_PICK = "airport-pick";
+export const AIRPORT_LABEL = "airport-labels";
 
 /**
  * Marker size in pixels. Independent of airport size on purpose.
@@ -152,11 +154,21 @@ export const airportRingLayer: LayerProps = {
   },
 };
 
+// Use the same visibility filter as the visible rings. The transparent
+// circle expands the target without obscuring nearby traffic and taxiways.
+export const airportPickLayer: LayerProps = {
+  id: AIRPORT_PICK,
+  type: "circle",
+  source: AIRPORT_SOURCE,
+  filter: visibleAirport,
+  paint: { "circle-radius": 20, "circle-color": "transparent" },
+};
+
 /**
  * Airport identifiers.
  */
 export const airportLabelLayer: LayerProps = {
-  id: "airport-labels",
+  id: AIRPORT_LABEL,
   type: "symbol",
   source: AIRPORT_SOURCE,
   minzoom: 9,

@@ -33,7 +33,9 @@ import { MapFallback, MapReady, type MapFailure, type MapStatus } from "./MapFal
 import { RadarLayer, RadarToggle, useRadar } from "./Radar";
 import { BasemapSwitcher } from "./BasemapSwitcher";
 import {
-  AIRPORT_LAYER,
+  AIRPORT_PICK,
+  AIRPORT_LABEL,
+  airportPickLayer,
   AIRPORT_SOURCE,
   airportLabelLayer,
   airportRingHaloLayer,
@@ -146,7 +148,21 @@ export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirpo
         return;
       }
 
-      const feature = event.features?.find((f) => f.layer.id === AIRPORT_LAYER);
+      // Hit areas overlap at low zoom. Pick by screen distance, never the
+      // order of tiles, while honoring a direct click on an identifier.
+      let feature = event.features?.find((f) => f.layer.id === AIRPORT_LABEL);
+      if (!feature) {
+        let distance = Infinity;
+        for (const candidate of event.features ?? []) {
+          if (candidate.layer.id !== AIRPORT_PICK || candidate.geometry.type !== "Point") continue;
+          const point = event.target.project(candidate.geometry.coordinates as LonLat);
+          const delta = Math.hypot(point.x - event.point.x, point.y - event.point.y);
+          if (delta < distance) {
+            distance = delta;
+            feature = candidate;
+          }
+        }
+      }
       const ident = feature?.properties?.ident;
       if (typeof ident !== "string") {
         onSelectAirport(null);
@@ -179,7 +195,7 @@ export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirpo
         onLoad={(event) => {
           registerIcons(event);
         }}
-        interactiveLayerIds={[AIRPORT_LAYER, TRAFFIC_LAYER, TRAFFIC_LABEL_LAYER]}
+        interactiveLayerIds={[AIRPORT_PICK, AIRPORT_LABEL, TRAFFIC_LAYER, TRAFFIC_LABEL_LAYER]}
         onClick={handleClick}
         onMouseEnter={() => setHovering(true)}
         onMouseLeave={() => setHovering(false)}
@@ -208,6 +224,7 @@ export function Scope({ airports, mapRef, initialCenter, onStatus, onSelectAirpo
           data={airports}
           promoteId="ident"
         >
+          <Layer {...airportPickLayer} />
           <Layer {...airportRingHaloLayer} />
           <Layer {...airportRingLayer} />
           {airportWeatherLayers.map((layer) => <Layer key={layer.id} {...layer} />)}

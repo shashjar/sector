@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   AIRPORT_SOURCE,
   airportLabelLayer,
+  airportPickLayer,
   airportRingHaloLayer,
   airportRingLayer,
   airportWeatherLayers,
@@ -48,6 +49,7 @@ describe("scope layers", () => {
       validate([
         ...runwayLayers(true),
         runwayEndLayer(true),
+        airportPickLayer,
         airportRingHaloLayer,
         airportRingLayer,
         ...airportWeatherLayers,
