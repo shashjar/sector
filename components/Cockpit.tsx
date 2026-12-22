@@ -270,6 +270,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
             <AircraftPanel
               key={aircraft.id}
               selection={aircraft}
+              mapRef={mapReady ? mapRef : null}
               traffic={traffic}
               transmissions={segmenter.transmissions}
               transcripts={transcripts}

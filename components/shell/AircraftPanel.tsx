@@ -1,5 +1,7 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { MapRef } from "react-map-gl/maplibre";
 
+import { followAircraft } from "@/components/scope/followAircraft";
 import type { Replay } from "@/components/scope/useReplay";
 import type { Transmission } from "@/components/scope/useSegmenter";
 import type { AircraftSelection, Contact, TrafficFrames } from "@/components/scope/useTraffic";
@@ -21,10 +23,11 @@ function historyFor(
 }
 
 export function AircraftPanel({
-  selection, traffic, transmissions, transcripts, replay, onClose,
+  selection, traffic, mapRef, transmissions, transcripts, replay, onClose,
 }: {
   selection: AircraftSelection;
   traffic: TrafficFrames;
+  mapRef: React.RefObject<MapRef | null> | null;
   transmissions: Transmission[];
   transcripts: Map<string, TranscriptEntry>;
   replay: Replay;
@@ -32,6 +35,13 @@ export function AircraftPanel({
 }) {
   const current = useSyncExternalStore(traffic.subscribe, traffic.getSelection, traffic.getSelection);
   const contact = current?.aircraft.id === selection.id ? current : null;
+  const [following, setFollowing] = useState(false);
+  const sheet = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const map = mapRef?.current?.getMap();
+    if (!following || !map || !sheet.current) return;
+    return followAircraft(map, sheet.current, traffic, selection.id, () => setFollowing(false));
+  }, [following, mapRef, selection.id, traffic]);
   const history = useMemo(
     () => historyFor(selection.id, transmissions, transcripts),
     [selection.id, transmissions, transcripts],
@@ -39,19 +49,32 @@ export function AircraftPanel({
 
   return (
     <section
+      ref={sheet}
       aria-label="Aircraft details"
-      className="absolute bottom-3 left-3 z-10 max-h-[calc(100%-4.25rem)] w-80 max-w-[calc(100%-1.5rem)] overscroll-contain overflow-y-auto rounded border border-border-strong bg-surface/95 shadow-lg backdrop-blur-sm"
+      className={`absolute bottom-3 left-3 z-10 max-h-[calc(100%-4.25rem)] w-80 max-w-[calc(100%-1.5rem)] overscroll-contain overflow-y-auto rounded border border-border-strong bg-surface/95 shadow-lg backdrop-blur-sm ${following ? "@max-[520px]:max-h-[42%]" : ""}`}
     >
-      <header className="sticky top-0 flex items-center gap-3 border-b border-border bg-surface px-3 py-2">
+      <header className="sticky top-0 flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
         <h2 className="truncate font-mono text-base text-accent-bright">
           {contact?.aircraft.callsign ?? selection.callsign}
         </h2>
-        <span className="label">{selection.id}</span>
+        <span className="label mr-auto">{selection.id}</span>
+        {contact && mapRef && (
+          <button
+            type="button"
+            aria-pressed={following}
+            aria-label="Follow aircraft"
+            title={following ? "Stop following, or pan the map" : "Keep this aircraft in view"}
+            onClick={() => setFollowing(!following)}
+            className="h-8 shrink-0 rounded border border-border-strong px-2 text-xs text-text hover:bg-surface-2 aria-pressed:border-accent aria-pressed:text-accent-bright"
+          >
+            {following ? "Following" : "Follow"}
+          </button>
+        )}
         <button
           type="button"
           onClick={onClose}
           aria-label="Close aircraft details"
-          className="ml-auto size-9 shrink-0 rounded text-sm hover:bg-surface-2 text-text-dim hover:text-text"
+          className="size-9 shrink-0 rounded text-sm hover:bg-surface-2 text-text-dim hover:text-text"
         >
           ✕
         </button>

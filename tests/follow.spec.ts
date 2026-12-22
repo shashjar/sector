@@ -1,0 +1,50 @@
+import { expect, test } from "@playwright/test";
+import { normalizeAircraft } from "../lib/adsb";
+import { DEFAULT_CENTER } from "../lib/constants";
+
+test("follow moves with the selected aircraft, keeps zoom and releases the camera on a drag", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (msg) => { if (msg.text().includes("[scope]")) errors.push(msg.text()); });
+  const aircraft = normalizeAircraft({ hex: "abc123", flight: "N5432L", ...DEFAULT_CENTER })!;
+  await page.route("**/api/traffic?*", (route) =>
+    route.fulfill({ json: { aircraft: [aircraft], fetchedAt: Date.now() } }));
+  await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations: [] } }));
+  await page.route("**/api/transcribe", (route) => route.fulfill({ json: { configured: false } }));
+  await page.route(/https:\/\/[^/]+\.arcgis(?:online)?\.com\//, (route) => route.fulfill({ status: 204 }));
+  await page.route("**/data/airports.geojson", (route) =>
+    route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const trails = page.getByRole("button", { name: "Aircraft trails" });
+  await expect(trails).toHaveAttribute("aria-pressed", "false");
+  await trails.click();
+  await expect(page.getByText("1 contact", { exact: true })).toBeVisible();
+  const bounds = (await page.locator(".maplibregl-canvas").boundingBox())!;
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  const follow = page.getByRole("button", { name: "Follow aircraft" });
+  await expect(async () => {
+    await page.mouse.click(x, y);
+    await expect(follow).toHaveAttribute("aria-pressed", "false", { timeout: 300 });
+  }).toPass({ timeout: 5000 });
+  await follow.click();
+  await expect(follow).toHaveAttribute("aria-pressed", "true");
+  const view = () => page.evaluate(() => JSON.parse(localStorage.getItem("sector.mapView.v1")!));
+  await expect.poll(view).toMatchObject({ zoom: 10 });
+  const initial = await view();
+  aircraft.lon += 0.02;
+  await expect.poll(async () => (await view()).longitude, { timeout: 12_000 })
+    .toBeCloseTo(initial.longitude + 0.02, 5);
+  expect((await view()).zoom).toBe(initial.zoom);
+  await expect(follow).toHaveAttribute("aria-pressed", "true");
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 10, { steps: 10 });
+  await page.mouse.up();
+  await expect(follow).toHaveAttribute("aria-pressed", "false");
+  await expect(trails).toHaveAttribute("aria-pressed", "true");
+  await trails.click();
+  await expect(trails).toHaveAttribute("aria-pressed", "false");
+  expect(errors).toEqual([]);
+});

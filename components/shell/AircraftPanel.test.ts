@@ -28,6 +28,7 @@ function render(target: typeof aircraft | null, transcripts = new Map<string, Tr
   traffic.select(aircraft.id);
   return renderToStaticMarkup(createElement(AircraftPanel, {
     selection: aircraft,
+    mapRef: { current: null },
     traffic,
     transmissions: [clip, { ...clip, id: "two", receivedAt: 2000, audioUrl: "blob:two" }],
     transcripts,
@@ -42,6 +43,7 @@ it("shows the selected aircraft's live values, preserving a north track and squa
     "UAL123", "N123AB", "B738", "6,700 ft", "233 kt", "000°T", "-500 ft/min", "0234", "7s ago",
   ]) expect(html).toContain(value);
   expect(html).toContain("No recent clips");
+  expect(html).toContain('aria-label="Follow aircraft"');
 });
 
 it("distinguishes ground and zero speed from unknown values", () => {
@@ -67,6 +69,7 @@ it("keeps only this address's verified turns in capture order, with a replay per
     ] }],
   ]));
   expect(html).toContain("No longer tracked");
+  expect(html).not.toContain('aria-label="Follow aircraft"');
   expect(html).not.toContain("6,700 ft");
   expect(html).toMatch(/Tower.*N123AB, hold\..*Aircraft.*Holding\..*UAL123, continue\./);
   expect(html).not.toMatch(/Expired|different target|Uncertain/);
