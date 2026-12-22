@@ -310,7 +310,10 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 - [x] Compare callsign and runway accuracy before and after grounding on a fixed set of labeled clips
 - [ ] Test capture, reconnects and replay in Safari, Firefox and on iOS
   - [x] Verify synthetic MP3 capture before and after a dropped connection and replay in Chrome, Firefox and Playwright WebKit locally and in production
+  - [x] Verify capture, reconnects and replay in macOS Safari with a local, muted MP3 fixture
 - [ ] Check playback and capture after backgrounding and resuming in Chrome, Safari, Firefox and on iOS
+  - [x] In desktop Chrome and macOS Safari, verify a real tab visibility change, full 2.18-second replay before and after it, and fresh synthetic clips on return
+  - [ ] Verify a real background transition in Firefox and on iOS. The automated Firefox run kept both tabs visible.
 - [x] Check memory use, audio object URL cleanup and reconnects over multi-hour sessions
   - Chrome, Dec 22, 2026 · 130 minutes on a production build with synthetic streams. 23 connections, 1,655 audio URLs created and all revoked after the final retune. At most 60 clips retained. Sampled JS heap after garbage collection went from 25 to 27 MiB. See [repeat instructions](README.md#extended-audio-test).
 - [x] Add visual regression tests for dense traffic and small screens
