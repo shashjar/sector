@@ -5,7 +5,7 @@
   "url": "https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/2026-11-26/",
   "coverage": "Selected US civil VHF services, weather broadcasts and ATIS, including NAV and military ATIS.",
   "counts": {
-    "airports": 3758,
-    "frequencies": 16188
+    "airports": 3764,
+    "frequencies": 16201
   }
 }

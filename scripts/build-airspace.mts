@@ -8,9 +8,11 @@
  * Node strips the types natively, so this needs no build step of its own.
  */
 import { parse } from "csv-parse/sync";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+
+import { runwayIssue, validPosition } from "./check-airspace.mts";
 
 import {
   deriveRunwayGeometry,
@@ -122,6 +124,10 @@ async function main() {
   );
   const kept = new Set(airports.map((row) => row.ident));
 
+  if (kept.size !== airports.length || !kept.size) {
+    throw new Error("Missing or duplicate airport records");
+  }
+
   const runwaysByAirport = new Map<string, Row[]>();
   for (const row of runwayRows) {
     // Runways only ship for airports that ship, and are drawn only on the
@@ -141,12 +147,15 @@ async function main() {
   let surveyedCount = 0;
   let derivedCount = 0;
   let underdetermined = 0;
-  let airportsWithoutGeometry = 0;
+  let rejected = 0;
 
   for (const row of airports) {
     const lat = num(row.latitude_deg);
     const lon = num(row.longitude_deg);
-    if (lat === null || lon === null) continue;
+    if (lat === null || lon === null || !validPosition([lon, lat]) || !row.name || !row.ident) {
+      throw new Error(`Incomplete airport: ${row.ident}`);
+    }
+    const position = [round(lon), round(lat)];
 
     const ident = row.ident;
     const airportRunways = runwaysByAirport.get(ident) ?? [];
@@ -176,15 +185,19 @@ async function main() {
           underdetermined += 1;
           return null;
         }
+        const designator = runwayDesignator(runway.le_ident, runway.he_ident);
+        const coordinates = geometry.ends.map(([x, y]) => [round(x), round(y)]);
+        const issue = runwayIssue(position, coordinates, lengthFt);
+        if (issue) {
+          console.warn(`  Skipping ${ident} ${designator}: ${issue}`);
+          rejected += 1;
+          return null;
+        }
         if (geometry.surveyed) surveyedCount += 1;
         else derivedCount += 1;
-        return { runway, geometry, lengthFt };
+        return { runway, geometry, lengthFt, coordinates, designator };
       })
       .filter((entry) => entry !== null);
-
-    if (geometries.length === 0 && airportRunways.length > 0) {
-      airportsWithoutGeometry += 1;
-    }
 
     const hasTower = withTower.has(ident);
     const lengths = airportRunways
@@ -194,7 +207,7 @@ async function main() {
 
     airportFeatures.push({
       type: "Feature",
-      geometry: { type: "Point", coordinates: [round(lon), round(lat)] },
+      geometry: { type: "Point", coordinates: position },
       properties: {
         ident,
         icao: row.icao_code || null,
@@ -208,16 +221,13 @@ async function main() {
       },
     });
 
-    for (const { runway, geometry, lengthFt } of geometries) {
+    for (const { runway, geometry, lengthFt, coordinates, designator } of geometries) {
       runwayFeatures.push({
         type: "Feature",
-        geometry: {
-          type: "LineString",
-          coordinates: geometry.ends.map(([x, y]) => [round(x), round(y)]),
-        },
+        geometry: { type: "LineString", coordinates },
         properties: {
           airport: ident,
-          designator: runwayDesignator(runway.le_ident, runway.he_ident),
+          designator,
           lengthFt,
           widthFt: num(runway.width_ft),
           surface: runway.surface || null,
@@ -228,8 +238,27 @@ async function main() {
     }
   }
 
+  const withoutGeometry = airportFeatures.filter((f) => f.properties.drawnRunways === 0).length;
+  // A rebuild with cached files must not make old source data look newer.
+  const timestamps = await Promise.all(
+    ["airports", "runways", "airport-frequencies"].map(async (name) =>
+      (await stat(join(CACHE_DIR, `${name}.csv`))).mtimeMs,
+    ),
+  );
+  const metadata = {
+    source: "OurAirports",
+    updatedAt: new Date(Math.min(...timestamps)).toISOString(),
+    counts: {
+      airports: airportFeatures.length,
+      runways: runwayFeatures.length,
+      withoutGeometry,
+      underdetermined,
+      rejected,
+    },
+  };
   await mkdir(OUT_DIR, { recursive: true });
   await Promise.all([
+    writeFile(join(OUT_DIR, "airspace.meta.json"), JSON.stringify(metadata, null, 2) + "\n"),
     writeFile(
       join(OUT_DIR, "airports.geojson"),
       JSON.stringify({ type: "FeatureCollection", features: airportFeatures }),
@@ -253,15 +282,10 @@ async function main() {
   );
   console.log(`    surveyed thresholds  ${surveyedCount}`);
   console.log(`    projected            ${derivedCount}`);
+  console.log(`    missing geometry     ${underdetermined}`);
+  console.log(`    conflicting records  ${rejected}`);
+  console.log(`  ${withoutGeometry} airports show as a point only.`);
   console.log("Refresh FAA channels with python3 scripts/build-frequencies.py YYYY-MM-DD.");
-  console.log();
-  console.log(
-    `  ${underdetermined} runways have neither surveyed coordinates nor a published`,
-  );
-  console.log(
-    `  heading and cannot be drawn; ${airportsWithoutGeometry} airports show as a point only.`,
-  );
-  console.log("  This is a gap in the source data, not a filter.");
 }
 
 await main();

@@ -2,6 +2,7 @@
 
 import { feedsFor, isPublishedFrequency, type Feed } from "@/lib/feeds";
 import frequencyData from "@/public/data/frequencies.meta.json";
+import airportData from "@/public/data/airspace.meta.json";
 import type { Frequency } from "@/lib/airspace";
 
 export interface SelectedAirport {
@@ -111,6 +112,13 @@ export function AirportPicker({
           {frequencyData.source} · {frequencyData.effectiveDate}
         </a>
       </div>
+      <p className="border-t border-border px-3 py-2.5 text-xs leading-relaxed text-text-dim">
+        Airport and runway data from{" "}
+        <a href="https://ourairports.com/data/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-text">
+          OurAirports
+        </a>
+        {" "}· downloaded <time dateTime={airportData.updatedAt}>{airportData.updatedAt.slice(0, 10)}</time>
+      </p>
     </section>
   );
 }

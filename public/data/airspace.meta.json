@@ -1,0 +1,11 @@
+{
+  "source": "OurAirports",
+  "updatedAt": "2026-12-22T15:10:36.368Z",
+  "counts": {
+    "airports": 4052,
+    "runways": 5952,
+    "withoutGeometry": 51,
+    "underdetermined": 75,
+    "rejected": 14
+  }
+}

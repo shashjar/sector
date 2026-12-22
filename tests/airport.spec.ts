@@ -16,6 +16,7 @@ test("shows both NAV and COM broadcasts when moving between airports", async ({ 
     const airport = page.getByRole("region", { name: field + " airport details" });
     for (const value of values) await expect(airport).toContainText(value);
     await expect(airport.getByRole("link", { name: /FAA NASR/ })).toHaveCount(1);
+    await expect(airport.getByText(/Airport and runway data/)).toContainText(/downloaded \d{4}-\d{2}-\d{2}/);
     expect(await airport.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
 });
