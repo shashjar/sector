@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import type { useTranscriptionMode } from "@/components/scope/useTranscriptionMode";
 import type { TunerState } from "@/components/scope/useTuner";
 import type { useDisplaySettings } from "./preferences";
+import { SHORTCUTS } from "./useListeningShortcuts";
 
 type SettingsProps = {
   display: ReturnType<typeof useDisplaySettings>;
@@ -82,6 +83,18 @@ function Guide() {
       <p><strong>Read the map.</strong> Open the map key for symbols and chart coverage. Select an aircraft to see its data and matched radio calls. Its position may be estimated.</p>
       <p><strong>Check conditions.</strong> Open the weather bar for a decoded report and runway winds. Pin it to the tuned airport to keep that report while exploring the map.</p>
       <p><strong>Listen again.</strong> Open Transcript to replay a clip, slow it down or search the text. You can keep the last 60 clips until you switch receivers or leave the page.</p>
+      <div>
+        <strong>Keyboard shortcuts</strong>
+        <p className="text-xs">Use Option on a Mac. Move focus outside text fields first.</p>
+        <dl className="mt-2 space-y-2 text-[0.82rem]">
+          {Object.entries(SHORTCUTS).map(([code, label]) => (
+            <div key={code} className="flex items-center gap-3">
+              <dt><kbd className="rounded border border-border-strong bg-bg px-2 py-0.5 whitespace-nowrap text-text">Alt + {code.slice(3)}</kbd></dt>
+              <dd>{label}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
       <p className="border-t border-border pt-3 text-xs">Traffic from adsb.lol · METARs, forecasts and radar from NOAA · Airports and charts from OurAirports, FAA and Esri</p>
     </div>
   );

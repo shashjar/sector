@@ -1,0 +1,41 @@
+import { expect, test } from "@playwright/test";
+import { simulatedReceiver } from "./clips";
+
+test("listening shortcuts follow the newest clip and ignore text fields and dialogs", async ({ page }) => {
+  const capture = await simulatedReceiver(page);
+  const panel = page.getByRole("complementary", { name: "Transmissions" });
+  const mute = page.getByRole("button", { name: "Mute live radio", exact: true });
+  const press = (key: string) => page.keyboard.press("Alt+" + key);
+  await capture(6, 7);
+  await panel.getByRole("button", { name: "Replay", exact: true }).first().click();
+  const slider = panel.getByRole("slider");
+  await expect(slider).toHaveAttribute("max", "6");
+  await press("r");
+  await expect(slider).toHaveAttribute("max", "7");
+  await press("r");
+  await expect(panel.getByRole("button", { name: "Play selected clip" })).toBeVisible();
+  await press("m");
+  await expect(mute).toBeHidden();
+  await press("m");
+  await expect(mute).toBeVisible();
+  await press("t");
+  await expect(panel).toBeHidden();
+  await capture(9);
+  await expect(page.getByRole("button", { name: /Transcript 3/ })).toBeVisible();
+  await press("r");
+  await press("t");
+  await expect(slider).toHaveAttribute("max", "9");
+
+  await page.getByRole("combobox", { name: /Search airports/ }).focus();
+  await press("t");
+  await expect(panel).toBeVisible();
+  await press("m");
+  await expect(mute).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Settings and guide" }).click();
+  await page.getByRole("button", { name: "Guide", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("latest clip");
+  await press("t");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeVisible();
+});

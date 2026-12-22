@@ -24,6 +24,7 @@ import { useTranscriptVisibility } from "@/components/shell/useTranscriptVisibil
 import { TunerBar } from "@/components/shell/TunerBar";
 import { WeatherBar } from "@/components/shell/WeatherBar";
 import { Settings } from "@/components/shell/Settings";
+import { useListeningShortcuts } from "@/components/shell/useListeningShortcuts";
 import { PreferencesContext, useDisplaySettings } from "@/components/shell/preferences";
 import { loadAirports, type Airport, type AirportCollection, type AirportIndex } from "@/lib/airportIndex";
 import type { Frequency } from "@/lib/airspace";
@@ -163,6 +164,19 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
       : null,
   );
   const replay = useReplay(segmenter.transmissions, tuner.duckGain);
+  useListeningShortcuts({
+    KeyR() {
+      const latest = segmenter.transmissions.at(-1);
+      if (latest) replay.toggle(latest);
+    },
+    KeyM() {
+      if (tuner.feed) tuner.setVolume({ ...tuner.volume, muted: !tuner.volume.muted });
+    },
+    KeyT() {
+      panel.setVisible(!panel.visible);
+      panelToggle.current?.focus();
+    },
+  });
   const transcripts = useTranscripts(
     segmenter.transmissions, transcribing, tuner.feed?.mount ?? null, transcription.onPause,
   );

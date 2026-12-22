@@ -174,7 +174,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Support keyboard navigation for choosing airports and tuning feeds
 - [x] Increase the clickable area of small airport markers
 - [x] Improve secondary text contrast and give weather categories cues beyond color
-- [ ] Add a shortcut to replay the latest transmission and shortcuts for common listening actions
+- [x] Add a shortcut to replay the latest transmission and shortcuts for common listening actions
 - [x] Add settings for display preferences, units, audio and transcription and remember them across sessions
 - [x] Add a short guide to the controls and data sources
 
