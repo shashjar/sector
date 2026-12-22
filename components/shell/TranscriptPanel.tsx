@@ -21,6 +21,9 @@ const pauseMessage: Partial<Record<TranscriptionMode, string>> = {
  * Right region of the app. One card per transmission, oldest at the top.
  */
 export function TranscriptPanel({
+  visible = true,
+  overlay = false,
+  onClose,
   tuner,
   replay,
   onSelectAircraft,
@@ -29,6 +32,9 @@ export function TranscriptPanel({
   transcriptionMode,
   onTranscribingChange,
 }: {
+  visible?: boolean;
+  overlay?: boolean;
+  onClose?: () => void;
   tuner: TunerState;
   replay: Replay;
   onSelectAircraft: (aircraft: AircraftSelection) => void;
@@ -63,12 +69,30 @@ export function TranscriptPanel({
     const list = listRef.current;
     if (!list || !stick.current) return;
     list.scrollTop = list.scrollHeight;
-  }, [transmissions.length]);
+  }, [transmissions.length, visible]);
 
   return (
-    <aside className="flex w-[340px] shrink-0 flex-col border-l border-border bg-surface">
-      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
-        <span className="label truncate">Transmissions</span>
+    <aside
+      id="transmissions"
+      aria-label="Transmissions"
+      hidden={!visible}
+      onKeyDown={(event) => { if (event.key === "Escape") onClose?.(); }}
+      className={`${visible ? "flex" : "hidden"} ${overlay ? "absolute inset-0 z-30" : "w-[340px] border-l"} shrink-0 flex-col border-border bg-surface`}
+    >
+      <div className="flex h-11 shrink-0 items-center justify-between gap-1 border-b border-border px-2">
+        <span className="label flex min-w-0 items-center gap-1">
+          <button
+            type="button"
+            aria-label="Hide transcript"
+            onClick={onClose}
+            className="flex size-8 shrink-0 items-center justify-center rounded text-text hover:bg-surface-2"
+          >
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d={overlay ? "M4 4l12 12M16 4 4 16" : "M6 4l6 6-6 6"} />
+            </svg>
+          </button>
+          <span className="truncate">Transmissions</span>
+        </span>
         <span className="flex shrink-0 items-center gap-2">
           <TranscribeSwitch mode={transcriptionMode} onChange={onTranscribingChange} />
           {tuner.feed ? <LevelMeter level={level} capturing={capturing} /> : null}
@@ -115,10 +139,15 @@ export function TranscriptPanel({
           title="Cannot process audio"
           body={`The browser refused to build the audio graph: ${error}. Playback still works; splitting does not.`}
         />
+      ) : tuner.status === "live" ? (
+        <Empty title="Listening" body="The first captured transmission will appear here." />
       ) : (
         <Empty
-          title="Listening"
-          body="Nothing has been said yet."
+          title={tuner.status === "unavailable" ? "Feed unavailable"
+            : tuner.status === "blocked" ? "Playback blocked"
+              : tuner.status === "dropped" ? "Reconnecting" : "Connecting"}
+          body={tuner.status === "blocked" ? "Select Start listening to allow playback."
+            : "Waiting for audio from " + tuner.feed.label + "."}
         />
       )}
     </aside>
@@ -140,7 +169,7 @@ function Empty({ title, body }: { title: string; body: string }) {
 function LevelMeter({ level, capturing }: { level: number; capturing: boolean }) {
   return (
     <span className="flex items-center gap-1.5" title={capturing ? "Receiving" : "Quiet"}>
-      <span className="flex h-3 w-16 items-end overflow-hidden rounded-sm bg-surface-2">
+      <span className="flex h-3 w-9 items-end overflow-hidden rounded-sm bg-surface-2">
         <span
           className={`h-full transition-[width] duration-100 ${capturing ? "bg-accent" : "bg-border-strong"}`}
           style={{ width: `${Math.round(level * 100)}%` }}

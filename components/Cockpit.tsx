@@ -18,6 +18,7 @@ import {
 import { AircraftPanel } from "@/components/shell/AircraftPanel";
 import { AirportSearch } from "@/components/shell/AirportSearch";
 import { TranscriptPanel } from "@/components/shell/TranscriptPanel";
+import { useTranscriptVisibility } from "@/components/shell/useTranscriptVisibility";
 import { TunerBar } from "@/components/shell/TunerBar";
 import { WeatherBar } from "@/components/shell/WeatherBar";
 import { loadAirports, type Airport, type AirportCollection, type AirportIndex } from "@/lib/airportIndex";
@@ -67,6 +68,8 @@ function loadFrequencies(): Promise<Record<string, Frequency[]> | null> {
  */
 export function Cockpit() {
   const mapRef = useRef<MapRef>(null);
+  const panel = useTranscriptVisibility();
+  const panelToggle = useRef<HTMLButtonElement>(null);
   const [mapReady, setMapReady] = useState(false);
   const [selected, setSelected] = useState<SelectedAirport | AircraftSelection | null>(null);
   const airport = selected && "ident" in selected ? selected : null;
@@ -148,6 +151,7 @@ export function Cockpit() {
   }, [airport]);
 
   function showAircraft(target: AircraftSelection, fromMap = false) {
+    if (panel.compact) panel.setVisible(false);
     setSelected(target);
     const center = locate(target.id);
     const map = mapRef.current;
@@ -194,8 +198,8 @@ export function Cockpit() {
         onPinChange={setWeatherPinned}
       />
 
-      <div className="flex min-h-0 flex-1">
-        <main className="@container relative min-w-0 flex-1 bg-scope-void">
+      <div className="relative flex min-h-0 flex-1">
+        <main inert={panel.compact && panel.visible} className="@container relative min-w-0 flex-1 bg-scope-void">
           <AirportSearch
             airports={airports}
             loadFailed={loadFailed}
@@ -237,6 +241,12 @@ export function Cockpit() {
         </main>
 
         <TranscriptPanel
+          visible={panel.visible}
+          overlay={panel.compact}
+          onClose={() => {
+            panel.setVisible(false);
+            panelToggle.current?.focus();
+          }}
           tuner={tuner}
           segmenter={segmenter}
           replay={replay}
@@ -249,7 +259,28 @@ export function Cockpit() {
 
       <TunerBar
         tuner={tuner}
-        onRecenter={() => { if (feedAirport) showAirport(feedAirport); }}
+        onRecenter={() => {
+          if (panel.compact) panel.setVisible(false);
+          if (feedAirport) showAirport(feedAirport);
+        }}
+        panelControl={
+          <button
+            ref={panelToggle}
+            type="button"
+            aria-expanded={panel.visible}
+            aria-controls="transmissions"
+            onClick={() => panel.setVisible(!panel.visible)}
+            className="inline-flex h-9 shrink-0 items-center gap-2 rounded border border-border-strong px-2.5 text-xs text-text hover:bg-surface-2 aria-expanded:border-accent/60 aria-expanded:text-accent-bright"
+          >
+            <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <rect x="1.5" y="2" width="15" height="14" rx="2" /><path d="M10.5 2v14" />
+            </svg>
+            {panel.compact && panel.visible ? "Map" : "Transcript"}
+            {segmenter.transmissions.length > 0 && !panel.visible && (
+              <span className="tnum text-accent-bright">{segmenter.transmissions.length}</span>
+            )}
+          </button>
+        }
       />
     </div>
   );

@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Every corner contains an interactive control, including Stop.
+  devIndicators: false,
 };
 
 export default nextConfig;

@@ -10,15 +10,16 @@ import type { TunerState } from "@/components/scope/useTuner";
 interface TunerBarProps {
   tuner: TunerState;
   onRecenter: () => void;
+  panelControl?: React.ReactNode;
 }
 
-export function TunerBar({ tuner, onRecenter }: TunerBarProps) {
+export function TunerBar({ tuner, onRecenter, panelControl }: TunerBarProps) {
   return (
-    <footer className="flex h-12 shrink-0 items-center justify-between gap-4 border-t border-border bg-surface px-4">
+    <footer className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-border bg-surface px-2 pt-1.5 pb-[max(.375rem,env(safe-area-inset-bottom))] min-[720px]:flex-nowrap min-[720px]:gap-3 sm:px-4">
       {tuner.feed ? <Transport tuner={tuner} onRecenter={onRecenter} /> : <Idle />}
 
-      <p className="shrink-0 text-[0.7rem] leading-tight text-text-faint">
-        Audio via{" "}
+      <p className="ml-auto shrink-0 text-[0.7rem] leading-tight text-text-dim max-[420px]:hidden">
+        <span className="hidden lg:inline">Audio via </span>
         <a
           href="https://www.liveatc.net"
           target="_blank"
@@ -28,15 +29,16 @@ export function TunerBar({ tuner, onRecenter }: TunerBarProps) {
           LiveATC.net
         </a>
       </p>
+      <div className="shrink-0 max-[420px]:ml-auto">{panelControl}</div>
     </footer>
   );
 }
 
 function Idle() {
   return (
-    <div className="flex min-w-0 items-baseline gap-2">
-      <span className="text-[0.82rem] text-text-dim">No frequency tuned</span>
-      <span className="truncate text-[0.82rem] text-text-faint">
+    <div className="flex min-w-0 flex-1 items-baseline gap-2">
+      <span className="shrink-0 text-[0.82rem] text-text-dim">No frequency tuned</span>
+      <span className="hidden truncate text-[0.82rem] text-text-dim min-[750px]:inline">
         Search for an airport or browse receivers to listen
       </span>
     </div>
@@ -65,61 +67,57 @@ function Transport({ tuner, onRecenter }: TunerBarProps) {
       : Math.max(0, Math.floor((now - tuner.tunedAt) / 1000));
 
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <>
+      <div className="flex min-w-0 basis-full items-center gap-2 px-1 min-[720px]:basis-auto min-[720px]:px-0">
+        <span className="flex shrink-0 items-center gap-1.5">
+          <span
+            className={`inline-block h-2 w-2 rounded-full ${state.dot}`}
+            aria-hidden="true"
+          />
+          <span className={`font-mono text-[0.68rem] tracking-[0.06em] ${state.tone}`}>
+            {state.text.toUpperCase()}
+          </span>
+        </span>
+        <span className="min-w-0 truncate text-[0.82rem] text-text" title={tuner.feed?.label}>
+          {tuner.feed?.label}
+        </span>
+        {elapsed !== null && tuner.status === "live" ? (
+          <span className="tnum ml-auto shrink-0 text-xs text-text-dim">
+            {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
+          </span>
+        ) : null}
+        {tuner.status === "unavailable" || tuner.status === "blocked" ? (
+          <button
+            type="button"
+            onClick={tuner.retry}
+            className="ml-auto h-8 shrink-0 rounded px-1 text-xs font-medium text-accent hover:text-accent-bright"
+          >
+            {tuner.status === "blocked" ? "Start listening" : "Try again"}
+          </button>
+        ) : null}
+      </div>
+
       <button
         type="button"
         onClick={tuner.stop}
-        className="shrink-0 rounded border border-border px-2 py-1 font-mono text-[0.68rem] uppercase tracking-[0.08em] text-text-dim hover:border-border-strong hover:text-text"
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded border border-border-strong px-2.5 text-xs text-text hover:bg-surface-2"
       >
+        <span aria-hidden="true" className="size-2 rounded-[1px] bg-current" />
         Stop
       </button>
-
-      <span className="flex shrink-0 items-center gap-2">
-        <span
-          className={`inline-block h-2 w-2 rounded-full ${state.dot}`}
-          aria-hidden="true"
-        />
-        <span className={`font-mono text-[0.72rem] tracking-[0.08em] ${state.tone}`}>
-          {state.text.toUpperCase()}
-        </span>
-      </span>
-
-      <span className="truncate font-mono text-[0.82rem] text-text">
-        {tuner.feed?.label}
-      </span>
 
       <button
         type="button"
         onClick={onRecenter}
         aria-label={`Recenter map on ${tuner.feed?.airport}`}
-        className="flex shrink-0 items-center gap-1.5 rounded border border-border-strong px-2 py-1 font-mono text-[0.68rem] uppercase tracking-[0.08em] text-accent hover:bg-accent-wash hover:text-accent-bright"
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded border border-border-strong px-2.5 text-xs text-accent hover:bg-accent-wash hover:text-accent-bright"
       >
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
           <circle cx="10" cy="10" r="6" />
           <path d="M10 1v5m0 8v5M1 10h5m8 0h5" />
         </svg>
-        Recenter
+        <span className="max-[360px]:hidden">Recenter</span>
       </button>
-
-      <span className="hidden shrink-0 text-[0.75rem] text-text-faint lg:inline">
-        {tuner.feed?.positions}
-      </span>
-
-      {elapsed !== null && tuner.status === "live" ? (
-        <span className="tnum shrink-0 text-[0.75rem] text-text-faint">
-          {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
-        </span>
-      ) : null}
-
-      {tuner.status === "unavailable" || tuner.status === "blocked" ? (
-        <button
-          type="button"
-          onClick={tuner.retry}
-          className="shrink-0 font-mono text-[0.68rem] uppercase tracking-[0.08em] text-accent hover:text-accent-bright"
-        >
-          {tuner.status === "blocked" ? "Start listening" : "Try again"}
-        </button>
-      ) : null}
-    </div>
+    </>
   );
 }
