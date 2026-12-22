@@ -259,6 +259,24 @@ describe("runway assignments", () => {
     expect(result.instructions[0].runway).toBe("04");
   });
 
+  it.each([
+    ["KSFO", "01R", "one right", "1R"],
+    ["KDCA", "4", "zero four", "04"],
+  ])("normalizes %s snapshot padding to the field's published spelling", async (airport, ident, phrase, expected) => {
+    const result = await landing(ident, phrase, {
+      ...candidates, airport, runways: runwayCandidates([{ ident, headingTrue: 10 }]),
+    });
+    expect(result.instructions[0].runway).toBe(expected);
+    expect(result.corrected).toContain("runway " + expected);
+  });
+
+  it.each(["1L", "1", "001R", "01C"])("never treats %s as 01R in a snapshot", async ident => {
+    const result = await landing("01R", "one right", {
+      ...candidates, runways: runwayCandidates([{ ident, headingTrue: 10 }]),
+    });
+    expect(result.instructions[0].runway).toBeNull();
+  });
+
   it("does not drop a spoken side from the quote at a field without parallels", async () => {
     const result = await landing("4", "four left", {
       ...candidates, airport: "KDCA", runways: runwayCandidates([{ ident: "04", headingTrue: 40 }]),

@@ -6,6 +6,7 @@ import {
   isLetterWord, isNumberWord, radioWords, runwaySpokenForms, spellOut, spokenForms, spokenWords,
 } from "@/lib/phonetics";
 import { verifyInstructionValues } from "./instructions";
+import { runwayKey } from "./runways";
 
 export const Proposal = Transmission.extend({
   callsignAsHeard: z.string().nullable().describe(
@@ -42,11 +43,6 @@ function matchCallsign(phrase: string, proposed: string | null, candidates: Cand
     }
   }
   return supported ? resolveCallsign(proposed, candidates) : null;
-}
-
-function runwayKey(value: string): string | null {
-  const key = value.trim().toUpperCase();
-  return /^(0?[1-9]|[12]\d|3[0-6])[LRC]?$/.test(key) ? key.replace(/^0/, "") : null;
 }
 
 // Compare the entire designator, including an optional leading zero. Expand

@@ -3,16 +3,26 @@ import { join } from "node:path";
 
 import type { RunwayProperties } from "@/lib/airspace";
 import type { CandidateSet } from "@/lib/candidates";
+import { runwaySpokenForms } from "@/lib/phonetics";
 
-let published: Promise<Map<string, Set<string>>> | undefined;
+export function runwayKey(value: string): string | null {
+  const key = value.trim().toUpperCase();
+  return /^(0?[1-9]|[12]\d|3[0-6])[LRC]?$/.test(key) ? key.replace(/^0/, "") : null;
+}
+
+type Directory = Map<string, Map<string, string>>;
+let published: Promise<Directory> | undefined;
 
 async function readDesignators() {
   const data = await readFile(join(process.cwd(), "public/data/runways.geojson"), "utf8");
   const { features }: { features: { properties: RunwayProperties }[] } = JSON.parse(data);
-  const index = new Map<string, Set<string>>();
+  const index: Directory = new Map();
   for (const { properties: { airport, designator } } of features) {
-    const ends = index.get(airport) ?? new Set<string>();
-    for (const end of designator.split("/")) ends.add(end);
+    const ends = index.get(airport) ?? new Map<string, string>();
+    for (const end of designator.split("/")) {
+      const key = runwayKey(end);
+      if (key) ends.set(key, end);
+    }
     index.set(airport, ends);
   }
   return index;
@@ -24,8 +34,15 @@ export async function fieldRunways({ airport, runways }: CandidateSet) {
   if (!airport || !runways?.length) return [];
   published ??= readDesignators().catch(() => {
     published = undefined;
-    return new Map<string, Set<string>>();
+    return new Map();
   });
   const ends = (await published).get(airport);
-  return runways.filter(({ designator }) => ends?.has(designator));
+  const seen = new Set<string>();
+  return runways.flatMap(end => {
+    const key = runwayKey(end.designator);
+    const designator = key && ends?.get(key);
+    if (!designator || seen.has(designator)) return [];
+    seen.add(designator);
+    return [end.designator === designator ? end : { ...end, designator, spoken: runwaySpokenForms(designator) }];
+  });
 }
