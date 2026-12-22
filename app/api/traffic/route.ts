@@ -34,6 +34,15 @@ function rateLimited(until: number) {
   );
 }
 
+// Only successful public snapshots can be shared by the CDN. Do not let
+// a late hit on the in-process cache start another full cache window.
+function snapshotResponse(picture: { aircraft: ReturnType<typeof normalizeResponse>; fetchedAt: number }) {
+  const remaining = Math.floor((CACHE_MS - Math.max(0, Date.now() - picture.fetchedAt)) / 1000);
+  const headers = new Headers({ "cache-control": "no-store" });
+  if (remaining > 0) headers.set("Vercel-CDN-Cache-Control", `public, s-maxage=${remaining}`);
+  return Response.json(picture, { headers });
+}
+
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
 
@@ -83,7 +92,7 @@ export async function GET(request: Request) {
   const picture = cache.get(url);
   if (picture) {
     // Preserve the observation timestamp so cached positions still age out.
-    return Response.json(picture, { headers: { "cache-control": "no-store" } });
+    return snapshotResponse(picture);
   }
   if (now < cooldownUntil) return rateLimited(cooldownUntil);
   if (pending?.url === url) return (await pending.response).clone();
@@ -103,6 +112,7 @@ async function fetchTraffic(url: string) {
   const attempt = beginTraffic();
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   try {
+    const key = process.env.ADSB_LOL_API_KEY?.trim();
     const response = await fetch(
       url,
       {
@@ -110,7 +120,9 @@ async function fetchTraffic(url: string) {
         headers: {
           accept: "application/json",
           "user-agent": "Sector/0.1",
+          ...(key ? { "x-api-key": key } : {}),
         },
+        redirect: "error",
         cache: "no-store",
       },
     );
@@ -130,16 +142,18 @@ async function fetchTraffic(url: string) {
       );
     }
 
-    const aircraft = normalizeResponse(await response.json());
+    const data = await response.json();
+    if (!Array.isArray(data?.ac)) {
+      attempt.failure(new SyntaxError("Missing aircraft array"));
+      return Response.json({ error: "invalid traffic response" }, { status: 502 });
+    }
+    const aircraft = normalizeResponse(data);
     attempt.success();
     const picture = { aircraft, fetchedAt: Date.now() };
     backoffMs = INITIAL_BACKOFF_MS;
     if (cache.size >= 64) cache.delete(cache.keys().next().value!);
     cache.set(url, picture);
-    return Response.json(
-      picture,
-      { headers: { "cache-control": "no-store" } },
-    );
+    return snapshotResponse(picture);
   } catch (error) {
     attempt.failure(timeout.aborted ? timeout.reason : error);
     // A timeout and a network failure are the same thing to the client: the

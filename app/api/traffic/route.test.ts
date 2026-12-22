@@ -4,6 +4,7 @@ let GET: typeof import("./route").GET;
 beforeEach(async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.resetModules();
+  vi.stubEnv("ADSB_LOL_API_KEY", "");
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-09-12T18:00:00Z"));
   ({ GET } = await import("./route"));
@@ -16,10 +17,37 @@ const request = () => new Request(
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.useRealTimers();
 });
 
 describe("traffic feed", () => {
+  it("limits shared caching to the remaining snapshot life and keeps credentials upstream", async () => {
+    vi.stubEnv("ADSB_LOL_API_KEY", " private-test-key ");
+    const upstream = vi.fn(async (_url: string, init?: RequestInit) => {
+      expect(new Headers(init?.headers).get("x-api-key")).toBe("private-test-key");
+      expect(init?.redirect).toBe("error");
+      return Response.json({ ac: [] });
+    });
+    vi.stubGlobal("fetch", upstream);
+    const response = await GET(request());
+    expect(response.headers.get("Vercel-CDN-Cache-Control")).toBe("public, s-maxage=5");
+    expect(await response.text()).not.toContain("private-test-key");
+    vi.advanceTimersByTime(3900);
+    expect((await GET(request())).headers.get("Vercel-CDN-Cache-Control")).toBe("public, s-maxage=1");
+    vi.advanceTimersByTime(500);
+    expect((await GET(request())).headers.has("Vercel-CDN-Cache-Control")).toBe(false);
+    expect(upstream).toHaveBeenCalledOnce();
+  });
+
+  it("does not cache a damaged provider response as an empty sky", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ message: "unavailable" })));
+    const response = await GET(request());
+    expect(response.status).toBe(502);
+    expect(response.headers.has("Vercel-CDN-Cache-Control")).toBe(false);
+    expect(console.warn).toHaveBeenCalledWith("[upstream] request failed", expect.objectContaining({ code: "INVALID_RESPONSE" }));
+  });
+
   it("identifies Sector to the provider and returns moving aircraft for the map", async () => {
     const upstream = vi.fn(async (_url: string, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
