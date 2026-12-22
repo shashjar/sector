@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { transcribe } from "ai";
+import { NoTranscriptGeneratedError, transcribe } from "ai";
 
 import { CLIP_SAMPLE_RATE, encodeWav } from "@/lib/wav";
 import { GET, POST } from "./route";
 
-vi.mock("ai", () => ({ transcribe: vi.fn() }));
+vi.mock("ai", async (importOriginal) => ({
+  ...await importOriginal<typeof import("ai")>(), transcribe: vi.fn(),
+}));
 
 const MAX_BYTES = 2 * 1024 * 1024;
 
@@ -44,6 +46,15 @@ afterEach(() => {
 });
 
 describe("transcription uploads", () => {
+  it("treats an empty recognition as silence without copying provider details", async () => {
+    vi.mocked(transcribe).mockRejectedValueOnce(new NoTranscriptGeneratedError({ responses: [] }));
+    const { request } = upload([await wav()]);
+    const response = await POST(request);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ text: "", durationSec: null, model: expect.any(String) });
+    expect(transcribe).toHaveBeenCalledOnce();
+  });
+
   it("checks configuration without exposing credentials or calling a model", async () => {
     const response = GET();
     expect(response.headers.get("cache-control")).toBe("no-store");

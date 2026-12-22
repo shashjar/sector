@@ -5,7 +5,9 @@ import { encodeWav } from "@/lib/wav";
 import { POST as ground } from "./ground/route";
 import { POST as upload } from "./transcribe/route";
 
-vi.mock("ai", () => ({ transcribe: vi.fn(), generateObject: vi.fn() }));
+vi.mock("ai", async (importOriginal) => ({
+  ...await importOriginal<typeof import("ai")>(), transcribe: vi.fn(), generateObject: vi.fn(),
+}));
 
 beforeEach(() => {
   vi.stubEnv("AI_GATEWAY_API_KEY", "private-key");

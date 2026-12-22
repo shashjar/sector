@@ -1,4 +1,4 @@
-import { transcribe } from "ai";
+import { NoTranscriptGeneratedError, transcribe } from "ai";
 
 import { validateClip } from "@/lib/wav";
 import { modelError } from "../modelError";
@@ -91,6 +91,12 @@ export async function POST(request: Request) {
       durationSec: result.durationInSeconds ?? null,
     });
   } catch (error) {
+    // A valid clip of static can yield no words. Return the same empty
+    // result as a blank transcript so silence never pauses the receiver.
+    if (!request.signal.aborted && NoTranscriptGeneratedError.isInstance(error)) {
+      attempt.success();
+      return Response.json({ text: "", model: MODEL, durationSec: null });
+    }
     attempt.failure(error, request.signal);
     return modelError("Transcription", error, request.signal);
   }
