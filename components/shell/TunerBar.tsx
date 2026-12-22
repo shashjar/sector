@@ -125,6 +125,7 @@ function Transport({ tuner, segmenter, onRecenter }: TransportProps) {
               />
               <span className={`font-mono text-[0.68rem] tracking-[0.06em] ${state.tone}`}>
                 {state.text.toUpperCase()}
+                {tuner.backup && tuner.status === "live" && " · BACKUP"}
               </span>
             </span>
             <span className="truncate text-[0.82rem] text-text" title={tuner.feed?.label}>

@@ -74,8 +74,8 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-async function tune() {
-  stop = playFeed(findFeed("ksql_twr")!, update).stop;
+async function tune(mount = "ksql_twr") {
+  stop = playFeed(findFeed(mount)!, update).stop;
   await vi.waitFor(() => expect(request).toHaveBeenCalled(), { interval: 5 });
 }
 
@@ -183,6 +183,43 @@ it.each([404, 429, 503])("backs off on HTTP %i without probing a second stream",
   stop();
   await vi.advanceTimersByTimeAsync(30000);
   expect(request).toHaveBeenCalledOnce();
+});
+
+it("uses the same tower channels on a backup and keeps the existing capture chain", async () => {
+  request.mockResolvedValueOnce(new Response(null, { status: 404 }));
+  await tune("klax_twr");
+  expect(request.mock.calls[0][0]).toBe("https://d.liveatc.net/khhr1_klax_twr");
+  expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  await vi.advanceTimersByTimeAsync(1000);
+  await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+  expect(request.mock.calls[1][0]).toBe("https://d.liveatc.net/klax_twr");
+  stream.enqueue(frames);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(update.mock.lastCall?.[0]).toMatchObject({ status: "live", backup: true });
+  expect(addModule).toHaveBeenCalledOnce();
+  expect(start).toHaveBeenCalled();
+});
+
+it("backs off after exhausting all equivalent receivers and cancels retries on stop", async () => {
+  request.mockImplementation(async () => new Response(null, { status: 404 }));
+  await tune("klwm_twr");
+  await vi.advanceTimersByTimeAsync(1000);
+  await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+  await vi.advanceTimersByTimeAsync(29000);
+  expect(update.mock.lastCall?.[0].status).toBe("unavailable");
+  stop();
+  await vi.advanceTimersByTimeAsync(30000);
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
+it.each([401, 403, 429, 503])("does not switch sources on HTTP %i", async (status) => {
+  request.mockResolvedValueOnce(new Response(null, { status }));
+  await tune("klwm_twr");
+  await vi.advanceTimersByTimeAsync(29000);
+  expect(request).toHaveBeenCalledOnce();
+  await vi.advanceTimersByTimeAsync(1000);
+  await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+  expect(request.mock.calls[1][0]).toBe(request.mock.calls[0][0]);
 });
 
 it("does not resume an obsolete tune when its worklet finishes loading", async () => {

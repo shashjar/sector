@@ -1,17 +1,29 @@
 import { test, expect, type Page } from "@playwright/test";
 
-async function visit(page: Page) {
+async function visit(page: Page, playable?: string) {
   const requests: string[] = [];
   await page.route("**/api/transcribe", r => r.fulfill({ json: { configured: false } }));
   await page.route("**/api/traffic?*", r => r.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
   await page.route("**/api/wx?*", r => r.fulfill({ json: { observations: [] } }));
   await page.route("https://d.liveatc.net/**", r => {
     requests.push(new URL(r.request().url()).pathname);
+    if (requests.at(-1) === playable) {
+      return r.fulfill({ path: "tests/fixtures/tone.mp3", contentType: "audio/mpeg" });
+    }
     return r.fulfill({ status: 404 });
   });
   await page.goto("/");
   return { requests, search: page.getByRole("combobox", { name: /Search airports/ }) };
 }
+
+test("a backup at Lawrence restores playable audio without retuning", async ({ page }) => {
+  const { requests, search } = await visit(page, "/klwm2_murp_twr");
+  await search.fill("KLWM");
+  await page.getByRole("option", { name: "Tune KLWM Tower", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeVisible({ timeout: 10000 });
+  expect(requests.slice(0, 2)).toEqual(["/klwm_twr", "/klwm2_murp_twr"]);
+  await expect(page.getByRole("contentinfo")).toContainText("KLWM Tower");
+});
 
 test("Boston lets listeners choose a tower sector, ground or ATIS without opening audio while browsing", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 670 });

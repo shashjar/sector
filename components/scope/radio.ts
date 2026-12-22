@@ -8,6 +8,7 @@ export interface Playback {
   duckGain: GainNode | null;
   error: string | null;
   status: TunerStatus;
+  backup?: boolean;
 }
 
 export interface Receiver {
@@ -21,7 +22,8 @@ const STALL_MS = 15000;
 
 /** One context per tune, one request and MP3 decoder per connection. */
 export function playFeed(feed: Feed, update: (state: Playback) => void, level = 1): Receiver {
-  const mount = encodeURIComponent(feed.mount);
+  const mounts = [feed.mount, ...(feed.backups ?? [])];
+  let sourceIndex = 0;
   let context: AudioContext;
   let worklet: AudioWorkletNode | null = null;
   let duckGain: GainNode | null = null;
@@ -35,7 +37,7 @@ export function playFeed(feed: Feed, update: (state: Playback) => void, level = 
   let retry: ReturnType<typeof setTimeout> | undefined;
 
   function emit(status: TunerStatus) {
-    if (!stopped) update({ worklet, duckGain, error, status });
+    if (!stopped) update({ worklet, duckGain, error, status, backup: sourceIndex > 0 });
   }
 
   // Decode the stream once for both listening and capture. WebKit can play
@@ -60,6 +62,7 @@ export function playFeed(feed: Feed, update: (state: Playback) => void, level = 
     const { MPEGDecoder } = await import("mpg123-decoder");
     if (stopped) return;
     const controller = new AbortController();
+    const mount = encodeURIComponent(mounts[sourceIndex]);
     request = controller;
     const decoder = new MPEGDecoder({ enableGapless: false });
     let played = false;
@@ -110,16 +113,21 @@ export function playFeed(feed: Feed, update: (state: Playback) => void, level = 
     }
     if (stopped) return;
 
-    // Do not hammer a receiver that's offline or rate limiting us.
-    const offline = status === 404 || status === 410 || status === 429 || status === 503;
     if (!failures) {
       console.warn("[radio] stream interrupted", {
         mount, status, timedOut, stage: status === undefined ? "connect" : "read",
       });
     }
-    const delay = RETRY_MS[Math.min(failures++, RETRY_MS.length - 1)];
-    emit(played ? "dropped" : "unavailable");
-    retry = setTimeout(() => void connect().catch(failed), offline ? 30000 : delay);
+    // A provider-wide refusal applies to all mounts. Otherwise try each
+    // equivalent source once before backing off, always one stream at a time.
+    const refused = status === 401 || status === 403 || status === 429 || status === 503;
+    if (!refused) sourceIndex = (sourceIndex + 1) % mounts.length;
+    failures++;
+    const switching = !refused && failures < mounts.length;
+    const wait = refused || (!switching && (mounts.length > 1 || status === 404 || status === 410));
+    const delay = wait ? 30000 : RETRY_MS[Math.min(failures - 1, RETRY_MS.length - 1)];
+    emit(played || switching ? "dropped" : "unavailable");
+    retry = setTimeout(() => void connect().catch(failed), delay);
   }
 
   async function start() {

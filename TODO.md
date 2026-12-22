@@ -116,7 +116,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] List available receivers and let me tune one without finding it on the map
 - [x] Check whether KHWD and KLAX Tower have moved. On Dec 22, 2026, LiveATC still listed [KHWD](https://www.liveatc.net/search/?icao=khwd) and [KLAX Tower #1](https://www.liveatc.net/search/?icao=klax) as down at their original mounts. KLAX North/South Tower #2 (`khhr1_klax_twr`) streamed in Chrome.
 - [x] Recheck KHWD, KLAX Tower #1 and the dedicated [KSFO Tower and Ground feeds](https://www.liveatc.net/search/?icao=ksfo). On Dec 22, 2026, KSFO Ground was back up. KHWD, KLAX Tower #1 and KSFO Tower were listed down. Prefer KLAX Tower #2 and the KSFO tower/ground scanner.
-- [ ] Automatically fall back to an alternate receiver covering the same frequencies when the configured feed is unavailable, starting with KLAX Tower #2
+- [x] Automatically fall back to an alternate receiver covering the same frequencies when the configured feed is unavailable, starting with KLAX Tower #2
 - [x] Let me listen to all available frequencies at an airport, prioritizing Tower, then Ground and ATIS where available
   - Sector offers the reviewed airport and terminal receivers, one at a time. Frequencies with no matching receiver remain reference-only. Area center and unrelated regional channels remain in LiveATC’s full directory.
 - [x] Add Bay Area receivers for KHAF, KCCR, KLVK, San Jose, Reid-Hillview and other nearby fields
