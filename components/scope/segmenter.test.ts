@@ -2,12 +2,11 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { expect, it, vi } from "vitest";
 
-import { encodeWav } from "@/lib/wav";
+import { encodeWav, validateClip } from "@/lib/wav";
 
 // Run the shipped processor with the same 128-sample blocks Web Audio provides.
-function segmenter() {
+function segmenter(sampleRate = 48000) {
   const postMessage = vi.fn();
-  const sampleRate = 48000;
   type Processor = { process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean };
   let node: Processor;
   runInNewContext(readFileSync("public/worklets/segmenter.js", "utf8"), {
@@ -61,4 +60,16 @@ it("discards short clicks and keeps speech on either side of a disconnect separa
   send(120, 0.2);
   send(140, 0);
   expect(messages("transmission")).toHaveLength(2);
+});
+
+it.each([8000, 44100, 48000])("accepts full-length worklet clips at %i Hz after resampling", async (rate) => {
+  const { send, messages } = segmenter(rate);
+  send(Math.ceil(0.3 * rate / 128), 0);
+  send(Math.ceil(25 * rate / 128), 0.2);
+  const [clip] = messages("transmission");
+  expect(clip.reason).toBe("max-length");
+  expect(clip.durationSec).toBeGreaterThanOrEqual(25);
+  expect(clip.durationSec).toBeLessThan(25 + 128 / rate);
+  const wav = encodeWav(clip.samples, clip.sampleRate);
+  expect(validateClip(new Uint8Array(await wav.arrayBuffer()))).toBeNull();
 });

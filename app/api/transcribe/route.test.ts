@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { transcribe } from "ai";
+
+import { CLIP_SAMPLE_RATE, encodeWav } from "@/lib/wav";
 import { POST } from "./route";
 
 vi.mock("ai", () => ({ transcribe: vi.fn() }));
 
 const MAX_BYTES = 2 * 1024 * 1024;
+
+async function wav(frames = CLIP_SAMPLE_RATE) {
+  const samples = new Float32Array(frames).fill(0.25);
+  return new Uint8Array(await encodeWav(samples, CLIP_SAMPLE_RATE).arrayBuffer());
+}
 
 function upload(chunks: Uint8Array[], contentLength?: string) {
   let index = 0;
@@ -38,24 +45,55 @@ afterEach(() => {
 
 describe("transcription uploads", () => {
   it("preserves chunk order and passes only the received bytes", async () => {
-    const { request } = upload([new Uint8Array([1, 2]), new Uint8Array([3])]);
+    const audio = await wav();
+    const { request } = upload([audio.slice(0, 27), audio.slice(27, 57), audio.slice(57)]);
     const response = await POST(request);
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ text: "hello", durationSec: 1 });
     expect(transcribe).toHaveBeenCalledWith(expect.objectContaining({
-      audio: new Uint8Array([1, 2, 3]),
+      audio,
       abortSignal: request.signal,
     }));
     expect(request.body?.locked).toBe(false);
   });
 
-  it("accepts exactly 2 MiB", async () => {
-    const { request } = upload([new Uint8Array(MAX_BYTES - 1), new Uint8Array([7])]);
+  it("applies duration checks even when the body fits exactly within 2 MiB", async () => {
+    const audio = await wav((MAX_BYTES - 44) / 2);
+    const { request } = upload([audio.slice(0, -1), audio.slice(-1)]);
+    expect((await POST(request)).status).toBe(400);
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+
+  it.each([4000, 400000, 400255])("accepts %i frames within worklet limits", async (frames) => {
+    const { request } = upload([await wav(frames)]);
     expect((await POST(request)).status).toBe(200);
-    const audio = vi.mocked(transcribe).mock.calls[0][0].audio;
-    expect(audio).toBeInstanceOf(Uint8Array);
-    expect((audio as Uint8Array).byteLength).toBe(MAX_BYTES);
-    expect((audio as Uint8Array)[MAX_BYTES - 1]).toBe(7);
+    expect(transcribe).toHaveBeenCalledOnce();
+  });
+
+  it.each([0, 3999, 400256])("rejects %i frames outside worklet limits", async (frames) => {
+    const { request } = upload([await wav(frames)]);
+    expect((await POST(request)).status).toBe(400);
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 4, 8, 12, 16, 20, 22, 24, 28, 32, 34, 36, 40])(
+    "rejects a corrupt WAV header at offset %i despite a WAV content type", async (offset) => {
+      const audio = await wav();
+      audio[offset] ^= 1;
+      const { request } = upload([audio]);
+      request.headers.set("content-type", "audio/wav");
+      expect((await POST(request)).status).toBe(415);
+      expect(transcribe).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects partial headers, partial frames, trailing and missing samples", async () => {
+    const audio = await wav();
+    for (const chunks of [[audio.slice(0, 10)], [audio.slice(0, -1)], [audio.slice(0, -2)], [audio, new Uint8Array(2)]]) {
+      const { request } = upload(chunks);
+      expect((await POST(request)).status).toBe(415);
+    }
+    expect(transcribe).not.toHaveBeenCalled();
   });
 
   it.each([undefined, "1"])("cancels on overflow with Content-Length %s", async (length) => {

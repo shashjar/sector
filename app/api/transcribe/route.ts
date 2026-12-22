@@ -1,5 +1,6 @@
 import { transcribe } from "ai";
 
+import { validateClip } from "@/lib/wav";
 import { readBody } from "../readBody";
 
 /**
@@ -51,6 +52,14 @@ export async function POST(request: Request) {
 
   const audio = await readBody(request, MAX_BYTES, "audio");
   if (audio instanceof Response) return audio;
+
+  const issue = validateClip(audio);
+  if (issue === "format") {
+    return Response.json({ error: "Expected a 16 kHz mono 16-bit PCM WAV clip." }, { status: 415 });
+  }
+  if (issue === "duration") {
+    return Response.json({ error: "Clips must be between 0.25 and 25 seconds." }, { status: 400 });
+  }
 
   try {
     const result = await transcribe({

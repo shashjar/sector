@@ -35,21 +35,17 @@ function resample(samples: Float32Array, from: number, to: number): Float32Array
   return out;
 }
 
-export function encodeWav(
-  samples: Float32Array,
-  sampleRate: number,
-  targetRate = CLIP_SAMPLE_RATE,
-): Blob {
-  const audio = resample(samples, sampleRate, targetRate);
-  const buffer = new ArrayBuffer(44 + audio.length * 2);
-  const view = new DataView(buffer);
+const HEADER_BYTES = 44;
+
+function wavHeader(dataBytes: number, targetRate: number) {
+  const view = new DataView(new ArrayBuffer(HEADER_BYTES));
 
   const writeText = (offset: number, text: string) => {
     for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
   };
 
   writeText(0, "RIFF");
-  view.setUint32(4, 36 + audio.length * 2, true);
+  view.setUint32(4, 36 + dataBytes, true);
   writeText(8, "WAVE");
   writeText(12, "fmt ");
   view.setUint32(16, 16, true); // PCM header length
@@ -60,12 +56,45 @@ export function encodeWav(
   view.setUint16(32, 2, true); // block align
   view.setUint16(34, 16, true); // bits per sample
   writeText(36, "data");
-  view.setUint32(40, audio.length * 2, true);
+  view.setUint32(40, dataBytes, true);
+  return new Uint8Array(view.buffer);
+}
+
+/**
+ * Accept exactly the PCM layout produced by the segmenter. Rebuilding the
+ * header from the received length checks both size fields, the sample format
+ * and the absence of unexpected chunks without trusting any uploaded lengths.
+ */
+export function validateClip(audio: Uint8Array): "format" | "duration" | null {
+  const dataBytes = audio.byteLength - HEADER_BYTES;
+  if (dataBytes < 0 || dataBytes % 2 !== 0) return "format";
+  const expected = wavHeader(dataBytes, CLIP_SAMPLE_RATE);
+  if (!expected.every((byte, offset) => byte === audio[offset])) return "format";
+
+  // The worklet closes after processing a whole 128-frame block. Allow
+  // one block of overshoot even at an 8 kHz input rate.
+  const frames = dataBytes / 2;
+  const maxExtraFrames = 128 * CLIP_SAMPLE_RATE / 8000;
+  if (frames < CLIP_SAMPLE_RATE / 4 || frames >= 25 * CLIP_SAMPLE_RATE + maxExtraFrames) {
+    return "duration";
+  }
+  return null;
+}
+
+export function encodeWav(
+  samples: Float32Array,
+  sampleRate: number,
+  targetRate = CLIP_SAMPLE_RATE,
+): Blob {
+  const audio = resample(samples, sampleRate, targetRate);
+  const buffer = new ArrayBuffer(HEADER_BYTES + audio.length * 2);
+  new Uint8Array(buffer).set(wavHeader(audio.length * 2, targetRate));
+  const view = new DataView(buffer);
 
   for (let i = 0; i < audio.length; i++) {
     // Clamp before scaling: a sample above 1.0 would wrap to a loud click.
     const clamped = Math.max(-1, Math.min(1, audio[i]));
-    view.setInt16(44 + i * 2, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    view.setInt16(HEADER_BYTES + i * 2, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
   }
 
   return new Blob([buffer], { type: "audio/wav" });
