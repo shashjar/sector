@@ -1,7 +1,8 @@
 import { generateObject } from "ai";
 import { z } from "zod";
 
-import { describeCandidates, type CandidateSet } from "@/lib/candidates";
+import { describeCandidates } from "@/lib/candidates";
+import { readGroundingRequest } from "./request";
 import { fieldRunways } from "./runways";
 import { Proposal, verifyTransmissions } from "./verify";
 
@@ -76,22 +77,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "grounding is not configured" }, { status: 503 });
   }
 
-  let payload: { transcript?: string; candidates?: CandidateSet };
-  try {
-    payload = await request.json();
-  } catch {
-    return Response.json({ error: "invalid JSON body" }, { status: 400 });
-  }
-
-  const transcript = payload.transcript?.trim();
-  const candidates = payload.candidates;
-
-  if (!transcript) {
-    return Response.json({ error: "transcript is required" }, { status: 400 });
-  }
-  if (!candidates || !Array.isArray(candidates.callsigns)) {
-    return Response.json({ error: "candidates are required" }, { status: 400 });
-  }
+  const payload = await readGroundingRequest(request);
+  if (payload instanceof Response) return payload;
+  const { transcript, candidates } = payload;
 
   try {
     candidates.runways = await fieldRunways(candidates);

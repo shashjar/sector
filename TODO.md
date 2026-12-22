@@ -147,7 +147,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 ## Production
 
 - [ ] Fall back to replay-only mode when transcription is unavailable. Explain when AI Gateway is unconfigured.
-- [ ] Validate the full request body and limit its size in `/api/ground`
+- [x] Validate the full request body and limit its size in `/api/ground`
 - [ ] Validate uploaded audio format and duration before submitting it to the model
 - [ ] Return clear errors to users without exposing raw model provider responses
 - [ ] Verify permissions for redistributing, processing and retaining LiveATC audio before expanding public availability
