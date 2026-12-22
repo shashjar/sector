@@ -31,6 +31,8 @@ Sector saves the last map view, favorite airport identifiers, six recently selec
 
 The [KSQL kneeboard](../components/practice/kneeboard/Kneeboard.tsx) runs in memory. Opening a sheet from the lesson copies airplane, callsign, ramp and goals directly to that tab via same-origin messaging. Opening its URL alone starts blank. The browser’s print destination receives the completed sheet if printed. Delete any exported copies separately.
 
+The [cockpit trainer](../app/practice/panel/PanelTrainer.tsx) opens JPEG and PNG photos on the device. Only an explicit save stores a resized JPEG, name and markers in IndexedDB. Anyone using this browser profile can access saved photos. Delete individual panels, remove all panels or clear site data. Keep any original file separately.
+
 ## Hosting and AI retention
 
 - **Vercel hosting.** Sector’s [upstream warnings](../app/api/upstream.ts) omit request content, URLs and credentials. [Vercel runtime logs](https://vercel.com/docs/logs/runtime) can separately include query parameters such as viewport coordinates and station IDs. Hobby provides one hour of runtime log access. Check the actual plan, security logs and any drains separately. [Vercel’s terms](https://vercel.com/legal/terms) require rights to submitted content and limit Hobby use to personal or noncommercial projects.

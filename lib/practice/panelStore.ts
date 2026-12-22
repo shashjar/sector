@@ -1,0 +1,60 @@
+import { validMarkers, type Marker } from "./panel";
+import { readPanelPhoto, type Photo } from "./panelPhoto";
+
+export interface Panel {
+  name: string;
+  photo: Photo;
+  markers: Marker[];
+}
+
+const STORE = "panels";
+const DATABASE = "sector-panel-practice";
+
+/** Resolve only once IndexedDB commits the write, including quota checks. */
+function run<T>(mode: IDBTransactionMode, request: (store: IDBObjectStore) => IDBRequest<T>) {
+  return new Promise<T>((resolve, reject) => {
+    const open = indexedDB.open(DATABASE, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(STORE);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const transaction = db.transaction(STORE, mode);
+        const operation = request(transaction.objectStore(STORE));
+        transaction.oncomplete = () => resolve(operation.result);
+        transaction.onabort = () => reject(transaction.error);
+      } catch (error) {
+        reject(error);
+      } finally {
+        db.close();
+      }
+    };
+  });
+}
+
+export async function listPanels() {
+  if (indexedDB.databases && !(await indexedDB.databases()).some(db => db.name === DATABASE)) return [];
+  const names = await run("readonly", store => store.getAllKeys());
+  return names.filter((name): name is string => typeof name === "string");
+}
+
+export async function loadPanel(name: string): Promise<Panel> {
+  const record = await run("readonly", store => store.get(name));
+  if (!(record?.blob instanceof Blob) || record.blob.type !== "image/jpeg" || !validMarkers(record.markers)) {
+    throw new Error("This saved panel is unavailable.");
+  }
+  return { name, photo: await readPanelPhoto(record.blob, true), markers: record.markers };
+}
+
+export function savePanel(panel: Panel, overwrite: boolean) {
+  const record = { blob: panel.photo.blob, markers: panel.markers };
+  return run("readwrite", store => overwrite ? store.put(record, panel.name) : store.add(record, panel.name));
+}
+
+export function removePanel(name: string) {
+  return run("readwrite", store => store.delete(name));
+}
+
+export function clearPanels() {
+  return run("readwrite", store => store.clear());
+}
