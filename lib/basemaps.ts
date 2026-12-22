@@ -71,9 +71,8 @@ export const BASEMAPS: Record<BasemapId, Basemap> = {
   },
 };
 
-/** Ordered from the aviation reference outward to general-purpose maps. */
-export const BASEMAP_ORDER: BasemapId[] = ["sectional", "satellite", "street"];
-export const DEFAULT_BASEMAP: BasemapId = "sectional";
+export const BASEMAP_ORDER: BasemapId[] = ["satellite", "street", "sectional"];
+export const DEFAULT_BASEMAP: BasemapId = "satellite";
 
 const VOID = "#05080b";
 
