@@ -17,9 +17,13 @@ test("bookmark review uses the active replay and keeps only the text and note af
   await expect(dialog).toContainText("Radio check");
   const note = dialog.getByLabel("Bookmark note");
   await note.fill("example private bookmark");
+  await page.setViewportSize({ width: 320, height: 610 });
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  await expect(note).toHaveValue("example private bookmark");
   await dialog.getByRole("button", { name: "Replay bookmark" }).click();
   await expect(dialog.getByRole("button", { name: "Stop replay" })).toBeVisible();
   await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(page.getByRole("button", { name: "End selected clip" })).toBeVisible();
   await page.getByRole("combobox", { name: /Search airports/ }).fill("KSFO");
   await page.getByRole("option", { name: "Tune KSFO Tower" }).click();

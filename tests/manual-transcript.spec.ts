@@ -17,8 +17,11 @@ test("consent applies to one local clip, not the receiver or later captures", as
   const dialog = page.getByRole("dialog", { name: "One clip only" });
   await requests.last().click();
   await expect(dialog).toContainText("4.0 seconds");
+  await page.setViewportSize({ width: 375, height: 640 });
+  await expect(dialog).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(requests).toHaveCount(2);
   await page.setViewportSize({ width: 320, height: 560 });
   await page.getByRole("button", { name: /Transcript 2/ }).click();

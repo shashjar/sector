@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Replay } from "@/components/scope/useReplay";
 import type { Transmission } from "@/components/scope/useSegmenter";
 import type { TranscriptEntry } from "@/components/scope/useTranscripts";
@@ -64,7 +65,7 @@ export function SessionBookmarks({ bookmarks, clips, replay }: {
         <span>Bookmarks · {items.length}{items.length >= MAX_BOOKMARKS && " · Full"}</span>
         <span>Review →</span>
       </button>
-      <dialog ref={dialog} aria-label="Session bookmarks" onClose={() => setOpen(false)}
+      {createPortal(<dialog ref={dialog} aria-label="Session bookmarks" onClose={() => setOpen(false)}
         className="m-auto w-[30rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-border-strong bg-surface text-sm text-text shadow-xl backdrop:bg-black/60">
         <div className="flex max-h-[min(88dvh,44rem)] flex-col">
           <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-2">
@@ -116,7 +117,7 @@ export function SessionBookmarks({ bookmarks, clips, replay }: {
             </div>
           )}
         </div>
-      </dialog>
+      </dialog>, document.body)}
     </>
   );
 }

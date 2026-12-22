@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Transmission } from "@/components/scope/useSegmenter";
 import { clipAction, type ManualTranscription, type TranscriptEntry } from "@/components/scope/useTranscripts";
 
@@ -22,8 +23,8 @@ export function ClipRequest({ clip, entry, manual }: Props) {
       <button type="button" aria-haspopup="dialog" className={control} onClick={() => setConfirm(true)}>
         {action}…
       </button>
-      {confirm && (
-        <Confirm clip={clip} entry={entry} manual={manual} dismiss={() => setConfirm(false)} />
+      {confirm && createPortal(
+        <Confirm clip={clip} entry={entry} manual={manual} dismiss={() => setConfirm(false)} />, document.body,
       )}
     </>
   );
