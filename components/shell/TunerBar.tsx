@@ -3,23 +3,46 @@
 import { useNow } from "@/components/useNow";
 import type { SegmenterState } from "@/components/scope/useSegmenter";
 import type { TunerState } from "@/components/scope/useTuner";
+import type { Feed } from "@/lib/feeds";
 import { VolumeControl } from "./VolumeControl";
 
 /**
  * Bottom region. The transport for the tuned feed, and it persists across
  * panning so moving the scope never drops audio.
  */
-interface TunerBarProps {
+interface TransportProps {
   tuner: TunerState;
   segmenter: SegmenterState;
   onRecenter: () => void;
-  panelControl?: React.ReactNode;
 }
 
-export function TunerBar({ tuner, segmenter, onRecenter, panelControl }: TunerBarProps) {
+interface TunerBarProps extends TransportProps {
+  panelControl?: React.ReactNode;
+  offeredFeed?: Feed | null;
+  onListen?: (feed: Feed) => void;
+  onDismissOffer?: () => void;
+}
+
+export function TunerBar({ tuner, segmenter, onRecenter, panelControl, offeredFeed, onListen, onDismissOffer }: TunerBarProps) {
   return (
     <footer className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-border bg-surface px-2 pt-1.5 pb-[max(.375rem,env(safe-area-inset-bottom))] min-[720px]:flex-nowrap min-[720px]:gap-3 sm:px-4">
-      {tuner.feed ? <Transport tuner={tuner} segmenter={segmenter} onRecenter={onRecenter} /> : <Idle />}
+      {tuner.feed ? (
+        <Transport tuner={tuner} segmenter={segmenter} onRecenter={onRecenter} />
+      ) : offeredFeed && onListen && onDismissOffer ? (
+        <div className="flex min-w-0 basis-full items-center gap-2 min-[720px]:basis-auto">
+          <div className="mr-auto min-w-0 text-[0.82rem] leading-tight">
+            <p className="text-[0.72rem] text-text-dim">Shared receiver · Off</p>
+            <p className="truncate" title={offeredFeed.label}>{offeredFeed.label}</p>
+          </div>
+          <button type="button" onClick={() => onListen(offeredFeed)} aria-label={`Listen to ${offeredFeed.label}`}
+            title="Start the radio with your current transcription settings"
+            className="h-9 shrink-0 rounded border border-accent/60 bg-accent-wash px-3 text-xs font-medium text-accent-bright hover:border-accent">
+            Listen
+          </button>
+          <button type="button" onClick={onDismissOffer} aria-label="Dismiss shared receiver"
+            className="size-9 shrink-0 rounded text-sm hover:bg-surface-2">✕</button>
+        </div>
+      ) : <Idle />}
 
       <p className="ml-auto shrink-0 text-[0.7rem] leading-tight text-text-dim max-[420px]:hidden">
         <span className="hidden lg:inline">Audio via </span>
@@ -79,7 +102,7 @@ function speechActivity(tuner: TunerState, segmenter: SegmenterState, now: numbe
   return `Possible speech ${age} ago`;
 }
 
-function Transport({ tuner, segmenter, onRecenter }: TunerBarProps) {
+function Transport({ tuner, segmenter, onRecenter }: TransportProps) {
   const now = useNow(1000);
   const state = STATE_COPY[tuner.status];
   const activity = speechActivity(tuner, segmenter, now);

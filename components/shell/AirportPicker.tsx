@@ -1,6 +1,7 @@
 "use client";
 
 import { feedsFor, isPublishedFrequency, type Feed } from "@/lib/feeds";
+import { ShareMapButton } from "@/components/scope/ShareMap";
 import frequencyData from "@/public/data/frequencies.meta.json";
 import airportData from "@/public/data/airspace.meta.json";
 import type { Frequency } from "@/lib/airspace";
@@ -14,6 +15,7 @@ export interface SelectedAirport {
 }
 
 interface AirportPickerProps {
+  mapReady: boolean;
   hasClips: boolean;
   airport: SelectedAirport;
   elevation: number | null;
@@ -27,6 +29,7 @@ interface AirportPickerProps {
  * What you can hear at an airport, and what is published there.
  */
 export function AirportPicker({
+  mapReady,
   hasClips,
   airport,
   elevation,
@@ -44,10 +47,11 @@ export function AirportPicker({
       className="absolute bottom-3 left-3 z-10 max-h-[calc(100%-4.25rem)] w-80 max-w-[calc(100%-1.5rem)] overscroll-contain overflow-y-auto rounded border border-border-strong bg-surface/95 backdrop-blur-sm"
     >
       <header className="sticky top-0 flex items-start justify-between gap-2 border-b border-border bg-surface px-3 py-2">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="font-mono text-[0.82rem] text-text">{airport.ident}</p>
           <p className="truncate text-[0.75rem] text-text-dim">{airport.name}</p>
         </div>
+        {mapReady && <ShareMapButton className="shrink-0 @min-[640px]:hidden" />}
         <button
           type="button"
           onClick={onClose}

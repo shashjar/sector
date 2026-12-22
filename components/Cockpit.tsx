@@ -83,6 +83,7 @@ export function Cockpit() {
   const transcribing = transcription.mode === "enabled";
 
   const tuner = useTuner();
+  const [offeredFeed, setOfferedFeed] = useState<Feed | null>(null);
   const feedAirport = tuner.feed && airports?.byIdent.get(tuner.feed.airport);
   // A search may finish while MapLibre is still being imported. Honor the
   // latest choice before the traffic and weather watchers read the viewport.
@@ -182,6 +183,7 @@ export function Cockpit() {
   }
 
   function handleTune(feed: Feed) {
+    setOfferedFeed(null);
     if (feed.mount !== tuner.feed?.mount) {
       tuner.tune(feed);
     } else if (tuner.status === "blocked" || tuner.status === "unavailable") {
@@ -223,6 +225,9 @@ export function Cockpit() {
             onChoose={showAirport}
           />
           <Scope
+            airportIdent={airport?.ident}
+            feed={tuner.feed ?? offeredFeed}
+            onOfferFeed={setOfferedFeed}
             airports={airports?.collection ?? EMPTY_AIRPORTS}
             mapRef={mapRef}
             onStatus={setMapStatus}
@@ -246,6 +251,7 @@ export function Cockpit() {
 
           {airport ? (
             <AirportPicker
+              mapReady={mapReady}
               key={airport.ident}
               hasClips={segmenter.transmissions.length > 0}
               airport={airport}
@@ -276,6 +282,9 @@ export function Cockpit() {
       </div>
 
       <TunerBar
+        offeredFeed={offeredFeed}
+        onListen={handleTune}
+        onDismissOffer={() => setOfferedFeed(null)}
         segmenter={segmenter}
         tuner={tuner}
         onRecenter={() => {

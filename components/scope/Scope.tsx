@@ -22,12 +22,15 @@ import {
 } from "@/lib/basemaps";
 import { DEFAULT_ZOOM } from "@/lib/constants";
 import { readMapView, rememberMapView, type MapView } from "@/lib/mapView";
+import { parseMapLink, type MapLink } from "@/lib/mapLink";
+import type { Feed } from "@/lib/feeds";
 import type { AirportCollection } from "@/lib/airportIndex";
 import type { LonLat } from "@/lib/airspace";
 
 import { buildChartIcons } from "./chartIcons";
 import { chartLayers, CHART_SOURCES } from "./chartLayers";
 import { MapCredits } from "./MapCredits";
+import { ShareMap, ShareMapButton } from "./ShareMap";
 import { ChartKey } from "./ChartKey";
 import { MapFallback, MapReady, type MapFailure, type MapStatus } from "./MapFallback";
 import { RadarLayer, RadarToggle, useRadar } from "./Radar";
@@ -72,10 +75,21 @@ interface ScopeProps {
   airports: AirportCollection;
   mapRef: React.RefObject<MapRef | null>;
   initialCenter?: LonLat;
+  airportIdent?: string;
+  feed: Feed | null;
+  onOfferFeed: (feed: Feed | null) => void;
   onStatus: (status: MapStatus) => void;
   onSelectAirport: (airport: { ident: string; name: string } | null) => void;
   onSelectAircraft: (aircraft: AircraftSelection) => void;
   traffic: TrafficFrames;
+}
+
+function camera(map: MapRef, basemap: BasemapId): MapView {
+  const { lng, lat } = map.getCenter().wrap();
+  return {
+    longitude: lng, latitude: lat, zoom: map.getZoom(), pitch: map.getPitch(),
+    bearing: map.getBearing(), basemap,
+  };
 }
 
 const subscribe = () => () => {};
@@ -87,8 +101,11 @@ export function Scope(props: ScopeProps) {
   return hydrated ? <MapScene {...props} /> : null;
 }
 
-function MapScene({ airports, mapRef, initialCenter, onStatus, onSelectAirport, onSelectAircraft, traffic }: ScopeProps) {
-  const [initial] = useState(readMapView);
+function MapScene({
+  airports, mapRef, initialCenter, airportIdent, feed, onOfferFeed, onStatus, onSelectAirport, onSelectAircraft, traffic,
+}: ScopeProps) {
+  const [shared, setShared] = useState(() => parseMapLink(window.location.hash));
+  const [initial] = useState(() => shared?.view ?? readMapView());
   const [failure, setFailure] = useState<MapFailure | null>(null);
   const [basemapId, setBasemapId] = useState(initial.basemap);
   const pending = useRef<MapView | null>(null);
@@ -101,6 +118,40 @@ function MapScene({ airports, mapRef, initialCenter, onStatus, onSelectAirport, 
   const tileFailures = useRef(0);
 
   const basemap = BASEMAPS[basemapId];
+
+  // A pasted fragment can navigate within an existing tab. Use jumpTo so a
+  // link never animates across the globe or waits for a tile to load.
+  useEffect(() => {
+    function receive() {
+      const link = parseMapLink(window.location.hash);
+      if (!link) return;
+      const { longitude, latitude, zoom, bearing, pitch, basemap } = link.view;
+      mapRef.current?.jumpTo({ center: [longitude, latitude], zoom, bearing, pitch });
+      setBasemapId(basemap);
+      setShared(link);
+    }
+    window.addEventListener("hashchange", receive);
+    return () => window.removeEventListener("hashchange", receive);
+  }, [mapRef]);
+
+  useEffect(() => {
+    if (!shared) return;
+    rememberMapView(shared.view);
+    onOfferFeed(shared.feed ?? null);
+  }, [shared, onOfferFeed]);
+
+  // Only resolve a shared identifier against local data, and only once.
+  // Closing the airport panel must not reopen it on subsequent renders.
+  const opened = useRef<MapLink | null>(null);
+  useEffect(() => {
+    if (!shared?.airport || opened.current === shared || !airports.features.length) return;
+    opened.current = shared;
+    const match = airports.features.find(({ properties }) => properties.ident === shared.airport);
+    if (match) {
+      const { ident, name } = match.properties;
+      onSelectAirport({ ident, name });
+    }
+  }, [shared, airports, onSelectAirport]);
 
   const flushView = useCallback(() => {
     if (pending.current) rememberMapView(pending.current);
@@ -127,11 +178,7 @@ function MapScene({ airports, mapRef, initialCenter, onStatus, onSelectAirport, 
       setBasemapId(id);
       const map = mapRef.current;
       if (map) {
-        const { lng, lat } = map.getCenter();
-        pending.current = {
-          longitude: lng, latitude: lat, zoom: map.getZoom(), pitch: map.getPitch(),
-          bearing: map.getBearing(), basemap: id,
-        };
+        pending.current = camera(map, id);
         flushView();
       }
     },
@@ -278,6 +325,12 @@ function MapScene({ airports, mapRef, initialCenter, onStatus, onSelectAirport, 
 
       <MapCredits basemap={basemapId} radar={!!radar.snapshot} />
       <ChartKey basemap={basemapId} failed={chartError} />
+      <ShareMapButton className={`absolute right-2 bottom-20 [@media(max-height:420px)_and_(min-width:520px)]:right-60 [@media(max-height:420px)_and_(min-width:520px)]:bottom-2 ${airportIdent ? "@max-[640px]:hidden" : ""}`} />
+      <ShareMap getSnapshot={() => ({
+        view: mapRef.current ? camera(mapRef.current, basemapId) : { ...initial, basemap: basemapId },
+        airport: airportIdent,
+        feed: feed ?? undefined,
+      })} />
 
       <div className="pointer-events-none absolute inset-x-3 top-14 flex flex-col items-start @min-[740px]:top-3 @min-[740px]:items-end">
         <BasemapSwitcher value={basemapId} onChange={selectBasemap} />
