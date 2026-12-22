@@ -18,10 +18,12 @@ export type TranscriptStatus =
   | "skipped"
   | "overflow";
 
+export type TranscriptTurn = GroundedTransmission & { aircraftId?: string };
+
 export interface TranscriptEntry {
   status: TranscriptStatus;
   raw?: string;
-  grounded?: GroundedTransmission[];
+  grounded?: TranscriptTurn[];
   error?: string;
 }
 

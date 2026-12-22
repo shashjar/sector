@@ -54,6 +54,8 @@ Rules:
   nothing in the list plausibly matches what the transcript sounds like, return
   null. A null is a correct answer. Guessing is not — a wrong callsign points
   the display at the wrong aircraft, which is worse than pointing at nothing.
+- A flight ID and registration with the same aircraft number are two names for
+  one aircraft. Return the identifier that best matches the spoken words.
 - Match on how the callsign SOUNDS against the spoken forms given, not on how
   it is spelled. "united thirteen thirty four" is UAL1334. "thirty two lima" is
   N5432L. The speech model will have written it wrong; that is expected.

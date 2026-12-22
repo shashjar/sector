@@ -35,3 +35,32 @@ it("does not apply runway context from a different airport", async () => {
   expect(await groundTranscript(raw, candidates, "ksql_twr")).toEqual({ status: "done", raw });
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it("links only unique, verified turns to their captured address, ignoring IDs from the response", async () => {
+  const candidate = {
+    aircraftId: "abc123", callsign: "UAL123", type: null, spoken: [], altitudeFt: 1000, onGround: false,
+  };
+  const turn = {
+    speaker: "controller", original: raw, corrected: raw, confidence: 0.9, instructions: [],
+    callsign: candidate.callsign, match: "matched", runwayUnverified: false, aircraftId: "wrong",
+  };
+  vi.stubGlobal("fetch", () => Response.json({ transmissions: [
+    turn,
+    { ...turn, callsign: "n777bb" },
+    { ...turn, match: "low_confidence" },
+    { ...turn, match: "ambiguous" },
+    { ...turn, callsign: "DUP" },
+    { ...turn, callsign: "MISSING" },
+  ] }));
+  const result = await groundTranscript(raw, {
+    ...candidates, callsigns: [
+      candidate,
+      { ...candidate, callsign: "N777BB" },
+      { ...candidate, callsign: "DUP" },
+      { ...candidate, callsign: "DUP", aircraftId: "abc456" },
+    ],
+  }, "ksfo_gnd");
+  expect(result.grounded?.map((turn) => turn.aircraftId)).toEqual([
+    "abc123", "abc123", undefined, undefined, undefined, undefined,
+  ]);
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizeAircraft } from "./adsb";
-import { buildCandidateSet, type TunedField } from "./candidates";
+import { buildCandidateSet, describeCandidates, type TunedField } from "./candidates";
 import { findFeed } from "./feeds";
 
 const tower = findFeed("ksfo_twr")!;
@@ -33,6 +33,26 @@ describe("callsign snapshots", () => {
     const next = buildCandidateSet({ ...clip, receivedAt: 50_001 }, tower, field, picture)!;
     expect(next.callsigns).toEqual([]);
     expect(first.callsigns.map((target) => target.callsign)).toEqual(["UAL123", "UAL127"]);
+  });
+
+  it("offers each distinct flight ID and registration with the same address", () => {
+    const set = buildCandidateSet(clip, tower, field, {
+      fetchedAt: clip.receivedAt,
+      aircraft: [
+        { ...plane, registration: "N5432L", type: "C172" },
+        { ...plane, id: "abc321", callsign: "N777BB", registration: "n777bb" },
+      ],
+    })!;
+    expect(set.callsigns).toMatchObject([
+      { aircraftId: plane.id, callsign: "UAL123", spoken: expect.arrayContaining(["united one two three"]) },
+      { aircraftId: plane.id, callsign: "N5432L", spoken: expect.arrayContaining(["cessna three two lima"]) },
+      { aircraftId: "abc321", callsign: "N777BB" },
+    ]);
+    const prompt = describeCandidates(set);
+    expect(prompt).toContain("Aircraft 1: UAL123");
+    expect(prompt).toContain("Aircraft 1: N5432L");
+    expect(prompt).toContain("Aircraft 2: N777BB");
+    expect(prompt).not.toContain(plane.id);
   });
 
   it("rejects a late clip, an unresolved field and a previous airport's metadata", () => {

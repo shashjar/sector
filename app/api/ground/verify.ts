@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { CandidateSet } from "@/lib/candidates";
+import { resolveCallsign, type CandidateSet } from "@/lib/candidates";
 import { Instruction, Transmission, type GroundedTransmission } from "@/lib/grounding";
 import { isLetterWord, isNumberWord, runwaySpokenForms, spellOut, spokenForms } from "@/lib/phonetics";
 
@@ -36,16 +36,22 @@ function spokenKey(phrase: string): string {
 
 // Derive the forms from each identifier, so even a stale list of client-supplied
 // pronunciations cannot authorize a different aircraft.
-function matchingCallsigns(phrase: string, candidates: CandidateSet) {
+function matchCallsign(phrase: string, proposed: string | null, candidates: CandidateSet) {
   const key = spokenKey(phrase);
-  const matches = new Map<string, string>();
-  for (const { callsign, type } of candidates.callsigns) {
+  const matches = new Set<string>();
+  let supported = false;
+  const proposal = proposed?.trim().toUpperCase();
+  for (const { aircraftId, callsign, type } of candidates.callsigns) {
     const id = callsign.trim().toUpperCase();
     if (id === phrase.toUpperCase() || spokenForms(id, type).some((form) => spokenKey(form) === key)) {
-      matches.set(id, callsign);
+      // Two names can describe one aircraft, or one name can be shared.
+      // Older clients supplied just one identifier per target.
+      matches.add(aircraftId ?? id);
+      if (matches.size > 1) return "ambiguous";
+      if (id === proposal) supported = true;
     }
   }
-  return matches;
+  return supported ? resolveCallsign(proposed, candidates) : null;
 }
 
 function runwayKey(value: string): string | null {
@@ -114,12 +120,10 @@ export function verifyTransmissions(
     if (index === proposals.length - 1 && remaining) throw new Error("Incomplete transcript split");
 
     const phrase = locate(original, callsignAsHeard, "callsign");
-    const matches = phrase && matchingCallsigns(phrase.text, candidates);
-    const callsign = matches?.size === 1 && proposal.callsign
-      ? matches.get(proposal.callsign.trim().toUpperCase()) ?? null
-      : null;
+    const candidate = phrase && matchCallsign(phrase.text, proposal.callsign, candidates);
+    const callsign = candidate && candidate !== "ambiguous" ? candidate.callsign : null;
     let match: GroundedTransmission["match"];
-    if (matches && matches.size > 1) match = "ambiguous";
+    if (candidate === "ambiguous") match = "ambiguous";
     else if (!callsign) match = proposal.callsign === null ? "unmatched" : "rejected";
     else match = confidence < LOW_CONFIDENCE ? "low_confidence" : "matched";
 

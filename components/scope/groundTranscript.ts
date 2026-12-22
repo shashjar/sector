@@ -1,4 +1,4 @@
-import type { CandidateSet } from "@/lib/candidates";
+import { resolveCallsign, type CandidateSet } from "@/lib/candidates";
 import { findFeed } from "@/lib/feeds";
 import { GroundingResponse } from "@/lib/grounding";
 
@@ -24,7 +24,15 @@ export async function groundTranscript(
     });
     if (response.ok) {
       const { transmissions } = GroundingResponse.parse(await response.json());
-      return { status: "done", raw, grounded: transmissions };
+      // Resolve against the clip's snapshot. By now the flight ID may have
+      // changed or been reused by a different aircraft.
+      const grounded = transmissions.map((turn) => {
+        if (turn.match !== "matched") return turn;
+        const candidate = resolveCallsign(turn.callsign, candidates);
+        if (!candidate || candidate === "ambiguous") return turn;
+        return { ...turn, aircraftId: candidate.aircraftId };
+      });
+      return { status: "done", raw, grounded };
     }
   } catch {
     // Network errors, unreadable JSON and malformed transmissions all fall back to raw.

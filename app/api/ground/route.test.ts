@@ -11,7 +11,8 @@ vi.mock("ai", () => ({ generateObject: vi.fn() }));
 const candidates: CandidateSet = {
   airport: "KSFO",
   facility: "KSFO Tower",
-  callsigns: ["N5432L", "N8732L"].map((callsign) => ({
+  callsigns: ["N5432L", "N8732L"].map((callsign, index) => ({
+    aircraftId: `abc12${index}`,
     callsign, type: "C172", spoken: spokenForms(callsign, "C172"), altitudeFt: 600, onGround: false,
   })),
   runways: runwayCandidates(["28L", "28R", "1L"].map((ident) => ({ ident, headingTrue: 0 }))),
@@ -129,6 +130,37 @@ describe("callsign corrections", () => {
       ...candidates, callsigns: [candidates.callsigns[0], candidates.callsigns[0]],
     });
     expect(result).toMatchObject({ match: "matched", corrected: "N5432L, hold." });
+  });
+
+  it("counts two aliases with a shared suffix as one aircraft", async () => {
+    const [first, second] = candidates.callsigns;
+    const [result] = await ground("32L, hold.", [{ ...turn, callsignAsHeard: "32L" }], {
+      ...candidates, callsigns: [first, { ...second, aircraftId: first.aircraftId }],
+    });
+    expect(result.match).toBe("matched");
+  });
+
+  it("withholds an identical flight ID reported by different aircraft", async () => {
+    const first = candidates.callsigns[0];
+    const [result] = await ground(turn.original, [turn], {
+      ...candidates, callsigns: [first, { ...first, aircraftId: "abc999" }],
+    });
+    expect(result).toMatchObject({ match: "ambiguous", callsign: null, corrected: null });
+  });
+
+  it("accepts the quoted registration but never swaps it for the same aircraft's flight ID", async () => {
+    const registration = candidates.callsigns[0];
+    const context = {
+      ...candidates,
+      callsigns: [
+        { ...registration, callsign: "UAL123", spoken: spokenForms("UAL123") },
+        registration,
+      ],
+    };
+    const [tail] = await ground(turn.original, [turn], context);
+    expect(tail).toMatchObject({ match: "matched", callsign: "N5432L" });
+    const [flight] = await ground(turn.original, [{ ...turn, callsign: "UAL123" }], context);
+    expect(flight).toMatchObject({ match: "rejected", callsign: null });
   });
 
   it("preserves the wording of a low-confidence match", async () => {

@@ -21,7 +21,9 @@ import { runwaySpokenForms, spokenForms } from "./phonetics";
  */
 
 export interface CallsignCandidate {
-  /** Canonical identifier, as ADS-B reports it. */
+  /** Both identifiers for a target share its captured ADS-B address. */
+  aircraftId: string;
+  /** Flight ID or registration, as ADS-B reports it. */
   callsign: string;
   /** ICAO type code, used for the "Cessna three two lima" spoken form. */
   type: string | null;
@@ -79,13 +81,21 @@ export function buildCandidateSet(
       if (target.onGround) return true;
       return target.altitudeFt === null || target.altitudeFt <= CALLSIGN_CEILING_FT;
     })
-    .map((target) => ({
-      callsign: target.callsign,
-      type: target.type,
-      spoken: spokenForms(target.callsign, target.type),
-      altitudeFt: target.altitudeFt,
-      onGround: target.onGround,
-    }))
+    .flatMap((target) => {
+      const { id, callsign, registration, type, altitudeFt, onGround } = target;
+      const names = [callsign];
+      if (registration && registration.toUpperCase() !== callsign.toUpperCase()) {
+        names.push(registration);
+      }
+      return names.map((name) => ({
+        aircraftId: id,
+        callsign: name,
+        type,
+        spoken: spokenForms(name, type),
+        altitudeFt,
+        onGround,
+      }));
+    })
     .filter((candidate) => candidate.spoken.length > 0) ?? [];
 
   return {
@@ -132,11 +142,16 @@ export function describeCandidates(set: CandidateSet): string {
     }
   }
 
-  lines.push("", `Aircraft currently in range (${set.callsigns.length}):`);
+  lines.push("", `Callsigns currently in range (${set.callsigns.length}):`);
   if (set.callsigns.length === 0) {
     lines.push("  (none — no aircraft are being tracked near this field)");
   }
+  // Group aliases in the prompt without making the address a selectable callsign.
+  const numbers = new Map<string, number>();
   for (const candidate of set.callsigns) {
+    const key = candidate.aircraftId ?? candidate.callsign;
+    const number = numbers.get(key) ?? numbers.size + 1;
+    numbers.set(key, number);
     const position = candidate.onGround
       ? "on the ground"
       : candidate.altitudeFt !== null
@@ -144,9 +159,25 @@ export function describeCandidates(set: CandidateSet): string {
         : "altitude unknown";
     const type = candidate.type ? ` ${candidate.type}` : "";
     lines.push(
-      `  ${candidate.callsign}${type} (${position}) — spoken: ${candidate.spoken.join(" / ")}`,
+      `  Aircraft ${number}: ${candidate.callsign}${type} (${position}) — spoken: ${candidate.spoken.join(" / ")}`,
     );
   }
 
   return lines.join("\n");
+}
+
+/** An exact identifier can itself be shared by multiple aircraft. */
+export function resolveCallsign(
+  value: string | null,
+  set: CandidateSet,
+): CallsignCandidate | "ambiguous" | null {
+  const key = value?.trim().toUpperCase();
+  if (!key) return null;
+  let match: CallsignCandidate | null = null;
+  for (const candidate of set.callsigns) {
+    if (candidate.callsign.trim().toUpperCase() !== key) continue;
+    if (match && match.aircraftId !== candidate.aircraftId) return "ambiguous";
+    match = candidate;
+  }
+  return match;
 }

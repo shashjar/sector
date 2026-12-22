@@ -62,7 +62,7 @@ export function normalizeAircraft(raw: RawAircraft): Aircraft | null {
   const lon = finite(raw.lon);
   if (lat === null || lon === null) return null;
 
-  const id = raw.hex?.trim();
+  const id = raw.hex?.trim().toLowerCase();
   if (!id) return null;
 
   const flight = raw.flight?.trim() || null;
