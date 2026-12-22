@@ -16,6 +16,8 @@ General speech models mangle ATC audio, and they fail hardest on exactly the tok
 
 ## How it works
 
+**Airport search** opens in the upper-left corner of the map. Leave it empty to browse receivers grouped by airport, or type an identifier, name or city such as `KSFO`, `SFO` or `San Francisco`. Use the up and down arrows to highlight an airport or feed, Enter to select it and Escape to close the list. Selecting an airport opens its details and keeps the current audio playing. Selecting a feed tunes it. **Recenter** in the bottom bar takes you back to the tuned airport.
+
 **Audio** streams directly from LiveATC over HTTPS when you tune a receiver. LiveATC sees your IP address. The request omits credentials and the referrer. Sector reconnects if the stream ends or stops delivering valid MP3 frames for 15 seconds. An offline receiver gets a slower retry.
 
 The browser loads `mpg123-decoder` on demand and sends the decoded samples through an `AudioWorklet` to the speakers. The worklet splits speech into replayable clips. With transcription enabled, Sector sends those clips to the transcription service. Replay-only mode keeps them in the browser.

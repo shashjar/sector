@@ -30,8 +30,11 @@ export function AirportPicker({
   const tunable = frequencies.filter((frequency) => isAirbandFrequency(frequency.mhz));
 
   return (
-    <section className="pointer-events-auto w-72 rounded border border-border-strong bg-surface/95 backdrop-blur-sm">
-      <header className="flex items-start justify-between gap-2 border-b border-border px-3 py-2">
+    <section
+      aria-label={`${airport.ident} airport details`}
+      className="absolute bottom-3 left-3 z-10 max-h-[calc(100%-7rem)] w-72 max-w-[calc(100%-1.5rem)] overflow-y-auto rounded border border-border-strong bg-surface/95 backdrop-blur-sm"
+    >
+      <header className="sticky top-0 flex items-start justify-between gap-2 border-b border-border bg-surface px-3 py-2">
         <div className="min-w-0">
           <p className="font-mono text-[0.82rem] text-text">{airport.ident}</p>
           <p className="truncate text-[0.75rem] text-text-dim">{airport.name}</p>

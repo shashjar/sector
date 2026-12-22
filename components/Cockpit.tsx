@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 
 import { Scope } from "@/components/scope/Scope";
@@ -15,15 +15,18 @@ import {
   type SelectedAirport,
 } from "@/components/shell/AirportPicker";
 import { AircraftPanel } from "@/components/shell/AircraftPanel";
+import { AirportSearch } from "@/components/shell/AirportSearch";
 import { TranscriptPanel } from "@/components/shell/TranscriptPanel";
 import { TunerBar } from "@/components/shell/TunerBar";
 import { WeatherBar } from "@/components/shell/WeatherBar";
-import { loadAirportPositions } from "@/lib/airportIndex";
+import { loadAirports, type Airport, type AirportCollection, type AirportIndex } from "@/lib/airportIndex";
 import type { Frequency } from "@/lib/airspace";
 import { buildCandidateSet, type TunedField } from "@/lib/candidates";
 import { DEFAULT_ZOOM } from "@/lib/constants";
 import type { Feed } from "@/lib/feeds";
 import { loadRunwayIndex } from "@/lib/runwayIndex";
+
+const EMPTY_AIRPORTS: AirportCollection = { type: "FeatureCollection", features: [] };
 
 /**
  * Published frequencies, loaded once and shared.
@@ -64,18 +67,30 @@ export function Cockpit() {
   const [selected, setSelected] = useState<SelectedAirport | AircraftSelection | null>(null);
   const airport = selected && "ident" in selected ? selected : null;
   const aircraft = selected && "id" in selected ? selected : null;
-  const [frequencies, setFrequencies] = useState<Frequency[]>([]);
+  const [frequencies, setFrequencies] = useState<Record<string, Frequency[]>>({});
+  const [airports, setAirports] = useState<AirportIndex | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [transcribing, setTranscribing] = useState(true);
 
   const weather = useWeather(mapRef, mapReady);
   const tuner = useTuner();
-  const feedAirport = tuner.feed?.airport ?? null;
+  const feedAirport = tuner.feed && airports?.byIdent.get(tuner.feed.airport);
   const [loadedField, setLoadedField] = useState<TunedField | null>(null);
   // Invalidate synchronously, before the new field's effect or indexes load.
-  const field = loadedField?.ident === feedAirport ? loadedField : null;
+  const field = loadedField?.ident === feedAirport?.ident ? loadedField : null;
   const { traffic, pictureFor, selectedContact, locate } = useTraffic(
     mapRef, mapReady, field?.position ?? null, aircraft?.id ?? null,
   );
+
+  useEffect(() => {
+    if (loadFailed) return;
+    let current = true;
+    void loadAirports().then(
+      (index) => { if (current) setAirports(index); },
+      () => { if (current) setLoadFailed(true); },
+    );
+    return () => { current = false; };
+  }, [loadFailed]);
 
   useEffect(() => {
     if (!feedAirport) return;
@@ -83,16 +98,14 @@ export function Cockpit() {
     void Promise.all([
       loadRunwayIndex(),
       loadFrequencies(),
-      loadAirportPositions(),
-    ]).then(([runways, allFrequencies, positions]) => {
+    ]).then(([runways, allFrequencies]) => {
       if (!current) return;
-      const position = positions.get(feedAirport);
-      if (!position) return;
+      const { position, ident } = feedAirport;
       setLoadedField({
-        ident: feedAirport,
+        ident,
         position,
-        runways: runways.get(feedAirport) ?? [],
-        frequencies: allFrequencies[feedAirport] ?? [],
+        runways: runways.get(ident) ?? [],
+        frequencies: allFrequencies[ident] ?? [],
       });
     });
     return () => {
@@ -116,7 +129,7 @@ export function Cockpit() {
     if (!airport) return;
     let current = true;
     void loadFrequencies().then((all) => {
-      if (current) setFrequencies(all[airport.ident] ?? []);
+      if (current) setFrequencies(all);
     });
     return () => {
       current = false;
@@ -139,21 +152,43 @@ export function Cockpit() {
     }
   }
 
-  const handleTune = useCallback(
-    (feed: Feed) => {
+  function handleTune(feed: Feed) {
+    if (feed.mount !== tuner.feed?.mount) {
       tuner.tune(feed);
-      setSelected(null);
-    },
-    [tuner],
-  );
+    } else if (tuner.status === "blocked" || tuner.status === "unavailable") {
+      tuner.retry();
+    }
+    setSelected(null);
+  }
+
+  function showAirport(target: Airport, feed?: Feed) {
+    if (feed) handleTune(feed);
+    else setSelected(target);
+    const map = mapRef.current;
+    if (map) {
+      map.easeTo({
+        center: target.position,
+        zoom: Math.max(DEFAULT_ZOOM, map.getZoom()),
+        duration: 450,
+      });
+    }
+  }
 
   return (
     <div className="flex h-full flex-col">
       <WeatherBar weather={weather} />
 
       <div className="flex min-h-0 flex-1">
-        <main className="relative min-w-0 flex-1 bg-scope-void">
+        <main className="@container relative min-w-0 flex-1 bg-scope-void">
+          <AirportSearch
+            airports={airports}
+            loadFailed={loadFailed}
+            onRetry={() => setLoadFailed(false)}
+            tunedMount={tuner.feed?.mount ?? null}
+            onChoose={showAirport}
+          />
           <Scope
+            airports={airports?.collection ?? EMPTY_AIRPORTS}
             mapRef={mapRef}
             onReady={setMapReady}
             onSelectAirport={setSelected}
@@ -174,15 +209,14 @@ export function Cockpit() {
           ) : null}
 
           {airport ? (
-            <div className="pointer-events-none absolute bottom-3 left-3 z-10">
-              <AirportPicker
-                airport={airport}
-                frequencies={frequencies}
-                tunedMount={tuner.feed?.mount ?? null}
-                onTune={handleTune}
-                onClose={() => setSelected(null)}
-              />
-            </div>
+            <AirportPicker
+              key={airport.ident}
+              airport={airport}
+              frequencies={frequencies[airport.ident] ?? []}
+              tunedMount={tuner.feed?.mount ?? null}
+              onTune={handleTune}
+              onClose={() => setSelected(null)}
+            />
           ) : null}
         </main>
 
@@ -197,7 +231,10 @@ export function Cockpit() {
         />
       </div>
 
-      <TunerBar tuner={tuner} />
+      <TunerBar
+        tuner={tuner}
+        onRecenter={() => { if (feedAirport) showAirport(feedAirport); }}
+      />
     </div>
   );
 }

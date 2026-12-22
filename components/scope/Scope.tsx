@@ -21,6 +21,7 @@ import {
   type BasemapId,
 } from "@/lib/basemaps";
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from "@/lib/constants";
+import type { AirportCollection } from "@/lib/airportIndex";
 
 import { BasemapSwitcher } from "./BasemapSwitcher";
 import {
@@ -49,6 +50,7 @@ import type { AircraftSelection, TrafficState, TrafficStatus } from "./useTraffi
 const COVERAGE_GAP_THRESHOLD = 4;
 
 interface ScopeProps {
+  airports: AirportCollection;
   mapRef: React.RefObject<MapRef | null>;
   onReady: (ready: boolean) => void;
   onSelectAirport: (airport: { ident: string; name: string } | null) => void;
@@ -56,7 +58,7 @@ interface ScopeProps {
   traffic: TrafficState;
 }
 
-export function Scope({ mapRef, onReady, onSelectAirport, onSelectAircraft, traffic }: ScopeProps) {
+export function Scope({ airports, mapRef, onReady, onSelectAirport, onSelectAircraft, traffic }: ScopeProps) {
   const [basemapId, setBasemapId] = useState<BasemapId>(DEFAULT_BASEMAP);
   const [hovering, setHovering] = useState(false);
   const [coverageGap, setCoverageGap] = useState(false);
@@ -164,7 +166,7 @@ export function Scope({ mapRef, onReady, onSelectAirport, onSelectAircraft, traf
         <Source
           id={AIRPORT_SOURCE}
           type="geojson"
-          data="/data/airports.geojson"
+          data={airports}
           promoteId="ident"
         >
           <Layer {...airportRingHaloLayer} />
@@ -184,8 +186,8 @@ export function Scope({ mapRef, onReady, onSelectAirport, onSelectAircraft, traf
         <AttributionControl position="bottom-right" compact />
       </Map>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3">
-        <div className="pointer-events-auto">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col-reverse items-start px-3 pt-14 @min-[640px]:flex-row @min-[640px]:justify-between @min-[640px]:pt-3">
+        <div className="pointer-events-auto @min-[640px]:mt-10">
           {coverageGap ? (
             <div className="max-w-xs rounded border border-border-strong bg-surface/95 px-3 py-2 backdrop-blur-sm">
               <p className="text-[0.8rem] text-text">

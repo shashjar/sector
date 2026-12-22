@@ -6,7 +6,7 @@ This is a living list of features I've built and things I'd like to add or impro
 
 Start here when choosing what to work on next. Within each section, open tasks run from highest to lowest priority. Completed work stays with its feature.
 
-1. [Search for an airport](#map) and [browse available receivers](#receiver-directory-and-coverage)
+1. [x] [Search for an airport](#map) and [browse available receivers](#receiver-directory-and-coverage)
 2. [Limit AI usage and costs](#production-and-costs)
 3. [Improve transcript accuracy and show uncertainty](#transcription-and-callsign-matching)
 4. [Build the Aeronautical layer](#map)
@@ -110,21 +110,23 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 ## Receiver Directory and Coverage
 
-- [ ] List available receivers and let me tune one without finding it on the map
-- [ ] Check whether KHWD and KLAX Tower have moved. LiveATC returned `404` for both mounts in Chromium and WebKit on Dec 21, 2026.
+- [x] List available receivers and let me tune one without finding it on the map
+- [x] Check whether KHWD and KLAX Tower have moved. On Dec 22, 2026, LiveATC still listed [KHWD](https://www.liveatc.net/search/?icao=khwd) and [KLAX Tower #1](https://www.liveatc.net/search/?icao=klax) as down at their original mounts. KLAX North/South Tower #2 (`khhr1_klax_twr`) streamed in Chrome.
+- [ ] Recheck KHWD, KLAX Tower #1 and the dedicated [KSFO Tower and Ground feeds](https://www.liveatc.net/search/?icao=ksfo) that LiveATC listed as down on Dec 22, 2026
+- [ ] Automatically fall back to an alternate receiver covering the same frequencies when the configured feed is unavailable, starting with KLAX Tower #2
 - [ ] Let me listen to all available frequencies at an airport, prioritizing Tower, then Ground and ATIS where available
 - [ ] Add Bay Area receivers for KHAF, KCCR, KLVK, San Jose, Reid-Hillview and other nearby fields
 - [ ] Save favorite airports and recently tuned frequencies
 
 ## Map
 
-- [ ] Search by airport identifier or name and jump to the field
+- [x] Search by airport identifier or name and jump to the field
 - [ ] Add a ForeFlight-style **Aeronautical** layer and make it the default instead of Sectional
   - [ ] Draw airspace boundaries, floors and ceilings alongside airports, runways, navaids and fixes
   - [ ] Show more detail as you zoom in and keep aircraft data blocks legible over the chart
   - [ ] Offer four layers in this order — Aeronautical, Sectional, Satellite and Street
   - [ ] Keep the current view, traffic, weather and tuned feed when switching layers
-- [ ] Let me recenter on the tuned airport in one click
+- [x] Let me recenter on the tuned airport in one click
 - [ ] Label both runway ends on Satellite and Street
 - [ ] Add a legend for airport colors, receiver indicators and aircraft symbols
 - [ ] Draw extended runway centerlines with configurable distance markers
@@ -138,7 +140,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 ## Airport Information
 
 - [ ] Audit published frequencies against authoritative records and review the frequency filter. The filter hides all ATIS entries at 79 airports in the bundled data, including KSFO and KJFK.
-- [ ] Keep the airport panel within the map and scroll long frequency lists. KCVG has 22 visible entries.
+- [x] Keep the airport panel within the map and scroll long frequency lists. KCVG has 22 visible entries.
 - [ ] Show field elevation, runway dimensions, surface and lighting
 - [ ] Distinguish surveyed runway geometry from approximate centerlines
 - [ ] Link to airport diagrams and published approach procedures
@@ -172,7 +174,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 - [ ] Make the transcript panel collapsible so there's room for the map on smaller screens
 - [ ] Adapt the map, weather bar and panels to phones and tablets and keep tuner controls reachable on narrow screens
-- [ ] Support keyboard navigation for choosing airports and tuning feeds
+- [x] Support keyboard navigation for choosing airports and tuning feeds
 - [ ] Increase the clickable area of small airport markers
 - [ ] Improve secondary text contrast and give weather categories cues beyond color
 - [ ] Add a shortcut to replay the latest transmission and shortcuts for common listening actions

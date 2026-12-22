@@ -94,7 +94,7 @@ export function TranscriptPanel({
       ) : !tuner.feed ? (
         <Empty
           title="Nothing tuned"
-          body="Pick a feed from an airport on the scope. Transmissions appear here as they happen, split out one at a time."
+          body="Open airport search to browse receivers, or pick an airport with an amber dot on the map."
         />
       ) : error ? (
         <Empty

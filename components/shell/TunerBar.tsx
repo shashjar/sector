@@ -7,10 +7,15 @@ import type { TunerState } from "@/components/scope/useTuner";
  * Bottom region. The transport for the tuned feed, and it persists across
  * panning so moving the scope never drops audio.
  */
-export function TunerBar({ tuner }: { tuner: TunerState }) {
+interface TunerBarProps {
+  tuner: TunerState;
+  onRecenter: () => void;
+}
+
+export function TunerBar({ tuner, onRecenter }: TunerBarProps) {
   return (
     <footer className="flex h-12 shrink-0 items-center justify-between gap-4 border-t border-border bg-surface px-4">
-      {tuner.feed ? <Transport tuner={tuner} /> : <Idle />}
+      {tuner.feed ? <Transport tuner={tuner} onRecenter={onRecenter} /> : <Idle />}
 
       <p className="shrink-0 text-[0.7rem] leading-tight text-text-faint">
         Audio via{" "}
@@ -32,7 +37,7 @@ function Idle() {
     <div className="flex min-w-0 items-baseline gap-2">
       <span className="text-[0.82rem] text-text-dim">No frequency tuned</span>
       <span className="truncate text-[0.82rem] text-text-faint">
-        Airports with a receiver carry an amber dot — click one to listen
+        Search for an airport or browse receivers to listen
       </span>
     </div>
   );
@@ -50,7 +55,7 @@ const STATE_COPY: Record<
   dropped: { text: "Reconnecting", dot: "bg-accent animate-pulse", tone: "text-accent" },
 };
 
-function Transport({ tuner }: { tuner: TunerState }) {
+function Transport({ tuner, onRecenter }: TunerBarProps) {
   const now = useNow(1000);
   const state = STATE_COPY[tuner.status];
 
@@ -83,7 +88,20 @@ function Transport({ tuner }: { tuner: TunerState }) {
         {tuner.feed?.label}
       </span>
 
-      <span className="shrink-0 text-[0.75rem] text-text-faint">
+      <button
+        type="button"
+        onClick={onRecenter}
+        aria-label={`Recenter map on ${tuner.feed?.airport}`}
+        className="flex shrink-0 items-center gap-1.5 rounded border border-border-strong px-2 py-1 font-mono text-[0.68rem] uppercase tracking-[0.08em] text-accent hover:bg-accent-wash hover:text-accent-bright"
+      >
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
+          <circle cx="10" cy="10" r="6" />
+          <path d="M10 1v5m0 8v5M1 10h5m8 0h5" />
+        </svg>
+        Recenter
+      </button>
+
+      <span className="hidden shrink-0 text-[0.75rem] text-text-faint lg:inline">
         {tuner.feed?.positions}
       </span>
 

@@ -1,35 +1,86 @@
-/**
- * Airport positions, indexed by identifier.
- *
- * The map loads this same file on every basemap, so the fetch is a cache hit.
- */
+import type { AirportProperties, LonLat } from "./airspace";
+import { AIRPORTS_WITH_FEEDS, feedsFor, type Feed } from "./feeds";
 
-let cache: Promise<Map<string, [number, number]>> | null = null;
+export type AirportCollection = GeoJSON.FeatureCollection<GeoJSON.Point, AirportProperties>;
 
-interface AirportFeature {
-  geometry: { type: string; coordinates: [number, number] };
-  properties: { ident?: string };
+export interface Airport {
+  ident: string;
+  name: string;
+  municipality: string | null;
+  position: LonLat;
+  feeds: Feed[];
+  codes: string[];
+  searchName: string;
+  city: string;
 }
 
-export function loadAirportPositions(): Promise<Map<string, [number, number]>> {
+function normalize(value: string) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").trim().replace(/\s+/g, " ").toUpperCase();
+}
+
+export function indexAirports(collection: AirportCollection) {
+  const byIdent = new Map<string, Airport>();
+  for (const { properties, geometry } of collection.features) {
+    const { ident, icao, name, municipality } = properties;
+    if (!ident || geometry.type !== "Point") continue;
+    const codes = [ident];
+    if (icao && icao !== ident) codes.push(icao);
+    // The bundled data has no IATA column. Support the short form of K-prefixed fields.
+    const code = icao || ident;
+    if (/^K[A-Z0-9]{3}$/.test(code)) codes.push(code.slice(1));
+    byIdent.set(ident, {
+      ident, name, municipality, codes,
+      position: geometry.coordinates as LonLat,
+      feeds: feedsFor(ident),
+      searchName: normalize(name),
+      city: normalize(municipality ?? ""),
+    });
+  }
+  return { collection, byIdent };
+}
+
+export type AirportIndex = ReturnType<typeof indexAirports>;
+
+let cache: Promise<AirportIndex> | null = null;
+
+export function loadAirports() {
   cache ??= fetch("/data/airports.geojson")
     .then((response) => {
       if (!response.ok) throw new Error(`airports: HTTP ${response.status}`);
-      return response.json() as Promise<{ features: AirportFeature[] }>;
+      return response.json() as Promise<AirportCollection>;
     })
-    .then((collection) => {
-      const index = new Map<string, [number, number]>();
-      for (const feature of collection.features) {
-        const ident = feature.properties.ident;
-        if (!ident || feature.geometry.type !== "Point") continue;
-        index.set(ident, feature.geometry.coordinates);
-      }
-      return index;
-    })
-    .catch(() => {
+    .then(indexAirports)
+    .catch((error) => {
       cache = null;
-      return new Map<string, [number, number]>();
+      throw error;
     });
-
   return cache;
+}
+
+function matchRank(airport: Airport, query: string) {
+  if (airport.ident === query) return 0;
+  if (airport.codes.includes(query)) return 1;
+  if (airport.codes.some((code) => code.startsWith(query))) return 2;
+  if (airport.searchName === query || airport.city === query) return 3;
+  if (airport.searchName.startsWith(query) || airport.city.startsWith(query)) return 4;
+  if (airport.searchName.includes(query)) return 5;
+  return -1;
+}
+
+export function searchAirports({ byIdent }: AirportIndex, value: string): Airport[] {
+  const query = normalize(value);
+  if (!query) {
+    return AIRPORTS_WITH_FEEDS.slice().sort().flatMap((ident) => byIdent.get(ident) ?? []);
+  }
+
+  const matches = [];
+  for (const airport of byIdent.values()) {
+    const rank = matchRank(airport, query);
+    if (rank >= 0) matches.push({ airport, rank });
+  }
+  return matches.sort((a, b) =>
+    a.rank - b.rank ||
+    Number(!!b.airport.feeds.length) - Number(!!a.airport.feeds.length) ||
+    a.airport.ident.localeCompare(b.airport.ident),
+  ).map(({ airport }) => airport);
 }
