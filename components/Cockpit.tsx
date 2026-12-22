@@ -22,6 +22,8 @@ import { TranscriptPanel } from "@/components/shell/TranscriptPanel";
 import { useTranscriptVisibility } from "@/components/shell/useTranscriptVisibility";
 import { TunerBar } from "@/components/shell/TunerBar";
 import { WeatherBar } from "@/components/shell/WeatherBar";
+import { Settings } from "@/components/shell/Settings";
+import { PreferencesContext, useDisplaySettings } from "@/components/shell/preferences";
 import { loadAirports, type Airport, type AirportCollection, type AirportIndex } from "@/lib/airportIndex";
 import type { Frequency } from "@/lib/airspace";
 import { buildCandidateSet, type TunedField } from "@/lib/candidates";
@@ -68,6 +70,15 @@ function loadFrequencies(): Promise<Record<string, Frequency[]> | null> {
  *   └──────────────────────────────────────┘
  */
 export function Cockpit() {
+  const display = useDisplaySettings();
+  return (
+    <PreferencesContext value={display.value}>
+      <Instruments display={display} />
+    </PreferencesContext>
+  );
+}
+
+function Instruments({ display }: { display: ReturnType<typeof useDisplaySettings> }) {
   const mapRef = useRef<MapRef>(null);
   const panel = useTranscriptVisibility();
   const panelToggle = useRef<HTMLButtonElement>(null);
@@ -209,6 +220,7 @@ export function Cockpit() {
   return (
     <div className="flex h-full flex-col">
       <WeatherBar
+        settings={<Settings display={display} transcription={transcription} tuner={tuner} />}
         weather={weather}
         tunedIdent={feedAirport?.ident}
         pinned={weatherPinned}

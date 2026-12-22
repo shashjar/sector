@@ -152,7 +152,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Validate uploaded audio format and duration before submitting it to the model
 - [x] Return clear errors to users without exposing raw model provider responses
 - [ ] Verify permissions for redistributing, processing and retaining LiveATC audio before expanding public availability
-- [ ] Explain that traffic and weather can be delayed and that AI transcripts and runway suggestions are for information only
+- [x] Explain that traffic and weather can be delayed and that AI transcripts and runway suggestions are for information only
 - [x] Document what traffic, weather and matching data go to external services and how long each service retains audio and data
 - [x] Review attribution and usage requirements for each data provider
 - [x] Limit audio uploads to 2 MiB even when the request arrives in chunks
@@ -175,8 +175,8 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Increase the clickable area of small airport markers
 - [x] Improve secondary text contrast and give weather categories cues beyond color
 - [ ] Add a shortcut to replay the latest transmission and shortcuts for common listening actions
-- [ ] Add settings for display preferences, units, audio and transcription and remember them across sessions
-- [ ] Add a short guide to the controls and data sources
+- [x] Add settings for display preferences, units, audio and transcription and remember them across sessions
+- [x] Add a short guide to the controls and data sources
 
 ## Learning and Training
 

@@ -5,6 +5,7 @@ import { memo, useId, useState } from "react";
 import { AIRPORT_SYMBOLS } from "@/components/scope/airportSymbols";
 import { WEATHER_RADIUS_NM, type WeatherState } from "@/components/scope/useWeather";
 import {
+  HPA_PER_INHG,
   observationFreshness,
   presentWeather,
   skyWithoutCeiling,
@@ -15,6 +16,7 @@ import {
 import { RunwaySummary, WindTable } from "./RunwayWinds";
 import { RecentMetars } from "./RecentMetars";
 import { TafPanel } from "./TafPanel";
+import { usePreferences } from "./preferences";
 
 const CATEGORY_CLASS: Record<FlightCategory, string> = {
   VFR: "text-vfr",
@@ -67,14 +69,17 @@ function observedAt(epoch: number, timeZone?: string) {
 
 function Conditions({ observation }: { observation: Observation }) {
   const { observedAt: epoch, altimeterInHg, tempC, dewpointC, clouds, raw, wxString } = observation;
-  const temperature = (value: number | null) => value === null ? "unknown" : `${value} °C`;
+  const { fahrenheit, hpa } = usePreferences();
+  const temperature = (value: number | null) => value === null ? "unknown"
+    : fahrenheit ? `${Number((value * 1.8 + 32).toFixed(1))} °F` : `${value} °C`;
   const fields = [
     ["Wind (true)", wind(observation)],
     ["Visibility", visibility(observation)],
     ["Ceiling AGL", ceiling(observation)],
     ["Temperature", temperature(tempC)],
     ["Dew point", temperature(dewpointC)],
-    ["Altimeter", altimeterInHg === null ? "unknown" : `${altimeterInHg.toFixed(2)} inHg`],
+    ["Altimeter", altimeterInHg === null ? "unknown"
+      : hpa ? `${Math.round(altimeterInHg * HPA_PER_INHG)} hPa` : `${altimeterInHg.toFixed(2)} inHg`],
   ];
   return (
     <>
@@ -113,6 +118,7 @@ function Conditions({ observation }: { observation: Observation }) {
 }
 
 interface WeatherBarProps {
+  settings?: React.ReactNode;
   weather: WeatherState;
   tunedIdent?: string;
   pinned?: boolean;
@@ -131,13 +137,13 @@ function WeatherStatus({ status, targetIdent }: WeatherState) {
   return (
     <div className="flex min-w-0 flex-1 items-baseline gap-2 text-text-dim">
       <span className="max-w-full shrink-0 text-xs sm:text-[0.82rem]">{summary}</span>
-      <span className="truncate">{detail}</span>
+      <span className="hidden truncate sm:inline">{detail}</span>
     </div>
   );
 }
 
 export const WeatherBar = memo(function WeatherBar({
-  weather, tunedIdent, pinned = false, onPinChange,
+  weather, tunedIdent, pinned = false, onPinChange, settings,
 }: WeatherBarProps) {
   const { focused, focusedName, focusedRunways, status, now, targetIdent, distanceNm } = weather;
   const nearby = distanceNm === null ? null : `${distanceNm.toFixed(1)} NM from ${targetIdent}`;
@@ -176,9 +182,7 @@ export const WeatherBar = memo(function WeatherBar({
 
   return (
     <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border bg-surface px-2 text-[0.82rem] sm:gap-4 sm:px-4">
-      <span className="shrink-0 font-mono text-[0.78rem] font-medium tracking-[0.22em]">
-        SECTOR
-      </span>
+      {settings}
       <div className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
 
       {focused && freshness !== "expired" ? (

@@ -216,7 +216,14 @@ function Empty({ title, body, practice }: { title: string; body: string; practic
     <div className="flex min-h-20 flex-1 flex-col items-center justify-center-safe gap-2 overflow-auto px-6 py-3 text-center">
       <p className="text-[0.9rem] text-text-dim">{title}</p>
       <p className="text-[0.82rem] leading-relaxed text-text-faint">{body}</p>
-      {practice && <div className="mt-4 w-full max-w-72"><PracticeLink listening={false} /></div>}
+      {practice && (
+        <div className="mt-4 w-full max-w-72">
+          <PracticeLink listening={false} />
+          <p className="mt-4 text-xs leading-relaxed text-text-dim">
+            For study only. Traffic and weather can be delayed. Transcripts and runway suggestions may be wrong.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

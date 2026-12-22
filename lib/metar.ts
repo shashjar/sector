@@ -72,7 +72,7 @@ export interface RawMetar {
 }
 
 /** Hectopascals to inches of mercury. US altimeter settings are inHg. */
-const HPA_PER_INHG = 33.86389;
+export const HPA_PER_INHG = 33.86389;
 
 const CEILING_COVERS = new Set(["BKN", "OVC", "OVX", "VV"]);
 

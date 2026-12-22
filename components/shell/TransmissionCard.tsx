@@ -4,6 +4,7 @@ import type { TranscriptEntry, TranscriptTurn } from "@/components/scope/useTran
 import { useNow } from "@/components/useNow";
 import { findFeed } from "@/lib/feeds";
 import { instructionChips } from "./instructionChips";
+import { usePreferences } from "./preferences";
 
 type SelectAircraft = (aircraft: AircraftSelection) => void;
 
@@ -22,11 +23,12 @@ export function TransmissionCard({
 }) {
   // Ticks every second. Every card shares one clock.
   const now = useNow(1000);
+  const { largeText } = usePreferences();
   const ageSec =
     now === 0 ? 0 : Math.max(0, Math.round((now - transmission.receivedAt) / 1000));
 
   return (
-    <li className="border-b border-border px-4 py-2.5 hover:bg-surface-2">
+    <li className={`border-b border-border px-4 py-2.5 hover:bg-surface-2 ${largeText ? "[&_p]:text-base [&_p]:leading-relaxed" : ""}`}>
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
