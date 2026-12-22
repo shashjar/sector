@@ -1,3 +1,4 @@
+import { channel } from "node:diagnostics_channel";
 import { findFeed } from "@/lib/feeds";
 
 /**
@@ -23,6 +24,27 @@ export async function GET(
   const startedAt = Date.now();
   let url = new URL(`${UPSTREAM}/${feed.mount}`);
   let stage = "fetch";
+  // Temporary diagnostics for the handshake. Never inspect headers or bodies.
+  const events: string[] = [];
+  const unsubscribe = [
+    "request:create", "client:beforeConnect", "client:connected",
+    "client:connectError", "client:sendHeaders", "request:headers", "request:error",
+  ].map((name) => {
+    const stream = channel("undici:" + name);
+    const capture = (message: unknown) => {
+      const info = message as {
+        request?: { origin?: string; path?: string };
+        connectParams?: { hostname?: string };
+        socket?: { authorized?: boolean };
+      };
+      if (info.request?.origin === url.origin && info.request.path === url.pathname + url.search ||
+          info.connectParams?.hostname === url.hostname) {
+        events.push(url.hostname + " " + name + (info.socket?.authorized ? " TLS verified" : ""));
+      }
+    };
+    stream.subscribe(capture);
+    return () => stream.unsubscribe(capture);
+  });
   try {
     // Temporary diagnostic: separate the directory lookup from the audio host.
     let upstream: Response;
@@ -84,11 +106,14 @@ export async function GET(
       mount,
       stage,
       host: url.hostname,
+      events,
       elapsedMs: Date.now() - startedAt,
       error: error instanceof Error ? error.message : "unknown error",
       cause: cause instanceof Error ? cause.message : undefined,
       code: (cause as NodeJS.ErrnoException | undefined)?.code,
     });
     return Response.json({ error: "feed unreachable" }, { status: 502 });
+  } finally {
+    for (const stop of unsubscribe) stop();
   }
 }
