@@ -226,7 +226,7 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 
 - [x] Let me hide the transcript, listen to a clip and reveal the text when I'm ready
 - [x] Add listening exercises that ask for the callsign, runway or instruction before revealing the transcript
-- [ ] Pair controller instructions with pilot readbacks when the match is reliable
+- [x] Pair controller instructions with pilot readbacks when the match is reliable
 - [ ] Pause after a controller call, let me record my own readback and play it alongside the actual reply. Flag uncertain transcripts before using them for feedback.
 - [ ] Give me a simulated push-to-talk radio with other traffic, frequency changes and a controller that responds to what I actually say
 - [ ] Practice copying ATIS, making first contact, requesting flight following, handling handoffs, giving position reports and making CTAF calls

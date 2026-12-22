@@ -15,6 +15,7 @@ import { EMPTY_FILTER, filterTranscript, type TranscriptFilter } from "./filterT
 import { LevelMeter } from "./LevelMeter";
 import { ReplayBar } from "./ReplayBar";
 import { PracticeLink } from "./PracticeLink";
+import { readbackPairs } from "./readbacks";
 import { TranscriptSearch } from "./TranscriptSearch";
 import { TransmissionCard } from "./TransmissionCard";
 import { usePreferences } from "./preferences";
@@ -75,6 +76,7 @@ function ReceiverPanel({
   const searchButton = useRef<HTMLButtonElement>(null);
   const [filter, setFilter] = useState<TranscriptFilter | null>(null);
   const searchable = transmissions.some((clip) => transcripts.get(clip.id)?.raw);
+  const pairs = useMemo(() => readbackPairs(transmissions, transcripts), [transmissions, transcripts]);
   const { clips, entries } = useMemo(
     () => filterTranscript(transmissions, transcripts, filter), [transmissions, transcripts, filter],
   );
@@ -216,6 +218,8 @@ function ReceiverPanel({
         >
           {clips.map((transmission) => (
             <TransmissionCard
+              pair={pairs.get(transmission.id)}
+              replay={replay}
               onFlag={onFlag}
               bookmarks={bookmarks}
               manual={manual}

@@ -1,4 +1,7 @@
 import type { Transmission } from "@/components/scope/useSegmenter";
+import type { Replay } from "@/components/scope/useReplay";
+import type { Exchange } from "./readbacks";
+import { ReadbackButton } from "./ReadbackButton";
 import type { AircraftSelection } from "@/components/scope/useTraffic";
 import type { FlagClip, ManualTranscription, TranscriptEntry, TranscriptTurn } from "@/components/scope/useTranscripts";
 import { FlagButton } from "./FlagButton";
@@ -15,6 +18,8 @@ import { BookmarkButton, type Bookmarks } from "./SessionBookmarks";
 type SelectAircraft = (aircraft: AircraftSelection) => void;
 
 export function TransmissionCard({
+  pair,
+  replay,
   onFlag,
   bookmarks,
   manual,
@@ -24,6 +29,8 @@ export function TransmissionCard({
   onToggle,
   onSelectAircraft,
 }: {
+  pair?: Exchange;
+  replay?: Replay;
   onFlag?: FlagClip;
   bookmarks?: Bookmarks;
   manual?: ManualTranscription;
@@ -36,7 +43,14 @@ export function TransmissionCard({
   // Ticks every second. Every card shares one clock.
   const now = useNow(1000);
   const { largeText, listenFirst } = usePreferences();
-  const content = <Transcript entry={transcript} mount={transmission.mount} onSelectAircraft={onSelectAircraft} />;
+  const content = (
+    <>
+      <Transcript entry={transcript} mount={transmission.mount} onSelectAircraft={onSelectAircraft} />
+      {pair && replay && (
+        <ReadbackButton key={pair.instruction.clip.id} pair={pair} replay={replay} isReply={pair.reply.clip === transmission} />
+      )}
+    </>
+  );
   const ageSec =
     now === 0 ? 0 : Math.max(0, Math.round((now - transmission.receivedAt) / 1000));
 

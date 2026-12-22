@@ -12,6 +12,7 @@ export interface Replay {
   player: HTMLAudioElement | null;
   speed: ReplaySpeed;
   setSpeed: (speed: ReplaySpeed) => void;
+  setPracticing: (active: boolean) => void;
   toggle: (clip: Transmission) => void;
   seek: (clip: Transmission, offset: number) => void;
 }
@@ -38,20 +39,21 @@ function createPlayer(clip: Transmission, speed: ReplaySpeed, offset: number) {
 /** One active clip shared by the transcript and aircraft history. */
 export function useReplay(clips: Transmission[], duckGain: GainNode | null): Replay {
   const [speed, setSpeed] = useState<ReplaySpeed>(1);
+  const [practicing, setPracticing] = useState(false);
   const [current, setCurrent] = useState<{ clip: Transmission; player: ReturnType<typeof createPlayer> | null } | null>(null);
   const selected = current && clips.includes(current.clip) ? current : null;
   if (current && !selected) setCurrent(null);
   const player = selected?.player ?? null;
-  const duck = player !== null;
+  const gain = practicing ? 0 : player ? 0.15 : 1;
 
   useEffect(() => {
-    if (!duckGain || !duck) return;
+    if (!duckGain || gain === 1) return;
     // This dedicated gain is normally unity, independent of listening volume.
-    duckGain.gain.setTargetAtTime(0.15, duckGain.context.currentTime, 0.01);
+    duckGain.gain.setTargetAtTime(gain, duckGain.context.currentTime, 0.01);
     return () => {
       duckGain.gain.setTargetAtTime(1, duckGain.context.currentTime, 0.05);
     };
-  }, [duckGain, duck]);
+  }, [duckGain, gain]);
 
   useEffect(() => {
     player?.setSpeed(speed);
@@ -90,6 +92,6 @@ export function useReplay(clips: Transmission[], duckGain: GainNode | null): Rep
   return {
     playingId: selected?.player ? selected.clip.id : null,
     selectedId: selected?.clip.id ?? null,
-    player: player?.audio ?? null, speed, setSpeed, toggle, seek,
+    player: player?.audio ?? null, speed, setSpeed, setPracticing, toggle, seek,
   };
 }

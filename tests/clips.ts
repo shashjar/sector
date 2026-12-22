@@ -1,7 +1,8 @@
 import { expect, type Page } from "@playwright/test";
+import type { Aircraft } from "../lib/adsb";
 
 /** Deterministically exercise a busy receiver, without waiting for a full hour. */
-export async function simulatedReceiver(page: Page, transcribe?: () => string) {
+export async function simulatedReceiver(page: Page, transcribe?: () => string, aircraft: Aircraft[] = []) {
   await page.addInitScript(() => {
     window.AudioWorkletNode = class extends AudioWorkletNode {
       constructor(...args: ConstructorParameters<typeof AudioWorkletNode>) {
@@ -30,7 +31,7 @@ export async function simulatedReceiver(page: Page, transcribe?: () => string) {
   }));
   await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations: [] } }));
   await page.route("**/api/traffic?*", (route) =>
-    route.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
+    route.fulfill({ json: { aircraft, fetchedAt: Date.now() } }));
   await page.goto("/");
   if (transcribe) await expect(page.getByRole("switch", { name: "Transcribe" })).toBeChecked();
   await page.getByRole("combobox").fill("KSQL");
