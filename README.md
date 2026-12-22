@@ -93,6 +93,23 @@ synthetic tone. Regenerate the fixture with
 ffmpeg -f lavfi -i 'sine=frequency=440:sample_rate=22050:duration=1.5' -af 'apad=pad_dur=0.75' -b:a 16k -write_xing 0 tests/fixtures/tone.mp3
 ```
 
+### Live smoke test
+
+With Chrome installed and Node 22.18 or newer, run `npm run test:live` to check
+[production](https://sector-sandy.vercel.app). To check a running local server,
+use `SECTOR_URL=http://127.0.0.1:3000 npm run test:live`. This opt-in command
+runs separately from the unit and browser suites.
+
+The test checks for a KSFO METAR no more than 75 minutes old, at least one
+live Bay Area contact and about three seconds of decoded KSQL Tower audio.
+On an offline receiver response (404, 410 or 503), it warns and tries KOAK once.
+A quiet frequency can pass. Any failed check exits nonzero.
+
+This contacts real providers, including LiveATC, which sees your IP address.
+The isolated Chrome session switches to replay only before tuning and blocks
+model uploads throughout. It saves no recordings, transcripts or screenshots.
+Avoid simultaneous listeners and allow provider cooldowns before retrying.
+
 ### Airport frequencies
 
 The airport panel uses a dated FAA snapshot for study. It includes NAV-band

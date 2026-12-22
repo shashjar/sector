@@ -10,7 +10,8 @@
     "build:airspace": "node scripts/build-airspace.mts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:live": "node scripts/live-smoke.mts"
   },
   "dependencies": {
     "@turf/bearing": "^7.4.0",
