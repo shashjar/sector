@@ -4,6 +4,7 @@ import { feedsFor, isPublishedFrequency, type Feed } from "@/lib/feeds";
 import frequencyData from "@/public/data/frequencies.meta.json";
 import airportData from "@/public/data/airspace.meta.json";
 import type { Frequency } from "@/lib/airspace";
+import { AirportProcedures } from "./AirportProcedures";
 
 export interface SelectedAirport {
   ident: string;
@@ -84,6 +85,8 @@ export function AirportPicker({
           </p>
         )}
       </div>
+
+      <AirportProcedures ident={airport.ident} />
 
       <div className="border-t border-border px-3 py-3">
         <p className="label mb-2.5">Frequencies · MHz</p>

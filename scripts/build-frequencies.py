@@ -7,17 +7,12 @@ scripts/frequencies.md for coverage, validation and the initial audit.
 
 import argparse
 from collections import defaultdict
-import csv
 from datetime import date
-from io import TextIOWrapper
 import json
-from math import cos, hypot, radians
-from pathlib import Path
 import re
 
-from nasr import archive, subscription
+from nasr import DATA, SITE_TYPES, match_airports, rows, subscription
 
-DATA = Path("public/data")
 OUTPUT = DATA / "frequencies.json"
 
 # Keep airport functions, not procedure names, navigation aids or remarks.
@@ -47,41 +42,6 @@ ROLES = {
     "RCO": ("RCO", "Flight service"),
 }
 ORDER = list(dict.fromkeys(kind for kind, _ in ROLES.values()))
-SITE_TYPES = {"A": "AIRPORT", "H": "HELIPORT", "G": "GLIDERPORT"}
-
-
-def rows(cycle, name, table):
-    with archive(cycle, name) as z, z.open(f"{table}.csv") as source:
-        for row in csv.DictReader(TextIOWrapper(source, encoding="latin-1")):
-            if row["EFF_DATE"] != cycle.strftime("%Y/%m/%d"):
-                raise ValueError(f"Wrong effective date in {table}")
-            yield row
-
-
-def match_airports(cycle):
-    # Identifiers can be reassigned. Require both an exact FAA or ICAO code
-    # and a nearby reference point. Never fall back to the closest airport.
-    airports = [r for r in rows(cycle, "apt", "APT_BASE")
-                if r["ARPT_STATUS"] == "O" and r["SITE_TYPE_CODE"] in SITE_TYPES]
-    by_code = {r["ICAO_ID"]: r for r in airports if r["ICAO_ID"]}
-    by_id = {r["ARPT_ID"]: r for r in airports}
-    matches = {}
-    for site in json.loads((DATA / "airports.geojson").read_text())["features"]:
-        props = site["properties"]
-        ident = props["ident"]
-        row = (by_code.get(props["icao"]) or by_code.get(ident)
-               or by_id.get(ident) or by_id.get(ident.removeprefix("K")))
-        if not row:
-            continue
-        lon, lat = site["geometry"]["coordinates"]
-        distance_nm = 60 * hypot((float(row["LONG_DECIMAL"]) - lon) * cos(radians(lat)),
-                                 float(row["LAT_DECIMAL"]) - lat)
-        if distance_nm > 1:
-            continue
-        if row["ARPT_ID"] in matches:
-            raise ValueError(f"Duplicate airport match: {ident}")
-        matches[row["ARPT_ID"]] = (ident, row)
-    return matches
 
 
 def role(row, facility):

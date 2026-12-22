@@ -141,7 +141,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Keep the airport panel within the map and scroll long frequency lists. KCVG has 22 visible entries.
 - [ ] Show field elevation, runway dimensions, surface and lighting
 - [ ] Distinguish surveyed runway geometry from approximate centerlines
-- [ ] Link to airport diagrams and published approach procedures
+- [x] Link to airport diagrams and published approach procedures
 - [x] Click an airport to see its published frequencies and available LiveATC feeds
 
 ## Production
