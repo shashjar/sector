@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { resolveCallsign, type CandidateSet } from "@/lib/candidates";
 import { Instruction, Transmission, type GroundedTransmission } from "@/lib/grounding";
+import { radioPrefix } from "@/lib/radioNames";
 import {
   isLetterWord, isNumberWord, radioWords, runwaySpokenForms, spellOut, spokenForms, spokenWords,
 } from "@/lib/phonetics";
@@ -62,6 +63,18 @@ interface Quote {
   text: string;
 }
 
+function callsignQuote(original: string, quote: string | null) {
+  const phrase = locate(original, quote, "callsign");
+  if (!phrase) return null;
+  const first = /^[a-z0-9]+/i.exec(phrase.text)?.[0] ?? "";
+  if (!/^\d/.test(first) && !isNumberWord(first)) return phrase;
+  const before = original.slice(0, phrase.start);
+  // "Runway 32L" cannot be evidence for an aircraft ending in 32L.
+  if (/\b(?:runway|rwy|heading|hdg|squawk|altimeter|frequency)[\s:-]+$/i.test(before)) return null;
+  const prefix = radioPrefix(before);
+  return prefix ? locate(original, prefix + phrase.text, "callsign") : phrase;
+}
+
 // Require a unique, whole-word quote. A runway number can also occur inside
 // the callsign, so exclude that span when looking for a runway.
 function locate(
@@ -105,7 +118,7 @@ export function verifyTransmissions(
     remaining = remaining.slice(original.length).trimStart();
     if (index === proposals.length - 1 && remaining) throw new Error("Incomplete transcript split");
 
-    const phrase = locate(original, callsignAsHeard, "callsign");
+    const phrase = callsignQuote(original, callsignAsHeard);
     const candidate = phrase && matchCallsign(phrase.text, proposal.callsign, candidates);
     const callsign = candidate && candidate !== "ambiguous" ? candidate.callsign : null;
     let match: GroundedTransmission["match"];

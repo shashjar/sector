@@ -82,6 +82,26 @@ describe("callsign corrections", () => {
     expect(result).toMatchObject({ match: "rejected", callsign: null, corrected: null });
   });
 
+  it.each(["Piper", "United", "Air Canada", "AAL", "SSF"])(
+    "withholds a registration if a proposal skips the %s prefix", async prefix => {
+      const original = prefix + " 5432 Lima, runway three zero.";
+      const [result] = await ground(original, [{ ...turn, callsignAsHeard: "5432 Lima" }]);
+      expect(result).toMatchObject({ original, match: "rejected", callsign: null, corrected: null });
+    },
+  );
+
+  it("checks an omitted aircraft type against all candidates before replacing the whole quote", async () => {
+    const [result] = await ground("Tower, Cessna 5432 Lima, inbound.", [{ ...turn, callsignAsHeard: "5432 Lima" }]);
+    expect(result).toMatchObject({ corrected: "Tower, N5432L, inbound.", callsignQuote: "Cessna 5432 Lima" });
+  });
+
+  it("never uses a runway as an abbreviated callsign, even with just one aircraft", async () => {
+    const [result] = await ground("Hold short runway 32L.", [{ ...turn, callsignAsHeard: "32L" }], {
+      ...candidates, callsigns: [candidates.callsigns[0]],
+    });
+    expect(result).toMatchObject({ match: "rejected", callsign: null, corrected: null });
+  });
+
   it("does not drop a spoken registration suffix from the quote", async () => {
     const [result] = await ground(turn.original, [{
       ...turn, callsignAsHeard: "Five four three two", callsign: "N5432",

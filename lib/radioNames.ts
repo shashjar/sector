@@ -278,3 +278,22 @@ for (const [codes, names] of Object.entries(TYPE_GROUPS)) {
 export function aircraftNames(type?: string | null): readonly string[] {
   return type ? namesByType.get(type.trim().toUpperCase()) ?? [] : [];
 }
+
+const radioPrefixes = new Set([
+  ...Object.values(TELEPHONY).flat(),
+  ...Object.values(TYPE_GROUPS).flat(),
+  "november",
+]);
+
+/** Recover the full nearby identifier when a proposed quote starts halfway
+ * through it, so dropping an inconvenient operator or type cannot earn a link. */
+export function radioPrefix(before: string) {
+  const words = /(?:[a-z]+[\s-]+){1,4}$/i.exec(before)?.[0];
+  if (!words) return "";
+  for (const part of words.matchAll(/[a-z]+/gi)) {
+    const suffix = words.slice(part.index);
+    if (radioPrefixes.has(suffix.trim().replace(/[\s-]+/g, " ").toLowerCase())) return suffix;
+  }
+  // An unknown uppercase operator code can also be a misheard type.
+  return /\b[A-Z]{3}[\s-]+$/.exec(words)?.[0] ?? "";
+}
