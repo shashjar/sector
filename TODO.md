@@ -240,7 +240,7 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 
 - [x] Draw a route on the sectional and have me explain my checkpoints, altitudes, terrain clearance, airspace transitions, communication plan and diversion options
 - [x] Build a weather briefing exercise using METARs, TAFs, winds aloft, pilot reports and advisories. Ask how conditions might change by each checkpoint and the return flight.
-- [ ] Have me find relevant NOTAMs and temporary flight restrictions, explain their effect and revise the plan
+- [x] Have me find relevant NOTAMs and temporary flight restrictions, explain their effect and revise the plan
 - [ ] Let me work out weight and balance, density altitude, takeoff and landing performance, climb, fuel burn and reserves before revealing the calculation steps and sources
 - [ ] Change a passenger, baggage, fuel load, temperature or runway and show which margins changed. Flag inputs outside the published performance data.
 - [x] Build a navigation log by hand, then check wind correction, heading, groundspeed, time and fuel for each leg

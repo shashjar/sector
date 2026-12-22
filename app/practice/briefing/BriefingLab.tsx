@@ -1,22 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { briefingLinks } from "@/lib/briefingLinks";
-import { briefingText, buildBriefing, checkpoints, evidence, handbook, type Briefing, type ResponseNote } from "@/lib/practice/briefing";
+import {
+  briefingText, buildBriefing, checkpoints, evidence, handbook, noticeFields,
+  type Briefing, type NoticeNotes, type ResponseNote,
+} from "@/lib/practice/briefing";
 import { downloadStudyFile } from "@/lib/practice/download";
 
-const field = "mt-2 block w-full rounded-md border border-border-strong bg-bg px-3 py-2 text-base leading-relaxed text-text placeholder:text-text-dim";
-const panel = "rounded-xl border border-border bg-surface p-4 sm:p-6";
-const action = "min-h-11 cursor-pointer rounded-md bg-accent px-4 py-2 text-sm font-medium text-bg hover:bg-accent-bright";
-const secondary = "min-h-11 cursor-pointer rounded-md border border-border-strong px-4 py-2 text-sm text-text hover:bg-surface-2";
-const dim = "mt-2 text-sm leading-relaxed text-text-dim";
-
-function Source({ href, children }: { href: string; children: ReactNode }) {
-  return <a href={href} target="_blank" rel="noreferrer" className="text-sm text-accent-bright underline underline-offset-4">
-    {children}<span aria-hidden="true"> ↗</span>
-  </a>;
-}
+import { action, dim, field, panel, secondary, Source } from "./controls";
+import { Notices } from "./Notices";
 
 function Start({ begin, dirty }: { begin(plan: Briefing): void; dirty(): void }) {
   const [error, setError] = useState(false);
@@ -79,6 +73,7 @@ function Reports({ plan, update }: { plan: Briefing; update?(plan: Briefing): vo
 function Rehearse({ initial, goTop }: { initial: Briefing; goTop(): void }) {
   const [plan, setPlan] = useState(initial);
   const points = checkpoints(plan);
+  const [notices, setNotices] = useState<NoticeNotes>({ notam: "", tfr: "", revision: "" });
   const [notes, setNotes] = useState<ResponseNote[]>(() => points.map(() => ({ changes: "", decision: "" })));
   const [index, setIndex] = useState(-1);
   const [warning, setWarning] = useState("");
@@ -93,11 +88,13 @@ function Rehearse({ initial, goTop }: { initial: Briefing; goTop(): void }) {
     setNotes(notes.map((n, i) => i === index ? { ...n, ...value } : n));
   }
   return <>
-    <section className="my-5 border-y border-border py-4 text-sm">
+    <details key={index === -1 ? "start" : "route"} open={index === -1}
+      className="my-4 border-y border-border py-3 text-sm">
+      <summary className="cursor-pointer py-1 marker:text-accent-bright">Route and times · {plan.sample ? "Fictional" : "Your lesson"}</summary>
       <h2 className="font-medium">{plan.route}</h2>
       <p className="mt-2 leading-relaxed">{plan.stops.join(" → ")}</p>
       <p className={dim}>Return · {plan.inbound}</p>
-    </section>
+    </details>
     {index === -1 ? <section className={panel}>
       <h2 className="text-xl font-medium">{plan.sample ? "Weather clues" : "Gather five sources"}</h2>
       <p className={dim}>{plan.sample ? "These are fictional extracts for day 15, all times UTC. Identify the gaps in coverage."
@@ -133,10 +130,13 @@ function Rehearse({ initial, goTop }: { initial: Briefing; goTop(): void }) {
         </label>
         <div className="mt-4 flex flex-wrap justify-between gap-3">
           <button type="button" className={secondary} onClick={() => move(index - 1)}>← Back</button>
-          <button className={action}>{index === points.length - 1 ? "Review reasoning" : "Next point"} →</button>
+          <button className={action}>{index === points.length - 1 ? "Check notices" : "Next point"} →</button>
         </div>
       </form>
-    </> : <>
+    </> : index === points.length ? (
+      <Notices sample={plan.sample} notes={notices} update={setNotices}
+        back={() => move(index - 1)} finish={() => move(index + 1)} />
+    ) : <>
       <h2 className="text-xl font-medium">Discuss with your instructor</h2>
       <p className={dim}>Compare these prompts with your reasoning. No answers have been graded. Revisit each decision if you change the reports.</p>
       {points.map(({ stage, title, reflection }, i) => (
@@ -149,8 +149,19 @@ function Rehearse({ initial, goTop }: { initial: Briefing; goTop(): void }) {
           <button className={secondary + " mt-4"} onClick={() => move(i)}>Revisit {stage.toLowerCase()}</button>
         </article>
       ))}
+      <article className={panel + " mt-4"}>
+        <p className="label text-accent-bright">Notices and changes</p>
+        {noticeFields.map(({ id, title }) => <div key={id} className="mt-3">
+          <h3 className="font-medium">{title}</h3>
+          <p className="mt-1 whitespace-pre-wrap text-sm">{notices[id]}</p>
+        </div>)}
+        <p className={dim}>{plan.sample
+          ? "The runway closure includes the proposed departure. Waiting for it to reopen would still leave the pass restricted. What other assumptions would a delay or a new route change?"
+          : "Review the complete notice text, any changes or cancellations and any new route with your instructor. Which parts remain unverified?"}</p>
+        <button className={secondary + " mt-4"} onClick={() => move(points.length)}>Revisit notices</button>
+      </article>
       <button className={action + " mt-5"} onClick={() =>
-        downloadStudyFile("sector-briefing-notes.txt", "text/plain;charset=utf-8", briefingText(plan, notes))}>Download study notes</button>
+        downloadStudyFile("sector-briefing-notes.txt", "text/plain;charset=utf-8", briefingText(plan, notes, notices))}>Download study notes</button>
     </>}
     {warning && <p className="mt-3 text-sm text-accent-bright" role="alert">{warning}</p>}
   </>;
@@ -175,12 +186,12 @@ export function BriefingLab() {
     </header>
     <div className="mx-auto max-w-3xl px-4 py-6 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={heading} tabIndex={-1} className="scroll-mt-6 text-3xl font-medium tracking-tight text-[#edf3f8] outline-none">Briefing practice</h1>
+        <h1 ref={heading} tabIndex={-1} className={"scroll-mt-6 font-medium tracking-tight text-[#edf3f8] outline-none " + (plan ? "text-xl sm:text-3xl" : "text-3xl")}>Briefing practice</h1>
         {plan && <button className={secondary} onClick={() => {
           if (leave()) { dirty.current = false; setPlan(null); goTop(); }
         }}>Start over</button>}
       </div>
-      <p className={dim}>For ground study only. This tab holds your notes until you leave or reload. Get a complete, current briefing before flying.</p>
+      {!plan && <p className={dim}>For ground study only. This tab holds your notes until you leave or reload. Get a complete, current briefing before flying.</p>}
       {plan ? <Rehearse initial={plan} goTop={goTop} /> : <Start dirty={() => { dirty.current = true; }} begin={value => {
         if (value.sample && !leave()) return;
         dirty.current = true;

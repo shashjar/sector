@@ -83,7 +83,7 @@ const groups = [
       },
       {
         href: "/practice/briefing", title: "Briefing practice", tag: "Forecast",
-        description: "Compare weather reports at each checkpoint and on the return leg. Try a ridge crossing or use your own route.",
+        description: "Check weather, notices and restrictions along a route. Reconsider the flight home as conditions change.",
         icon: "M6 17a4 4 0 0 1 0-8 6 6 0 0 1 12 1 3.5 3.5 0 1 1 0 7zM8 19l-1 3m6-3-1 3m6-3-1 3",
       },
     ],

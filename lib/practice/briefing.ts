@@ -74,12 +74,33 @@ export function checkpoints(plan: Briefing) {
   });
 }
 
-export function briefingText(plan: Briefing, notes: ResponseNote[]) {
+export function briefingText(plan: Briefing, notes: ResponseNote[], notices: NoticeNotes) {
   return [
     "SECTOR · " + (plan.sample ? "FICTIONAL EXAMPLE" : "LEARNER NOTES") + " · STUDY ONLY · NOT A CURRENT BRIEFING",
     plan.route,
     ...evidence.map(p => p.title + "\n" + plan.reports[p.id]),
     ...checkpoints(plan).map(({ title, stage }, i) =>
       [stage + " · " + title, "Conditions", notes[i].changes, "Decision", notes[i].decision].join("\n")),
+    ...noticeFields.map(({ title, id, clue }) =>
+      [title, plan.sample ? clue : "", notices[id]].filter(Boolean).join("\n")),
   ].join("\n\n");
 }
+
+export const noticeFields = [
+  {
+    id: "notam", title: "Airport and route NOTAMs",
+    clue: "Valley’s only runway is closed for repairs from 17:30Z to 19:00Z. The closure could be extended.",
+    question: "Which facilities or runways are affected? Explain the impact on arrival, a delay and your return.",
+  },
+  {
+    id: "tfr", title: "Temporary flight restrictions",
+    clue: "A restriction covers the pass from 16:30Z to 21:00Z, surface through 10,000 ft MSL. Your exercise flight has no authorization to enter.",
+    question: "Where do the boundaries, heights and times overlap the flight? What would you verify in the full NOTAM?",
+  },
+  {
+    id: "revision", title: "Revise the plan", clue: "",
+    question: "What would you change or postpone? Revisit weather, timing, fuel and alternatives. What would you confirm with Flight Service?",
+  },
+] as const;
+
+export type NoticeNotes = Record<typeof noticeFields[number]["id"], string>;

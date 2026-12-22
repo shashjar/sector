@@ -33,17 +33,26 @@ test("fictional briefing follows every point through the return, with editable r
   for (let i = 0; i < 4; i++) {
     await expect(field(page, "What conditions")).toHaveValue("");
     await fillPoint(page, i);
-    await button(page, i === 3 ? "Review reasoning" : "Next point").click();
+    await button(page, i === 3 ? "Check notices" : "Next point").click();
   }
+  await expect(page.getByText(/only runway is closed/)).toBeVisible();
+  await expect(page.getByText(/restriction covers/)).toBeVisible();
+  await field(page, "Which facilities").fill("Runway unavailable");
+  await field(page, "Where do the boundaries").fill("Pass closed to this flight");
+  await field(page, "What would you change").fill("Postpone for now");
+  await button(page, "Review reasoning").click();
   await expect(page.getByText(/overlaps the temporary group/)).toBeVisible();
   await button(page, "Revisit return flight").click();
   await expect(field(page, "What conditions")).toHaveValue("Expected change 3");
   await fillPoint(page, 4);
+  await button(page, "Check notices").click();
+  await expect(field(page, "What would you change")).toHaveValue("Postpone for now");
   await button(page, "Review reasoning").click();
   const download = page.waitForEvent("download");
   await button(page, "Download study notes").click();
   const text = await readFile(await (await download).path(), "utf8");
   expect(text).toContain("FICTIONAL EXAMPLE");
+  expect(text).toContain("Postpone for now");
   expect(text).toContain("private-test 4");
   expect(text).not.toContain("private-test 3");
   expect(unexpected).toEqual([]);
@@ -72,6 +81,14 @@ test("learner route uses only its own reports, supports unknowns and guards agai
   await button(page, "Start over").click();
   await button(page, "Back").click();
   await expect(field(page, "What conditions")).toHaveValue("Expected change 0");
+  for (let i = 0; i < 4; i++) {
+    await fillPoint(page, i);
+    await button(page, i === 3 ? "Check notices" : "Next point").click();
+  }
+  await expect(page.getByRole("link", { name: /Search FAA NOTAMs/ })).toHaveAttribute("href", /^https:\/\/notams\.aim\.faa\.gov/);
+  await expect(page.getByRole("link", { name: /Find FAA temporary/ })).toHaveAttribute("href", "https://tfr.faa.gov/");
+  await expect(page.locator("main")).not.toContainText("restriction covers");
+  await expect(page.getByRole("link", { name: /Search FAA NOTAMs/ })).toHaveAttribute("rel", "noreferrer");
   page.once("dialog", d => d.accept());
   await button(page, "Start over").click();
   await expect(field(page, "Flight date")).toHaveValue("");
