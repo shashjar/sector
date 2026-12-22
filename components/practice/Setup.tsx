@@ -27,12 +27,13 @@ export function Mode({ guided, setGuided }: { guided: boolean; setGuided: (value
   );
 }
 
-export function Setup({ initial, guided, setGuided, phases, start }: {
+export function Setup({ initial, guided, setGuided, phases, start, briefing }: {
   initial: LessonSetup;
   guided: boolean;
   setGuided: (guided: boolean) => void;
   phases: string[];
   start: (setup: LessonSetup, phase: string) => void;
+  briefing: React.ReactNode;
 }) {
   const [values, setValues] = useState(initial);
   const [phase, setPhase] = useState(phases[0]);
@@ -50,7 +51,7 @@ export function Setup({ initial, guided, setGuided, phases, start }: {
 
   return (
     <div className="mx-auto grid w-full max-w-[68rem] flex-1 content-center items-center gap-6 px-4 py-6 sm:px-8 sm:py-10 md:grid-cols-[1fr_1.05fr] md:gap-10 lg:gap-16">
-      <div>
+      <div className="min-w-0">
         <p className="font-mono text-xs tracking-[0.14em] text-accent-bright uppercase">KSQL · San Carlos</p>
         <h1 className="mt-3 text-3xl font-medium tracking-tight text-[#edf3f8] md:text-4xl lg:text-5xl">Fly the pattern</h1>
         <p className="my-4 max-w-md text-[0.95rem] leading-relaxed text-text">
@@ -60,6 +61,7 @@ export function Setup({ initial, guided, setGuided, phases, start }: {
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-text-dim">
           <span>RWY 30</span><span>Right traffic</span><span>Day · Tower open</span>
         </p>
+        {briefing}
       </div>
       <form className="grid gap-4 rounded-2xl border border-border-strong bg-surface p-4 shadow-xl sm:p-6" onSubmit={(event) => {
         event.preventDefault();

@@ -25,7 +25,7 @@ Direct requests expose the listener’s network address and ordinary request met
 
 Sector captures the selected receiver’s audio without accessing the listener’s microphone. The [replay list](../components/scope/useSegmenter.ts) holds up to 60 clips in browser memory, alongside [transcripts and matches](../components/scope/useTranscripts.ts). Old audio URLs are revoked on eviction, changing receiver mount or unmounting the cockpit. Stopping playback alone leaves the list available and queued work can finish. Turning transcription off cancels pending work but cannot recall data already delivered. Sector’s handlers do not write a recording or transcript archive.
 
-Volume and mute preferences and one explicitly saved [instructor question](../components/practice/Question.tsx) use local storage without a timer. Clear site data to remove them, or remove the question in the lesson. The scripted lesson uses no microphone, receiver or model. Following a reading or chart link contacts its publisher.
+Sector saves the last map view, volume, mute, display and transcription preferences on this browser. A saved [instructor question](../components/practice/Question.tsx) and [journal entries](../components/practice/Journal.tsx) also use local storage without a timer. Anyone using this browser profile can read them. Clear site data to remove them, or remove individual entries and the question in the lesson. The scripted lesson uses no microphone, receiver or model. Following a reading or chart link contacts its publisher.
 
 ## Hosting and AI retention
 

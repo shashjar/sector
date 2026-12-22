@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { buildLesson, type LessonSetup } from "@/lib/practice/lesson";
 import { Decision } from "./Decision";
+import { JournalBrief, JournalDialog, usePracticeJournal } from "./Journal";
 import { QuestionDialog } from "./Question";
 import { defaultSetup, Mode, primaryButton, secondaryButton, Setup } from "./Setup";
 
@@ -15,6 +16,9 @@ export function PracticeRoom() {
   const [review, setReview] = useState<string[]>([]);
   const [completed, setCompleted] = useState<string[]>([]);
   const scroll = useRef<HTMLDivElement>(null);
+  const journal = usePracticeJournal();
+  const journalModal = useRef<HTMLDialogElement>(null);
+  const openJournal = () => journalModal.current?.showModal();
   const lesson = useMemo(() => buildLesson(setup), [setup]);
   const phases = [...new Set(lesson.map((step) => step.phase))];
   const step = lesson[index];
@@ -37,8 +41,8 @@ export function PracticeRoom() {
 
   return (
     <main className="flex h-dvh flex-col bg-bg text-text">
-      <header className="flex min-h-14 shrink-0 items-center justify-between gap-1 border-b border-border bg-surface px-3 sm:px-6">
-        <div className="flex items-center gap-3 sm:gap-5">
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-1 border-b border-border bg-surface px-2 sm:px-6">
+        <div className="flex items-center gap-1.5 sm:gap-5">
           <Link href="/" className="rounded py-2 text-xs text-text-dim hover:text-text sm:text-sm" aria-label="Return to live map">
             ← Map
           </Link>
@@ -49,11 +53,17 @@ export function PracticeRoom() {
           </span>
           <span className="hidden text-xs text-text-dim md:block">Scripted training · No live services</span>
         </div>
-        <QuestionDialog />
+        <div className="flex items-center gap-1 sm:gap-3">
+          <button className="rounded-lg border border-border-strong px-2 py-2 text-xs hover:bg-surface-2 sm:px-3 sm:text-sm"
+            onClick={openJournal}>Journal</button>
+          <QuestionDialog />
+        </div>
       </header>
+      <JournalDialog modal={journalModal} journal={journal} />
       <div ref={scroll} tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-y-auto focus:outline-none">
         {index === -1 ? (
-          <Setup initial={setup} guided={guided} setGuided={setGuided} phases={phases} start={start} />
+          <Setup initial={setup} guided={guided} setGuided={setGuided} phases={phases} start={start}
+            briefing={<JournalBrief journal={journal} />} />
         ) : step ? (
           <div className="mx-auto grid w-full max-w-[65rem] gap-6 px-4 pt-5 pb-12 sm:px-8 md:grid-cols-[13rem_1fr] md:gap-12 md:pt-10">
             <nav aria-label="Practice phases" className="self-start md:sticky md:top-4">
@@ -91,6 +101,7 @@ export function PracticeRoom() {
               </div>
             </nav>
             <div className="min-w-0 max-w-2xl">
+              {step.id === "brief" && <JournalBrief journal={journal} />}
               <Decision key={attempt} step={step} guided={guided} retry={() => go(index)}
                 next={() => {
                   if (!completed.includes(step.id)) setCompleted([...completed, step.id]);
@@ -121,9 +132,13 @@ export function PracticeRoom() {
                 ))}
               </div>
             ) : <p className="mt-4 text-sm leading-relaxed">Use “Mark for review” during practice to revisit individual decisions here.</p>}
-            <p className="my-5 border-y border-border py-4 text-sm leading-relaxed">
-              Compare your choices with your goal. Open <strong>Question</strong> above to save one thing to discuss with your instructor.
-            </p>
+            <div className="my-5 border-y border-border py-4 text-sm leading-relaxed">
+              <p className="mb-3">
+                Compare your choices with your goal. Save anything to repeat for your next KSQL briefing.
+                Use <strong>Question</strong> above for your instructor.
+              </p>
+              <button className={secondaryButton} onClick={openJournal}>Write journal entry</button>
+            </div>
             <div className="flex flex-wrap gap-3">
               <button onClick={() => go(-1)} className={primaryButton}>Set up another practice</button>
               <Link href="/" className={secondaryButton}>Return to map</Link>
