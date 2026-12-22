@@ -199,7 +199,7 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 - [x] Link airplane-specific steps and numbers to the applicable flight manual, supplements or school checklist. Flag missing or conflicting values for instructor review.
 - [x] Quiz me on pilot readiness, aircraft documents, inspections and equipment discrepancies using the airplane and flight I've planned
 - [x] Compare my personal minimums and instructor limits with the scenario. Ask what would make me delay, change the lesson or stay on the ground.
-- [ ] Save the briefing I practiced with and highlight changes in weather, runway closures, notices and restrictions before the lesson
+- [x] Save the briefing I practiced with and highlight changes in weather, runway closures, notices and restrictions before the lesson
 
 ### Chair-fly the cockpit and maneuvers
 

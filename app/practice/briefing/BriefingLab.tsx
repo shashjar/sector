@@ -8,14 +8,17 @@ import {
   type Briefing, type NoticeNotes, type ResponseNote,
 } from "@/lib/practice/briefing";
 import { downloadStudyFile } from "@/lib/practice/download";
+import { exportBriefing, type BriefingFile } from "@/lib/practice/briefingFile";
 
 import { action, dim, field, panel, secondary, Source } from "./controls";
 import { Notices } from "./Notices";
+import { CompareBriefing, OpenBriefing } from "./CompareBriefing";
 
-function Start({ begin, dirty }: { begin(plan: Briefing): void; dirty(): void }) {
+function Start({ begin, dirty, open }: { begin(plan: Briefing): void; dirty(): void; open(file: BriefingFile): void }) {
   const [error, setError] = useState(false);
   return <>
     <p className={dim}>Compare forecasts with observations at the time you expect to pass each checkpoint. Reconsider the trip home before you commit to a plan.</p>
+    <OpenBriefing open={open} />
     <section className={panel + " mt-6"}>
       <span className="label text-accent-bright">Fictional example · Day VFR</span>
       <h2 className="mt-2 text-xl font-medium">Across the ridge</h2>
@@ -160,8 +163,13 @@ function Rehearse({ initial, goTop }: { initial: Briefing; goTop(): void }) {
           : "Review the complete notice text, any changes or cancellations and any new route with your instructor. Which parts remain unverified?"}</p>
         <button className={secondary + " mt-4"} onClick={() => move(points.length)}>Revisit notices</button>
       </article>
-      <button className={action + " mt-5"} onClick={() =>
-        downloadStudyFile("sector-briefing-notes.txt", "text/plain;charset=utf-8", briefingText(plan, notes, notices))}>Download study notes</button>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <button className={action} onClick={() =>
+          downloadStudyFile("sector-briefing.json", "application/json", JSON.stringify(exportBriefing(plan, notes, notices)))}>Save briefing for comparison</button>
+        <button className={secondary} onClick={() =>
+          downloadStudyFile("sector-briefing-notes.txt", "text/plain;charset=utf-8", briefingText(plan, notes, notices))}>Download study notes</button>
+      </div>
+      <p className={dim}>Both files contain your route, reports and answers. Keep them private. Reopen the JSON file here to compare with later information.</p>
     </>}
     {warning && <p className="mt-3 text-sm text-accent-bright" role="alert">{warning}</p>}
   </>;
@@ -169,6 +177,8 @@ function Rehearse({ initial, goTop }: { initial: Briefing; goTop(): void }) {
 
 export function BriefingLab() {
   const [plan, setPlan] = useState<Briefing | null>(null);
+  const [saved, setSaved] = useState<BriefingFile | null>(null);
+  const active = saved?.plan ?? plan;
   const heading = useRef<HTMLHeadingElement>(null);
   const dirty = useRef(false);
   const leave = () => !dirty.current || window.confirm("Discard your briefing and responses?");
@@ -181,18 +191,23 @@ export function BriefingLab() {
       <div className="mx-auto flex min-h-14 max-w-3xl items-center justify-between gap-2 px-4 text-sm">
         <Link href="/practice" prefetch={false} className="py-3 text-text-dim hover:text-text"
           onNavigate={e => { if (!leave()) e.preventDefault(); }}>← All practice</Link>
-        <span className="label text-accent-bright">{plan?.sample ? "Fictional reports" : "Study only"}</span>
+        <span className="label text-accent-bright">{active?.sample ? "Fictional reports" : saved ? "Saved study copy" : "Study only"}</span>
       </div>
     </header>
     <div className="mx-auto max-w-3xl px-4 py-6 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={heading} tabIndex={-1} className={"scroll-mt-6 font-medium tracking-tight text-[#edf3f8] outline-none " + (plan ? "text-xl sm:text-3xl" : "text-3xl")}>Briefing practice</h1>
-        {plan && <button className={secondary} onClick={() => {
-          if (leave()) { dirty.current = false; setPlan(null); goTop(); }
+        <h1 ref={heading} tabIndex={-1} className={"scroll-mt-6 font-medium tracking-tight text-[#edf3f8] outline-none " + (active ? "text-xl sm:text-3xl" : "text-3xl")}>Briefing practice</h1>
+        {active && <button className={secondary} onClick={() => {
+          if (leave()) { dirty.current = false; setPlan(null); setSaved(null); goTop(); }
         }}>Start over</button>}
       </div>
-      {!plan && <p className={dim}>For ground study only. This tab holds your notes until you leave or reload. Get a complete, current briefing before flying.</p>}
-      {plan ? <Rehearse initial={plan} goTop={goTop} /> : <Start dirty={() => { dirty.current = true; }} begin={value => {
+      {!active && <p className={dim}>For ground study only. This tab holds your notes until you leave or reload. Get a complete, current briefing before flying.</p>}
+      {saved ? <CompareBriefing file={saved} /> : plan ? <Rehearse initial={plan} goTop={goTop} /> : <Start dirty={() => { dirty.current = true; }} open={file => {
+        if (!leave()) return;
+        dirty.current = true;
+        setSaved(file);
+        goTop();
+      }} begin={value => {
         if (value.sample && !leave()) return;
         dirty.current = true;
         setPlan(value);

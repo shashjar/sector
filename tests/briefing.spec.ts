@@ -94,3 +94,38 @@ test("learner route uses only its own reports, supports unknowns and guards agai
   await expect(field(page, "Flight date")).toHaveValue("");
   expect(unexpected).toEqual([]);
 });
+
+test("a saved briefing highlights entered changes only and never treats a missing item as unchanged", async ({ page }) => {
+  const unexpected = await start(page);
+  await button(page, "Try example").click();
+  await button(page, "Brief departure").click();
+  for (let i = 0; i < 4; i++) {
+    await fillPoint(page, i);
+    await button(page, i === 3 ? "Check notices" : "Next point").click();
+  }
+  await field(page, "Which facilities").fill("RWY 09 CLSD");
+  await field(page, "Where do").fill("Restriction ends 21Z");
+  await field(page, "What would you change").fill("Postpone");
+  await button(page, "Review reasoning").click();
+  const download = page.waitForEvent("download");
+  await button(page, "Save briefing for comparison").click();
+  const path = await (await download).path();
+  await page.reload();
+  const upload = page.locator('input[type="file"]');
+  await upload.setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(page.locator("main").getByRole("alert")).toContainText("valid Sector");
+  await upload.setInputFiles(path);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(page.getByText(/Saved .*your time/)).toBeVisible();
+  await expect(page.getByText("Fictional reports")).toBeVisible();
+  await expect(page.getByText(/0 changed · 7 not compared/)).toBeVisible();
+  await field(page, "New Runway closures").fill("RWY 27 CLSD");
+  await field(page, "New Temporary flight restrictions").fill("Restriction ends 21Z");
+  await field(page, "New METARs").fill("private-test winds increased");
+  await expect(page.locator("mark").filter({ hasText: /^27$/ })).toBeVisible();
+  await expect(page.getByText("2 changed · 4 not compared · 1 same text")).toBeVisible();
+  await field(page, "New Runway closures").clear();
+  await expect(page.getByText("1 changed · 5 not compared · 1 same text")).toBeVisible();
+  expect(await page.locator("main").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  expect(unexpected).toEqual([]);
+});

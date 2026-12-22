@@ -55,7 +55,7 @@ In [walkaround practice](../app/practice/walkaround/) the photos, clue positions
 
 [Avionics practice](../app/practice/avionics/) uses local test tones and an in-memory simulated radio stack. It does not use the microphone, transmit, tune a receiver or resolve GPS labels against navigation data.
 
-[Briefing practice](../app/practice/briefing/) keeps route and report notes in the open exercise. External links open the publisher’s page without adding the route or answers. A downloaded text file includes the route, report excerpts and responses. Delete it separately.
+[Briefing practice](../app/practice/briefing/) keeps route and report notes in the open exercise. External links open the publisher’s page without adding the route or answers. The optional text and JSON downloads include the route, report excerpts, notice notes and responses. Delete these files separately. Reopening a JSON study copy and comparing updated text happens in the browser. Sector does not monitor notices or retrieve updates automatically.
 
 ## Hosting and AI retention
 

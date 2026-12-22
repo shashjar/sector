@@ -90,7 +90,7 @@ export const noticeFields = [
   {
     id: "notam", title: "Airport and route NOTAMs",
     clue: "Valley’s only runway is closed for repairs from 17:30Z to 19:00Z. The closure could be extended.",
-    question: "Which facilities or runways are affected? Explain the impact on arrival, a delay and your return.",
+    question: "Which facilities or runways are affected? Record closures and other notices. Explain the impact on arrival, a delay and your return.",
   },
   {
     id: "tfr", title: "Temporary flight restrictions",
