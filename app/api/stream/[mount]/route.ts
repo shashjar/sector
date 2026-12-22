@@ -1,4 +1,3 @@
-import { channel } from "node:diagnostics_channel";
 import { findFeed } from "@/lib/feeds";
 
 /**
@@ -22,58 +21,24 @@ export async function GET(
   }
 
   const startedAt = Date.now();
-  let url = new URL(`${UPSTREAM}/${feed.mount}`);
-  let stage = "fetch";
-  // Temporary diagnostics for the handshake. Never inspect headers or bodies.
-  const events: string[] = [];
-  const unsubscribe = [
-    "request:create", "client:beforeConnect", "client:connected",
-    "client:connectError", "client:sendHeaders", "request:headers", "request:error",
-  ].map((name) => {
-    const stream = channel("undici:" + name);
-    const capture = (message: unknown) => {
-      const info = message as {
-        request?: { origin?: string; path?: string };
-        connectParams?: { hostname?: string };
-        socket?: { authorized?: boolean };
-      };
-      if (info.request?.origin === url.origin && info.request.path === url.pathname + url.search ||
-          info.connectParams?.hostname === url.hostname) {
-        events.push(url.hostname + " " + name + (info.socket?.authorized ? " TLS verified" : ""));
-      }
-    };
-    stream.subscribe(capture);
-    return () => stream.unsubscribe(capture);
-  });
+  let upstream: Response | undefined;
   try {
-    // Temporary diagnostic: separate the directory lookup from the audio host.
-    let upstream: Response;
-    for (let hop = 0; ; hop++) {
-      upstream = await fetch(url.href, {
-        headers: { "user-agent": USER_AGENT },
-        signal: request.signal,
-        cache: "no-store",
-        redirect: "manual",
-      });
-      if (![301, 302, 303, 307, 308].includes(upstream.status)) break;
-      void upstream.body?.cancel().catch(() => {});
-      const location = upstream.headers.get("location");
-      if (!location || hop >= 3) throw new Error("Invalid stream redirect");
-      const next = new URL(location, url);
-      if (next.protocol !== "https:" || !next.hostname.endsWith(".liveatc.net") ||
-          next.username || next.password || next.port) {
-        throw new Error("Unexpected stream destination");
-      }
-      url = next;
-      stage = "redirected fetch";
-    }
-    stage = "response";
+    upstream = await fetch(`${UPSTREAM}/${feed.mount}`, {
+      headers: { "user-agent": USER_AGENT },
+      // Hand the client's abort straight through. Without this a listener who
+      // closes the tab leaves us holding an upstream connection — and LiveATC
+      // caps concurrent connections per feed, so leaking them takes slots away
+      // from other listeners.
+      signal: request.signal,
+      cache: "no-store",
+      redirect: "follow",
+    });
 
     if (!upstream.ok || !upstream.body) {
       console.warn("[stream] LiveATC returned no audio", {
         mount,
         status: upstream.status,
-        host: url.hostname,
+        redirected: upstream.redirected,
         elapsedMs: Date.now() - startedAt,
       });
       // A listed feed answering 404 is offline, not broken. Volunteer receivers
@@ -104,16 +69,12 @@ export async function GET(
     const cause = error instanceof Error ? error.cause : undefined;
     console.error("[stream] LiveATC request failed", {
       mount,
-      stage,
-      host: url.hostname,
-      events,
+      stage: upstream ? "response" : "fetch",
       elapsedMs: Date.now() - startedAt,
       error: error instanceof Error ? error.message : "unknown error",
       cause: cause instanceof Error ? cause.message : undefined,
       code: (cause as NodeJS.ErrnoException | undefined)?.code,
     });
     return Response.json({ error: "feed unreachable" }, { status: 502 });
-  } finally {
-    for (const stop of unsubscribe) stop();
   }
 }
