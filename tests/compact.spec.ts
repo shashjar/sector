@@ -24,9 +24,9 @@ test("phone and landscape panels scroll without covering tuner or search", async
     await expect(page.getByRole("button", { name: "Pin weather to KSQL" })).toBeInViewport();
     await expect(page.getByRole("button", { name: "Try again" })).toBeInViewport();
     await expect(radar).toBeInViewport();
-    const traffic = page.getByText("No aircraft in view");
+    const traffic = page.getByRole("button", { name: "Aircraft display · No aircraft in view" });
     await expect(traffic).toBeVisible();
-    const status = (await page.getByRole("button", { name: /Aircraft display/ }).boundingBox())!;
+    const status = (await traffic.boundingBox())!;
     const radarBox = (await radar.boundingBox())!;
     const zoom = (await page.getByRole("button", { name: "Zoom in" }).boundingBox())!;
     expect(status.x + status.width < radarBox.x || status.y + status.height < radarBox.y).toBe(true);

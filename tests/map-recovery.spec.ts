@@ -75,7 +75,8 @@ test("search, receiver audio and weather survive WebGL failure and a map-only re
   await page.evaluate(() => window.dispatchEvent(new Event("test-enable-map")));
   await retry.click();
   await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
-  await expect(page.getByText("No aircraft in view")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: "Aircraft display · No aircraft in view" }))
+    .toBeVisible({ timeout: 10_000 });
   expect(Number(traffic[0].searchParams.get("lat"))).toBeCloseTo(37.62, 1);
   await expect(weather).toContainText("KSFO");
   await expect(page.getByRole("contentinfo")).toContainText("KSFO Tower");
