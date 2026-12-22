@@ -17,6 +17,7 @@
     "@turf/distance": "^7.4.0",
     "ai": "^7.0.58",
     "maplibre-gl": "5.24.0",
+    "mpg123-decoder": "1.0.3",
     "next": "16.3.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",

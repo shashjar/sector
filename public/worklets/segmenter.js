@@ -82,6 +82,7 @@ class SegmenterProcessor extends AudioWorkletProcessor {
     this.speechSamples = 0;
     /** Level meter for the UI, smoothed so it is readable rather than twitchy. */
     this.envelope = 0;
+    this.meterSamples = 0;
   }
 
   /** Oldest-first copy of the look-behind buffer. */
@@ -125,15 +126,7 @@ class SegmenterProcessor extends AudioWorkletProcessor {
     const channel = inputs[0]?.[0];
     const output = outputs[0];
 
-    /*
-     * Pass the audio straight through, untouched.
-     *
-     * This is not optional and it is not a courtesy. Routing a media element
-     * into Web Audio takes it off the speakers — the graph becomes the only
-     * path to the destination. This node is an insert in that path, so a
-     * process() that analyses without writing its output leaves the listener in
-     * silence while everything else appears to work perfectly.
-     */
+    // The segmenter also carries the decoded audio to the speakers.
     if (output) {
       for (let c = 0; c < output.length; c++) {
         const source = channel ?? null;
@@ -143,8 +136,13 @@ class SegmenterProcessor extends AudioWorkletProcessor {
     }
 
     if (!channel) {
-      // The graph is running but the element is not producing audio yet.
-      // Not an end-of-transmission; just nothing to do.
+      // Buffer sources disconnect when exhausted. Flush any unfinished clip
+      // so it cannot be joined to speech from a later connection.
+      if (this.open) this.emit("silence");
+      if (this.envelope) {
+        this.envelope = 0;
+        this.port.postMessage({ type: "level", value: 0, open: false });
+      }
       return true;
     }
 
@@ -186,7 +184,12 @@ class SegmenterProcessor extends AudioWorkletProcessor {
     }
     this.prerollFilled = Math.min(this.prerollFilled + channel.length, this.prerollSamples);
 
-    this.port.postMessage({ type: "level", value: this.envelope, open: this.open });
+    // Keep processing every sample, but refresh the UI at most 25 times/s.
+    this.meterSamples += channel.length;
+    if (this.meterSamples >= this.rate / 25) {
+      this.meterSamples = 0;
+      this.port.postMessage({ type: "level", value: this.envelope, open: this.open });
+    }
     return true;
   }
 }

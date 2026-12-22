@@ -45,7 +45,8 @@ const STATE_COPY: Record<
   idle: { text: "Idle", dot: "bg-unknown", tone: "text-text-dim" },
   connecting: { text: "Connecting", dot: "bg-accent animate-pulse", tone: "text-text-dim" },
   live: { text: "Live", dot: "bg-vfr", tone: "text-text" },
-  offline: { text: "Receiver offline", dot: "bg-ifr", tone: "text-ifr" },
+  unavailable: { text: "Feed unavailable", dot: "bg-ifr", tone: "text-ifr" },
+  blocked: { text: "Playback blocked", dot: "bg-ifr", tone: "text-ifr" },
   dropped: { text: "Reconnecting", dot: "bg-accent animate-pulse", tone: "text-accent" },
 };
 
@@ -79,7 +80,7 @@ function Transport({ tuner }: { tuner: TunerState }) {
       </span>
 
       <span className="truncate font-mono text-[0.82rem] text-text">
-        {tuner.liveLabel ?? tuner.feed?.label}
+        {tuner.feed?.label}
       </span>
 
       <span className="shrink-0 text-[0.75rem] text-text-faint">
@@ -92,13 +93,17 @@ function Transport({ tuner }: { tuner: TunerState }) {
         </span>
       ) : null}
 
-      {tuner.status === "offline" ? (
+      {tuner.transport === "proxy" && tuner.status === "live" ? (
+        <span className="label">Proxy</span>
+      ) : null}
+
+      {tuner.status === "unavailable" || tuner.status === "blocked" ? (
         <button
           type="button"
           onClick={tuner.retry}
           className="shrink-0 font-mono text-[0.68rem] uppercase tracking-[0.08em] text-accent hover:text-accent-bright"
         >
-          Try again
+          {tuner.status === "blocked" ? "Start listening" : "Try again"}
         </button>
       ) : null}
     </div>

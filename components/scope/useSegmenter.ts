@@ -44,22 +44,20 @@ interface WorkletMessage {
  * Split the tuned feed into individual transmissions.
  */
 export function useSegmenter(
-  audio: HTMLAudioElement | null,
+  node: AudioWorkletNode | null,
   mount: string | null,
+  error: string | null,
 ): SegmenterState {
   const [transmissions, setTransmissions] = useState<Transmission[]>([]);
   const [level, setLevel] = useState(0);
   const [capturing, setCapturing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const contextRef = useRef<AudioContext | null>(null);
   const urlsRef = useRef<string[]>([]);
   const counter = useRef(0);
-  /** The feed the clips on screen came from, which outlives its audio element. */
+  /** The feed the clips on screen came from, which outlives its connection. */
   const heldMount = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!audio || !mount) return;
+    if (!mount) return;
 
     /*
      * Only a change of frequency invalidates what is on screen.
@@ -71,88 +69,49 @@ export function useSegmenter(
     }
     heldMount.current = mount;
 
-    let cancelled = false;
-    let context: AudioContext | null = null;
-    let node: AudioWorkletNode | null = null;
+    if (!node) return;
+    const receive = (event: MessageEvent<WorkletMessage>) => {
+      const message = event.data;
 
-    const start = async () => {
-      try {
-        context = new AudioContext();
-        contextRef.current = context;
-        await context.audioWorklet.addModule("/worklets/segmenter.js");
-        if (cancelled) return;
-
-        // A media element routed into Web Audio no longer reaches the speakers
-        // on its own, so the graph must connect through to the destination or
-        // tuning goes silent — a failure that looks like a broken feed.
-        const source = context.createMediaElementSource(audio);
-        node = new AudioWorkletNode(context, "segmenter");
-        source.connect(node);
-        node.connect(context.destination);
-
-        node.port.onmessage = (event: MessageEvent<WorkletMessage>) => {
-          const message = event.data;
-
-          if (message.type === "level") {
-            setLevel(Math.min(1, (message.value ?? 0) * 12));
-            setCapturing(Boolean(message.open));
-            return;
-          }
-
-          if (message.type === "open") {
-            setCapturing(true);
-            return;
-          }
-
-          if (message.type !== "transmission" || !message.samples) return;
-
-          const url = URL.createObjectURL(
-            encodeWav(message.samples, message.sampleRate ?? context!.sampleRate),
-          );
-          urlsRef.current.push(url);
-          counter.current += 1;
-
-          setTransmissions((previous) => {
-            const next = [
-              ...previous,
-              {
-                id: `${mount}-${counter.current}`,
-                receivedAt: Date.now(),
-                durationSec: message.durationSec ?? 0,
-                audioUrl: url,
-                mount,
-                reason: message.reason ?? "silence",
-              },
-            ];
-            const overflow = Math.max(0, next.length - MAX_TRANSMISSIONS);
-            for (const dropped of next.slice(0, overflow)) {
-              URL.revokeObjectURL(dropped.audioUrl);
-              urlsRef.current = urlsRef.current.filter((u) => u !== dropped.audioUrl);
-            }
-            return next.slice(overflow);
-          });
-        };
-
-        if (context.state === "suspended") await context.resume();
-      } catch (cause) {
-        if (!cancelled) {
-          setError(cause instanceof Error ? cause.message : "audio graph unavailable");
-        }
+      if (message.type === "level") {
+        setLevel(Math.min(1, (message.value ?? 0) * 12));
+        setCapturing(Boolean(message.open));
+        return;
       }
+
+      if (message.type === "open") {
+        setCapturing(true);
+        return;
+      }
+
+      if (message.type !== "transmission" || !message.samples) return;
+
+      const url = URL.createObjectURL(
+        encodeWav(message.samples, message.sampleRate ?? node.context.sampleRate),
+      );
+      urlsRef.current.push(url);
+      if (urlsRef.current.length > MAX_TRANSMISSIONS) {
+        URL.revokeObjectURL(urlsRef.current.shift()!);
+      }
+      const clip: Transmission = {
+        id: `${mount}-${++counter.current}`,
+        receivedAt: Date.now(),
+        durationSec: message.durationSec ?? 0,
+        audioUrl: url,
+        mount,
+        reason: message.reason ?? "silence",
+      };
+      setTransmissions((previous) => [...previous, clip].slice(-MAX_TRANSMISSIONS));
     };
 
-    void start();
-
+    node.port.addEventListener("message", receive);
+    node.port.start();
     return () => {
-      cancelled = true;
-      node?.port.close();
-      node?.disconnect();
-      void context?.close();
-      contextRef.current = null;
+      node.port.removeEventListener("message", receive);
       setCapturing(false);
       setLevel(0);
     };
-  }, [audio, mount]);
+  }, [node, mount]);
 
   useEffect(() => {
     const urls = urlsRef;

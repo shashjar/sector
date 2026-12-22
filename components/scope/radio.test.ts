@@ -1,0 +1,154 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { FEEDS } from "@/lib/feeds";
+import { playFeed, type Playback } from "./radio";
+
+// Four silent MP3 frames at 128 kbps, 44.1 kHz. Exercise the real decoder,
+// including the case where a network read splits the first frame.
+const frames = new Uint8Array(417 * 4);
+for (let i = 0; i < frames.length; i += 417) frames.set([0xff, 0xfb, 0x90, 0x64], i);
+
+const direct = "https://d.liveatc.net/ksql_twr";
+const request = vi.fn<typeof fetch>();
+const resume = vi.fn();
+const close = vi.fn();
+const start = vi.fn();
+const addModule = vi.fn();
+const update = vi.fn<(state: Playback) => void>();
+let stream: ReadableStreamDefaultController<Uint8Array>;
+let stop: () => void;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal("window", globalThis);
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.stubGlobal("AudioContext", class {
+    currentTime = 1;
+    resume = resume;
+    close = close;
+    audioWorklet = { addModule };
+    createBuffer(_: number, length: number, rate: number) {
+      return { duration: length / rate, getChannelData: () => new Float32Array(length) };
+    }
+    createBufferSource() { return { connect() {}, start }; }
+  });
+  vi.stubGlobal("AudioWorkletNode", class {
+    port = { close() {} };
+    connect() {}
+    disconnect() {}
+  });
+  request.mockImplementation(async (_, options) => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        stream = controller;
+        options?.signal?.addEventListener("abort", () => controller.error(new Error("aborted")));
+      },
+    });
+    return new Response(body, { headers: { "content-type": "audio/mpeg" } });
+  });
+  vi.stubGlobal("fetch", request);
+});
+
+afterEach(() => {
+  stop();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.resetAllMocks();
+});
+
+async function tune() {
+  stop = playFeed(FEEDS[0], update);
+  await vi.waitFor(() => expect(request).toHaveBeenCalled(), { interval: 5 });
+}
+
+it("plays contiguous samples from one credential-free request and cancels it on stop", async () => {
+  await tune();
+  expect(request).toHaveBeenCalledWith(direct, expect.objectContaining({ credentials: "omit" }));
+  stream.enqueue(frames.subarray(0, 12));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(start).not.toHaveBeenCalled();
+  stream.enqueue(frames.subarray(12));
+  stream.enqueue(frames);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(update.mock.lastCall?.[0].status).toBe("live");
+  expect(start.mock.calls[1][0] - start.mock.calls[0][0]).toBeCloseTo(4608 / 44100);
+  stop();
+  expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  expect(close).toHaveBeenCalledOnce();
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it("keeps a quiet feed live and reconnects directly when decoded frames stop", async () => {
+  await tune();
+  for (let i = 0; i < 3; i++) {
+    stream.enqueue(frames);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(request).toHaveBeenCalledOnce();
+  }
+  stream.enqueue(new Uint8Array(1));
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(update.mock.lastCall?.[0].status).toBe("dropped");
+  expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  await vi.advanceTimersByTimeAsync(1000);
+  await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+  expect(request.mock.calls[1][0]).toBe(direct);
+});
+
+it("falls back on network failure and returns to direct after the fallback ends", async () => {
+  request.mockRejectedValueOnce(new TypeError("network failure"));
+  await tune();
+  await vi.advanceTimersByTimeAsync(1000);
+  await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+  expect(request.mock.calls[1][0]).toBe("/api/stream/ksql_twr");
+  stream.enqueue(frames);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(update.mock.lastCall?.[0]).toMatchObject({ status: "live", transport: "proxy" });
+  stream.close();
+  await vi.advanceTimersByTimeAsync(3000);
+  await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(3));
+  expect(request.mock.calls[2][0]).toBe(direct);
+});
+
+it.each([404, 429, 503])("backs off on HTTP %i without probing a second stream", async (status) => {
+  request.mockResolvedValueOnce(new Response(null, { status }));
+  await tune();
+  await vi.advanceTimersByTimeAsync(29000);
+  expect(update.mock.lastCall?.[0].status).toBe("unavailable");
+  expect(request).toHaveBeenCalledOnce();
+  stop();
+  await vi.advanceTimersByTimeAsync(30000);
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it("does not resume an obsolete tune when its worklet finishes loading", async () => {
+  const pending = Promise.withResolvers<void>();
+  addModule.mockReturnValueOnce(pending.promise);
+  const cancel = playFeed(FEEDS[0], update);
+  await vi.advanceTimersByTimeAsync(0);
+  cancel();
+  stop = playFeed(FEEDS[1], update);
+  pending.resolve();
+  await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
+  expect(request.mock.calls[0][0]).toContain("ksfo_twr");
+});
+
+it("offers a user gesture when resume hangs, without reserving a receiver", async () => {
+  resume.mockReturnValueOnce(new Promise(() => {}));
+  stop = playFeed(FEEDS[0], update);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(update.mock.lastCall?.[0].status).toBe("blocked");
+  expect(request).not.toHaveBeenCalled();
+});
+
+it("keeps playback available if capture fails", async () => {
+  addModule.mockRejectedValueOnce(new Error("worklet unavailable"));
+  await tune();
+  stream.enqueue(frames);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(update.mock.lastCall?.[0]).toMatchObject({
+    status: "live", error: expect.any(String), worklet: null,
+  });
+  expect(start).toHaveBeenCalledOnce();
+});

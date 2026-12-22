@@ -16,7 +16,9 @@ General speech models mangle ATC audio, and they fail hardest on exactly the tok
 
 ## How it works
 
-**Audio** arrives as an MP3 stream. An `AudioWorklet` splits the continuous feed into individual transmissions and passes the audio through to the speakers unchanged, so you still hear the frequency while it is being segmented.
+**Audio** streams directly from LiveATC over HTTPS when you tune a receiver. LiveATC sees your IP address. The request omits credentials and the referrer. If the connection fails before a response arrives, Sector tries its server proxy. An offline receiver gets a slower retry instead.
+
+The browser loads `mpg123-decoder` on demand and sends the decoded samples through an `AudioWorklet` to the speakers. The worklet splits speech into replayable clips. With transcription enabled, Sector sends those clips to the transcription service. Replay-only mode keeps them in the browser.
 
 **Transcription** is deliberately unassisted — the speech model gets audio and nothing else, no vocabulary hints.
 
@@ -61,7 +63,7 @@ GROUND_MODEL=anthropic/claude-haiku-4.5
 ## Layout
 
 ```
-app/api/          route handlers — stream proxy, traffic, weather, transcribe, ground
+app/api/          route handlers — fallback stream proxy, traffic, weather, transcribe, ground
 components/scope/ the map, and the hooks that feed it
 components/shell/ weather bar, transcript panel, tuner bar
 lib/              domain logic, all of it unit-tested

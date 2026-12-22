@@ -70,7 +70,7 @@ export function Cockpit() {
   const traffic = useTraffic(mapRef, mapReady);
   const weather = useWeather(mapRef, mapReady);
   const tuner = useTuner();
-  const segmenter = useSegmenter(tuner.audioEl, tuner.feed?.mount ?? null);
+  const segmenter = useSegmenter(tuner.worklet, tuner.feed?.mount ?? null, tuner.error);
 
   const tunedField = useRef<{
     ident: string;
