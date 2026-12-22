@@ -207,9 +207,9 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 - [ ] Rehearse a walkaround with photos and planted discrepancies. Ask what I'd inspect, why it matters and where I'd check an unfamiliar finding.
 - [x] Practice flows from memory, verify them against my checklist and resume after an interruption without losing my place
 - [ ] Let me tune and swap radios, adjust the audio panel, set the transponder and load or amend a GPS route on a practice panel
-- [ ] Build maneuver cards for climbs, descents, steep turns, slow flight, stalls, ground reference maneuvers and basic instrument flight
-  - [ ] Have me brief the objective, clearing checks, entry, outside references, instrument scan, recovery and common errors
-  - [ ] Pause mid-maneuver and ask what I should see, what changed and how I'd recognize and correct a developing error
+- [x] Build maneuver cards for climbs, descents, steep turns, slow flight, stalls, ground reference maneuvers and basic instrument flight
+  - [x] Have me brief the objective, clearing checks, entry, outside references, instrument scan, recovery and common errors
+  - [x] Pause mid-maneuver and ask what I should see, what changed and how I'd recognize and correct a developing error
 - [ ] Rehearse normal, crosswind, short-field and soft-field takeoffs and landings. Let me compare sight pictures, energy management and reasons to discontinue an approach.
 - [x] Support guided practice, unprompted rehearsal and a five-minute drill starting at any phase of flight
 
