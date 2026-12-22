@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useRef, useState } from "react";
 
 import type { useTranscriptionMode } from "@/components/scope/useTranscriptionMode";
@@ -102,7 +103,7 @@ function Guide() {
   );
 }
 
-export function Settings(props: SettingsProps) {
+export function Settings({ listening, ...props }: SettingsProps & { listening: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState<"Settings" | "Guide" | null>(null);
   return (
@@ -126,6 +127,15 @@ export function Settings(props: SettingsProps) {
             <button type="button" aria-label="Close settings" className="ml-auto size-9 rounded hover:bg-surface-2" onClick={() => dialog.current?.close()}>✕</button>
           </div>
           <div key={page} className="overflow-y-auto overscroll-contain p-4">
+            <Link href="/practice" prefetch={false} className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-border-strong px-3 py-2 hover:border-accent">
+              <span>
+                <span className="block text-accent-bright">Flight practice</span>
+                <span className="mt-0.5 block text-xs text-text-dim">{listening
+                  ? "Leaving stops audio and clears clips and bookmarks."
+                  : "Lesson planner, cockpit recall and more"}</span>
+              </span>
+              <span className="text-accent-bright" aria-hidden="true">→</span>
+            </Link>
             {page === "Settings" ? <Preferences {...props} /> : page === "Guide" && <Guide />}
             <p className="mt-4 rounded border border-accent/30 bg-accent-wash p-3 text-xs leading-relaxed">
               <strong className="font-medium text-accent-bright">For study only.</strong> Traffic and weather can be delayed or incomplete. AI transcripts and wind-favored runways can be wrong. Use official sources for flight decisions and navigation.

@@ -238,7 +238,8 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
   return (
     <div className="flex h-full flex-col">
       <WeatherBar
-        settings={<Settings display={display} transcription={transcription} tuner={tuner} />}
+        settings={<Settings display={display} transcription={transcription} tuner={tuner}
+          listening={!!tuner.feed || segmenter.transmissions.length > 0} />}
         weather={weather}
         tunedIdent={feedAirport?.ident}
         pinned={weatherPinned}

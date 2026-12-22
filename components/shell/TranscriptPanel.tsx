@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 
 import { useTranscriptScroll } from "./useTranscriptScroll";
@@ -264,7 +265,10 @@ function Empty({ title, body, practice }: { title: string; body: string; practic
       {practice && (
         <div className="mt-4 w-full max-w-72">
           <PracticeLink listening={false} />
-          <p className="mt-4 text-xs leading-relaxed text-text-dim">
+          <Link href="/practice" prefetch={false} className="mt-1 inline-flex min-h-10 items-center gap-2 rounded text-[0.82rem] text-accent-bright hover:underline">
+            All practice activities <span aria-hidden="true">→</span>
+          </Link>
+          <p className="mt-2 text-xs leading-relaxed text-text-dim">
             For study only. Traffic and weather can be delayed. Transcripts and runway suggestions may be wrong.
           </p>
         </div>

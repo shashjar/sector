@@ -1,0 +1,99 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Flight practice · Sector",
+  description: "Plan a lesson, study your cockpit and rehearse a simulated flight at San Carlos.",
+};
+
+const activities = [
+  {
+    href: "/practice/plan", title: "Lesson planner", tag: "Prepare",
+    description: "Turn instructor notes into a draft with reading, common mistakes and standards to review.",
+    icon: "M6 3h12v18H6z M9 8h6M9 12h6M9 16h3",
+  },
+  {
+    href: "/practice/ksql/kneeboard", title: "KSQL kneeboard", tag: "Print",
+    description: "Build a one-page study sheet with the airport diagram, frequencies and expected calls.",
+    icon: "M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7zM16 11h1",
+  },
+  {
+    href: "/practice/panel", title: "Cockpit recall", tag: "Rehearse",
+    description: "Mark controls on your own panel photo or try a sample. Find them again with the labels hidden.",
+    icon: "M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M4 12h2m12 0h2M12 4v2m0 12v2M8 16l8-8",
+  },
+];
+
+// A schematic circuit without geographic or scale cues.
+function Circuit() {
+  return (
+    <svg viewBox="0 0 360 215" aria-hidden="true" fill="none" className="pointer-events-none w-full">
+      <g stroke="#34424e">
+        <circle cx="180" cy="108" r="42" />
+        <circle cx="180" cy="108" r="89" />
+        <circle cx="180" cy="108" r="137" />
+        <path d="M180 0v215M0 108h360" strokeDasharray="2 6" />
+      </g>
+      <g transform="rotate(-18 180 108)">
+        <path d="M57 148V69Q57 51 75 51H282Q300 51 300 69V129Q300 148 281 148H57Z"
+          stroke="#f0a202" strokeWidth="1.7" strokeDasharray="5 5" />
+        <path d="M220 45l10 6-10 6M294 90l6 10 6-10M87 142l-10 6 10 6" stroke="#ffbb33" strokeWidth="2" />
+        <rect x="112" y="137" width="138" height="22" fill="#34424e" stroke="#98a9b8" />
+        <path d="M117 148h128" stroke="#edf3f8" strokeDasharray="8 7" />
+        <path d="M118 140v16m4-16v16m118-16v16m4-16v16" stroke="#edf3f8" strokeWidth="2" />
+        <g transform="translate(137 51)">
+          <circle r="25" fill="#f0a202" opacity=".1" />
+          <path fill="#ffbb33" d="M18 0q-1-2.5-8-2.5H4L-3-18h-3l3 15.5h-9l-4-5h-2l1 7.5-1 7.5h2l4-5h9L-6 18h3L4 2.5h6Q17 2.5 18 0" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+export default function PracticeHome() {
+  return (
+    <main className="h-dvh overflow-y-auto">
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5 sm:px-8">
+          <span className="font-mono text-xs tracking-[.22em]">SECTOR</span>
+          <Link prefetch={false} href="/" className="rounded py-2 text-sm text-text-dim hover:text-text">← Live map</Link>
+        </div>
+      </header>
+      <div className="mx-auto max-w-5xl px-5 py-7 sm:px-8 sm:py-10">
+        <h1 className="text-3xl font-medium tracking-tight text-[#edf3f8] sm:text-4xl">Flight practice</h1>
+        <p className="mt-2 text-sm leading-relaxed text-text-dim">Work through a full flight or pick a single skill. No live radio or microphone needed.</p>
+
+        <Link href="/practice/ksql" prefetch={false}
+          className="group mt-6 grid items-center overflow-hidden rounded-xl border border-border-strong bg-surface hover:border-accent sm:grid-cols-[1.25fr_1fr]">
+          <div className="p-5 sm:p-8">
+            <p className="label text-accent-bright">KSQL · San Carlos</p>
+            <h2 className="mt-3 text-2xl font-medium tracking-tight text-[#edf3f8]">Fly the pattern</h2>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-text-dim">
+              Make the calls, sketch your taxi route and decide when to go around. Start at the ramp or choose a five-minute drill.
+            </p>
+            <span className="mt-5 inline-flex min-h-10 items-center gap-4 rounded-md bg-accent px-4 text-sm font-medium text-bg group-hover:bg-accent-bright">
+              Open simulation <span aria-hidden="true">→</span>
+            </span>
+          </div>
+          <div className="hidden pr-5 sm:block"><Circuit /></div>
+        </Link>
+        <nav aria-label="Practice activities" className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {activities.map(({ title, description, tag, href, icon }) => (
+            <Link href={href} prefetch={false} key={href}
+              className="group rounded-xl border border-border bg-surface p-5 hover:border-border-strong hover:bg-surface-2">
+              <div className="flex items-center gap-2">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeWidth="1.6" className="text-accent-bright" aria-hidden="true"><path d={icon} /></svg>
+                <span className="label">{tag}</span>
+                <span className="ml-auto text-text-dim group-hover:text-accent-bright" aria-hidden="true">↗</span>
+              </div>
+              <h2 className="mt-3 text-lg font-medium text-[#edf3f8]">{title}</h2>
+              <p className="mt-1 text-sm leading-relaxed text-text-dim">{description}</p>
+            </Link>
+          ))}
+        </nav>
+        <p className="mt-6 text-xs leading-relaxed text-text-dim">For study only. Review your work with an instructor and check current official sources before flying.</p>
+      </div>
+    </main>
+  );
+}

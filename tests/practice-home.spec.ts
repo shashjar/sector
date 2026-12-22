@@ -1,0 +1,38 @@
+import { expect, test } from "@playwright/test";
+import { simulatedReceiver } from "./clips";
+
+test("desktop practice navigation works without tuning or contacting live services", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route(/\/api\/|liveatc\.net/, route => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto("/practice");
+  for (const [name, title] of [
+    ["Lesson planner", "Plan your next lesson"],
+    ["Cockpit recall", "Know your panel"],
+    ["Open simulation", "Fly the pattern"],
+  ]) {
+    await page.getByRole("link", { name: new RegExp(name) }).click();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await page.getByRole("link", { name: "All practice" }).click();
+    await expect(page).toHaveURL("/practice");
+  }
+  await page.getByRole("link", { name: /KSQL kneeboard/ }).click();
+  await expect(page.getByRole("button", { name: "Print / Save PDF" })).toBeVisible();
+  expect(requests).toEqual([]);
+});
+
+test("phone menu explains the effect of leaving a receiver and links to practice", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await simulatedReceiver(page);
+  await page.getByRole("button", { name: "Settings and guide" }).click();
+  const practice = page.getByRole("link", { name: /Flight practice/ });
+  await expect(practice).toContainText("Leaving stops audio");
+  await practice.click();
+  await expect(page.getByRole("heading", { name: "Flight practice" })).toBeInViewport();
+  await expect(page.getByRole("link", { name: /Cockpit recall/ })).toBeVisible();
+  expect(await page.locator("main").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  await page.getByRole("link", { name: /Live map/ }).click();
+  await expect(page.getByText("No frequency tuned")).toBeVisible();
+});

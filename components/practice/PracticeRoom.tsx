@@ -98,6 +98,9 @@ export function PracticeRoom() {
                   {timeline && <button className="min-h-10 text-sm text-text-dim underline underline-offset-4 hover:text-text"
                     onClick={() => go(lesson.length)}>Return to debrief</button>}
                   <TimelineDialog />
+                  <Link href="/practice" prefetch={false} className="inline-flex min-h-10 items-center text-sm text-text-dim underline underline-offset-4 hover:text-text">
+                    All practice
+                  </Link>
                 </div>
               </>
             )} />
