@@ -74,6 +74,17 @@ class SegmenterProcessor extends AudioWorkletProcessor {
     this.prerollWrite = 0;
     this.prerollFilled = 0;
 
+    // Permit transcription only for clips captured wholly during a single
+    // enabled period. Keep the full audio, including preroll, for replay.
+    this.revision = null;
+    this.clipRevision = null;
+    this.samplesInRevision = 0;
+    this.port.onmessage = ({ data }) => {
+      if (data.type !== "transcription") return;
+      this.revision = data.revision;
+      this.samplesInRevision = 0;
+    };
+
     this.open = false;
     this.captured = [];
     this.capturedLength = 0;
@@ -106,6 +117,7 @@ class SegmenterProcessor extends AudioWorkletProcessor {
       this.port.postMessage(
         {
           type: "transmission",
+          revision: this.clipRevision === this.revision ? this.clipRevision : null,
           samples: clip,
           sampleRate: this.rate,
           durationSec: clip.length / this.rate,
@@ -169,6 +181,7 @@ class SegmenterProcessor extends AudioWorkletProcessor {
     } else if (rms >= OPEN_THRESHOLD) {
       this.open = true;
       const preroll = this.drainPreroll();
+      this.clipRevision = this.samplesInRevision >= preroll.length ? this.revision : null;
       this.captured = [preroll, new Float32Array(channel)];
       this.capturedLength = preroll.length + channel.length;
       this.quietSamples = 0;
@@ -183,6 +196,7 @@ class SegmenterProcessor extends AudioWorkletProcessor {
       this.prerollWrite = (this.prerollWrite + 1) % this.prerollSamples;
     }
     this.prerollFilled = Math.min(this.prerollFilled + channel.length, this.prerollSamples);
+    this.samplesInRevision = Math.min(this.samplesInRevision + channel.length, this.prerollSamples);
 
     // Keep processing every sample, but refresh the UI at most 25 times/s.
     this.meterSamples += channel.length;

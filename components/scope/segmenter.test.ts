@@ -7,11 +7,15 @@ import { encodeWav, validateClip } from "@/lib/wav";
 // Run the shipped processor with the same 128-sample blocks Web Audio provides.
 function segmenter(sampleRate = 48000) {
   const postMessage = vi.fn();
+  const port = {
+    postMessage,
+    onmessage: null as null | ((event: { data: { type: string; revision: number | null } }) => void),
+  };
   type Processor = { process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean };
   let node: Processor;
   runInNewContext(readFileSync("public/worklets/segmenter.js", "utf8"), {
     sampleRate,
-    AudioWorkletProcessor: class { port = { postMessage }; },
+    AudioWorkletProcessor: class { port = port; },
     registerProcessor(_: string, ProcessorClass: new () => Processor) {
       node = new ProcessorClass();
     },
@@ -28,7 +32,8 @@ function segmenter(sampleRate = 48000) {
   }
   const messages = (type: string) =>
     postMessage.mock.calls.map(([message]) => message).filter((m) => m.type === type);
-  return { send, messages };
+  const setRevision = (revision: number | null) => port.onmessage!({ data: { type: "transcription", revision } });
+  return { send, messages, setRevision };
 }
 
 it("passes speech through, bounds meter updates and produces a replayable mono WAV", async () => {
@@ -72,4 +77,37 @@ it.each([8000, 44100, 48000])("accepts full-length worklet clips at %i Hz after 
   expect(clip.durationSec).toBeLessThan(25 + 128 / rate);
   const wav = encodeWav(clip.samples, clip.sampleRate);
   expect(validateClip(new Uint8Array(await wav.arrayBuffer()))).toBeNull();
+});
+
+it("keeps the entire replay local when transcription changes during speech", () => {
+  const { send, messages, setRevision } = segmenter();
+  setRevision(1);
+  send(100, 0.2);
+  setRevision(null);
+  send(100, 0.3);
+  setRevision(2);
+  send(100, 0.4);
+  send(140, 0);
+  const clips = messages("transmission");
+  expect(clips).toHaveLength(1);
+  expect(clips[0].revision).toBeNull();
+  expect(clips[0].samples[0]).toBeCloseTo(0.2);
+  expect(clips[0].samples[12800]).toBeCloseTo(0.3);
+  expect(clips[0].samples[25600]).toBeCloseTo(0.4);
+});
+
+it("withholds speech started before enabling, including audio still in the preroll", () => {
+  const { send, messages, setRevision } = segmenter();
+  send(120, 0.2);
+  setRevision(1);
+  send(140, 0);
+  setRevision(null);
+  send(20, 0);
+  setRevision(2);
+  send(20, 0);
+  send(120, 0.2);
+  send(140, 0);
+  send(120, 0.2);
+  send(140, 0);
+  expect(messages("transmission").map((clip) => clip.revision)).toEqual([null, null, 2]);
 });

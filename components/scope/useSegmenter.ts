@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import type { CandidateSet } from "@/lib/candidates";
 import { encodeWav } from "@/lib/wav";
@@ -17,7 +17,7 @@ export interface Transmission {
   audioUrl: string;
   /** Feed this came from, so a retune does not mix two fields together. */
   mount: string;
-  /** Keep clips captured while disabled local even across batched updates. */
+  /** Keep clips touching replay-only audio local even across batched updates. */
   replayOnly: boolean;
   /** Frozen on receipt, before another poll, retune or React batch. */
   candidates: CandidateSet | null;
@@ -37,6 +37,7 @@ export interface SegmenterState {
 
 interface WorkletMessage {
   type: "transmission" | "level" | "open";
+  revision?: number | null;
   samples?: Float32Array;
   sampleRate?: number;
   durationSec?: number;
@@ -55,10 +56,19 @@ export function useSegmenter(
   transcribing: boolean,
   getCandidates: (clip: Pick<Transmission, "mount" | "receivedAt">) => CandidateSet | null,
 ): SegmenterState {
-  const snapshot = useEffectEvent((clip: Pick<Transmission, "mount" | "receivedAt">) => ({
-    replayOnly: !transcribing,
-    candidates: transcribing ? getCandidates(clip) : null,
-  }));
+  // A queued message can arrive after the listener turns transcription off
+  // and back on. Each opt-in permits only audio captured in that period.
+  const revision = useRef(0);
+  useLayoutEffect(() => {
+    if (!node) return;
+    revision.current++;
+    node.port.postMessage({ type: "transcription", revision: transcribing ? revision.current : null });
+  }, [node, transcribing]);
+
+  const snapshot = useEffectEvent((clip: Pick<Transmission, "mount" | "receivedAt">, captured?: number | null) => {
+    const replayOnly = !transcribing || captured !== revision.current;
+    return { replayOnly, candidates: replayOnly ? null : getCandidates(clip) };
+  });
   const [transmissions, setTransmissions] = useState<Transmission[]>([]);
   const [level, setLevel] = useState(0);
   const [capturing, setCapturing] = useState(false);
@@ -108,7 +118,7 @@ export function useSegmenter(
       const clip: Transmission = {
         id: `${mount}-${++counter.current}`,
         receivedAt,
-        ...snapshot({ mount, receivedAt }),
+        ...snapshot({ mount, receivedAt }, message.revision),
         durationSec: message.durationSec ?? 0,
         audioUrl: url,
         mount,
