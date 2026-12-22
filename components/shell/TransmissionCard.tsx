@@ -6,6 +6,7 @@ import { findFeed } from "@/lib/feeds";
 import { instructionChips } from "./instructionChips";
 import { usePreferences } from "./preferences";
 import { StudentNotes } from "./StudentNotes";
+import { Wording } from "./Wording";
 
 type SelectAircraft = (aircraft: AircraftSelection) => void;
 
@@ -208,11 +209,7 @@ function GroundedCard({
         )}
       </div>
 
-      <p className="mt-1 text-[0.82rem] leading-snug text-text">
-        {grounded.corrected === null ? (
-          <><span className="mr-1 text-xs text-text-dim">Original</span> {grounded.original}</>
-        ) : grounded.corrected}
-      </p>
+      <Wording key={grounded.original} original={grounded.original} corrected={grounded.corrected} />
 
       {suggestion ? (
         <Note>

@@ -102,3 +102,27 @@ test("new search results follow live except while reading older matches at the c
   await latest.click();
   await expect(matches.last()).toBeInViewport();
 });
+
+test("compare the original and corrected words for just one turn on a phone", async ({ page }) => {
+  const uncertain = { ...takeoff, corrected: null, match: "low_confidence", confidence: 0.5 };
+  const turns = [hold, uncertain];
+  await page.route("**/api/ground", route => route.fulfill({ json: { transmissions: turns } }));
+  const receive = await simulatedReceiver(page, () => turns.map(turn => turn.original).join(" "));
+  await receive(3);
+  await page.setViewportSize({ width: 320, height: 655 });
+  await page.getByRole("button", { name: /Transcript 1/ }).click();
+  const compare = page.getByRole("button", { name: "Compare wording" });
+  await expect(compare).toHaveCount(1);
+  await compare.click();
+  const group = page.getByRole("group", { name: "Transcript comparison" });
+  const [left, right] = await group.locator("p").all();
+  await expect(left).toHaveText(hold.original);
+  await expect(right).toHaveText(hold.corrected!);
+  await expect(right.locator("mark")).toHaveText(["N5432L,", "30."]);
+  expect((await left.boundingBox())!.x).toBeLessThan((await right.boundingBox())!.x);
+  await expect(group).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(/Low confidence/)).toBeVisible();
+  await page.getByRole("button", { name: "Close comparison" }).click();
+  await expect(group).toHaveCount(0);
+  await expect(page.getByText(hold.corrected!, { exact: true })).toBeVisible();
+});
