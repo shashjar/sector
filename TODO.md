@@ -96,7 +96,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 - [ ] Click a matched callsign in the transcript to highlight the aircraft on the map
 - [ ] Lower live audio during replay, keep capturing new transmissions and restore the previous volume when replay ends
-- [ ] Cancel obsolete transcription and matching requests when changing feeds or removing clips
+- [ ] Abort in-flight transcription and matching requests when changing feeds or removing clips
 - [ ] Bound the processing queue and show when transcription is falling behind live audio
 - [ ] Keep following new transmissions once the list reaches 60 unless I've scrolled up
 - [ ] Retry failed clips and allow manual transcription of clips captured in replay-only mode
@@ -106,6 +106,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [ ] Add previous and next clip controls, a playback progress bar and seeking within a clip
 - [ ] Bookmark transmissions for the current session
 - [ ] Let users flag incorrect callsigns and transcript errors
+- [x] Drop queued clips and ignore late results after a retune or when a clip falls off the list
 
 ## Receiver Directory and Coverage
 
@@ -153,9 +154,10 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [ ] Return clear errors to users without exposing raw model provider responses
 - [ ] Verify permissions for redistributing, processing and retaining LiveATC audio before expanding public availability
 - [ ] Explain that traffic and weather can be delayed and that AI transcripts and runway suggestions are for information only
-- [ ] Document which audio and data go to external services and how long they are retained
+- [ ] Document what traffic, weather and matching data go to external services and how long each service retains audio and data
 - [ ] Review attribution and usage requirements for each data provider
 - [x] Limit audio uploads to 2 MiB even when the request arrives in chunks
+- [x] Explain in the README what LiveATC sees when I tune in and when audio clips leave the browser
 
 ## Performance and Reliability
 
@@ -193,8 +195,9 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 
 - [ ] Log failed upstream requests with the service, operation, elapsed time and HTTP status or underlying error code
   - [ ] For traffic and weather, flag timeouts and rate limits. For transcription and grounding, include the model that failed.
-- [ ] Skip successful polls and normal disconnects, log repeated failures only once per outage and keep audio, transcripts and credentials out of logs
+- [ ] For traffic, weather, transcription and matching, skip successful polls, warn once per outage and keep audio, transcripts and credentials out of logs
 - [x] Warn in the browser console when audio setup or capture fails. On stream failure, log the mount, connection or read stage, HTTP status when available and whether the request timed out.
+- [x] Skip normal stops and repeated stream failures during retries. Keep audio and credentials out of playback logs.
 
 ## Data and Analytics
 
@@ -215,12 +218,13 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 - [ ] Add a browser test that switches layers, tunes a feed, replays a clip and retunes while transcription is in progress
 - [x] Test ambiguous abbreviated callsigns and rejected callsigns that remain in corrected text
 - [x] Test grounding failures after successful transcription
-- [ ] Test queue cancellation and switching to replay-only mode
+- [ ] Test queue cancellation and switching to replay-only mode with transcription requests already in flight
 - [x] Add regression tests for Ground vs. Tower labels
 - [x] Test callsign matching across pans, zooms, expired positions, failed refreshes and rapid retuning
 - [ ] Run tests, lint and a production build on every pull request
 - [ ] Compare callsign and runway accuracy before and after grounding on a fixed set of labeled clips
-- [ ] Test audio capture, backgrounding, reconnects and replay in Safari, Chrome, Firefox and on iOS
+- [ ] Test capture, reconnects and replay in Safari, Firefox and on iOS
+- [ ] Check playback and capture after backgrounding and resuming in Chrome, Safari, Firefox and on iOS
 - [ ] Check memory use, audio object URL cleanup and reconnects over multi-hour sessions
 - [ ] Add visual regression tests for dense traffic and small screens
 - [x] Reproduce the Dec 21 KSQL incident with the cached August METAR and verify that stale conditions and runway suggestions disappear
@@ -228,4 +232,7 @@ Keep this barebones. Start with Vercel's existing logs and only add telemetry th
 - [x] Test incomplete METARs, missing visibility and absent cloud reports
 - [x] Test stalled streams, blocked autoplay, reconnects and rapid retuning
 - [x] Add regression tests for audio segmentation and WAV encoding
-- [x] Verify KSFO capture and replay in WebKit past the old five-minute proxy limit on one connection
+- [x] Verify live capture, reconnects and replay in Chrome and WebKit. Both kept a single KSFO stream open past the old five-minute proxy limit.
+- [x] Switch between Sectional, Satellite and Street without interrupting audio. Chrome captured 45 KSFO clips in 10 minutes 39 seconds and replayed the newest clip.
+- [x] Verify replay-only mode captures clips without sending transcription or matching requests
+- [x] Check clip cleanup in WebKit with 65 clips. Keep the newest 60, release the oldest five and release the rest on retune.
