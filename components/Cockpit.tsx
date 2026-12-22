@@ -286,6 +286,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
               key={airport.ident}
               hasClips={segmenter.transmissions.length > 0}
               airport={airport}
+              position={airports?.byIdent.get(airport.ident)?.position}
               elevation={airports?.byIdent.get(airport.ident)?.elevationFt ?? null}
               frequencies={frequencies ? frequencies[airport.ident] ?? [] : frequencies}
               tunedMount={tuner.feed?.mount ?? null}

@@ -13,6 +13,13 @@ export interface RunwayAxis {
 
 export const EXTENT_NM = [3, 5, 10, 15] as const;
 export const MARKERS_NM = [0.5, 1, 2, 5] as const;
+export const RING_RADII = [[1, 3, 5], [2, 5, 10], [5, 10, 20]] as const;
+
+export interface Rings {
+  airport: string;
+  origin: LonLat;
+  radii: typeof RING_RADII[number];
+}
 
 export interface Extension extends RunwayAxis {
   length: typeof EXTENT_NM[number];
@@ -57,8 +64,41 @@ function point(origin: LonLat, direction: number, miles: number): LonLat {
 
 export type GuideFeatures = GeoJSON.FeatureCollection<GeoJSON.LineString | GeoJSON.Point>;
 
-export function extensionEnd({ origin, outward, length }: Extension) {
-  return point(origin, outward, length);
+export function ringGeometry({ origin, radii }: Rings): GuideFeatures {
+  const features: GuideFeatures["features"] = [];
+  for (const nm of radii) {
+    const coordinates: LonLat[] = [];
+    for (let degrees = 0; degrees < 360; degrees += 2) {
+      coordinates.push(point(origin, degrees, nm));
+    }
+    coordinates.push(coordinates[0]);
+    features.push({
+      type: "Feature", properties: { ring: true }, geometry: { type: "LineString", coordinates },
+    });
+    // Label opposing arcs so at least one side can remain in view when zoomed.
+    for (const degrees of [46, 226]) {
+      features.push({
+        type: "Feature", properties: { ring: true, label: `${nm} NM` },
+        geometry: { type: "Point", coordinates: coordinates[degrees / 2] },
+      });
+    }
+  }
+  return { type: "FeatureCollection", features };
+}
+
+export function guideBounds(features: GuideFeatures): [LonLat, LonLat] | null {
+  let west = Infinity, east = -Infinity, north = -Infinity, south = Infinity;
+  for (const { geometry } of features.features) {
+    if (geometry.type !== "LineString") continue;
+    for (const [longitude, lat] of geometry.coordinates) {
+      const lon = Number.isFinite(west) ? longitude + 360 * Math.round((west - longitude) / 360) : longitude;
+      west = Math.min(west, lon);
+      east = Math.max(east, lon);
+      north = Math.max(north, lat);
+      south = Math.min(south, lat);
+    }
+  }
+  return Number.isFinite(west) ? [[west, south], [east, north]] : null;
 }
 
 export function extensionGeometry(guide: Extension): GuideFeatures {
@@ -74,7 +114,11 @@ export function extensionGeometry(guide: Extension): GuideFeatures {
     if (nm % interval === 0 || nm === length) {
       features.push({
         type: "Feature",
-        properties: { label: nm === length ? `${guide.end} · ${nm} NM` : `${nm} NM` },
+        properties: {
+          label: nm === length ? `${guide.end} · ${nm} NM` : `${nm} NM`,
+          // Point text away from the field when rings zoom the map out.
+          anchor: outward < 180 ? "left" : "right", priority: -nm,
+        },
         geometry: { type: "Point", coordinates },
       });
     }

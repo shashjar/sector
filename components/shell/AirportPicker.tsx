@@ -5,9 +5,10 @@ import { ShareMapButton } from "@/components/scope/ShareMap";
 import type { AirportGuides } from "@/components/scope/useAirportGuides";
 import frequencyData from "@/public/data/frequencies.meta.json";
 import airportData from "@/public/data/airspace.meta.json";
-import type { Frequency } from "@/lib/airspace";
+import type { Frequency, LonLat } from "@/lib/airspace";
 import { PracticeLink } from "./PracticeLink";
 import { AirportRunways } from "./AirportRunways";
+import { DistanceRings } from "./DistanceRings";
 import { AirportProcedures } from "./AirportProcedures";
 
 export interface SelectedAirport {
@@ -21,6 +22,7 @@ interface AirportPickerProps {
   hasClips: boolean;
   airport: SelectedAirport;
   elevation: number | null;
+  position?: LonLat;
   frequencies: Frequency[] | null | undefined;
   tunedMount: string | null;
   onTune: (feed: Feed) => void;
@@ -36,6 +38,7 @@ export function AirportPicker({
   hasClips,
   airport,
   elevation,
+  position,
   frequencies,
   tunedMount,
   onTune,
@@ -104,6 +107,9 @@ export function AirportPicker({
       )}
 
       <AirportRunways ident={airport.ident} elevation={elevation} guides={mapReady ? guides : null} onClose={onClose} />
+      {mapReady && position && (
+        <DistanceRings airport={airport.ident} position={position} guides={guides} onClose={onClose} />
+      )}
       <AirportProcedures ident={airport.ident} />
 
       <div className="border-t border-border px-3 py-3">

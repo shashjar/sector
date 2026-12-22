@@ -4,12 +4,32 @@ import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { expect, it } from "vitest";
 
 import { guideLayers } from "@/components/scope/GuideLayers";
-import { extensionEnd, extensionGeometry, runwayAxes, type Extension } from "./mapGuides";
+import { extensionGeometry, guideBounds, RING_RADII, ringGeometry, runwayAxes, type Extension } from "./mapGuides";
 import type { RunwayData } from "./runwayIndex";
 
 const collection: RunwayData["collection"] = JSON.parse(readFileSync("public/data/runways.geojson", "utf8"));
 const [r12, r30] = runwayAxes(collection, "KSQL");
 const guide: Extension = { ...r30, length: 5, interval: 1 };
+const extensionEnd = (extension: Extension) => extensionGeometry(extension).features.at(-1)!.geometry.coordinates as number[];
+
+it("draws closed rings at the requested distances from the airport, even across the date line", () => {
+  const origin: [number, number] = [179.99, 68];
+  const radii = RING_RADII[2];
+  const data = ringGeometry({ airport: "TEST", origin, radii });
+  const lines = data.features.map((item) => item.geometry).filter((geometry) => geometry.type === "LineString");
+  expect(lines).toHaveLength(3);
+  for (const [index, { coordinates }] of lines.entries()) {
+    expect(coordinates[0]).toEqual(coordinates.at(-1));
+    for (const point of coordinates) {
+      expect(distance(origin, point, { units: "nauticalmiles" })).toBeCloseTo(radii[index], 6);
+    }
+  }
+  const [[west, south], [east, north]] = guideBounds(data)!;
+  expect(east).toBeGreaterThan(180);
+  expect(east - west).toBeLessThan(2);
+  expect(north - south).toBeCloseTo(2 / 3, 2);
+  expect(guideBounds({ type: "FeatureCollection", features: [] })).toBeNull();
+});
 
 it("projects outward from each runway end along the surveyed line", () => {
   expect(r12.end).toBe("12");

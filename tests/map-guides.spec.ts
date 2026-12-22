@@ -63,3 +63,24 @@ test("draw and clear one surveyed runway extension on mobile", async ({ page }) 
   await expect(approximate).toContainText("Approximate centerline");
   await expect(approximate.getByText("Extend a runway centerline")).toHaveCount(0);
 });
+
+test("rings work alongside a centerline and move to a field without runway geometry", async ({ page }) => {
+  await page.goto("/");
+  const panel = await airport(page, "KSQL");
+  await panel.getByText("Extend a runway centerline").click();
+  await panel.getByRole("button", { name: "Show runway 12 extension" }).click();
+  await airport(page, "KSQL");
+  await panel.getByText("Distance rings", { exact: true }).click();
+  await panel.getByRole("button", { name: "Show 1, 3, 5 NM rings" }).click();
+  await expect(page.getByRole("button", { name: "Clear KSQL runway 12 centerline and distance rings" })).toBeVisible();
+  const ring = [242, 206, 148];
+  await expect.poll(() => guidePixels(page, ring)).toBeGreaterThan(200);
+  const other = await airport(page, "01FL");
+  await expect(other).toContainText("No runway geometry");
+  await other.getByText("Distance rings", { exact: true }).click();
+  await other.getByRole("button", { name: "Show 2, 5, 10 NM rings" }).click();
+  await expect(page.getByRole("button", { name: "Clear 01FL distance rings" })).toBeVisible();
+  await expect.poll(() => guidePixels(page, ring)).toBeGreaterThan(200);
+  await page.getByRole("button", { name: "Clear 01FL distance rings" }).click();
+  await expect.poll(() => guidePixels(page, ring)).toBeLessThan(10);
+});
