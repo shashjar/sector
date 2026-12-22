@@ -6,12 +6,10 @@ This is a living list of features I've built and things I'd like to add or impro
 
 Start here when choosing what to work on next. Within each section, open tasks run from highest to lowest priority. Completed work stays with its feature.
 
-1. [x] [Search for an airport](#map) and [browse available receivers](#receiver-directory-and-coverage)
-2. [Limit AI usage and costs](#production-and-costs)
-3. [Improve transcript accuracy and show uncertainty](#transcription-and-callsign-matching)
-4. [Build the Aeronautical layer](#map)
-5. [Expand weather details](#weather) and [airport information](#airport-information)
-6. [Add student pilot listening practice](#learning-and-training)
+1. [Improve transcript accuracy and show uncertainty](#transcription-and-callsign-matching)
+2. [Build the Aeronautical layer](#map)
+3. [Expand weather details](#weather) and [airport information](#airport-information)
+4. [Prepare for lessons, chair-fly and debrief flights](#learning-and-training)
 
 ## ATC Audio
 
@@ -146,11 +144,9 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [ ] Link to airport diagrams and published approach procedures
 - [x] Click an airport to see its published frequencies and available LiveATC feeds
 
-## Production and Costs
+## Production
 
-- [ ] Apply server-side usage limits to transcription and grounding requests
-- [ ] Set AI Gateway spending thresholds and alerts and track transcription cost per listening hour
-- [ ] Fall back to replay-only mode when the AI budget is exhausted or transcription is unavailable. Explain when AI Gateway is unconfigured.
+- [ ] Fall back to replay-only mode when transcription is unavailable. Explain when AI Gateway is unconfigured.
 - [ ] Validate the full request body and limit its size in `/api/ground`
 - [ ] Validate uploaded audio format and duration before submitting it to the model
 - [ ] Return clear errors to users without exposing raw model provider responses
@@ -183,13 +179,98 @@ Start here when choosing what to work on next. Within each section, open tasks r
 
 ## Learning and Training
 
+Start with one lesson I can rehearse at home, fly with my instructor and revisit afterward. Build the first version around a student pilot flying a single-engine airplane at KSQL. Let me change the airplane, airport and lesson as I progress.
+
+### First complete lesson at San Carlos
+
+- [ ] Let me pick KSQL on the map and start a pattern lesson with my airplane, callsign, starting ramp and instructor's goals
+- [ ] Walk me through a briefing, preflight, start, taxi, run-up, departure, one circuit, landing, taxi back and shutdown
+- [ ] Pause before each decision and let me point to the next control, say the call or draw the next leg before showing a hint
+- [ ] On the second circuit, put traffic on the runway and let me rehearse a go-around, the radio call and how I'd rejoin the pattern
+- [ ] Let me replay just the part I struggled with, try it without prompts and save one question for my instructor
+- [ ] Make the entire lesson work with scripted traffic and radio calls when no receiver, weather report or transcription service is available
+
+### Prepare for my next lesson
+
+- [ ] Turn my instructor's notes or a syllabus entry into a lesson plan with prerequisites, reading, maneuvers, common mistakes and completion standards
+- [ ] Build a one-page kneeboard sheet with my goals, airport diagram, frequencies, practice area, checkpoints, expected calls and open questions
+- [ ] Save a profile for each airplane I fly with its panel photo, installed equipment, fuel system, limitations, reference speeds and checklist revision
+- [ ] Link airplane-specific steps and numbers to the applicable flight manual, supplements or school checklist. Flag missing or conflicting values for instructor review.
+- [ ] Quiz me on pilot readiness, aircraft documents, inspections and equipment discrepancies using the airplane and flight I've planned
+- [ ] Compare my personal minimums and instructor limits with the scenario. Ask what would make me delay, change the lesson or stay on the ground.
+- [ ] Save the briefing I practiced with and highlight changes in weather, runway closures, notices and restrictions before the lesson
+
+### Chair-fly the cockpit and maneuvers
+
+- [ ] Let me mark controls and instruments on a cockpit photo, then practice locating them from the pilot's seat with labels hidden
+- [ ] Rehearse a walkaround with photos and planted discrepancies. Ask what I'd inspect, why it matters and where I'd check an unfamiliar finding.
+- [ ] Practice flows from memory, verify them against my checklist and resume after an interruption without losing my place
+- [ ] Let me tune and swap radios, adjust the audio panel, set the transponder and load or amend a GPS route on a practice panel
+- [ ] Build maneuver cards for climbs, descents, steep turns, slow flight, stalls, ground reference maneuvers and basic instrument flight
+  - [ ] Have me brief the objective, clearing checks, entry, outside references, instrument scan, recovery and common errors
+  - [ ] Pause mid-maneuver and ask what I should see, what changed and how I'd recognize and correct a developing error
+- [ ] Rehearse normal, crosswind, short-field and soft-field takeoffs and landings. Let me compare sight pictures, energy management and reasons to discontinue an approach.
+- [ ] Support guided practice, unprompted rehearsal and a five-minute drill starting at any phase of flight
+
+### Learn an airport and build a traffic picture
+
+- [ ] Trace a simulated taxi clearance from parking on an airport diagram, mark hold-short points and runway crossings, then compare my route with the clearance
+- [ ] Practice amended taxi instructions, a missed turn, unfamiliar signs and markings, hot spots and asking for progressive taxi
+- [ ] Draw traffic pattern legs around an airport and let me rehearse either traffic direction, entries, departures, sequencing and runway changes
+- [ ] Show a pilot's-eye view of landmarks, runway geometry and nearby terrain. Ask me to identify the airport, runway and traffic before revealing labels.
+- [ ] Freeze a traffic scenario, hide the targets and have me place other aircraft using the calls I heard. Reveal their positions and replay the sequence.
+- [ ] Rehearse arrivals and departures at both towered and non-towered fields, including an unfamiliar airport at night
+
+### Listen and talk on the radio
+
 - [ ] Let me hide the transcript, listen to a clip and reveal the text when I'm ready
 - [ ] Add listening exercises that ask for the callsign, runway or instruction before revealing the transcript
 - [ ] Pair controller instructions with pilot readbacks when the match is reliable
+- [ ] Pause after a controller call, let me record my own readback and play it alongside the actual reply. Flag uncertain transcripts before using them for feedback.
+- [ ] Give me a simulated push-to-talk radio with other traffic, frequency changes and a controller that responds to what I actually say
+- [ ] Practice copying ATIS, making first contact, requesting flight following, handling handoffs, giving position reports and making CTAF calls
+- [ ] Mix in similar callsigns, blocked transmissions and amended instructions. Let me ask for clarification, say unable or request more time.
+- [ ] Compare callsign, runway, hold-short instructions, heading, altitude, frequency and squawk with the scenario. Accept equivalent phrasing and explain consequential omissions.
 - [ ] Add a student pilot mode with ATC terms, expanded abbreviations and instruction explanations on demand
 - [ ] Show phonetic callsign spellings and explain how to read aircraft data blocks
-- [ ] Draw traffic pattern legs around an airport
 - [ ] Offer a guided first session at a busy airport that shows how to tune in and follow an aircraft
+
+### Plan and rehearse a cross-country
+
+- [ ] Draw a route on the sectional and have me explain my checkpoints, altitudes, terrain clearance, airspace transitions, communication plan and diversion options
+- [ ] Build a weather briefing exercise using METARs, TAFs, winds aloft, pilot reports and advisories. Ask how conditions might change by each checkpoint and the return flight.
+- [ ] Have me find relevant NOTAMs and temporary flight restrictions, explain their effect and revise the plan
+- [ ] Let me work out weight and balance, density altitude, takeoff and landing performance, climb, fuel burn and reserves before revealing the calculation steps and sources
+- [ ] Change a passenger, baggage, fuel load, temperature or runway and show which margins changed. Flag inputs outside the published performance data.
+- [ ] Build a navigation log by hand, then check wind correction, heading, groundspeed, time and fuel for each leg
+- [ ] Fly the route on the map with the ownship symbol hidden. Use landmarks, time and heading to estimate position, then compare with the simulated track.
+- [ ] Introduce a stronger headwind, a lowering ceiling, a closed destination or a lost checkpoint. Have me choose when to turn back, divert or land and update the plan.
+
+### Practice judgment and emergencies
+
+- [ ] Let my instructor or me create branching scenarios with a hidden event, a decision point and several defensible outcomes
+- [ ] Rehearse a rejected takeoff, engine trouble at different phases of flight, electrical faults, radio failure, deteriorating visibility and a passenger emergency
+- [ ] Pause at the first symptom and ask what I noticed, what needs attention first, what can wait and which checklist applies
+- [ ] Add distractions, fatigue, a rushed departure or pressure to get home. Replay the same decision with one condition changed and compare my reasoning.
+- [ ] Let me brief a passenger, coordinate with another pilot, explain a change of plan and practice asking ATC for help
+
+### Debrief, prepare for a checkride and stay proficient
+
+- [ ] Save a session timeline with my route, decisions, calls, missed checks and hints. Jump from each debrief note to the moment it happened.
+- [ ] After a real lesson, import my own flight track, compare it with the plan and add instructor feedback at specific points. Mark gaps where the track cannot explain what happened.
+- [ ] Keep a practice journal of what went well, what surprised me and what to repeat. Carry unresolved items into the next lesson brief.
+- [ ] Map exercises to the [FAA Airman Certification Standards](https://www.faa.gov/training_testing/testing/acs) and track knowledge, risk management and skills separately. Leave in-air performance assessments to my instructor.
+- [ ] Run a mock oral around a flight I planned. Ask follow-up questions, let me look up an answer and link feedback to the relevant source and edition.
+- [ ] Build short review sessions from recurring mistakes, topics I haven't practiced lately and upcoming solo, cross-country, checkride or flight review goals
+- [ ] Add recurrent practice for returning after a break, switching airplanes or avionics, carrying passengers and visiting unfamiliar or challenging airports
+- [ ] Add instrument scenarios for copying a clearance, briefing a departure or approach, holding, changing an approach and flying a missed approach
+
+### Keep practice separate from live operations
+
+- [ ] Clearly label simulated traffic, weather, calls and clearances throughout a session. Keep practice audio separate from live receivers and microphone recordings local by default.
+- [ ] Show the source, effective date and age of charts and reports. Distinguish saved scenarios from current conditions and link to official briefing sources.
+- [ ] Ground explanations in the [Airplane Flying Handbook](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook), [Pilot's Handbook of Aeronautical Knowledge](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/phak) and the applicable aircraft documents. Let me flag questionable feedback for my instructor.
+- [ ] Keep practice history separate from logged flight time, endorsements, currency and instructor sign-offs
 
 ## Monitoring and Debugging
 
