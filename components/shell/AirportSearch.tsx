@@ -3,7 +3,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { searchAirports, type Airport, type AirportIndex } from "@/lib/airportIndex";
-import type { Feed } from "@/lib/feeds";
+import { findFeed, type Feed } from "@/lib/feeds";
+import { clearRecent, useSavedAirports } from "./savedAirports";
 
 interface AirportSearchProps {
   airports: AirportIndex | null;
@@ -14,28 +15,52 @@ interface AirportSearchProps {
 }
 
 const RESULT_LIMIT = 40;
+const views = ["Receivers", "Favorites", "Recent"] as const;
+type BrowseView = typeof views[number];
+type Option = { airport: Airport; feed?: Feed };
+
+function optionKey({ airport, feed }: Option) {
+  return feed ? `feed-${feed.mount}` : `field-${airport.ident}`;
+}
 
 export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onChoose }: AirportSearchProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(-1);
+  const [view, setView] = useState<BrowseView>("Receivers");
+  const [selection, setSelection] = useState<string | null>(null);
+  const { favorites, recent } = useSavedAirports();
+  const searching = !!query.trim();
+  const showingRecent = !searching && view === "Recent";
   const input = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const listId = useId();
 
   // One keyboard sequence across airport rows and their individual feed controls.
   const { groups, options, total } = useMemo(() => {
-    const matches = airports ? searchAirports(airports, query) : [];
-    const options: { airport: Airport; feed?: Feed }[] = [];
-    const groups = matches.slice(0, RESULT_LIMIT).map((airport) => {
+    const options: Option[] = [];
+    if (!airports) return { groups: [], options, total: 0 };
+    if (showingRecent) {
+      for (const mount of recent) {
+        const feed = findFeed(mount);
+        const airport = feed && airports.byIdent.get(feed.airport);
+        if (airport) options.push({ airport, feed });
+      }
+      return { groups: [], options, total: options.length };
+    }
+    const matches = !searching && view === "Favorites"
+      ? favorites.flatMap((ident) => airports.byIdent.get(ident) ?? [])
+      : searchAirports(airports, query);
+    const groups = (searching ? matches.slice(0, RESULT_LIMIT) : matches).map((airport) => {
       const start = options.length;
       options.push({ airport });
       for (const feed of airport.feeds) options.push({ airport, feed });
       return { airport, start };
     });
     return { groups, options, total: matches.length };
-  }, [airports, query]);
+  }, [airports, favorites, query, recent, searching, showingRecent, view]);
 
+  // Keep keyboard focus on the same choice if another tab changes the library.
+  const active = selection ? options.findIndex((option) => optionKey(option) === selection) : searching ? 0 : -1;
   const activeId = options[active] ? `${listId}-${active}` : undefined;
   useEffect(() => {
     if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
@@ -44,7 +69,8 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
   function close() {
     setOpen(false);
     setQuery("");
-    setActive(-1);
+    setSelection(null);
+    setView("Receivers");
   }
 
   useEffect(() => {
@@ -65,20 +91,31 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
     close();
   }
 
+  function browse(next: BrowseView, keyboard: boolean) {
+    setOpen(true);
+    setView(next);
+    setSelection(null);
+    // Let touch users browse with the chevron without raising a soft keyboard.
+    if (keyboard || !window.matchMedia("(pointer: coarse)").matches) {
+      input.current?.focus({ preventScroll: true });
+    }
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing) return;
     const { key } = event;
     if (key === "Escape") {
       close();
     } else if (key === "Enter") {
-      if (open) choose(Math.max(0, active));
-      else setOpen(true);
+      if (!open) setOpen(true);
+      else if (active >= 0) choose(active);
+      else if (!selection && !showingRecent) choose(0);
     } else if (key === "ArrowDown" || key === "ArrowUp") {
       setOpen(true);
       const count = options.length;
       if (!count) return;
-      if (key === "ArrowDown") setActive((active + 1) % count);
-      else setActive(active <= 0 ? count - 1 : active - 1);
+      const next = key === "ArrowDown" ? (active + 1) % count : active <= 0 ? count - 1 : active - 1;
+      setSelection(optionKey(options[next]));
     } else {
       return;
     }
@@ -95,16 +132,18 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
     };
   }
 
-  const searching = !!query.trim();
   const heading = !airports ? "Loading airports…"
+    : showingRecent ? "Recently tuned"
     : !total ? "No airports found"
-    : !searching ? `Receivers · ${total} airports`
-    : total > RESULT_LIMIT ? `First ${RESULT_LIMIT} of ${total} airports`
+    : searching && total > RESULT_LIMIT ? `First ${RESULT_LIMIT} of ${total} airports`
     : `${total} airport${total === 1 ? "" : "s"}`;
 
   return (
     <div
       ref={root}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) close();
+      }}
       className="absolute top-3 left-3 z-20 flex max-h-[calc(100%-1.5rem)] w-[21rem] max-w-[calc(100%-1.5rem)] flex-col gap-1.5"
     >
       {loadFailed ? (
@@ -135,12 +174,11 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
               value={query}
               onFocus={() => setOpen(true)}
               onClick={() => setOpen(true)}
-              onBlur={close}
               onChange={(event) => {
                 const value = event.target.value;
                 setOpen(true);
                 setQuery(value);
-                setActive(value.trim() ? 0 : -1);
+                setSelection(null);
               }}
               onKeyDown={onKeyDown}
             />
@@ -151,12 +189,9 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
             disabled={!airports}
             aria-label={open ? "Close airport search" : "Browse receivers"}
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
+            onClick={(event) => {
               if (open) close();
-              else {
-                input.current?.focus();
-                setOpen(true);
-              }
+              else browse("Receivers", event.detail === 0);
             }}
             className="h-full px-3 text-text-dim hover:text-text"
           >
@@ -171,25 +206,104 @@ export function AirportSearch({ airports, loadFailed, onRetry, tunedMount, onCho
         <div
           className="flex min-h-0 flex-col overflow-hidden rounded border border-border-strong bg-surface shadow-xl"
           onMouseDown={(event) => event.preventDefault()}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              input.current?.focus();
+              close();
+              event.preventDefault();
+            }
+          }}
         >
-          <div className="flex items-center justify-between border-b border-border px-3 py-2">
-            <span role="status" className="label">{heading}</span>
-            <span aria-hidden="true" className="font-mono text-[0.68rem] text-text-dim">↑ ↓ · Enter · Esc</span>
-          </div>
-          <div id={listId} role="listbox" aria-label="Airports and receivers" className="max-h-[28rem] overflow-y-auto overscroll-contain divide-y divide-border">
-            {groups.map(({ airport, start }) => (
-              <AirportGroup
-                key={airport.ident}
-                airport={airport}
-                start={start}
-                optionProps={optionProps}
-                tunedMount={tunedMount}
-              />
-            ))}
+          {!searching && (
+            <div role="group" aria-label="Browse airports" className="grid shrink-0 grid-cols-3 gap-1 border-b border-border p-1">
+              {views.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={(event) => browse(name, event.detail === 0)}
+                  aria-pressed={name === view}
+                  aria-controls={listId}
+                  className="h-8 rounded text-xs font-medium text-text-dim hover:bg-surface-2 aria-pressed:bg-accent-wash aria-pressed:text-accent pointer-coarse:h-10"
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+          <div key={searching ? "search" : view} className="max-h-[30rem] overflow-y-auto overscroll-contain">
+            {!total && !searching && view !== "Receivers" ? (
+              <p role="status" className="px-3 py-4 text-xs leading-relaxed text-text-dim">
+                {showingRecent
+                  ? "The last six receivers you tune will appear here on this device."
+                  : "Select the star in an airport’s details to save it on this device."}
+              </p>
+            ) : (
+              <div className="flex min-h-8 shrink-0 items-center justify-between gap-1 border-b border-border px-3">
+                <span role="status" className="label">{heading}</span>
+                {showingRecent ? (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      browse("Recent", event.detail === 0);
+                      clearRecent();
+                    }}
+                    className="min-h-9 text-xs text-text-dim hover:text-text"
+                  >
+                    Clear history
+                  </button>
+                ) : (
+                  <span aria-hidden="true" className="font-mono text-[0.68rem] text-text-dim">↑ ↓ · Enter · Esc</span>
+                )}
+              </div>
+            )}
+            <div id={listId} role="listbox" aria-label="Airports and receivers" className="divide-y divide-border">
+              {showingRecent && options.map(({ airport, feed }, index) => feed && (
+                <RecentReceiver
+                  key={feed.mount}
+                  airport={airport}
+                  feed={feed}
+                  tunedMount={tunedMount}
+                  {...optionProps(index)}
+                />
+              ))}
+              {groups.map(({ airport, start }) => (
+                <AirportGroup
+                  key={airport.ident}
+                  airport={airport}
+                  start={start}
+                  optionProps={optionProps}
+                  tunedMount={tunedMount}
+                />
+              ))}
+            </div>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+function RecentReceiver({ airport, feed, tunedMount, ...props }: {
+  airport: Airport;
+  feed: Feed;
+  tunedMount: string | null;
+} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const tuned = feed.mount === tunedMount;
+  const positions = feed.positions.replaceAll(", ", " + ");
+  return (
+    <button
+      type="button"
+      {...props}
+      aria-label={`${tuned ? "Tuned to" : "Tune"} ${airport.ident} ${positions}`}
+      className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-surface-2 aria-selected:bg-accent-wash aria-selected:ring-1 aria-selected:ring-inset aria-selected:ring-accent"
+    >
+      <span aria-hidden="true" className="text-accent">{tuned ? "✓" : "▶"}</span>
+      <span className="min-w-0">
+        <span className="font-mono text-[0.82rem]">{airport.ident}</span> · {positions}
+        <span className="block truncate text-text-dim">{airport.name}</span>
+      </span>
+      {tuned && <span className="ml-auto text-accent">Tuned</span>}
+    </button>
   );
 }
 

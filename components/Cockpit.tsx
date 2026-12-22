@@ -24,6 +24,7 @@ import { useTranscriptVisibility } from "@/components/shell/useTranscriptVisibil
 import { TunerBar } from "@/components/shell/TunerBar";
 import { WeatherBar } from "@/components/shell/WeatherBar";
 import { Settings } from "@/components/shell/Settings";
+import { rememberReceiver } from "@/components/shell/savedAirports";
 import { useListeningShortcuts } from "@/components/shell/useListeningShortcuts";
 import { PreferencesContext, useDisplaySettings } from "@/components/shell/preferences";
 import { loadAirports, type Airport, type AirportCollection, type AirportIndex } from "@/lib/airportIndex";
@@ -210,6 +211,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
   }
 
   function handleTune(feed: Feed) {
+    rememberReceiver(feed);
     setOfferedFeed(null);
     if (feed.mount !== tuner.feed?.mount) {
       tuner.tune(feed);

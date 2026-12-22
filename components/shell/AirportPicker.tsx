@@ -10,6 +10,7 @@ import { PracticeLink } from "./PracticeLink";
 import { AirportRunways } from "./AirportRunways";
 import { DistanceRings } from "./DistanceRings";
 import { AirportProcedures } from "./AirportProcedures";
+import { toggleFavorite, useSavedAirports } from "./savedAirports";
 
 export interface SelectedAirport {
   ident: string;
@@ -46,6 +47,8 @@ export function AirportPicker({
 }: AirportPickerProps) {
   const feeds = feedsFor(airport.ident);
   const published = frequencies?.filter(isPublishedFrequency);
+  const favorite = useSavedAirports().favorites.includes(airport.ident);
+  const favoriteLabel = favorite ? `Remove ${airport.ident} from favorites` : `Add ${airport.ident} to favorites`;
 
   return (
     <section
@@ -55,8 +58,20 @@ export function AirportPicker({
       <header className="sticky top-0 flex items-start justify-between gap-2 border-b border-border bg-surface px-3 py-2">
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[0.82rem] text-text">{airport.ident}</p>
-          <p className="truncate text-[0.75rem] text-text-dim">{airport.name}</p>
+          <p className="line-clamp-2 text-[0.75rem] leading-snug text-text-dim">{airport.name}</p>
         </div>
+        <button
+          type="button"
+          onClick={() => toggleFavorite(airport.ident)}
+          aria-label={favoriteLabel}
+          title={favoriteLabel}
+          aria-pressed={favorite}
+          className="grid size-9 shrink-0 place-items-center rounded text-text-dim hover:bg-surface-2 hover:text-accent aria-pressed:text-accent"
+        >
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" fill={favorite ? "currentColor" : "none"}>
+            <path d="m12 2 3.1 6.5 7.1 1-5.1 5 .9 7-6-3.4-6 3.4 .9-7-5.1-5 7.1-1Z" />
+          </svg>
+        </button>
         {mapReady && <ShareMapButton className="shrink-0 @min-[640px]:hidden" />}
         <button
           type="button"

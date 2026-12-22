@@ -115,7 +115,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [ ] Automatically fall back to an alternate receiver covering the same frequencies when the configured feed is unavailable, starting with KLAX Tower #2
 - [ ] Let me listen to all available frequencies at an airport, prioritizing Tower, then Ground and ATIS where available
 - [ ] Add Bay Area receivers for KHAF, KCCR, KLVK, San Jose, Reid-Hillview and other nearby fields
-- [ ] Save favorite airports and recently tuned frequencies
+- [x] Save favorite airports and recently tuned frequencies
 
 ## Map
 
