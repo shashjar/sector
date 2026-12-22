@@ -232,8 +232,8 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 - [ ] Practice copying ATIS, making first contact, requesting flight following, handling handoffs, giving position reports and making CTAF calls
 - [ ] Mix in similar callsigns, blocked transmissions and amended instructions. Let me ask for clarification, say unable or request more time.
 - [ ] Compare callsign, runway, hold-short instructions, heading, altitude, frequency and squawk with the scenario. Accept equivalent phrasing and explain consequential omissions.
-- [ ] Add a student pilot mode with ATC terms, expanded abbreviations and instruction explanations on demand
-- [ ] Show phonetic callsign spellings and explain how to read aircraft data blocks
+- [x] Add a student pilot mode with ATC terms, expanded abbreviations and instruction explanations on demand
+- [x] Show phonetic callsign spellings and explain how to read aircraft data blocks
 - [ ] Offer a guided first session at a busy airport that shows how to tune in and follow an aircraft
 
 ### Plan and rehearse a cross-country

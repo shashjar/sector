@@ -40,6 +40,11 @@ function Preferences({ display: { value, update }, transcription, tuner }: Setti
       <fieldset className="mt-4">
         <legend className="label">Listening</legend>
         <label className={row}>
+          Student pilot mode
+          <input type="checkbox" className={checkbox} checked={value.student} onChange={e => update({ student: e.target.checked })} />
+        </label>
+        <p className="text-xs text-text-dim">Show study notes for ATC terms and callsigns in the transcript.</p>
+        <label className={row}>
           Live radio
           <input type="range" aria-label="Live radio volume" min={1} max={100} value={percent}
             onChange={e => tuner.setVolume({ percent: e.target.valueAsNumber, muted: false })}

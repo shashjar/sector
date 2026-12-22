@@ -5,6 +5,7 @@ import { useNow } from "@/components/useNow";
 import { findFeed } from "@/lib/feeds";
 import { instructionChips } from "./instructionChips";
 import { usePreferences } from "./preferences";
+import { StudentNotes } from "./StudentNotes";
 
 type SelectAircraft = (aircraft: AircraftSelection) => void;
 
@@ -148,6 +149,7 @@ function GroundedCard({
   onSelectAircraft?: SelectAircraft;
 }) {
   const chips = instructionChips(grounded.instructions);
+  const { student } = usePreferences();
   const { aircraftId, callsign, suggestion } = grounded;
   const badge = "rounded-sm bg-accent-wash px-1.5 py-0.5 font-mono text-[0.68rem] tracking-[0.04em] text-accent-bright";
 
@@ -236,6 +238,7 @@ function GroundedCard({
           ))}
         </div>
       ) : null}
+      {student && <StudentNotes turn={grounded} />}
     </div>
   );
 }
