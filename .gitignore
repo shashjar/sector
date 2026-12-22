@@ -46,3 +46,6 @@ next-env.d.ts
 # Playwright
 /test-results/
 /playwright-report/
+
+# FAA import scripts
+/scripts/__pycache__/

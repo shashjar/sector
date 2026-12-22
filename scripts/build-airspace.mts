@@ -17,7 +17,6 @@ import {
   runwayDesignator,
   type AirportProperties,
   type AirportSize,
-  type Frequency,
   type RunwayProperties,
 } from "../lib/airspace.ts";
 
@@ -87,17 +86,14 @@ async function main() {
     (row) => row.iso_country === "US" && row.type in SIZES,
   );
 
-  const frequenciesByAirport = new Map<string, Frequency[]>();
+  // OurAirports frequency metadata only informs field selection and the
+  // tower marker. Public channel assignments come from build-frequencies.py.
+  const withFrequencies = new Set<string>();
+  const withTower = new Set<string>();
   for (const row of frequencyRows) {
-    const mhz = num(row.frequency_mhz);
-    if (mhz === null) continue;
-    const list = frequenciesByAirport.get(row.airport_ident) ?? [];
-    list.push({
-      type: row.type,
-      description: row.description || row.type,
-      mhz,
-    });
-    frequenciesByAirport.set(row.airport_ident, list);
+    if (num(row.frequency_mhz) === null) continue;
+    withFrequencies.add(row.airport_ident);
+    if (row.type === "TWR") withTower.add(row.airport_ident);
   }
 
   /*
@@ -119,7 +115,7 @@ async function main() {
    */
   const airports = usAirports.filter(
     (row) =>
-      frequenciesByAirport.has(row.ident) ||
+      withFrequencies.has(row.ident) ||
       row.icao_code !== "" ||
       row.type === "large_airport" ||
       row.type === "medium_airport",
@@ -141,7 +137,6 @@ async function main() {
 
   const airportFeatures: GeoJSON.Feature<GeoJSON.Point, AirportProperties>[] = [];
   const runwayFeatures: GeoJSON.Feature<GeoJSON.LineString, RunwayProperties>[] = [];
-  const frequencies: Record<string, Frequency[]> = {};
 
   let surveyedCount = 0;
   let derivedCount = 0;
@@ -155,7 +150,6 @@ async function main() {
 
     const ident = row.ident;
     const airportRunways = runwaysByAirport.get(ident) ?? [];
-    const airportFrequencies = frequenciesByAirport.get(ident) ?? [];
 
     const geometries = airportRunways
       .map((runway) => {
@@ -192,7 +186,7 @@ async function main() {
       airportsWithoutGeometry += 1;
     }
 
-    const hasTower = airportFrequencies.some((frequency) => frequency.type === "TWR");
+    const hasTower = withTower.has(ident);
     const lengths = airportRunways
       .map((runway) => num(runway.length_ft))
       .filter((length): length is number => length !== null && length > 0);
@@ -232,10 +226,6 @@ async function main() {
         },
       });
     }
-
-    if (airportFrequencies.length > 0) {
-      frequencies[ident] = airportFrequencies;
-    }
   }
 
   await mkdir(OUT_DIR, { recursive: true });
@@ -248,7 +238,6 @@ async function main() {
       join(OUT_DIR, "runways.geojson"),
       JSON.stringify({ type: "FeatureCollection", features: runwayFeatures }),
     ),
-    writeFile(join(OUT_DIR, "frequencies.json"), JSON.stringify(frequencies)),
   ]);
 
   const towered = airportFeatures.filter((f) => f.properties.hasTower).length;
@@ -264,9 +253,7 @@ async function main() {
   );
   console.log(`    surveyed thresholds  ${surveyedCount}`);
   console.log(`    projected            ${derivedCount}`);
-  console.log(
-    `  frequencies.json    ${Object.keys(frequencies).length} airports  ${await size("frequencies.json")}`,
-  );
+  console.log("Refresh FAA channels with python3 scripts/build-frequencies.py YYYY-MM-DD.");
   console.log();
   console.log(
     `  ${underdetermined} runways have neither surveyed coordinates nor a published`,

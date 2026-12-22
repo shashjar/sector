@@ -55,6 +55,7 @@ npm test          # vitest
 npm run lint
 npm run build
 npm run build:airspace   # regenerate airport/runway data from OurAirports
+python3 scripts/build-frequencies.py 2026-11-26   # rebuild from a dated FAA cycle
 ```
 
 Models are swappable by environment variable through the AI Gateway, since one key reaches every provider:
@@ -91,6 +92,13 @@ synthetic tone. Regenerate the fixture with
 ```bash
 ffmpeg -f lavfi -i 'sine=frequency=440:sample_rate=22050:duration=1.5' -af 'apad=pad_dur=0.75' -b:a 16k -write_xing 0 tests/fixtures/tone.mp3
 ```
+
+### Airport frequencies
+
+The airport panel uses a dated FAA snapshot for study. It includes NAV-band
+weather broadcasts and military ATIS where published. Only civil COM channels
+are supplied to transcript matching. See the [frequency audit and rebuild guide](scripts/frequencies.md)
+for coverage, exclusions and sources.
 
 ### Aeronautical data
 

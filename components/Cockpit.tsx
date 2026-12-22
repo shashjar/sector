@@ -35,13 +35,16 @@ const EMPTY_AIRPORTS: AirportCollection = { type: "FeatureCollection", features:
  * Needed both for the airport panel and for the candidate set, so it is worth
  * caching across both rather than fetching per use.
  */
-let frequenciesCache: Promise<Record<string, Frequency[]>> | null = null;
-function loadFrequencies(): Promise<Record<string, Frequency[]>> {
+let frequenciesCache: Promise<Record<string, Frequency[]> | null> | null = null;
+function loadFrequencies(): Promise<Record<string, Frequency[]> | null> {
   frequenciesCache ??= fetch("/data/frequencies.json")
-    .then((response) => response.json() as Promise<Record<string, Frequency[]>>)
+    .then((response) => {
+      if (!response.ok) throw new Error("Frequencies unavailable");
+      return response.json() as Promise<Record<string, Frequency[]>>;
+    })
     .catch(() => {
       frequenciesCache = null;
-      return {};
+      return null;
     });
   return frequenciesCache;
 }
@@ -68,7 +71,7 @@ export function Cockpit() {
   const [selected, setSelected] = useState<SelectedAirport | AircraftSelection | null>(null);
   const airport = selected && "ident" in selected ? selected : null;
   const aircraft = selected && "id" in selected ? selected : null;
-  const [frequencies, setFrequencies] = useState<Record<string, Frequency[]>>({});
+  const [frequencies, setFrequencies] = useState<Record<string, Frequency[]> | null>();
   const [airports, setAirports] = useState<AirportIndex | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const transcription = useTranscriptionMode();
@@ -111,7 +114,7 @@ export function Cockpit() {
         ident,
         position,
         runways: runways.get(ident) ?? [],
-        frequencies: allFrequencies[ident] ?? [],
+        frequencies: allFrequencies?.[ident] ?? [],
       });
     });
     return () => {
@@ -225,7 +228,7 @@ export function Cockpit() {
             <AirportPicker
               key={airport.ident}
               airport={airport}
-              frequencies={frequencies[airport.ident] ?? []}
+              frequencies={frequencies ? frequencies[airport.ident] ?? [] : frequencies}
               tunedMount={tuner.feed?.mount ?? null}
               onTune={handleTune}
               onClose={() => setSelected(null)}

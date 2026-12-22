@@ -1,3 +1,5 @@
+import type { Frequency } from "./airspace";
+
 /**
  * LiveATC feeds, hand-curated.
  */
@@ -47,12 +49,25 @@ export function findFeed(mount: string): Feed | undefined {
 /** Airports with at least one feed, for the headphone badge on the scope. */
 export const AIRPORTS_WITH_FEEDS = [...BY_AIRPORT.keys()];
 
-/**
- * The civil VHF air band.
- */
-export const VHF_MIN_MHZ = 118;
-export const VHF_MAX_MHZ = 137;
-
+/** Civil VHF COM range used by the grounding API. */
 export function isAirbandFrequency(mhz: number): boolean {
-  return mhz >= VHF_MIN_MHZ && mhz <= VHF_MAX_MHZ;
+  return mhz >= 118 && mhz <= 136.975;
+}
+
+/** US COM uses 25 kHz spacing, or 40 channels per MHz. */
+export function isComChannel(mhz: number): boolean {
+  return isAirbandFrequency(mhz) && Number.isInteger(mhz * 40);
+}
+
+/**
+ * FAA-published ATIS and automated weather can also be heard on NAV.
+ * Keep these and military ATIS visible without suggesting COM handoffs.
+ */
+export function isPublishedFrequency({ type, mhz }: Frequency): boolean {
+  if (isComChannel(mhz)) return true;
+  if (mhz >= 108 && mhz <= 117.95 && Number.isInteger(mhz * 20)) {
+    return type === "ATIS" || type === "ASOS" || type === "AWOS";
+  }
+  return type === "ATIS" && Number.isInteger(mhz * 40) &&
+    ((mhz >= 138 && mhz < 144) || (mhz >= 225 && mhz < 400));
 }

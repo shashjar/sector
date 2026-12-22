@@ -15,44 +15,23 @@ Altitude notation: https://www.faa.gov/air_traffic/flight_info/aeronav/Digital_P
 
 import argparse
 import csv
-from datetime import date, timedelta
+from datetime import date
 from io import TextIOWrapper
 import json
 from math import ceil, cos, log2, radians
 from pathlib import Path
 from shutil import copyfileobj
 from tempfile import TemporaryDirectory
-from urllib.request import urlopen
-from zipfile import ZipFile
 
 import shapefile
 import shapely as geo
 from shapely.affinity import scale
 
-NASR = "https://nfdc.faa.gov/webContent/28DaySub"
+from nasr import archive, subscription
+
 OUTPUT = Path("public/data/chart")
 VFR_CHARTS = {"SECTIONAL", "VFR TERMINAL AREA", "VFR FLYWAY PLANNING", "GULF COAST VFR CHART"}
 IFR_CHARTS = {"ENROUTE LOW", "SID", "STAR", "AREA"}
-
-
-def archive(cycle, name):
-    path = Path(".cache/nasr") / cycle.isoformat() / f"{name}.zip"
-    if not path.exists():
-        if name == "airspace":
-            resource = f"{cycle}/class_airspace_shape_files.zip"
-        else:
-            month = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()[cycle.month - 1]
-            resource = f"extra/{cycle:%d}_{month}_{cycle:%Y}_{name.upper()}_CSV.zip"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        download = path.with_suffix(".part")
-        print(f"Downloading {resource}")
-        with urlopen(f"{NASR}/{resource}", timeout=120) as response, download.open("wb") as out:
-            copyfileobj(response, out)
-        with ZipFile(download) as z:
-            if z.testzip() is not None:
-                raise ValueError(f"Corrupt download: {resource}")
-        download.replace(path)
-    return ZipFile(path)
 
 
 def feature(geometry, properties):
@@ -218,10 +197,7 @@ def build(cycle):
         "fixes": list(navigation_points(cycle, "fix")),
     }
     manifest = {
-        "source": "FAA NASR",
-        "effectiveDate": cycle.isoformat(),
-        "nextEffectiveDate": (cycle + timedelta(days=28)).isoformat(),
-        "url": f"https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/{cycle}/",
+        **subscription(cycle),
         "coverage": "US Class B, C, D and selected E surface areas, public navaids and selected VFR, low enroute, arrival and departure fixes.",
         "counts": {name: len(features) for name, features in layers.items()},
     }

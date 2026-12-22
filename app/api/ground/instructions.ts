@@ -1,5 +1,5 @@
 import type { GroundedTransmission } from "@/lib/grounding";
-import { VHF_MAX_MHZ, VHF_MIN_MHZ } from "@/lib/feeds";
+import { isComChannel } from "@/lib/feeds";
 import { groupNumber } from "@/lib/phonetics";
 
 type Instruction = GroundedTransmission["instructions"][number];
@@ -62,9 +62,8 @@ function frequency(value: string) {
   if (!match) return null;
   const fraction = match[2];
   const suffix = /^[0-9][27]$/.test(fraction) ? "5" : "0";
-  const khz = Number(match[1] + fraction.padEnd(3, suffix));
-  return khz >= VHF_MIN_MHZ * 1000 && khz < VHF_MAX_MHZ * 1000 && khz % 25 === 0
-    ? khz / 1000 : null;
+  const mhz = Number(match[1] + fraction.padEnd(3, suffix)) / 1000;
+  return isComChannel(mhz) ? mhz : null;
 }
 
 // Bind each value to its own radio phrase. For example "wind two seven zero

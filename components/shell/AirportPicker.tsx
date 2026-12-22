@@ -1,6 +1,7 @@
 "use client";
 
-import { feedsFor, isAirbandFrequency, type Feed } from "@/lib/feeds";
+import { feedsFor, isPublishedFrequency, type Feed } from "@/lib/feeds";
+import frequencyData from "@/public/data/frequencies.meta.json";
 import type { Frequency } from "@/lib/airspace";
 
 export interface SelectedAirport {
@@ -10,7 +11,7 @@ export interface SelectedAirport {
 
 interface AirportPickerProps {
   airport: SelectedAirport;
-  frequencies: Frequency[];
+  frequencies: Frequency[] | null | undefined;
   tunedMount: string | null;
   onTune: (feed: Feed) => void;
   onClose: () => void;
@@ -27,7 +28,7 @@ export function AirportPicker({
   onClose,
 }: AirportPickerProps) {
   const feeds = feedsFor(airport.ident);
-  const tunable = frequencies.filter((frequency) => isAirbandFrequency(frequency.mhz));
+  const published = frequencies?.filter(isPublishedFrequency);
 
   return (
     <section
@@ -83,24 +84,33 @@ export function AirportPicker({
         )}
       </div>
 
-      {tunable.length > 0 ? (
-        <div className="border-t border-border px-3 py-2">
-          <p className="label mb-1.5">Published frequencies</p>
-          <ul className="flex flex-col gap-0.5">
-            {tunable.map((frequency) => (
+      <div className="border-t border-border px-3 py-3">
+        <p className="label mb-2.5">Frequencies · MHz</p>
+        {published?.length ? (
+          <ul className="flex flex-col gap-1.5">
+            {published.map((frequency) => (
               <li
                 key={`${frequency.type}-${frequency.mhz}`}
                 className="flex items-baseline justify-between gap-2 text-[0.78rem]"
               >
-                <span className="truncate text-text-dim">{frequency.description}</span>
+                <span className="min-w-0 text-text-dim wrap-anywhere">{frequency.description}</span>
                 <span className="tnum shrink-0 font-mono text-text">
                   {frequency.mhz.toFixed(3)}
                 </span>
               </li>
             ))}
           </ul>
-        </div>
-      ) : null}
+        ) : (
+          <p className="text-xs text-text-dim" role="status">
+            {frequencies === undefined ? "Loading frequencies…"
+              : frequencies === null ? "Frequency list unavailable. Reopen this airport to retry."
+                : "No matching FAA channels in this snapshot."}
+          </p>
+        )}
+        <a href={frequencyData.url} className="mt-3 inline-block text-xs text-text-dim underline underline-offset-2 hover:text-text" target="_blank" rel="noreferrer">
+          {frequencyData.source} · {frequencyData.effectiveDate}
+        </a>
+      </div>
     </section>
   );
 }

@@ -3,10 +3,8 @@ import destination from "@turf/destination";
 /**
  * Static airspace: airports, runway geometry, and published frequencies.
  *
- * This data is generated at build time by `scripts/build-airspace.mts` from
- * OurAirports and committed as a static asset. It changes on the order of
- * months, so fetching it at runtime would add a network dependency and a
- * failure mode in exchange for freshness nobody would notice.
+ * Airport and runway geometry comes from OurAirports via build-airspace.mts.
+ * Published frequencies come from FAA NASR via build-frequencies.py.
  */
 
 /** GeoJSON position order: longitude first. */

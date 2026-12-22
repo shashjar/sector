@@ -3,7 +3,7 @@ import distance from "@turf/distance";
 import type { TrafficPicture } from "./adsb";
 import type { Frequency, LonLat } from "./airspace";
 import { livePositionAge } from "./aviation";
-import { isAirbandFrequency, type Feed } from "./feeds";
+import { isComChannel, type Feed } from "./feeds";
 import { runwaySpokenForms, spokenForms } from "./phonetics";
 
 /**
@@ -104,7 +104,7 @@ export function buildCandidateSet(
     callsigns,
     runways: runwayCandidates(field.runways),
     frequencies: field.frequencies
-      .filter((frequency) => isAirbandFrequency(frequency.mhz))
+      .filter((frequency) => isComChannel(frequency.mhz))
       .map(({ description, mhz }) => ({ role: description, mhz })),
   };
 }
