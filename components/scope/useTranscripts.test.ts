@@ -88,7 +88,7 @@ it("keeps completed transcripts and raw text when cancelling matching", async ()
   expect(pending[2].signal.aborted).toBe(true);
   pending[2].resolve(Response.json({ transmissions: [] }));
   await flush();
-  expect(entries().get("a")).toEqual({ status: "done", raw: "hold" });
+  expect(entries().get("a")).toEqual({ status: "done", raw: "hold", error: "Matching canceled" });
   expect(entries().get("b")).toEqual({ status: "done", raw: "", grounded: [] });
 });
 
@@ -198,7 +198,7 @@ it("keeps raw text when an outage interrupts matching", async () => {
   pending[1].resolve(new Response("offline", { status: 503 }));
   await flush();
   expect(pending[2].signal.aborted).toBe(true);
-  expect(entries().get("a")).toEqual({ status: "done", raw: "hold short" });
+  expect(entries().get("a")).toEqual({ status: "done", raw: "hold short", error: "Matching canceled" });
 });
 
 it("pauses only after consecutive service failures and ignores isolated clip errors", async () => {
@@ -268,4 +268,93 @@ it("handles the pause and recovery in one batch without reviving earlier work", 
   sync([...three, { ...clip("static"), noisePaused: true }, clip("clean")], true, tower);
   await flush();
   expect(requests()).toEqual(["blob:clean", "/api/transcribe"]);
+});
+
+it("permits exactly the chosen replay-only clip, and only after a configuration check", async () => {
+  const { sync, retry, entries, pending, requests } = start();
+  const local = three.map(item => ({ ...item, replayOnly: true }));
+  sync(local, false, tower, true);
+  expect(retry(local[1])).toBe("started");
+  expect(retry(local[1])).toBe("expired");
+  expect(retry({ ...local[0] })).toBe("expired");
+  sync([...local, clip("d")], false, tower, true);
+  expect(requests()).toEqual(["/api/transcribe"]);
+  pending[0].resolve(Response.json({ configured: true }));
+  await flush();
+  expect(requests()).toEqual(["/api/transcribe", "blob:b", "/api/transcribe"]);
+  pending[1].resolve(Response.json({ text: "Hold short" }));
+  await flush();
+  expect(entries().get("b")).toMatchObject({ manual: true, raw: "Hold short" });
+  pending[2].resolve(Response.json({ transmissions: [] }));
+  await flush();
+  sync(local, true, tower);
+  expect(requests()).toHaveLength(4);
+  expect(entries().get("b")).toEqual({ status: "done", raw: "Hold short", grounded: [] });
+  expect(entries().get("a")?.status).toBe("skipped");
+  expect(retry(local[1])).toBe("expired");
+});
+
+it("rejects manual requests while unavailable, for a noisy clip or on a failed configuration check", async () => {
+  const { sync, retry, onPause, pending, requests } = start();
+  sync(three, false, tower, false);
+  expect(retry(three[0])).toBe("expired");
+  const noisy = { ...clip("static"), noisePaused: true };
+  sync([...three, noisy], false, tower, true);
+  expect(retry(noisy)).toBe("expired");
+  expect(retry(three[0])).toBe("started");
+  pending[0].resolve(Response.json({ configured: false }));
+  await flush();
+  expect(onPause).toHaveBeenCalledWith("unconfigured");
+  expect(requests()).toEqual(["/api/transcribe"]);
+  expect(retry(three[1])).toBe("expired");
+});
+
+it.each(["eviction", "retune", "cancel", "dispose"])("withdraws one-shot consent before a late configuration response on %s", async action => {
+  const { sync, retry, cancelRetry, dispose, requests, pending } = start();
+  sync(three, false, tower, true);
+  expect(retry(three[0])).toBe("started");
+  if (action === "eviction") sync(three.slice(1), false, tower, true);
+  if (action === "retune") sync(three, false, "ksfo_gnd", true);
+  if (action === "cancel") cancelRetry(three[0]);
+  if (action === "dispose") dispose();
+  expect(pending[0].signal.aborted).toBe(true);
+  pending[0].resolve(Response.json({ configured: true }));
+  await flush();
+  expect(requests()).toEqual(["/api/transcribe"]);
+});
+
+it("shares automatic slots without displacing queued audio and aborts manual requests on opt-out", async () => {
+  const local = { ...clip("local"), replayOnly: true };
+  const { sync, retry, requests, pending, entries } = start();
+  sync([...three, local], true, tower);
+  expect(retry(local)).toBe("busy");
+  await flush();
+  pending[0].resolve(Response.json({ text: "" }));
+  await flush();
+  expect(retry(local)).toBe("busy");
+  pending[1].resolve(Response.json({ text: "" }));
+  await flush();
+  expect(retry(local)).toBe("started");
+  await flush();
+  expect(requests().slice(-2)).toEqual(["blob:local", "/api/transcribe"]);
+  sync([...three, local], false, tower, true);
+  expect(pending[3].signal.aborted).toBe(true);
+  expect(entries().get(local.id)?.status).toBe("skipped");
+});
+
+it("retries failed matching with existing text and no second upload", async () => {
+  const { sync, retry, entries, pending, requests } = start();
+  sync([three[0]], true, tower);
+  await flush();
+  pending[0].resolve(Response.json({ text: "Hold short" }));
+  await flush();
+  pending[1].resolve(new Response("unavailable", { status: 502 }));
+  await flush();
+  expect(entries().get("a")?.error).toBeTruthy();
+  expect(retry(three[0])).toBe("started");
+  await flush();
+  expect(requests()).toEqual(["blob:a", "/api/transcribe", "/api/ground", "/api/ground"]);
+  pending[2].resolve(Response.json({ transmissions: [] }));
+  await flush();
+  expect(entries().get("a")).toEqual({ status: "done", raw: "Hold short", grounded: [] });
 });

@@ -1,6 +1,7 @@
 import type { Transmission } from "@/components/scope/useSegmenter";
 import type { AircraftSelection } from "@/components/scope/useTraffic";
-import type { TranscriptEntry, TranscriptTurn } from "@/components/scope/useTranscripts";
+import type { ManualTranscription, TranscriptEntry, TranscriptTurn } from "@/components/scope/useTranscripts";
+import { ClipRequest } from "./ClipRequest";
 import { useNow } from "@/components/useNow";
 import { findFeed } from "@/lib/feeds";
 import { instructionChips } from "./instructionChips";
@@ -11,12 +12,14 @@ import { Wording } from "./Wording";
 type SelectAircraft = (aircraft: AircraftSelection) => void;
 
 export function TransmissionCard({
+  manual,
   transmission,
   transcript,
   playing,
   onToggle,
   onSelectAircraft,
 }: {
+  manual?: ManualTranscription;
   transmission: Transmission;
   transcript: TranscriptEntry | undefined;
   playing: boolean;
@@ -64,6 +67,7 @@ export function TransmissionCard({
       ) : null}
 
       <Transcript entry={transcript} mount={transmission.mount} onSelectAircraft={onSelectAircraft} />
+      {manual && <ClipRequest clip={transmission} entry={transcript} manual={manual} />}
     </li>
   );
 }

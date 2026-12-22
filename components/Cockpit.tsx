@@ -177,8 +177,8 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
       panelToggle.current?.focus();
     },
   });
-  const transcripts = useTranscripts(
-    segmenter.transmissions, transcribing, tuner.feed?.mount ?? null, transcription.onPause,
+  const { transcripts, manual } = useTranscripts(
+    segmenter.transmissions, transcription.mode, tuner.feed?.mount ?? null, transcription.onPause,
   );
 
   useEffect(() => {
@@ -297,6 +297,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
         </main>
 
         <TranscriptPanel
+          manual={manual}
           visible={panel.visible}
           overlay={panel.compact}
           onClose={() => {

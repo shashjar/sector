@@ -6,7 +6,7 @@ import { useTranscriptScroll } from "./useTranscriptScroll";
 
 import type { Replay } from "@/components/scope/useReplay";
 import type { SegmenterState } from "@/components/scope/useSegmenter";
-import type { TranscriptEntry } from "@/components/scope/useTranscripts";
+import type { ManualTranscription, TranscriptEntry } from "@/components/scope/useTranscripts";
 import type { TranscriptionMode } from "@/components/scope/useTranscriptionMode";
 import type { TunerState } from "@/components/scope/useTuner";
 import type { AircraftSelection } from "@/components/scope/useTraffic";
@@ -24,6 +24,7 @@ const pauseMessage: Partial<Record<TranscriptionMode, string>> = {
 };
 
 interface TranscriptPanelProps {
+  manual?: ManualTranscription;
   visible?: boolean;
   overlay?: boolean;
   onClose?: () => void;
@@ -44,6 +45,7 @@ export function TranscriptPanel(props: TranscriptPanelProps) {
 }
 
 function ReceiverPanel({
+  manual,
   visible = true,
   overlay = false,
   onClose,
@@ -75,6 +77,7 @@ function ReceiverPanel({
       aria-label="Transmissions"
       hidden={!visible}
       onKeyDown={(event) => {
+        if (event.target instanceof Element && event.target.closest("dialog")) return;
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         if (filter) {
           event.preventDefault();
@@ -173,6 +176,7 @@ function ReceiverPanel({
         >
           {clips.map((transmission) => (
             <TransmissionCard
+              manual={manual}
               key={transmission.id}
               transmission={transmission}
               transcript={entries.get(transmission.id)}

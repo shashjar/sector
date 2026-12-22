@@ -98,7 +98,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Bound the processing queue and show when transcription is falling behind live audio
   - [x] Process two clips at a time and keep up to eight waiting. Leave older overflow clips available for replay.
 - [x] Keep following new transmissions once the list reaches 60 unless I've scrolled up
-- [ ] Retry failed clips and allow manual transcription of clips captured in replay-only mode
+- [x] Retry failed clips and allow manual transcription of clips captured in replay-only mode
 - [x] Filter the transcript to one callsign and search by callsign, runway or instruction
 - [x] Let me compare the original transcript with the corrected version side by side
 - [x] Offer replay at 0.5×, 0.75×, 1× and 1.25× speed

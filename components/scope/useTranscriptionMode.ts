@@ -17,6 +17,20 @@ function initialMode(): TranscriptionMode {
   return "checking";
 }
 
+export async function checkTranscription(signal: AbortSignal): Promise<"enabled" | TranscriptionPause> {
+  try {
+    const response = await fetch("/api/transcribe", {
+      cache: "no-store", signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+    });
+    if (response.status === 429) return "rate_limited";
+    const result = response.ok ? await response.json() : null;
+    if (result?.configured === true) return "enabled";
+    return result?.configured === false ? "unconfigured" : "unavailable";
+  } catch {
+    return "unavailable";
+  }
+}
+
 /** Check availability before allowing any audio off the device. A failed check
  * or service outage stays in replay mode until the listener opts back in. */
 export function useTranscriptionMode() {
@@ -35,29 +49,10 @@ export function useTranscriptionMode() {
   useEffect(() => {
     if (mode !== "checking") return;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    let current = true;
-
-    async function check() {
-      try {
-        const response = await fetch("/api/transcribe", { cache: "no-store", signal: controller.signal });
-        const result = response.ok ? await response.json() : null;
-        if (!current) return;
-        if (result?.configured === true) setMode("enabled");
-        else setMode(result?.configured === false ? "unconfigured" : "unavailable");
-      } catch {
-        if (current) setMode("unavailable");
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
-    void check();
-    return () => {
-      current = false;
-      clearTimeout(timer);
-      controller.abort();
-    };
+    void checkTranscription(controller.signal).then(result => {
+      if (!controller.signal.aborted) setMode(result);
+    });
+    return () => controller.abort();
   }, [mode]);
 
   return {

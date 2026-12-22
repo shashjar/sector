@@ -20,7 +20,7 @@ General speech models mangle ATC audio, and they fail hardest on exactly the tok
 
 **Audio** streams directly from LiveATC over HTTPS when you tune a receiver. LiveATC sees your IP address. The request omits credentials and the referrer. Sector reconnects if the stream ends or stops delivering valid MP3 frames for 15 seconds. An offline receiver gets a slower retry.
 
-The browser loads `mpg123-decoder` on demand and sends the decoded samples through an `AudioWorklet` to the speakers. The worklet splits speech into replayable clips. With transcription enabled, Sector sends those clips to the transcription service. Replay-only mode keeps them in the browser.
+The browser loads `mpg123-decoder` on demand and sends the decoded samples through an `AudioWorklet` to the speakers. The worklet splits speech into replayable clips. With transcription enabled, Sector sends those clips to the transcription service. Replay-only mode keeps new clips in the browser, even if you later re-enable automatic transcription. To send just one, choose **Transcribe clip…** and confirm **Send this clip**. A retry for failed traffic matching uses existing text and the captured airport context without resending audio.
 
 **Transcription** is deliberately unassisted — the speech model gets audio and nothing else, no vocabulary hints.
 

@@ -18,7 +18,7 @@ export interface Transmission {
   audioUrl: string;
   /** Feed this came from, so a retune does not mix two fields together. */
   mount: string;
-  /** Keep clips touching replay-only audio local even across batched updates. */
+  /** Never automatically process clips that touch replay-only audio. */
   replayOnly: boolean;
   /** Captured during a sustained-noise pause. Still available for local replay. */
   noisePaused?: boolean;
@@ -70,7 +70,9 @@ export function useSegmenter(
     return {
       replayOnly,
       captureRevision: replayOnly ? null : captured,
-      candidates: replayOnly ? null : getCandidates(clip),
+      // Frozen locally for an optional one-clip request. Never reconstruct
+      // old traffic from a later picture or a different receiver.
+      candidates: getCandidates(clip),
     };
   });
   const [transmissions, setTransmissions] = useState<Transmission[]>([]);
