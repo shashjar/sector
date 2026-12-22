@@ -97,6 +97,35 @@ describe("ceiling", () => {
     expect(ceilingFrom([{ cover: "VV", baseFt: 200 }])).toBe(200);
   });
 
+  it("uses the decoded layer in feet even when the METAR vertical field is in hundreds", () => {
+    const observation = normalizeObservation({
+      icaoId: "KIAH", obsTime: 1797952260, cover: "OVX", vertVis: 2, visib: 0.5,
+      clouds: [{ cover: "OVX", base: 200 }],
+      rawOb: "SPECI KIAH 221511Z 14005KT 1/2SM FG VV002 19/19 A2979 RMK AO2 T01890189",
+    });
+    expect(observation).toMatchObject({
+      ceilingFt: 200, visibilitySm: 0.5, category: "LIFR", clouds: [{ cover: "OVX", baseFt: 200 }],
+    });
+  });
+
+  it.each([2, 200])("checks stand-alone vertical visibility %d against the VV group", (vertVis) => {
+    const observation = normalizeObservation({
+      ...KSFO, rawOb: "SPECI KSFO 221511Z 14005KT 3SM BR VV002", cover: "OVX", vertVis, visib: 3, clouds: [], fltCat: null,
+    });
+    expect(observation).toMatchObject({
+      ceilingFt: 200, visibilitySm: 3, category: "LIFR", clouds: [{ cover: "VV", baseFt: 200 }],
+    });
+    expect(normalizeObservation({
+      ...KSFO, rawOb: "SPECI KSFO 221511Z 14005KT 1/4SM FG VV000", vertVis: 0, clouds: [{ cover: "VV", base: null }], fltCat: null,
+    })).toMatchObject({ ceilingFt: 0, clouds: [{ cover: "VV", baseFt: 0 }] });
+  });
+
+  it.each([null, -1, NaN, 2])("keeps unconfirmed vertical visibility unknown (%s)", (vertVis) => {
+    expect(normalizeObservation({
+      ...KSFO, rawOb: "KSFO 221511Z VV/// RMK VV002", cover: "OVX", vertVis, clouds: [], fltCat: null,
+    })).toMatchObject({ ceilingFt: null, category: "UNKNOWN" });
+  });
+
   it("is absent for a clear sky", () => {
     expect(ceilingFrom([])).toBeNull();
     expect(ceilingFrom([{ cover: "CLR", baseFt: null }])).toBeNull();

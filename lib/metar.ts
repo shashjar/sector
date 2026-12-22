@@ -21,7 +21,7 @@ export function observationFreshness(observedAt: number, now: number) {
 }
 
 export interface CloudLayer {
-  /** FEW, SCT, BKN, OVC, CLR, SKC, OVX. */
+  /** FEW, SCT, BKN, OVC, CLR, SKC, OVX, VV. */
   cover: string;
   /** Feet above ground. Null for clear skies and for layers of unknown height. */
   baseFt: number | null;
@@ -62,6 +62,8 @@ export interface RawMetar {
   wspd?: number | null;
   wgst?: number | null;
   visib?: number | string | null;
+  /** AWC METAR values can be in hundreds of feet, despite the schema. */
+  vertVis?: number | null;
   altim?: number | null;
   fltCat?: string | null;
   wxString?: string | null;
@@ -188,6 +190,21 @@ export function normalizeObservation(raw: RawMetar): Observation | null {
     cover: typeof layer?.cover === "string" ? layer.cover.trim().toUpperCase() : "",
     baseFt: finite(layer?.base),
   }));
+  // KIAH VV002 on Dec 22 2026 had OVX.base=200 but vertVis=2. Prefer
+  // the layer height in feet. Fill a missing height only when corroborated
+  // by the VV group in the report body, never from a remark.
+  const vertical = finite(raw.vertVis);
+  const rawText = typeof raw.rawOb === "string" ? raw.rawOb.trim() : "";
+  if (vertical !== null) {
+    const body = rawText.split(/\bRMK\b/, 1)[0];
+    const vv = body.match(/\bVV(\d{3})\b/);
+    if (vv && (vertical === Number(vv[1]) || vertical === Number(vv[1]) * 100)) {
+      const feet = Number(vv[1]) * 100;
+      const obscured = clouds.find(({ cover }) => cover === "VV" || cover === "OVX");
+      if (obscured) obscured.baseFt ??= feet;
+      else if (!clouds.length) clouds.push({ cover: "VV", baseFt: feet });
+    }
+  }
   if (clouds.length === 0 && typeof raw.cover === "string") {
     clouds.push({ cover: raw.cover.trim().toUpperCase(), baseFt: null });
   }
@@ -201,7 +218,7 @@ export function normalizeObservation(raw: RawMetar): Observation | null {
     icao,
     // The API reports seconds; everything downstream works in milliseconds.
     observedAt: obsTime * 1000,
-    raw: raw.rawOb?.trim() ?? "",
+    raw: rawText,
     tempC: finite(raw.temp),
     dewpointC: finite(raw.dewp),
     // "VRB" arrives where a direction would be, for wind too variable to name.

@@ -82,6 +82,16 @@ describe("TAF forecasts", () => {
     expect((await (await request()).json()).forecast).toMatchObject({ periods: [], raw: report.rawTAF });
   });
 
+  it("shows a vertical visibility once when TAF includes both OVX and vertVis in feet", async () => {
+    upstream.mockResolvedValueOnce(Response.json([{
+      ...report, fcsts: [{
+        timeFrom: report.validTimeFrom, timeTo: report.validTimeTo, vertVis: 200,
+        wxString: "FG", clouds: [{ cover: "OVX", base: null }],
+      }],
+    }]));
+    expect((await (await request()).json()).forecast.periods[0].conditions).toBe("Fog · Vertical visibility 200 ft");
+  });
+
   it("does not show expired, future-issued, cancelled, empty or unrelated forecasts", async () => {
     upstream.mockResolvedValueOnce(new Response(null, { status: 204 }));
     expect(await (await request()).json()).toEqual({ forecast: null });

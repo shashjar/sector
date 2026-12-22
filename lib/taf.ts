@@ -40,6 +40,7 @@ const forecast = z.object({
 
 const cover: Record<string, string> = {
   FEW: "Few", SCT: "Scattered", BKN: "Broken", OVC: "Overcast", SKC: "Clear",
+  OVX: "Obscured", VV: "Vertical visibility",
 };
 
 function describePeriod(p: z.infer<typeof period>) {
@@ -57,6 +58,7 @@ function describePeriod(p: z.infer<typeof period>) {
   if (p.wxString) conditions.push(presentWeather(p.wxString));
   if (p.vertVis != null) conditions.push(`Vertical visibility ${p.vertVis} ft`);
   for (const cloud of p.clouds ?? []) {
+    if (p.vertVis != null && (cloud.cover === "OVX" || cloud.cover === "VV")) continue;
     const height = cloud.base == null ? "" : ` ${cloud.base.toLocaleString("en-US")} ft`;
     conditions.push((cover[cloud.cover] ?? cloud.cover) + height + (cloud.type ? " " + cloud.type : ""));
   }

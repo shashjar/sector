@@ -46,7 +46,7 @@ function ceiling(observation: Observation): string {
 
 const COVERS: Record<string, string> = {
   FEW: "Few", SCT: "Scattered", BKN: "Broken", OVC: "Overcast",
-  OVX: "Obscured", VV: "Vertical visibility",
+  OVX: "Vertical visibility", VV: "Vertical visibility",
 };
 
 // https://aviationweather.gov/help/data/#metar
