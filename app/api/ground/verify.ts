@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { validateCallsign, type CandidateSet } from "@/lib/candidates";
+import type { CandidateSet } from "@/lib/candidates";
 import { Instruction, Transmission, type GroundedTransmission } from "@/lib/grounding";
-import { spellOut } from "@/lib/phonetics";
+import { isNumberWord, runwaySpokenForms, spellOut, spokenForms } from "@/lib/phonetics";
 
 export const Proposal = Transmission.extend({
   callsignAsHeard: z.string().nullable().describe(
@@ -17,29 +17,35 @@ export const Proposal = Transmission.extend({
 
 const LOW_CONFIDENCE = 0.75;
 
-// Compare only the phrase actually heard. A shared suffix elsewhere in the
-// traffic picture doesn't make a fully spoken registration ambiguous.
-function spokenKey(phrase: string): string {
-  return phrase.toLowerCase()
-    .replace(/[a-z]*\d+[a-z]*/g, (id) => spellOut(id))
+function radioWords(value: string): string {
+  return value.toLowerCase()
     .replace(/[^a-z]+/g, " ").trim()
     .replace(/\btree\b/g, "three")
     .replace(/\bfife\b/g, "five")
     .replace(/\bniner\b/g, "nine")
     .replace(/\balpha\b/g, "alfa")
-    .replace(/^november /, "");
+    .replace(/\bjuliet\b/g, "juliett");
 }
 
-function ambiguous(phrase: string, candidates: CandidateSet): boolean {
+function spokenKey(phrase: string): string {
+  const expanded = phrase.replace(/[a-z0-9]+/gi, (token) =>
+    token.length === 1 || /\d/.test(token) ? spellOut(token) : token,
+  );
+  return radioWords(expanded).replace(/^november /, "");
+}
+
+// Derive the forms from each identifier, so even a stale list of client-supplied
+// pronunciations cannot authorize a different aircraft.
+function matchingCallsigns(phrase: string, candidates: CandidateSet) {
   const key = spokenKey(phrase);
-  const matches = new Set<string>();
-  for (const { callsign, spoken } of candidates.callsigns) {
-    if (spoken.some((form) => spokenKey(form) === key)) {
-      matches.add(callsign.trim().toUpperCase());
-      if (matches.size > 1) return true;
+  const matches = new Map<string, string>();
+  for (const { callsign, type } of candidates.callsigns) {
+    const id = callsign.trim().toUpperCase();
+    if (id === phrase.toUpperCase() || spokenForms(id, type).some((form) => spokenKey(form) === key)) {
+      matches.set(id, callsign);
     }
   }
-  return false;
+  return matches;
 }
 
 function runwayKey(value: string): string | null {
@@ -47,11 +53,15 @@ function runwayKey(value: string): string | null {
   return /^(0?[1-9]|[12]\d|3[0-6])[LRC]?$/.test(key) ? key.replace(/^0/, "") : null;
 }
 
-// A valid parallel runway is still a guess if the side was missing or different.
-function sameSide(designator: string, phrase: string): boolean {
-  const side = /[LRC]$/.exec(designator)?.[0];
-  const heard = /(?:^|[^a-z])(left|right|cent(?:er|re)|[lrc])$/i.exec(phrase)?.[1];
-  return side === heard?.[0].toUpperCase();
+// Compare the entire designator, including an optional leading zero. Expand
+// runway suffixes separately: "L" means left here, but Lima in a callsign.
+function matchesRunway(key: string, phrase: string): boolean {
+  const heard = radioWords(phrase.replace(/\d+/g, (digits) => ` ${spellOut(digits)} `))
+    .replace(/\bl$/, "left")
+    .replace(/\br$/, "right")
+    .replace(/\b(?:c|centre)$/, "center");
+  const padded = key.replace(/^(\d)(?!\d)/, "0$1");
+  return runwaySpokenForms(padded).includes(heard);
 }
 
 interface Quote {
@@ -70,6 +80,11 @@ function locate(original: string, quote: string | null, exclude?: Quote | null):
     const end = start + text.length;
     if (exclude && start < exclude.end && end > exclude.start) continue;
     if (/\w/.test(original.charAt(start - 1)) || /\w/.test(original.charAt(end))) continue;
+    // A whole word can still be just part of an identifier ("one left"
+    // within "two one left"). Never use a truncated number as evidence.
+    const before = /([a-z0-9]+)[\s-]+$/i.exec(original.slice(0, start))?.[1];
+    const after = /^[\s-]+([a-z0-9]+)/i.exec(original.slice(end))?.[1];
+    if ((before && isNumberWord(before)) || (after && isNumberWord(after))) continue;
     if (found) return null;
     found = { start, end, text };
   }
@@ -92,10 +107,12 @@ export function verifyTransmissions(
     if (index === proposals.length - 1 && remaining) throw new Error("Incomplete transcript split");
 
     const phrase = locate(original, callsignAsHeard);
-    const isAmbiguous = phrase && ambiguous(phrase.text, candidates);
-    const callsign = phrase && !isAmbiguous ? validateCallsign(proposal.callsign, candidates) : null;
+    const matches = phrase && matchingCallsigns(phrase.text, candidates);
+    const callsign = matches?.size === 1 && proposal.callsign
+      ? matches.get(proposal.callsign.trim().toUpperCase()) ?? null
+      : null;
     let match: GroundedTransmission["match"];
-    if (isAmbiguous) match = "ambiguous";
+    if (matches && matches.size > 1) match = "ambiguous";
     else if (!callsign) match = proposal.callsign === null ? "unmatched" : "rejected";
     else match = confidence < LOW_CONFIDENCE ? "low_confidence" : "matched";
 
@@ -110,7 +127,7 @@ export function verifyTransmissions(
       const key = runway && runwayKey(runway);
       const end = key && candidates.runways.find((r) => runwayKey(r.designator) === key);
       const number = locate(original, runwayAsHeard, phrase);
-      if (!end || !number || !sameSide(end.designator, number.text)) {
+      if (!end || !number || !matchesRunway(key, number.text)) {
         runwayUnverified = true;
         return { ...instruction, runway: null };
       }

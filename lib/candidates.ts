@@ -150,18 +150,3 @@ export function describeCandidates(set: CandidateSet): string {
 
   return lines.join("\n");
 }
-
-/**
- * The guard: a callsign the model returns is accepted only if it is one we offered.
- */
-export function validateCallsign(
-  value: string | null | undefined,
-  set: CandidateSet,
-): string | null {
-  if (!value) return null;
-  const normalized = value.trim().toUpperCase();
-  const match = set.callsigns.find(
-    (candidate) => candidate.callsign.trim().toUpperCase() === normalized,
-  );
-  return match ? match.callsign : null;
-}

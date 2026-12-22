@@ -83,6 +83,14 @@ const TEENS = [
   "nineteen",
 ];
 
+const NUMBER_WORDS = new Set([
+  ...Object.values(DIGITS), ...Object.values(RADIO_DIGITS), ...TEENS, ...TENS.slice(2),
+]);
+
+export function isNumberWord(token: string): boolean {
+  return /^\d+$/.test(token) || NUMBER_WORDS.has(token.toLowerCase());
+}
+
 /** 0–99 as spoken English. Used for the grouped forms of flight numbers. */
 function twoDigitWords(value: number): string {
   if (value < 10) return DIGITS[String(value)];

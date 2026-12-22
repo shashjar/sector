@@ -46,6 +46,46 @@ async function ground(transcript: string, transmissions: unknown[], context = ca
 }
 
 describe("callsign corrections", () => {
+  it.each(["Five four three two lima", "N5432L", "Cessna fife four tree two lima"])(
+    "rejects another nearby aircraft for %s even with a shared suffix", async (phrase) => {
+      const raw = phrase + ", cleared to land.";
+      const [result] = await ground(raw, [{ ...turn, callsignAsHeard: phrase, callsign: "N8732L" }]);
+      expect(result).toMatchObject({
+        match: "rejected", callsign: null, confidence: 0, original: raw, corrected: null,
+      });
+      expect(JSON.stringify(result)).not.toContain("N8732L");
+    },
+  );
+
+  it("does not verify an abbreviation carved out of a longer number", async () => {
+    const [result] = await ground(turn.original, [{
+      ...turn, callsignAsHeard: "three two lima", callsign: "N8732L",
+    }], { ...candidates, callsigns: [candidates.callsigns[1]] });
+    expect(result).toMatchObject({ match: "rejected", callsign: null, corrected: null });
+  });
+
+  it("requires positive evidence even with only one nearby aircraft", async () => {
+    const [result] = await ground(turn.original, [{ ...turn, callsign: "N8732L" }], {
+      ...candidates, callsigns: [candidates.callsigns[1]],
+    });
+    expect(result).toMatchObject({ match: "rejected", callsign: null, corrected: null });
+  });
+
+  it.each(["United thirteen thirty-four", "United 1334", "UAL1334"])(
+    "verifies %s against the operator and flight number", async (phrase) => {
+      const context = {
+        ...candidates,
+        callsigns: ["UAL1334", "DAL1334", "UAL1534"].map((callsign) => ({
+          ...candidates.callsigns[0], callsign, spoken: spokenForms(callsign),
+        })),
+      };
+      for (const { callsign } of context.callsigns) {
+        const [result] = await ground(phrase, [{ ...turn, callsignAsHeard: phrase, callsign }], context);
+        expect(result.match).toBe(callsign === "UAL1334" ? "matched" : "rejected");
+      }
+    },
+  );
+
   it("keeps the original for a rejected callsign, without losing the next turn", async () => {
     const first = {
       ...turn, original: "Seven bravo, hold.", callsignAsHeard: "Seven bravo",
@@ -97,8 +137,8 @@ describe("callsign corrections", () => {
 });
 
 describe("runway assignments", () => {
-  async function landing(runway: string, runwayAsHeard: string, context = candidates) {
-    const original = turn.callsignAsHeard + ", runway " + runwayAsHeard + ", cleared to land.";
+  async function landing(runway: string, phrase: string, context = candidates, runwayAsHeard = phrase) {
+    const original = turn.callsignAsHeard + ", runway " + phrase + ", cleared to land.";
     const instruction = {
       type: "landing_clearance", runway, runwayAsHeard, headingDeg: null, altitudeFt: null,
       speedKt: null, squawk: null, frequencyMhz: null,
@@ -107,7 +147,26 @@ describe("runway assignments", () => {
     return result;
   }
 
-  it.each([["28r", "two eight right", "28R"], ["01L", "one left", "1L"]])(
+  it("rejects a runway number quoted from the end of a different number", async () => {
+    const result = await landing("1L", "two one left", candidates, "one left");
+    expect(result).toMatchObject({ corrected: null, runwayUnverified: true, instructions: [{ runway: null }] });
+  });
+
+  it.each(["two eight left", "twenty-eight left", "28L", "unknown left"])(
+    "rejects 1L even though the field has that side and the quote is %s", async (phrase) => {
+      const result = await landing("1L", phrase);
+      expect(result).toMatchObject({
+        corrected: null, runwayUnverified: true, instructions: [{ runway: null }],
+      });
+      expect(result.original).toBe(turn.callsignAsHeard + ", runway " + phrase + ", cleared to land.");
+    },
+  );
+
+  it.each([
+    ["28r", "two eight right", "28R"], ["01L", "one left", "1L"],
+    ["28L", "two eight left", "28L"], ["28L", "twenty-eight left", "28L"],
+    ["28L", "28 L", "28L"], ["1L", "zero one left", "1L"], ["1L", "01L", "1L"],
+  ])(
     "uses the field's canonical designator for %s", async (runway, phrase, expected) => {
       const result = await landing(runway, phrase);
       expect(result.corrected).toBe(`N5432L, runway ${expected}, cleared to land.`);
