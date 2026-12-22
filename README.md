@@ -101,6 +101,16 @@ synthetic tone. Regenerate the fixture with
 ffmpeg -f lavfi -i 'sine=frequency=440:sample_rate=22050:duration=1.5' -af 'apad=pad_dur=0.75' -b:a 16k -write_xing 0 tests/fixtures/tone.mp3
 ```
 
+### Extended audio test
+
+With Sector running, use Node 22.18+ and the browser setup above. This optional check injects a repeating MP3 tone into the real receiver decoder, closes the stream regularly and exercises reconnects, retuning and replay. It intercepts provider requests. It checks WAV URL counts and visible rows each minute, then verifies eviction on the final retune. The JavaScript heap samples exclude browser processes, native audio buffers and GPU memory. The results do not measure real feed uptime.
+
+```sh
+SECTOR_URL=http://127.0.0.1:3000 CHROME_CHANNEL=chrome node scripts/audio-soak.mts
+```
+
+The default is 130 minutes. Set `SOAK_MINUTES=1` for a quick check with more frequent drops. Omit `CHROME_CHANNEL` for Playwright Chromium.
+
 ### Live smoke test
 
 With Chrome installed and Node 22.18 or newer, run `npm run test:live` to check
