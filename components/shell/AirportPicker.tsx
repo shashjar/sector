@@ -4,6 +4,7 @@ import { feedsFor, isPublishedFrequency, type Feed } from "@/lib/feeds";
 import frequencyData from "@/public/data/frequencies.meta.json";
 import airportData from "@/public/data/airspace.meta.json";
 import type { Frequency } from "@/lib/airspace";
+import { PracticeLink } from "./PracticeLink";
 import { AirportRunways } from "./AirportRunways";
 import { AirportProcedures } from "./AirportProcedures";
 
@@ -13,6 +14,7 @@ export interface SelectedAirport {
 }
 
 interface AirportPickerProps {
+  hasClips: boolean;
   airport: SelectedAirport;
   elevation: number | null;
   frequencies: Frequency[] | null | undefined;
@@ -25,6 +27,7 @@ interface AirportPickerProps {
  * What you can hear at an airport, and what is published there.
  */
 export function AirportPicker({
+  hasClips,
   airport,
   elevation,
   frequencies,
@@ -88,6 +91,10 @@ export function AirportPicker({
           </p>
         )}
       </div>
+
+      {airport.ident === "KSQL" && (
+        <div className="px-3 pb-3"><PracticeLink listening={!!tunedMount || hasClips} /></div>
+      )}
 
       <AirportRunways ident={airport.ident} elevation={elevation} />
       <AirportProcedures ident={airport.ident} />

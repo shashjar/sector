@@ -8,6 +8,7 @@ import type { TranscriptEntry } from "@/components/scope/useTranscripts";
 import type { TranscriptionMode } from "@/components/scope/useTranscriptionMode";
 import type { TunerState } from "@/components/scope/useTuner";
 import type { AircraftSelection } from "@/components/scope/useTraffic";
+import { PracticeLink } from "./PracticeLink";
 import { TransmissionCard } from "./TransmissionCard";
 
 const pauseMessage: Partial<Record<TranscriptionMode, string>> = {
@@ -125,6 +126,7 @@ export function TranscriptPanel({
       ) : !tuner.feed ? (
         <Empty
           title="Nothing tuned"
+          practice
           body="Open airport search to browse receivers, or pick an airport with an amber dot on the map."
         />
       ) : error ? (
@@ -147,11 +149,12 @@ export function TranscriptPanel({
   );
 }
 
-function Empty({ title, body }: { title: string; body: string }) {
+function Empty({ title, body, practice }: { title: string; body: string; practice?: boolean }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-2 overflow-auto px-6 py-3 text-center">
       <p className="text-[0.9rem] text-text-dim">{title}</p>
       <p className="text-[0.82rem] leading-relaxed text-text-faint">{body}</p>
+      {practice && <div className="mt-4 w-full max-w-72"><PracticeLink listening={false} /></div>}
     </div>
   );
 }

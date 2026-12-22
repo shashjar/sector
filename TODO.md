@@ -183,12 +183,12 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 
 ### First complete lesson at San Carlos
 
-- [ ] Let me pick KSQL on the map and start a pattern lesson with my airplane, callsign, starting ramp and instructor's goals
-- [ ] Walk me through a briefing, preflight, start, taxi, run-up, departure, one circuit, landing, taxi back and shutdown
-- [ ] Pause before each decision and let me point to the next control, say the call or draw the next leg before showing a hint
-- [ ] On the second circuit, put traffic on the runway and let me rehearse a go-around, the radio call and how I'd rejoin the pattern
-- [ ] Let me replay just the part I struggled with, try it without prompts and save one question for my instructor
-- [ ] Make the entire lesson work with scripted traffic and radio calls when no receiver, weather report or transcription service is available
+- [x] Let me pick KSQL on the map and start a pattern lesson with my airplane, callsign, starting ramp and instructor's goals
+- [x] Walk me through a briefing, preflight, start, taxi, run-up, departure, one circuit, landing, taxi back and shutdown
+- [x] Pause before each decision and let me point to the next control, say the call or draw the next leg before showing a hint
+- [x] On the second circuit, put traffic on the runway and let me rehearse a go-around, the radio call and how I'd rejoin the pattern
+- [x] Let me replay just the part I struggled with, try it without prompts and save one question for my instructor
+- [x] Make the entire lesson work with scripted traffic and radio calls when no receiver, weather report or transcription service is available
 
 ### Prepare for my next lesson
 
@@ -267,10 +267,10 @@ Start with one lesson I can rehearse at home, fly with my instructor and revisit
 
 ### Keep practice separate from live operations
 
-- [ ] Clearly label simulated traffic, weather, calls and clearances throughout a session. Keep practice audio separate from live receivers and microphone recordings local by default.
+- [x] Clearly label simulated traffic, weather, calls and clearances throughout a session. Keep practice audio separate from live receivers and microphone recordings local by default.
 - [ ] Show the source, effective date and age of charts and reports. Distinguish saved scenarios from current conditions and link to official briefing sources.
 - [ ] Ground explanations in the [Airplane Flying Handbook](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook), [Pilot's Handbook of Aeronautical Knowledge](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/phak) and the applicable aircraft documents. Let me flag questionable feedback for my instructor.
-- [ ] Keep practice history separate from logged flight time, endorsements, currency and instructor sign-offs
+- [x] Keep practice history separate from logged flight time, endorsements, currency and instructor sign-offs
 
 ## Monitoring and Debugging
 

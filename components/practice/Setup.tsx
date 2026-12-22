@@ -1,0 +1,100 @@
+import { useState } from "react";
+import { spokenCallsign, type LessonSetup } from "@/lib/practice/lesson";
+import { PatternPreview } from "./Pattern";
+
+export const defaultSetup: LessonSetup = {
+  airplane: "C172",
+  callsign: "N734SP",
+  ramp: "Transient parking",
+  goals: "Keep the runway in sight and make concise calls.",
+};
+
+export const primaryButton = "inline-flex min-h-11 items-center justify-center gap-3 rounded-lg bg-accent-bright px-5 py-2.5 text-sm font-semibold text-[#161207] transition-colors hover:bg-[#ffcd68] disabled:cursor-not-allowed disabled:bg-border-strong disabled:text-text";
+export const secondaryButton = "inline-flex min-h-11 items-center justify-center rounded-lg border border-border-strong px-4 py-2.5 text-sm text-text hover:bg-surface-2";
+const fieldClass = "mt-1.5 block min-h-11 w-full min-w-0 rounded-lg border border-border-strong bg-bg px-3 py-2.5 text-base font-normal text-text sm:text-sm";
+
+export function Mode({ guided, setGuided }: { guided: boolean; setGuided: (value: boolean) => void }) {
+  return (
+    <div className="flex rounded-lg border border-border-strong bg-bg p-0.5" role="group" aria-label="Practice mode">
+      {[true, false].map((value) => (
+        <button key={String(value)} type="button" aria-pressed={value === guided}
+          onClick={() => setGuided(value)}
+          className="min-h-9 flex-1 rounded-md px-2 py-1 text-sm whitespace-nowrap text-text-dim hover:text-text aria-pressed:bg-surface-2 aria-pressed:text-accent-bright">
+          {value ? "Guided" : "From memory"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Setup({ initial, guided, setGuided, phases, start }: {
+  initial: LessonSetup;
+  guided: boolean;
+  setGuided: (guided: boolean) => void;
+  phases: string[];
+  start: (setup: LessonSetup, phase: string) => void;
+}) {
+  const [values, setValues] = useState(initial);
+  const [phase, setPhase] = useState(phases[0]);
+  function field(key: keyof LessonSetup, label: string, limit: number) {
+    return (
+      <label className="block min-w-0 text-sm">
+        {label}
+        <input type="text" className={fieldClass} maxLength={limit} required
+          autoComplete="off" spellCheck={key === "ramp"}
+          value={values[key]}
+          onChange={(event) => setValues({ ...values, [key]: key === "callsign" ? event.target.value.toUpperCase() : event.target.value })} />
+      </label>
+    );
+  }
+
+  return (
+    <div className="mx-auto grid w-full max-w-[68rem] flex-1 content-center items-center gap-6 px-4 py-6 sm:px-8 sm:py-10 md:grid-cols-[1fr_1.05fr] md:gap-10 lg:gap-16">
+      <div>
+        <p className="font-mono text-xs tracking-[0.14em] text-accent-bright uppercase">KSQL · San Carlos</p>
+        <h1 className="mt-3 text-3xl font-medium tracking-tight text-[#edf3f8] md:text-4xl lg:text-5xl">Fly the pattern</h1>
+        <p className="my-4 max-w-md text-[0.95rem] leading-relaxed text-text">
+          Chair-fly two circuits with your instructor. Rehearse the calls, sketch each turn and decide what to do when the plan changes.
+        </p>
+        <div className="hidden overflow-hidden rounded-xl border border-border-strong md:block"><PatternPreview /></div>
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-text-dim">
+          <span>RWY 30</span><span>Right traffic</span><span>Day · Tower open</span>
+        </p>
+      </div>
+      <form className="grid gap-4 rounded-2xl border border-border-strong bg-surface p-4 shadow-xl sm:p-6" onSubmit={(event) => {
+        event.preventDefault();
+        start(values, phase);
+      }}>
+        <h2 className="text-xl font-medium tracking-tight text-[#edf3f8]">Set up your lesson</h2>
+        <div>
+          <div className="grid grid-cols-2 gap-3">
+            {field("airplane", "Airplane", 40)}
+            {field("callsign", "Callsign", 24)}
+          </div>
+          <p className="mt-2 min-h-4 text-xs leading-relaxed wrap-anywhere text-text-dim">
+            {values.callsign.trim() && <>On the radio · {spokenCallsign(values.callsign, values.airplane)}</>}
+          </p>
+        </div>
+        {field("ramp", "Starting ramp", 65)}
+        <label className="text-sm">
+          Instructor’s goals
+          <textarea className={fieldClass} rows={2} required maxLength={260} value={values.goals}
+            onChange={(event) => setValues({ ...values, goals: event.target.value })} />
+        </label>
+        <label className="text-sm">Start at
+          <select className={fieldClass} value={phase} onChange={(event) => setPhase(event.target.value)}>
+            {phases.map((name, index) => <option key={name} value={name}>{index ? name : "Briefing · full lesson"}</option>)}
+          </select>
+        </label>
+        <Mode guided={guided} setGuided={setGuided} />
+        <div className="text-xs leading-relaxed text-text-dim">
+          <p>{guided ? "See a prompt at each decision. Hints are optional." : "Work from the situation alone. Prompts and hints are hidden."}</p>
+          <p className="mt-1">Scripted fixed-wing practice only. Aircraft details personalize the script. Verify procedures and performance with your instructor and aircraft manual.</p>
+        </div>
+        <button type="submit" className={primaryButton} disabled={Object.values(values).some((value) => !value.trim())}>
+          Start practice <span aria-hidden="true">→</span>
+        </button>
+      </form>
+    </div>
+  );
+}

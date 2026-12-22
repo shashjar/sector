@@ -231,6 +231,7 @@ export function Cockpit() {
           {airport ? (
             <AirportPicker
               key={airport.ident}
+              hasClips={segmenter.transmissions.length > 0}
               airport={airport}
               elevation={airports?.byIdent.get(airport.ident)?.elevationFt ?? null}
               frequencies={frequencies ? frequencies[airport.ident] ?? [] : frequencies}
