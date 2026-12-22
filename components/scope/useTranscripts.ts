@@ -117,7 +117,8 @@ export function createTranscriptQueue(
     if (!response?.ok || typeof payload?.text !== "string") {
       const status = response?.status;
       if (status === 429) pause("rate_limited");
-      else if (status === 503) pause(payload?.code === "unconfigured" ? "unconfigured" : "unavailable");
+      else if (status === 503) pause(payload?.code === "unconfigured" || payload?.code === "access_denied"
+        ? payload.code : "unavailable");
       else if (status === 400 || status === 413 || status === 415) {
         failures = 0;
         return { status: "failed", error: "This clip cannot be transcribed. Replay is available." };

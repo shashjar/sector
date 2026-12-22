@@ -61,8 +61,21 @@ describe.each([
     });
   });
 
+  it("identifies missing local setup without sending a request", async () => {
+    vi.stubEnv("AI_GATEWAY_API_KEY", "   ");
+    const response = await handler(new Request("http://localhost", { method: "POST", body }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "unconfigured" });
+    expect(model).not.toHaveBeenCalled();
+  });
+
+  it.each([401, 402, 403])("reports refused access (%i) without provider details", async statusCode => {
+    const response = await fail({ lastError: { statusCode, message: secret } });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ code: "access_denied", error: `${service} access denied.` });
+  });
+
   it.each([
-    [401, 503, "is temporarily unavailable."],
     [503, 503, "is temporarily unavailable."],
     [429, 429, "rate limit reached. Try again later."],
     [504, 504, "timed out."],

@@ -34,6 +34,13 @@ export async function groundTranscript(
       });
       return { status: "done", raw, grounded };
     }
+    if (response.status === 429) return { status: "done", raw, error: "Traffic matching rate limit reached" };
+    if (response.status === 504) return { status: "done", raw, error: "Traffic matching timed out" };
+    if (response.status === 503) {
+      const code = (await response.json())?.code;
+      if (code === "unconfigured") return { status: "done", raw, error: "Traffic matching needs setup" };
+      if (code === "access_denied") return { status: "done", raw, error: "Traffic matching access denied" };
+    }
   } catch {
     // Network errors, unreadable JSON and malformed transmissions all fall back to raw.
   }

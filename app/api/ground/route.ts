@@ -76,8 +76,8 @@ Rules:
 - Set confidence honestly. Below 0.5 means you are guessing.`;
 
 export async function POST(request: Request) {
-  if (!process.env.AI_GATEWAY_API_KEY) {
-    return Response.json({ error: "grounding is not configured" }, { status: 503 });
+  if (!process.env.AI_GATEWAY_API_KEY?.trim()) {
+    return Response.json({ code: "unconfigured", error: "AI Gateway is not configured." }, { status: 503 });
   }
 
   const payload = await readGroundingRequest(request);

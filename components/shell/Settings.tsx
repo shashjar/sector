@@ -65,6 +65,7 @@ function Preferences({ display: { value, update }, transcription, tuner }: Setti
         <p role="status" className="text-xs leading-relaxed text-accent-bright">{{
           checking: "Checking availability…", enabled: "", off: "Replay only",
           unconfigured: "Replay only · AI Gateway is not configured.",
+          access_denied: "Replay only · AI Gateway denied access.",
           unavailable: "Replay only · Service unavailable. Check the box to retry.",
           rate_limited: "Replay only · Rate limited. Try again later.",
         }[transcription.mode]}</p>

@@ -12,7 +12,10 @@ export function modelError(service: "Transcription" | "Traffic matching", error:
   if (status === 429) {
     return Response.json({ error: `${service} rate limit reached. Try again later.` }, { status: 429 });
   }
-  if (status === 401 || status === 402 || status === 403 || status === 404 || status === 503) {
+  if (status === 401 || status === 402 || status === 403) {
+    return Response.json({ code: "access_denied", error: `${service} access denied.` }, { status: 503 });
+  }
+  if (status === 404 || status === 503) {
     return Response.json({ error: `${service} is temporarily unavailable.` }, { status: 503 });
   }
   return Response.json({ error: `${service} failed for this clip.` }, { status: 502 });

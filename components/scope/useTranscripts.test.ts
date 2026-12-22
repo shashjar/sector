@@ -162,6 +162,7 @@ it("bounds waiting work, dropping the oldest waiters and draining the rest in or
 
 it.each([
   [503, { code: "unconfigured" }, "unconfigured"],
+  [503, { code: "access_denied" }, "access_denied"],
   [503, {}, "unavailable"],
   [429, {}, "rate_limited"],
 ] as const)("pauses immediately on HTTP %s and resumes only for new clips", async (status, body, reason) => {

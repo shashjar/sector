@@ -21,6 +21,7 @@ import { SessionBookmarks, useBookmarks, type Bookmarks } from "./SessionBookmar
 
 const pauseMessage: Partial<Record<TranscriptionMode, string>> = {
   unconfigured: "AI Gateway is not configured.",
+  access_denied: "AI Gateway denied access.",
   unavailable: "Transcription is unavailable.",
   rate_limited: "Transcription rate limit reached.",
 };

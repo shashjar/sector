@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-export type TranscriptionPause = "unconfigured" | "unavailable" | "rate_limited";
+export type TranscriptionPause = "unconfigured" | "access_denied" | "unavailable" | "rate_limited";
 export type TranscriptionMode = "checking" | "enabled" | "off" | TranscriptionPause;
 
 const key = "sector.replayOnly";

@@ -24,6 +24,19 @@ it.each([
   });
 });
 
+it.each([
+  [429, null, "rate limit reached"],
+  [504, null, "timed out"],
+  [503, "access_denied", "access denied"],
+  [503, "unconfigured", "needs setup"],
+  [503, "unexpected", "unavailable"],
+] as const)("retains the transcript and explains %i %s", async (status, code, message) => {
+  vi.stubGlobal("fetch", () => Response.json({ code, error: "private" }, { status }));
+  expect(await groundTranscript(raw, candidates, "ksfo_gnd")).toEqual({
+    status: "done", raw, error: `Traffic matching ${message}`,
+  });
+});
+
 it("preserves raw text even when no transmissions are identified", async () => {
   vi.stubGlobal("fetch", () => Response.json({ transmissions: [] }));
   expect(await groundTranscript(raw, candidates, "ksfo_gnd")).toEqual({ status: "done", raw, grounded: [] });
