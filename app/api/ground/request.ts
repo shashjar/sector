@@ -13,7 +13,8 @@ function list<T extends z.ZodType>(item: T, limit: number) {
 }
 
 const line = z.string().trim().min(1).max(128).regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u);
-const spoken = list(line, 12);
+// Includes manufacturer and model variants for both full and short calls.
+const spoken = list(line, 20);
 const callsign = z.strictObject({
   aircraftId: z.string().regex(/^~?[a-f0-9]{6}$/i),
   // Some ground targets broadcast a dot-prefixed registration as their

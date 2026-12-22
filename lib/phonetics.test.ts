@@ -32,6 +32,9 @@ describe("grouping flight numbers", () => {
     // is part of the callsign and dropping it matches the wrong aircraft.
     expect(groupNumber("0679")).toBe("zero six seventy nine");
     expect(groupNumber("1305")).toBe("thirteen zero five");
+    expect(groupNumber("05")).toBe("zero five");
+    expect(spokenForms("EJA05")).not.toContain("execjet five");
+    expect(spokenForms("N1205L", "C172")).not.toContain("skyhawk five lima");
   });
 
   it("rejects anything that is not digits", () => {
@@ -41,6 +44,25 @@ describe("grouping flight numbers", () => {
 });
 
 describe("airline callsigns", () => {
+  it.each([
+    ["GJS", "lindbergh"], ["AWI", "wisconsin"], ["MXY", "moxy"],
+    ["FFT", "frontier flight"], ["NKS", "spirit wings"], ["TLI", "spirit"],
+    ["JSX", "big stripe"], ["JZA", "jazz"], ["CXK", "career track"],
+    ["AFR", "air france"], ["KAL", "korean air"], ["EJA", "exec jet"],
+    ["JBU", "jet blue"], ["SJX", "starwalker"], ["EIN", "shamrock"],
+  ])("offers spoken and grouped flight numbers for %s, including suffixes", (code, name) => {
+    const forms = spokenForms(code + "342A");
+    expect(forms).toContain(name + " three four two alfa");
+    expect(forms).toContain(name + " three forty two alfa");
+    expect(forms).not.toContain(name + " three forty two");
+  });
+
+  it("keeps similar operators distinct and omits outdated names", () => {
+    expect(spokenForms("NKS1")).not.toContain("spirit one");
+    expect(spokenForms("GJS1")).not.toContain("lynx one");
+    expect(spokenForms("MXY1")).not.toContain("breeze one");
+  });
+
   it("uses the telephony name, not the company name", () => {
     const forms = spokenForms("UAL1334");
     expect(forms).toContain("united thirteen thirty four");
@@ -98,11 +120,24 @@ describe("registrations", () => {
     expect(spokenForms("N5432L", "P28A")).toContain("piper three two lima");
   });
 
-  it("offers no type form at all for a designator it cannot name", () => {
-    // "b seven three eight three two lima" is not something anyone says, and a
-    // wrong candidate is a chance to match the wrong aircraft.
+  it.each([
+    ["C150", "cessna"], ["C172", "skyhawk"], ["C182", "skylane"],
+    ["P28A", "archer"], ["P28A", "warrior"], ["P28R", "arrow"],
+    ["BE36", "bonanza"], ["BE20", "king air"], ["DV20", "diamond"],
+    ["C56X", "citation"], ["R44", "robinson"], ["B407", "bell"],
+    ["SF50", "vision jet"], ["PC12", "pilatus"], ["B738", "boeing"],
+  ])("recognizes %s by a manufacturer or model name", (code, name) => {
+    const options = spokenForms("N5432L", code);
+    expect(options).toContain(name + " five four three two lima");
+    expect(options).toContain(name + " three two lima");
+    expect(options).toContain(name + " thirty two lima");
+    expect(options).not.toContain(code.toLowerCase() + " three two lima");
+    expect(options.length).toBeLessThanOrEqual(20);
+  });
+
+  it("does not treat an unfamiliar type designator as a spoken word", () => {
+    expect(spokenForms("N5432L", "ZZZZ")).toEqual(spokenForms("N5432L"));
     expect(spokenForms("N5432L", "B738").join(" ")).not.toContain("b738");
-    expect(spokenForms("N5432L", "B738")).toContain("three two lima");
   });
 
   it("returns nothing for an empty callsign", () => {
@@ -126,5 +161,6 @@ describe("runways", () => {
 
   it("handles a single-digit runway", () => {
     expect(runwaySpokenForms("9")).toContain("nine");
+    expect(runwaySpokenForms("09")).toEqual(["zero nine", "nine"]);
   });
 });

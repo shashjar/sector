@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeResponse } from "@/lib/adsb";
 import { buildCandidateSet } from "@/lib/candidates";
 import { findFeed } from "@/lib/feeds";
+import { spokenForms } from "@/lib/phonetics";
 import { POST } from "./route";
 
 vi.mock("ai", () => ({ generateObject: vi.fn() }));
@@ -105,6 +106,28 @@ describe("grounding body limit", () => {
 });
 
 describe("grounding request validation", () => {
+  it.each([
+    ["P28A", "ambiguous"], ["C172", "matched"],
+  ])("checks a spoken model and grouped suffix against a second %s", async (type, match) => {
+    const original = "Archer thirty-two Lima, hold short.";
+    const proposal = {
+      original, speaker: "controller", confidence: 1, callsign: "N5432L",
+      callsignAsHeard: "Archer thirty-two Lima", instructions: [],
+    };
+    vi.mocked(generateObject).mockResolvedValueOnce({
+      object: { transmissions: [proposal] },
+    } as Awaited<ReturnType<typeof generateObject>>);
+    const callsigns = [
+      { ...aircraft, type: "P28A", spoken: spokenForms("N5432L", "P28A") },
+      { ...aircraft, aircraftId: "abc123", type, callsign: "N8732L", spoken: spokenForms("N8732L", type) },
+    ];
+    const response = await send({ transcript: original, candidates: { ...candidates, callsigns } });
+    expect(response.status).toBe(200);
+    const [result] = (await response.json()).transmissions;
+    expect(result).toMatchObject({ match, callsign: match === "matched" ? "N5432L" : null });
+    if (match === "ambiguous") expect(result.corrected).toBeNull();
+  });
+
   it("accepts a live-style snapshot with a dot-prefixed flight ID and registration", async () => {
     const feed = findFeed("ksfo_twr")!;
     const snapshot = buildCandidateSet({ mount: feed.mount, receivedAt: 1000 }, feed, {
@@ -159,7 +182,7 @@ describe("grounding request validation", () => {
     { callsigns: [{ ...aircraft, onGround: "true" }] },
     { callsigns: [{ ...aircraft, altitudeFt: "ground" }] },
     { callsigns: [{ ...aircraft, spoken: ["ok", {}] }] },
-    { callsigns: [{ ...aircraft, spoken: Array(13).fill("zero") }] },
+    { callsigns: [{ ...aircraft, spoken: Array(21).fill("zero") }] },
     { callsigns: [{ ...aircraft, extra: true }] },
     { runways: [{ ...runway, headingTrue: -1 }] },
     { runways: [{ ...runway, designator: 30 }] },

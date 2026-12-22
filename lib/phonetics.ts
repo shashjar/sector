@@ -5,6 +5,8 @@
  * us `N5432L` and `UAL1334`; a controller never says either of those.
  */
 
+import { aircraftNames, TELEPHONY } from "./radioNames";
+
 /** ICAO spelling alphabet. */
 const LETTERS: Record<string, string> = {
   A: "alfa",
@@ -141,111 +143,8 @@ export function groupNumber(digits: string): string | null {
     return `${DIGITS[digits[0]]} ${lowWords}`;
   }
 
-  if (digits.length <= 2) return twoDigitWords(Number(digits));
+  if (digits.length <= 2) return digits[0] === "0" ? spellOut(digits) : twoDigitWords(Number(digits));
   return null;
-}
-
-/**
- * Airline telephony names — what an operator is called on the radio.
- */
-const TELEPHONY: Record<string, string> = {
-  AAL: "American",
-  AAY: "Allegiant",
-  ACA: "Air Canada",
-  AFR: "Airfrans",
-  AMX: "Aeromexico",
-  ANA: "All Nippon",
-  ASA: "Alaska",
-  ASH: "Air Shuttle",
-  AWI: "Air Wisconsin",
-  BAW: "Speedbird",
-  CPA: "Cathay",
-  DAL: "Delta",
-  DLH: "Lufthansa",
-  EDV: "Endeavor",
-  EJA: "Execjet",
-  ENY: "Envoy",
-  FDX: "FedEx",
-  FFT: "Frontier",
-  GJS: "Lynx",
-  GTI: "Giant",
-  HAL: "Hawaiian",
-  JBU: "JetBlue",
-  JIA: "Blue Streak",
-  KAL: "Koreanair",
-  KLM: "KLM",
-  LXJ: "Flexjet",
-  MXY: "Breeze",
-  NKS: "Spirit",
-  PDT: "Piedmont",
-  QTR: "Qatari",
-  QXE: "Horizon Air",
-  RPA: "Brickyard",
-  SCX: "Sun Country",
-  SIA: "Singapore",
-  SKW: "SkyWest",
-  SWA: "Southwest",
-  UAE: "Emirates",
-  UAL: "United",
-  UPS: "UPS",
-  VIR: "Virgin",
-  VOI: "Volaris",
-  WJA: "Westjet",
-};
-
-/**
- * Manufacturer names for the ICAO type designators seen at a training field.
- */
-const TYPE_NAMES: Record<string, string> = {
-  AA5: "grumman",
-  BE33: "beech",
-  BE35: "beech",
-  BE36: "beech",
-  BE55: "beech",
-  BE58: "beech",
-  BE76: "beech",
-  C152: "cessna",
-  C162: "cessna",
-  C172: "cessna",
-  C175: "cessna",
-  C177: "cessna",
-  C182: "cessna",
-  C206: "cessna",
-  C208: "cessna",
-  C210: "cessna",
-  C310: "cessna",
-  C72R: "cessna",
-  C82R: "cessna",
-  DA20: "diamond",
-  DA40: "diamond",
-  DA42: "diamond",
-  DA62: "diamond",
-  M20P: "mooney",
-  M20T: "mooney",
-  P28A: "piper",
-  P28B: "piper",
-  P28R: "piper",
-  P28T: "piper",
-  PA18: "piper",
-  PA24: "piper",
-  PA28: "piper",
-  PA32: "piper",
-  PA34: "piper",
-  PA44: "piper",
-  PA46: "piper",
-  S22T: "cirrus",
-  SR20: "cirrus",
-  SR22: "cirrus",
-};
-
-/**
- * What a controller would call this type, or null if we cannot say.
- */
-function typeSpokenAs(aircraftType: string): string | null {
-  const raw = aircraftType.trim().toUpperCase();
-  if (raw === "") return null;
-  if (raw in TYPE_NAMES) return TYPE_NAMES[raw];
-  return /^[A-Z]+$/.test(raw) ? raw.toLowerCase() : null;
 }
 
 /**
@@ -260,22 +159,20 @@ export function spokenForms(callsign: string, aircraftType?: string | null): str
   const raw = callsign.trim().toUpperCase();
   if (raw === "") return [];
 
-  const typeName = aircraftType ? typeSpokenAs(aircraftType) : null;
   const forms = new Set<string>();
 
   // Airline: three-letter operator code followed by a flight number.
   const airline = raw.match(/^([A-Z]{3})(\d{1,4}[A-Z]?)$/);
   if (airline) {
     const [, code, flight] = airline;
-    const name = TELEPHONY[code];
     const digits = flight.replace(/\D/g, "");
     const suffix = flight.slice(digits.length);
     const spelledSuffix = suffix ? ` ${spellOut(suffix)}` : "";
 
-    if (name) {
-      forms.add(`${name} ${spellOut(digits)}${spelledSuffix}`.toLowerCase());
-      const grouped = groupNumber(digits);
-      if (grouped) forms.add(`${name} ${grouped}${spelledSuffix}`.toLowerCase());
+    const grouped = groupNumber(digits);
+    for (const name of TELEPHONY[code] ?? []) {
+      forms.add(`${name} ${spellOut(digits)}${spelledSuffix}`);
+      if (grouped) forms.add(`${name} ${grouped}${spelledSuffix}`);
     }
     // Some operators have no telephony name in the table, and controllers do
     // occasionally read the raw code — keep an unnamed form either way.
@@ -292,26 +189,24 @@ export function spokenForms(callsign: string, aircraftType?: string | null): str
     forms.add(spellOut(raw).toLowerCase());
     forms.add(spellOut(raw, true).toLowerCase());
     // The "november" is routinely dropped once the controller has the aircraft.
-    forms.add(spellOut(tail).toLowerCase());
+    const identifiers = new Set([spellOut(tail)]);
 
     // Abbreviated to the last three characters, which is what a tower uses
     // after first contact: "N5432L" becomes "three two lima".
     const short = tail.slice(-3);
     if (short.length === 3) {
-      forms.add(spellOut(short).toLowerCase());
+      identifiers.add(spellOut(short));
       // And the grouped form of that: "thirty-two lima".
       const shortDigits = short.match(/^(\d{2})([A-Z])$/);
       if (shortDigits) {
         const grouped = groupNumber(shortDigits[1]);
-        if (grouped) forms.add(`${grouped} ${LETTERS[shortDigits[2]]}`.toLowerCase());
-      }
-      if (typeName) {
-        forms.add(`${typeName} ${spellOut(short)}`);
+        if (grouped) identifiers.add(`${grouped} ${LETTERS[shortDigits[2]]}`);
       }
     }
 
-    if (typeName) {
-      forms.add(`${typeName} ${spellOut(tail)}`);
+    for (const identifier of identifiers) forms.add(identifier);
+    for (const name of aircraftNames(aircraftType)) {
+      for (const identifier of identifiers) forms.add(`${name} ${identifier}`);
     }
     return [...forms];
   }
@@ -334,7 +229,8 @@ export function runwaySpokenForms(designator: string): string[] {
 
   const forms = new Set<string>();
   forms.add(`${spellOut(digits)}${sideWord}`.toLowerCase());
-  const grouped = groupNumber(digits);
+  // Runways can omit the leading zero, unlike aircraft identifiers.
+  const grouped = groupNumber(String(Number(digits)));
   if (grouped && grouped !== spellOut(digits)) {
     forms.add(`${grouped}${sideWord}`.toLowerCase());
   }
