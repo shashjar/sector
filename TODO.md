@@ -69,7 +69,7 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [x] Explain why a match failed without guessing whether the aircraft has ADS-B Out
 - [x] Show Ground for KSFO Ground transmissions instead of labeling every controller Tower. Use Controller for mixed feeds.
 - [x] Match both flight IDs and registrations when they differ
-- [ ] Use recent exchanges on the same feed to resolve abbreviated callsigns
+- [x] Use recent exchanges on the same feed to resolve abbreviated callsigns
 - [x] Expand airline telephony names and aircraft manufacturer names used for matching
 - [x] Transcribe each clip through AI Gateway and allow switching to replay only
 - [x] Use nearby aircraft, runways and frequencies to correct transcripts and extract instructions

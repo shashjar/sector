@@ -121,6 +121,23 @@ export function spellOut(text: string, radioDigits = false): string {
     .join(" ");
 }
 
+export function radioWords(value: string): string {
+  return value.toLowerCase()
+    .replace(/[^a-z]+/g, " ").trim()
+    .replace(/\btree\b/g, "three")
+    .replace(/\bfife\b/g, "five")
+    .replace(/\bniner\b/g, "nine")
+    .replace(/\balpha\b/g, "alfa")
+    .replace(/\bjuliet\b/g, "juliett");
+}
+
+export function spokenWords(phrase: string): string {
+  const expanded = phrase.replace(/[a-z0-9]+/gi, (token) =>
+    token.length === 1 || /\d/.test(token) ? spellOut(token) : token,
+  );
+  return radioWords(expanded);
+}
+
 /**
  * A flight number as controllers group it: 1334 becomes "thirteen thirty-four",
  * 2058 "twenty fifty-eight", 679 "six seventy-nine".
@@ -145,6 +162,34 @@ export function groupNumber(digits: string): string | null {
 
   if (digits.length <= 2) return digits[0] === "0" ? spellOut(digits) : twoDigitWords(Number(digits));
   return null;
+}
+
+/** Separate full registrations from abbreviations so a short call can
+ * never serve as proof that the full identifier was previously spoken. */
+export function registrationForms(callsign: string, aircraftType?: string | null) {
+  const raw = callsign.trim().toUpperCase();
+  const match = raw.match(/^N(\d+[A-Z]{0,2})$/);
+  if (!match) return null;
+  const tail = match[1];
+  const names = aircraftNames(aircraftType);
+  const full = new Set([spellOut(raw), spellOut(raw, true), spellOut(tail)]);
+  for (const name of names) full.add(`${name} ${spellOut(tail)}`);
+
+  const short = new Set<string>();
+  if (tail.length >= 3) {
+    const suffix = tail.slice(-3);
+    short.add(spellOut(suffix));
+    const pair = suffix.match(/^(\d{2})([A-Z])$/);
+    if (pair) short.add(`${groupNumber(pair[1])} ${LETTERS[pair[2]]}`);
+    for (const identifier of [...short]) {
+      for (const name of names) short.add(`${name} ${identifier}`);
+    }
+    if (tail.length === 3) {
+      for (const form of short) full.add(form);
+      short.clear();
+    }
+  }
+  return { full, short };
 }
 
 /**
@@ -180,36 +225,8 @@ export function spokenForms(callsign: string, aircraftType?: string | null): str
     return [...forms];
   }
 
-  // US registration: N followed by digits and up to two letters.
-  const registration = raw.match(/^N(\d+)([A-Z]{0,2})$/);
-  if (registration) {
-    const [, digits, letters] = registration;
-    const tail = `${digits}${letters}`;
-
-    forms.add(spellOut(raw).toLowerCase());
-    forms.add(spellOut(raw, true).toLowerCase());
-    // The "november" is routinely dropped once the controller has the aircraft.
-    const identifiers = new Set([spellOut(tail)]);
-
-    // Abbreviated to the last three characters, which is what a tower uses
-    // after first contact: "N5432L" becomes "three two lima".
-    const short = tail.slice(-3);
-    if (short.length === 3) {
-      identifiers.add(spellOut(short));
-      // And the grouped form of that: "thirty-two lima".
-      const shortDigits = short.match(/^(\d{2})([A-Z])$/);
-      if (shortDigits) {
-        const grouped = groupNumber(shortDigits[1]);
-        if (grouped) identifiers.add(`${grouped} ${LETTERS[shortDigits[2]]}`);
-      }
-    }
-
-    for (const identifier of identifiers) forms.add(identifier);
-    for (const name of aircraftNames(aircraftType)) {
-      for (const identifier of identifiers) forms.add(`${name} ${identifier}`);
-    }
-    return [...forms];
-  }
+  const registration = registrationForms(raw, aircraftType);
+  if (registration) return [...new Set([...registration.full, ...registration.short])];
 
   // Anything else — foreign registrations, tactical callsigns — spelled out.
   forms.add(spellOut(raw).toLowerCase());

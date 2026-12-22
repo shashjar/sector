@@ -1,9 +1,10 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 
 import type { GroundedTransmission } from "@/lib/grounding";
 import { groundTranscript } from "./groundTranscript";
+import { withRecentCallsigns, type CallsignSuggestion } from "./recentCallsigns";
 import type { Transmission } from "./useSegmenter";
 import type { TranscriptionPause } from "./useTranscriptionMode";
 
@@ -20,7 +21,10 @@ export type TranscriptStatus =
   | "skipped"
   | "overflow";
 
-export type TranscriptTurn = GroundedTransmission & { aircraftId?: string };
+export type TranscriptTurn = GroundedTransmission & {
+  aircraftId?: string;
+  suggestion?: CallsignSuggestion;
+};
 
 export interface TranscriptEntry {
   status: TranscriptStatus;
@@ -183,5 +187,7 @@ export function useTranscripts(
     queue.sync(transmissions, enabled, mount);
   }, [queue, transmissions, enabled, mount]);
 
-  return entries;
+  // Matching can finish out of order. Derive suggestions in capture order,
+  // only when a clip or a result changes.
+  return useMemo(() => withRecentCallsigns(transmissions, entries), [transmissions, entries]);
 }

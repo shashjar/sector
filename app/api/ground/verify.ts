@@ -2,7 +2,9 @@ import { z } from "zod";
 
 import { resolveCallsign, type CandidateSet } from "@/lib/candidates";
 import { Instruction, Transmission, type GroundedTransmission } from "@/lib/grounding";
-import { isLetterWord, isNumberWord, runwaySpokenForms, spellOut, spokenForms } from "@/lib/phonetics";
+import {
+  isLetterWord, isNumberWord, radioWords, runwaySpokenForms, spellOut, spokenForms, spokenWords,
+} from "@/lib/phonetics";
 import { verifyInstructionValues } from "./instructions";
 
 export const Proposal = Transmission.extend({
@@ -18,21 +20,8 @@ export const Proposal = Transmission.extend({
 
 const LOW_CONFIDENCE = 0.75;
 
-function radioWords(value: string): string {
-  return value.toLowerCase()
-    .replace(/[^a-z]+/g, " ").trim()
-    .replace(/\btree\b/g, "three")
-    .replace(/\bfife\b/g, "five")
-    .replace(/\bniner\b/g, "nine")
-    .replace(/\balpha\b/g, "alfa")
-    .replace(/\bjuliet\b/g, "juliett");
-}
-
 function spokenKey(phrase: string): string {
-  const expanded = phrase.replace(/[a-z0-9]+/gi, (token) =>
-    token.length === 1 || /\d/.test(token) ? spellOut(token) : token,
-  );
-  return radioWords(expanded).replace(/^november /, "");
+  return spokenWords(phrase).replace(/^november /, "");
 }
 
 // Derive the forms from each identifier, so even a stale list of client-supplied
@@ -175,6 +164,8 @@ export function verifyTransmissions(
       speaker,
       match,
       matchReason,
+      // Only a uniquely located quote may support local conversation context.
+      ...(phrase && (match === "matched" || matchReason === "unresolved") && { callsignQuote: phrase.text }),
       callsign,
       confidence: callsign ? confidence : 0,
       original,

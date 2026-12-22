@@ -19,6 +19,8 @@ export interface Transmission {
   mount: string;
   /** Keep clips touching replay-only audio local even across batched updates. */
   replayOnly: boolean;
+  /** Changes on retune, stop/start or a new transcription opt-in. */
+  captureRevision?: number | null;
   /** Frozen on receipt, before another poll, retune or React batch. */
   candidates: CandidateSet | null;
   /** Why capture stopped — a stuck mic reads differently from a normal end. */
@@ -67,7 +69,11 @@ export function useSegmenter(
 
   const snapshot = useEffectEvent((clip: Pick<Transmission, "mount" | "receivedAt">, captured?: number | null) => {
     const replayOnly = !transcribing || captured !== revision.current;
-    return { replayOnly, candidates: replayOnly ? null : getCandidates(clip) };
+    return {
+      replayOnly,
+      captureRevision: replayOnly ? null : captured,
+      candidates: replayOnly ? null : getCandidates(clip),
+    };
   });
   const [transmissions, setTransmissions] = useState<Transmission[]>([]);
   const [level, setLevel] = useState(0);

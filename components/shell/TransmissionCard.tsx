@@ -143,7 +143,7 @@ function GroundedCard({
   onSelectAircraft?: SelectAircraft;
 }) {
   const chips = instructionChips(grounded.instructions);
-  const { aircraftId, callsign } = grounded;
+  const { aircraftId, callsign, suggestion } = grounded;
   const badge = "rounded-sm bg-accent-wash px-1.5 py-0.5 font-mono text-[0.68rem] tracking-[0.04em] text-accent-bright";
 
   return (
@@ -163,7 +163,11 @@ function GroundedCard({
               : "Unknown"}
         </span>
 
-        {grounded.match === "ambiguous" ? (
+        {suggestion ? (
+          <span className="rounded-sm bg-accent-wash px-1.5 py-0.5 text-xs font-medium text-accent-bright">
+            Suggested · {suggestion.callsign}?
+          </span>
+        ) : grounded.match === "ambiguous" ? (
           <span className="rounded-sm bg-accent-wash px-1.5 py-0.5 text-xs font-medium text-accent-bright">
             Ambiguous callsign
           </span>
@@ -203,7 +207,13 @@ function GroundedCard({
         ) : grounded.corrected}
       </p>
 
-      {grounded.match === "ambiguous" ? (
+      {suggestion ? (
+        <Note>
+          “{grounded.callsignQuote}” matches a full ID {suggestion.sameClip
+            ? "earlier in this clip."
+            : `${suggestion.elapsedSec || "<1"}s earlier on this feed.`}
+        </Note>
+      ) : grounded.match === "ambiguous" ? (
         <Note>More than one nearby aircraft fits this callsign.</Note>
       ) : grounded.matchReason ? (
         <Note>{matchReasons[grounded.matchReason]}</Note>
