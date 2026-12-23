@@ -1,6 +1,7 @@
 import { MAX_QUERY_RADIUS_NM, normalizeResponse, type TrafficPicture } from "@/lib/adsb";
 import { retryAfterMs } from "@/lib/trafficRetry";
 import { monitorUpstream } from "../upstream";
+import { sharedArea, withinArea } from "./area";
 import {
   CACHE_MS, fresh, INITIAL_BACKOFF_MS, MIN_REQUEST_INTERVAL_MS, nextBackoff,
   sharedTraffic, sharedTrafficEnabled, TRAFFIC_TIMEOUT_MS, type TrafficResult,
@@ -13,9 +14,15 @@ import {
 const UPSTREAM = "https://api.adsb.lol/v2/point";
 const beginTraffic = monitorUpstream("traffic");
 
+// Browsers poll on a fixed beat. Refusing a busy moment outright can refuse the
+// same person on every beat, so hold the request briefly for its turn instead.
+const MAX_TURN_WAIT_MS = 2_000;
+const TURN_CHECK_MS = 50;
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
 // Identical requests share work here even when the cross-instance store is on.
 const cache = new Map<string, TrafficPicture>();
-let pending: { url: string; response: Promise<Response> } | null = null;
+let pending: { url: string; response: Promise<TrafficPicture | Response> } | null = null;
 let nextRequestAt = 0;
 let cooldownUntil = 0;
 let backoffMs = INITIAL_BACKOFF_MS;
@@ -82,33 +89,43 @@ export async function GET(request: Request) {
 
   // The upstream takes whole nautical miles and rejects a radius below 1.
   const queryRadius = Math.max(1, Math.min(Math.ceil(radius), MAX_QUERY_RADIUS_NM));
-  const url = `${UPSTREAM}/${lat.toFixed(5)}/${lon.toFixed(5)}/${queryRadius}`;
-  const now = Date.now();
+  const area = { lat, lon, radius };
+  const query = sharedArea({ lat, lon, radius: queryRadius });
+  const url = `${UPSTREAM}/${query.lat.toFixed(5)}/${query.lon.toFixed(5)}/${query.radius}`;
+  const reply = (result: TrafficPicture | Response) =>
+    result instanceof Response ? result.clone() : snapshotResponse(withinArea(result, area));
 
-  for (const [key, picture] of cache) {
-    if (!fresh(picture, now)) cache.delete(key);
-  }
-  const picture = cache.get(url);
-  if (picture) {
-    // Preserve the observation timestamp so cached positions still age out.
-    return snapshotResponse(picture);
-  }
-  if (now < cooldownUntil) return rateLimited(cooldownUntil);
   const shared = sharedTrafficEnabled();
-  if (pending?.url === url) return (await pending.response).clone();
-  if (pending || (!shared && now < nextRequestAt)) return rateLimited(Math.max(nextRequestAt, now + MIN_REQUEST_INTERVAL_MS));
+  const deadline = Date.now() + MAX_TURN_WAIT_MS;
+  for (;;) {
+    // A canceled waiter should not start a new fetch. Existing shared work
+    // can still serve other viewers.
+    if (request.signal.aborted) return new Response(null, { status: 499 });
+    const now = Date.now();
+    for (const [key, picture] of cache) {
+      if (!fresh(picture, now)) cache.delete(key);
+    }
+    // Preserve the observation timestamp so cached positions still age out.
+    const picture = cache.get(url);
+    if (picture) return reply(picture);
+    if (now < cooldownUntil) return rateLimited(cooldownUntil);
+    if (pending?.url === url) return reply(await pending.response);
+    if (!pending && (shared || now >= nextRequestAt)) break;
+    if (now >= deadline) return rateLimited(Math.max(nextRequestAt, now + MIN_REQUEST_INTERVAL_MS));
+    await sleep(TURN_CHECK_MS);
+  }
 
-  if (!shared) nextRequestAt = now + MIN_REQUEST_INTERVAL_MS;
+  if (!shared) nextRequestAt = Date.now() + MIN_REQUEST_INTERVAL_MS;
   const response = fetchTraffic(url, shared);
   pending = { url, response };
   try {
-    return (await response).clone();
+    return reply(await response);
   } finally {
     pending = null;
   }
 }
 
-async function fetchTraffic(url: string, shared: boolean) {
+async function fetchTraffic(url: string, shared: boolean): Promise<TrafficPicture | Response> {
   const result = shared
     ? await sharedTraffic(url, (delay) => requestTraffic(url, delay))
     : await requestTraffic(url, backoffMs);
@@ -125,7 +142,7 @@ async function fetchTraffic(url: string, shared: boolean) {
   backoffMs = INITIAL_BACKOFF_MS;
   if (cache.size >= 64) cache.delete(cache.keys().next().value!);
   cache.set(url, picture);
-  return snapshotResponse(picture);
+  return picture;
 }
 
 async function requestTraffic(url: string, fallbackMs: number): Promise<TrafficResult> {

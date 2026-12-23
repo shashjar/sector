@@ -75,7 +75,7 @@ describe("traffic feed", () => {
       fetchedAt: expect.any(Number),
     });
     expect(upstream).toHaveBeenCalledWith(
-      "https://api.adsb.lol/v2/point/37.51313/-122.25084/38",
+      "https://api.adsb.lol/v2/point/37.33333/-122.41327/80",
       expect.objectContaining({ cache: "no-store" }),
     );
     expect(console.warn).not.toHaveBeenCalled();
@@ -111,19 +111,88 @@ describe("traffic feed", () => {
     expect(upstream).toHaveBeenCalledTimes(2);
   });
 
-  it("throttles bursts across different viewports", async () => {
-    const upstream = vi.fn().mockResolvedValue(Response.json({ ac: [] }));
+  it("filters concurrent fractional requests before returning the shared snapshot", async () => {
+    const upstream = vi.fn(async () => Response.json({ ac: [
+      { hex: "aaa111", lat: 0.01, lon: 0 },
+    ] }));
+    vi.stubGlobal("fetch", upstream);
+    const near = (radius: number) => GET(new Request(
+      "http://localhost/api/traffic?lat=0&lon=0&radius=" + radius,
+    )).then(response => response.json());
+    const [small, large] = await Promise.all([near(0.1), near(1)]);
+    expect(small.aircraft).toHaveLength(0);
+    expect(large.aircraft).toHaveLength(1);
+    expect(small.fetchedAt).toBe(large.fetchedAt);
+    expect(upstream).toHaveBeenCalledOnce();
+  });
+
+  it("does not spend a provider call on a canceled waiting viewer", async () => {
+    const upstream = vi.fn(async () => Response.json({ ac: [] }));
     vi.stubGlobal("fetch", upstream);
     await GET(request());
-    const other = () => new Request("http://localhost/api/traffic?lat=38&lon=-122&radius=31");
-    const limited = await GET(other());
+    const controller = new AbortController();
+    const held = GET(new Request("http://localhost/api/traffic?lat=45&lon=-93&radius=31",
+      { signal: controller.signal }));
+    await vi.advanceTimersByTimeAsync(100);
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect((await held).status).toBe(499);
+    expect(upstream).toHaveBeenCalledOnce();
+  });
+
+  it("holds a burst from another area for its turn and keeps provider calls a second apart", async () => {
+    const starts: number[] = [];
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      starts.push(Date.now());
+      return Response.json({ ac: [] });
+    }));
+    await GET(request());
+    const held = GET(new Request("http://localhost/api/traffic?lat=45&lon=-93&radius=31"));
+    await vi.advanceTimersByTimeAsync(950);
+    expect(starts).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(50);
+    expect((await held).status).toBe(200);
+    expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(1000);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("refuses a held request after two seconds without calling the provider for it", async () => {
+    const upstream = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", upstream);
+    void GET(request());
+    const held = GET(new Request("http://localhost/api/traffic?lat=45&lon=-93&radius=31"));
+    await vi.advanceTimersByTimeAsync(2000);
+    const limited = await held;
     expect(limited.status).toBe(429);
     expect(limited.headers.get("retry-after")).toBe("1");
     expect(upstream).toHaveBeenCalledOnce();
-    expect(console.warn).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1000);
-    upstream.mockResolvedValue(Response.json({ ac: [] }));
-    expect((await GET(other())).status).toBe(200);
+  });
+
+  it("releases held requests to a provider cooldown instead of calling again", async () => {
+    let resolve!: (response: Response) => void;
+    const upstream = vi.fn(() => new Promise<Response>((done) => { resolve = done; }));
+    vi.stubGlobal("fetch", upstream);
+    const first = GET(request());
+    const held = GET(new Request("http://localhost/api/traffic?lat=45&lon=-93&radius=31"));
+    resolve(new Response(null, { status: 429, headers: { "retry-after": "45" } }));
+    expect((await first).status).toBe(429);
+    await vi.advanceTimersByTimeAsync(50);
+    expect((await held).headers.get("retry-after")).toBe("45");
+    expect(upstream).toHaveBeenCalledOnce();
+  });
+
+  it("shares one provider call between nearby views and returns each only its own area", async () => {
+    const upstream = vi.fn(async () => Response.json({ ac: [
+      { hex: "aaa111", lat: 37.51, lon: -122.25 },
+      { hex: "bbb222", lat: 37.51 + 40 / 60, lon: -122.25 },
+    ] }));
+    vi.stubGlobal("fetch", upstream);
+    const ids = async (response: Response) =>
+      (await response.json()).aircraft.map(({ id }: { id: string }) => id);
+    expect(await ids(await GET(request()))).toEqual(["aaa111"]);
+    const wider = new Request("http://localhost/api/traffic?lat=37.53&lon=-122.27&radius=42");
+    expect(await ids(await GET(wider))).toEqual(["aaa111", "bbb222"]);
+    expect(upstream).toHaveBeenCalledOnce();
   });
 
   it.each(["45", "Sat, 12 Sep 2026 18:00:45 GMT"])("honors Retry-After %s across viewports", async (retryAfter) => {

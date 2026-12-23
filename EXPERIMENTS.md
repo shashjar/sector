@@ -8,6 +8,7 @@ Start with the [runner and cost boundaries](scripts/speech/README.md) and [resea
 | [EXP-002 · Matcher follow-up](scripts/speech/follow-up.md) | Across 103 clips Haiku 5.5 improved runways and actions while withholding three more correct links. All real calls came from KAGC | Revisit on independently annotated, held-out airports |
 | [Aircraft positions and device clocks](docs/experiments/traffic-positions.md) | Synthetic flights and clocks. Projecting by full report age removes the lag in straight flight but worsens old reports of continuous steep circling. A slow clock kept silent aircraft for minutes | Check response headers on the deployed CDN when hosted checks are authorized |
 | [Local traffic verification](docs/experiments/redis-local.md) | 28 tests passed, including four Redis integration cases with two handlers and synthetic traffic | [Local verification complete](https://github.com/shashjar/sector/issues/5). Plan hosted checks separately in SEC-006 |
+| [Traffic sharing](docs/experiments/traffic-sharing.md) | In a one-process simulation, shared areas plus a two-second hold cut refusals for 10 viewers in one metro from 44% to 0%. The grid alone did nothing for distant viewers | Choose whether to spend twice the provider calls on a 5-second refresh |
 
 ## Questions to investigate
 
