@@ -12,7 +12,7 @@ from queue_report import report
 from agent_queue import load_tasks, overlap
 from publish_queue import issue, publish
 from unittest.mock import patch
-from verify import BASELINE, selection
+from verify import BASELINE, default_base, selection
 
 ROOT = Path(__file__).resolve().parents[1]
 QUEUE = (ROOT / "docs/agents/queue.md").read_text()
@@ -52,6 +52,13 @@ class Briefs(unittest.TestCase):
         self.assertIn("local review", text)
         self.assertIn("check handoff", text)
         self.assertNotIn("private note", text)
+
+    def test_branch_checkout_without_local_master(self):
+        with patch("verify.subprocess.run") as command:
+            command.side_effect = [subprocess.CompletedProcess([], 1),
+                                   subprocess.CompletedProcess([], 0, stdout="123abc\n")]
+            self.assertEqual(default_base(), "123abc")
+            self.assertEqual(command.call_args.args[0][-1], "origin/master")
 
     def test_spec_selection(self):
         specs = {p.name.removesuffix(".spec.ts") for p in (ROOT / "tests").glob("*.spec.ts")}

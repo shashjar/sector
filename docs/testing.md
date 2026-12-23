@@ -10,7 +10,7 @@ Work from the assignment checkout. Pick the smallest check that reproduces the p
 | Extended | `npm run agent:verify -- --full` runs every browser spec. Also available weekly and by manual workflow dispatch. Use [synthetic soak instructions](../README.md#extended-audio-test) for lifecycle changes |
 | Explicit external work | Live smoke, hosted traffic, new model calls, real recordings and deployment checks require specific authorization. A skipped check is never a pass |
 
-Use `npm run agent:verify -- --list` to preview selection. Local default is the merge base with `master`, including uncommitted and untracked paths. Pass `--base <starting-sha>` when working from another branch or after committing directly on master. Use `--browser-only` after a fresh build. Unset `SECTOR_URL`. The verifier uses the worktree's Playwright port. The existing browser command still supports a deliberate server override.
+Use `npm run agent:verify -- --list` to preview selection. Local default is the merge base with `master` (or `origin/master` when there is no local master), including uncommitted and untracked paths. Pass `--base <starting-sha>` when working from another branch or after committing directly on master. Use `--browser-only` after a fresh build. Unset `SECTOR_URL`. The verifier uses the worktree's Playwright port. The existing browser command still supports a deliberate server override.
 
 ## Pick checks by risk
 

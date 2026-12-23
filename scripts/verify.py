@@ -53,6 +53,14 @@ def changed(base):
     return paths("diff", "--name-only", "--no-renames", base) | paths("ls-files", "--others", "--exclude-standard")
 
 
+def default_base():
+    for branch in ("master", "origin/master"):
+        base = subprocess.run(["git", "merge-base", "HEAD", branch], capture_output=True, text=True)
+        if base.returncode == 0:
+            return base.stdout.strip()
+    raise SystemExit("No common master revision. Use --base <revision> or --full.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", help="git revision to compare with current tree")
@@ -64,7 +72,7 @@ def main():
     if args.full:
         specs = sorted(available)
     else:
-        base = args.base or subprocess.check_output(["git", "merge-base", "HEAD", "master"], text=True).strip()
+        base = args.base or default_base()
         specs = sorted(selection(changed(base), available))
     print("Playwright:", ", ".join(specs), flush=True)
     if args.list:
