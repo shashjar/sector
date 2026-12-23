@@ -49,6 +49,8 @@ Open **Flight practice → Radio & traffic**. Try [copying an ATIS](app/practice
 
 After flagging an error, open **Search transcript → Flagged by me** to find that recording. Search the original words, even if the AI suggested a different callsign. Replay still plays the entire clip. If the last flag disappears, use **Clear** to see all calls again.
 
+To repeat part of a call, select **Mark** during replay. **Play from** starts at that offset once at your chosen speed. The main Play button still starts at the beginning. The mark stays after playback ends. It disappears when you clear it, select a different clip or close the playback bar.
+
 For a self-check with a receiver, open **Listen first**, write what you heard, reveal the text and select **Compare words**. Underlines identify wording differences with the original AI transcript. Check them against the audio. The comparison does not grade your answer.
 
 The [fictional taxi route](docs/product/taxi.md#run-a-local-review) is available for instructor review with `SECTOR_TAXI_PREVIEW=1 npm run dev`. Under **Skills & review**, choose **Taxi route**. Trace one segment at a time, mark a stop and compare with the script. Leaving clears the attempt. Normal builds omit the exercise.

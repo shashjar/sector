@@ -218,9 +218,9 @@ P1 | feature | audio | S | medium | ready | -
 To hear a clipped suffix again, listeners currently have to seek by hand each time. Let them mark one position in the selected replay, then play from that mark on demand. Use the playback bar’s existing `replay.seek` callback. Leave capture, decoding, shortcuts and bookmark format alone.
 
 Own: components/shell/ReplayBar.tsx tests/replay.spec.ts
-- [ ] Set or replace the mark during playback. Show the offset in seconds, allow clear and retain it after the clip finishes. Play once from there at the selected speed. Ordinary Play still starts at zero.
-- [ ] Discard the mark when the selected clip changes or the bar unmounts. Keep only the clip ID and offset in memory. New arrivals cannot move the mark to another clip. No automatic repeats, uploads or extra audio URLs.
-- [ ] Extend the synthetic replay spec for seek, speed, decoder fallback, stop, eviction and retune. Exercise keyboard and a 320px phone, including playback in Listen first. Run the replay and audio-controls cases.
+- [x] Set or replace the mark during playback. Show the offset in seconds, allow clear and retain it after the clip finishes. Play once from there at the selected speed. Ordinary Play still starts at zero.
+- [x] Discard the mark when the selected clip changes or the bar unmounts. Keep only the clip ID and offset in memory. New arrivals cannot move the mark to another clip. No automatic repeats, uploads or extra audio URLs.
+- [x] Extend the synthetic replay spec for seek, speed, decoder fallback, stop, eviction and retune. Exercise keyboard and a 320px phone, including playback in Listen first. Run the replay and audio-controls cases.
 
 ## SEC-023 Explain when a selected aircraft’s position is estimated
 P1 | feature | traffic | S | medium | ready | -

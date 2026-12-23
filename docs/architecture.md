@@ -5,7 +5,7 @@ Start with the behavior being changed and follow one data path. See [decisions](
 | Behavior | Entry and data path | Critical boundary |
 | --- | --- | --- |
 | Map and selection | `app/page.tsx` → `components/Cockpit.tsx` → `components/scope/Scope.tsx` and shell panels | Panning or choosing an airport must not retune a receiver |
-| Radio | `useTuner.ts`, `radio.ts` → browser decoder → `public/worklets/` → `useSegmenter.ts` → `useReplay.ts` | Capture and listening volume differ. Release audio URLs on eviction and retune |
+| Radio | `useTuner.ts`, `radio.ts` → browser decoder → `public/worklets/` → `useSegmenter.ts` → `useReplay.ts` | Capture and listening volume differ. Release audio URLs on eviction and retune. `ReplayBar` stores a single offset keyed to the selected clip and seeks through the existing player |
 | Recognition | `components/scope/useTranscripts.ts` → `app/api/transcribe/` → `app/api/ground/` → `components/shell/TransmissionCard.tsx` | Clip-time candidates and original wording survive retries. Reject late replies |
 | Listen first | `components/shell/ListeningExercise.tsx` → `compareWords.ts` | Compare against the original AI transcript. Keep corrected wording, replay and flags available |
 | Traffic | `useTraffic.ts` → `app/api/traffic/` → `lib/adsb.ts` → interpolated positions and `lib/candidates.ts` | Preserve fetch time, corrected once for a wrong device clock (`lib/trafficClock.ts`), and discard expired contacts. `AircraftPanel` compares the selected symbol coordinates against the raw report. Shared quota requires a configured store |
