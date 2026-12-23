@@ -201,3 +201,103 @@ Own: tests/interrupted-listening.spec.ts
 - [ ] Inventory existing cases first. Exercise one uncovered sequence with synthetic streams and deterministic delayed requests.
 - [ ] Check late results, replay cleanup and receiver context. Assert replay-only clips stay local.
 - [ ] Repeat the targeted spec three times. If already covered, document equivalent evidence instead of adding a duplicate.
+
+## SEC-021 Find the calls I flagged in a busy transcript
+P1 | feature | speech | S | medium | proposed | -
+
+A listener can flag an error, then lose the clip as new calls arrive. Add a “Flagged by me” choice to the existing transcript filter. Use the local flags already supplied by `components/scope/recentCallsigns.ts`. Keep bookmarks, matching and retention unchanged.
+
+Own: components/shell/filterTranscript.ts components/shell/filterTranscript.test.ts components/shell/TranscriptSearch.tsx tests/transcript-search.spec.ts
+- [ ] Include all three flag reasons once per clip. Search inside original words only. Never restore corrections, aircraft links, instruction chips or verified tags for a flagged clip.
+- [ ] Clearing the last flag or evicting the last match leaves an empty filtered view with Clear available. Keep full-clip replay and the existing stop control for hidden playback. Listen first and retuning clear the search.
+- [ ] Run filter unit tests and transcript-search, listen-first and bookmarks browser cases. Test keyboard and 320px with a synthetic multi-speaker clip. Verify no extra requests or storage.
+
+## SEC-022 Mark where to start the next replay
+P1 | feature | audio | S | medium | proposed | -
+
+To hear a clipped suffix again, listeners currently have to seek by hand each time. Let them mark one position in the selected replay, then play from that mark on demand. Use the playback bar’s existing `replay.seek` callback. Leave capture, decoding, shortcuts and bookmark format alone.
+
+Own: components/shell/ReplayBar.tsx tests/replay.spec.ts
+- [ ] Set or replace the mark during playback. Show the offset in seconds, allow clear and retain it after the clip finishes. Play once from there at the selected speed. Ordinary Play still starts at zero.
+- [ ] Discard the mark when the selected clip changes or the bar unmounts. Keep only the clip ID and offset in memory. New arrivals cannot move the mark to another clip. No automatic repeats, uploads or extra audio URLs.
+- [ ] Extend the synthetic replay spec for seek, speed, decoder fallback, stop, eviction and retune. Exercise keyboard and a 320px phone, including playback in Listen first. Run the replay and audio-controls cases.
+
+## SEC-023 Explain when a selected aircraft’s position is estimated
+P1 | feature | traffic | S | medium | proposed | -
+
+An enthusiast sees a moving symbol beside “Last position” in aircraft details. Explain how the displayed position relates to the last report. Read `project` in `components/scope/useTraffic.ts` and `deadReckon` in `lib/aviation.ts`. Use the existing selected contact and avoid additional network calls. Leave polling, projection math, trails and camera behavior unchanged.
+
+Own: components/shell/AircraftPanel.tsx components/shell/AircraftPanel.test.ts tests/traffic-display.spec.ts
+- [ ] Distinguish a projected symbol from an unchanged reported point using the actual projected and reported positions. Keep the original report age. A nonzero age alone cannot establish projection.
+- [ ] Offer a short explanation of the straight-line estimate and its limits during turns. Preserve unknown speed or track, zero speed and true track 000°. On loss remove the estimate and preserve recent exchanges. Never suggest separation or intent.
+- [ ] Use synthetic selected contacts covering movement, stationary, missing data, stale loss and return. Run AircraftPanel and trafficFrames tests plus traffic-display and follow in Chrome. Check narrow layouts without per-frame screen reader announcements.
+
+## SEC-024 Sketch opposite traffic patterns on one fictional runway
+P2 | feature | practice | M | medium | proposed | SEC-011
+
+After reviewing the first airport exercise, give a learner a way to test whether they understand a pattern beyond memorizing the KSQL sketch. Offer a separate optional simulation from KSQL setup. State that the field is fictional and the side is supplied by the exercise. Leave `Pattern.tsx`, lesson data and saved sketches intact.
+
+Own: components/practice/Setup.tsx components/practice/PatternDrill.tsx lib/practice/patternDrill.ts lib/practice/patternDrill.test.ts tests/pattern-drill.spec.ts
+- [ ] Use an original north-up schematic. Given the same runway and either left or right traffic, let the learner place the downwind leg and indicate direction. Accept taps and named keyboard controls. Hide reference geometry and answer text until comparison.
+- [ ] Show the attempt first, then a distinguishable reference and an instructor question. Retry from blank, swap sides and exit without starting a lesson or changing setup. Cite a verified public FAA pattern reference by edition and section. No real airport procedures or live data.
+- [ ] Test mirrored placement and direction independently. Run the new unit and browser cases plus practice and timeline. Check empty submission, retry, focus return and touch at 320px.
+
+## SEC-025 Work out the fuel beyond cruise
+P2 | feature | navlog | M | high | proposed | -
+
+The navigation log totals only checked cruise legs. Add an optional arithmetic exercise below the existing totals. Let the learner enter fictional quantities in US gallons for start, taxi, climb, descent and a separate reserve allowance. Keep the current cruise calculation and label intact.
+
+Own: app/practice/navlog/NavigationLog.tsx app/practice/navlog/FuelWorksheet.tsx lib/practice/fuelWorksheet.ts lib/practice/fuelWorksheet.test.ts tests/navlog.spec.ts
+- [ ] Require an attempted total including reserve before showing the additions. Separate expected consumption from fuel set aside. For a synthetic 10 gal cruise, 0.5 start, 0.5 taxi, 2 climb, 1 descent and 3 reserve, show 14 planned for consumption and 17 including reserve. Sum unrounded values using the calculated cruise total and check the aggregate is finite.
+- [ ] Distinguish blank from explicit zero. Reject negative, nonfinite and out-of-range arithmetic. Invalidate comparison on edits or unchecked legs. Keep inputs in memory. Supply no performance defaults, regulatory minimum or flight recommendation.
+- [ ] Explain the assumed non-overlapping phases. Verify and cite public FAA study references for any instructional claims and flag missing aircraft-specific inputs. Run worksheet, navlog and entry unit tests plus the navlog browser cases for blocked legs, changed wind, replacement and reset.
+
+## SEC-026 Rehearse a passenger conversation before departure
+P2 | feature | scenarios | S | low | proposed | -
+
+Add one fictional example to Judgment scenarios. Parked with an instructor, a learner has just finished a passenger briefing. Reveal that the passenger is uncomfortable speaking up when confused. Ask what the learner would say next in their own words. Reuse the existing choice, reasoning and pressure replay loop.
+
+Own: lib/practice/scenarioExamples.ts lib/practice/scenarios.test.ts tests/scenarios.spec.ts
+- [ ] Write three distinct, defensible responses with different passenger reactions and follow-up questions. Keep the opening neutral so each existing replay adds only one pressure. Avoid aircraft-specific procedures, legal assertions and scored answers.
+- [ ] Keep the event hidden at entry, require an explanation before the outcome and conceal prior answers during replay. Preserve the custom alternative. Allow ending without saving any learner response.
+- [ ] Run scenarios unit and browser tests. Exercise the new example with keyboard and touch, including a rushed departure replay. Confirm the saved script format is unchanged and no microphone or service requests occur.
+
+## SEC-027 Attach a lesson reference to my instructor question
+P2 | feature | practice | S | medium | proposed | -
+
+The KSQL self-check lists references, while the Question dialog saves plain text. Let a student attach one reference from the revealed step to their draft without retyping it. Use only the static titles and links in `lessonSources` from `lib/practice/lesson.ts`.
+
+Own: components/practice/Decision.tsx components/practice/Question.tsx tests/practice.spec.ts
+- [ ] Offer the action after reveal only. Preview the step title, chosen source title and URL alongside the existing editable question. Never append setup details, answers or notes. Preserve the single text key, explicit Save and Clear actions and 600-character limit.
+- [ ] Cancel leaves the old question intact. Warn before overflow, preserve the draft on failed save and never silently truncate or replace text. Verify recovery if a read fails and the next write would succeed. Treat saved text as inert even when it contains a URL. Restore focus after dismissal. Opening the editor makes no external requests.
+- [ ] Run practice and drill browser cases at desktop and phone widths with synthetic old questions, a full draft and blocked storage. Check retry hides the action, normal Question still works and a saved citation survives reload as text.
+
+## SEC-028 Find checks I missed across practice sessions
+P2 | feature | practice | M | medium | proposed | -
+
+A student reviewing saved KSQL timelines can see individual misses but has to open every session to find repetitions. Add a short, read-only list inside Saved timelines using the existing archive. Leave the active session, storage format and journal alone.
+
+Own: components/practice/Timeline.tsx lib/practice/repeatedChecks.ts lib/practice/repeatedChecks.test.ts tests/timeline.spec.ts
+- [ ] Count an explicitly missed check once per saved session. Group by lesson and reading revisions, step ID and title. The two `taxi-route` variants in `lesson.ts` must stay separate. Hints, marks and abandoned responses alone never count.
+- [ ] Show up to three checks seen in at least two sessions, most recent miss first. Link each to the latest matching saved moment and its historical sources. Offer a return path. Present self-reports without inferring proficiency or readiness.
+- [ ] Recompute on deletion and cross-tab updates. Preserve unreadable storage and unsafe-link handling. Run repeatedChecks and timeline unit tests and the timeline browser suite with synthetic older revisions, repeat attempts and keyboard navigation. No new keys or requests.
+
+## SEC-029 Compare two moments in a flight debrief
+P2 | feature | debrief | M | medium | proposed | -
+
+A learner reviewing a turn can inspect one GPX sample at a time. Let them pin a first point, move the existing slider to a second point and inspect the interval in file order. Reuse `analyzeTrack` and the synthetic example in `app/practice/debrief/example.ts`. Keep the pin in memory and the existing notes export unchanged.
+
+Own: app/practice/debrief/FlightDebrief.tsx app/practice/debrief/Interval.tsx lib/practice/interval.ts lib/practice/interval.test.ts tests/debrief.spec.ts
+- [ ] Identify both point numbers and timestamps. For a connected interval, show elapsed time and the sum of consecutive horizontal distances. Explain sampling limits. Never infer turns, pilot actions or clearances. Allow replacing and clearing the pin.
+- [ ] If any break lies between the endpoints, withhold interval totals and identify the first break. On the sample flight, points 11–12 span the gap and points 12–13 are connected. Handle reverse selection, the same point, missing time and clock reversal. Avoid remeasuring the entire track on every slider tick.
+- [ ] Run interval and debrief unit tests plus the isolated debrief browser suite. Verify keyboard, touch at 320px, preserved annotations, cleared selection after Start over and no maps, uploads or new stored data.
+
+## SEC-030 Try a short oral question from a lesson plan
+P3 | feature | plan | M | medium | proposed | -
+
+A student preparing for an oral can open FAA links from Study matches but cannot rehearse a follow-up there. Start with the Traffic pattern match in `lib/practice/planTopics.ts`. Add one locally scripted knowledge question followed by one risk-management variation. Preserve the planner’s existing original-note matching and version history.
+
+Own: app/practice/plan/PlanBuilder.tsx app/practice/plan/Worksheet.tsx app/practice/plan/OralPractice.tsx tests/plan.spec.ts
+- [ ] Verify the exact task, element identifiers, source edition and scope in the public FAA Private Pilot Airplane ACS and applicable handbook. Cite each self-check. Leave flight skill assessment to the instructor and flag any source conflict.
+- [ ] Identify the exercise as a simulation. Ask for the learner’s own answer first, then reveal a comparison and a changed situation. Keep the follow-up answer hidden until a second attempt. Support retry and a question to discuss with an instructor. No grading, speech capture or inference.
+- [ ] Run plan unit and browser cases with a positive match, an excluded topic and an unrelated draft. Confirm a rebuilt or reopened plan clears answers and that saving, printing and navigation never carry them. Test keyboard and narrow-screen return to the worksheet.
