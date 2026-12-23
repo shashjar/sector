@@ -2,7 +2,7 @@
 
 Help a student understand what is happening around an airport, rehearse what to do and say, and bring better questions to the next lesson. Keep listening and exploring useful on their own for pilots and aviation enthusiasts.
 
-The [backlog](TODO.md) holds individual outcomes. [Task briefs](docs/agents/queue.md) describe the next small steps. Shashank owns direction and acceptance. The first four priorities come from the existing backlog. Later milestones are candidates for refinement.
+The [backlog](TODO.md) holds individual outcomes. [Task briefs](docs/agents/queue.md) describe the next small steps. Shashank owns product direction and scope. Agents close verified work. The first four priorities come from the existing backlog. Later milestones are candidates for refinement.
 
 | Milestone | What a person can do | Evidence to advance |
 | --- | --- | --- |
@@ -14,8 +14,8 @@ The [backlog](TODO.md) holds individual outcomes. [Task briefs](docs/agents/queu
 
 ## Current position · December 23, 2026
 
-- **Listening and trust.** Listen first now highlights differences against the original transcript. [Source selection](docs/experiments/airport-sources.md), local traffic checks, chart boundaries and interrupted listening await owner review. Independent listening labels, a successor comparison and hosted traffic evidence remain open.
-- **Airport practice.** [Traffic recall](app/practice/traffic/) is available. The KSQL taxi step is still verbal. Review the [fictional diagram contract](docs/product/taxi.md) before dispatching the validator or diagram.
+- **Listening and trust.** Listen first now highlights differences against the original transcript. [Source selection](docs/experiments/airport-sources.md), local traffic checks, chart boundaries and interrupted listening checks are complete. Independent listening labels, a successor comparison and hosted traffic evidence remain open.
+- **Airport practice.** [Traffic recall](app/practice/traffic/) is available. The KSQL taxi step is still verbal. The [fictional diagram contract](docs/product/taxi.md) is complete. The validator and diagram await scope approval.
 - **Radio.** Students can copy a fictional broadcast, rehearse first contact and check typed readbacks. Clarification, amendments, similar identifiers and broader equivalence remain design and research work in SEC-012 and SEC-013.
 
 See [delivery history](docs/completed.md) for tested behavior and [the handoff](PROGRESS.md) for next decisions.
@@ -26,4 +26,4 @@ Prioritize accurate speech and the migration, then distributed traffic verificat
 
 For a new idea, name the person, the situation and the decision it helps them make. Prefer observable improvements to a repeated interaction. Check whether an existing screen or lesson can carry the change. Defer broad framework rewrites, accounts, cloud sync and new data collection until a concrete requirement justifies them.
 
-Review milestones when the owner accepts a capability or evidence changes a premise. Record consequential decisions in [the decision log](DECISIONS.md).
+Review milestones when a capability ships or evidence changes a premise. Record consequential decisions in [the decision log](DECISIONS.md).

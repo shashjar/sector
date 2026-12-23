@@ -25,7 +25,7 @@ def issue(key, task):
     body = (f'{context.strip()}\n\n**Size** {size} · **Risk** {risk} · **Prerequisites** {needs if needs != "-" else "None"}'
             f'\n\n**Expected changes** {owned}\n\n### Acceptance criteria\n\n{criteria}\n\n'
             'Use local fixtures and no paid requests. Check prerequisites and obtain a dispatch '
-            'before starting. Leave acceptance and deployment to the owner.')
+            'before starting. Close after independent review, verification and publication on master. New scope and deployment require owner approval.')
     return title, tags, body
 
 

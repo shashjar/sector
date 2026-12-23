@@ -44,7 +44,8 @@ class Briefs(unittest.TestCase):
         self.assertFalse(overlap(["lib/foo"], ["lib/foobar"]))
 
     def test_report_flags_disagreement_without_private_history(self):
-        tasks = load_tasks(QUEUE)
+        tasks = load_tasks("\n## SEC-001 Example\nP1 | quality | test | S | low | ready | -\n"
+                           "Context\nOwn: a\n- [ ] first\n- [ ] second")
         row = dict(title="[SEC-001] Example", state="open", labels=[{"name": "state:active"}],
                    updated_at="2026-12-20T12:00:00Z", number=1)
         records = {"SEC-001": dict(state="review", history=["private note"])}
@@ -148,6 +149,36 @@ class Dispatch(unittest.TestCase):
             self.assertEqual(result.returncode == 0, success, result.stderr + result.stdout)
         return result
 
+    def check_criteria(self):
+        path = self.root / "docs/agents/queue.md"
+        path.write_text(path.read_text().replace("- [ ]", "- [x]", 2))
+
+    def test_reviewer_can_finalize_only_verified_work(self):
+        self.cli("claim", "SEC-001", "--by", "worker")
+        self.cli("handoff", "SEC-001", "--by", "worker", "--note", "published")
+        review = ["review", "SEC-001", "--finalized", "--note", "verified on master", "--by"]
+        self.assertIn("unchecked", self.cli(*review, "other", success=False).stderr)
+        self.check_criteria()
+        self.assertIn("Independent review", self.cli(*review, "worker", success=False).stderr)
+        self.assertIn("done", self.cli(*review, "other").stdout)
+        self.assertIn("SEC-002", self.cli("next").stdout)
+
+    def test_published_completion_releases_a_stale_review(self):
+        self.cli("claim", "SEC-001", "--by", "worker")
+        self.cli("handoff", "SEC-001", "--by", "worker", "--note", "published")
+        self.check_criteria()
+        path = self.root / "docs/agents/queue.md"
+        path.write_text(path.read_text().replace("low | ready", "low | done", 1))
+        self.assertIn("SEC-002", self.cli("next").stdout)
+
+    def test_finalization_never_promotes_proposals(self):
+        path = self.root / "docs/agents/queue.md"
+        path.write_text(path.read_text().replace("low | ready", "low | proposed", 1))
+        approve = ["approve", "SEC-001", "--by", "coordinator", "--note", "proposal"]
+        self.cli(*approve, "--finalized", success=False)
+        self.cli(*approve, success=False)
+        self.cli(*approve, "--owner-decision")
+
     def test_reviewed_work_survives_a_fresh_clone(self):
         path = self.root / "docs/agents/queue.md"
         path.write_text(path.read_text().replace("low | ready", "low | owner", 1))
@@ -156,10 +187,18 @@ class Dispatch(unittest.TestCase):
         self.cli("claim", "SEC-001", "--by", "a", success=False)
         self.cli("revise", "SEC-001", "--by", "b", "--note", "revisit", success=False)
         self.assertFalse((self.root / ".sector/state.json").exists())
-        self.cli("accept", "SEC-001", "--by", "owner", "--owner-decision", "--note", "accepted")
+        self.check_criteria()
+        self.cli("accept", "SEC-001", "--by", "agent", "--finalized", "--note", "verified on master")
         self.assertIn("SEC-002", self.cli("next").stdout)
 
+    def test_done_prerequisite_requires_completed_criteria(self):
+        path = self.root / "docs/agents/queue.md"
+        invalid = path.read_text().replace("low | ready", "low | done", 1)
+        with self.assertRaisesRegex(ValueError, "unchecked"):
+            load_tasks(invalid)
+
     def test_done_prerequisite_does_not_need_private_history(self):
+        self.check_criteria()
         path = self.root / "docs/agents/queue.md"
         path.write_text(path.read_text().replace("low | ready", "low | done", 1))
         self.assertIn("SEC-002", self.cli("next").stdout)
@@ -191,6 +230,7 @@ class Dispatch(unittest.TestCase):
         path.write_text(path.read_text().replace("low | ready", "low | owner", 1))
         self.assertIn("SEC-004", self.cli("next").stdout)
         self.cli("claim", "SEC-001", "--by", "b", success=False)
+        self.check_criteria()
         path.write_text(path.read_text().replace("low | owner", "low | done", 1))
         self.assertIn("SEC-002", self.cli("next").stdout)
 
@@ -237,5 +277,7 @@ class Dispatch(unittest.TestCase):
         step("handoff", "B")
         step("review", "C")
         step("accept", "D", success=False)
+        step("accept", "D", "--finalized", success=False)
+        self.check_criteria()
         step("accept", "D", "--owner-decision")
         self.assertIn("SEC-002", self.cli("next").stdout)

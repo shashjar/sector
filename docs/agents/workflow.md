@@ -13,7 +13,7 @@ The owner authorizes direct pushes to `origin/master` as work progresses. No per
 3. Push that commit with `git push origin HEAD:master` as soon as it passes. Verify the remote revision and include it in the handoff. Continue with the next change. Avoid a final omnibus commit or a squash across features.
 4. If another push wins the race, fetch again, preserve the new work, reconcile the change and rerun affected checks. Never force-push or bypass branch protection. Report any actual blocker and retain the tested commit.
 
-Publishing a commit does not close an issue or record an owner decision. Keep proposal approval and acceptance in the queue. Follow [GitHub coordination](github.md) for routine issue and project updates. Separate authorization still applies to paid services and deployment operations. Follow a more specific request for a local-only pass, plan or review.
+After publication, [finalize verified work](#review-and-acceptance) promptly. Proposal approval remains with the owner. Follow [GitHub coordination](github.md) for routine issue and project updates. Separate authorization still applies to paid services and deployment operations. Follow a more specific request for a local-only pass, plan or review.
 
 ## Dispatch
 
@@ -63,17 +63,20 @@ These illustrate transitions. Blocked work keeps its reservation until released.
 
 ## Review and acceptance
 
-Use one handoff per assignment. Record the tested commit, relevant diff, each criterion and evidence, commands and results, skipped checks, demo steps, risks, storage changes, follow-ups and the owner decision needed. Use the [PR template](../../.github/pull_request_template.md) locally even if no PR is published. Keep public notes sanitized.
+Use one handoff per assignment. Record the tested commit, relevant diff, each criterion and evidence, commands and results, skipped checks, demo steps, risks, storage changes, follow-ups and any outstanding decision. Use the [PR template](../../.github/pull_request_template.md) locally even if no PR is published. Keep public notes sanitized.
 
 ```sh
 npm run agent:handoff -- SEC-002 --by codex-listening-1 --note "Revision and evidence location, remaining limitations and decision"
-npm run agent -- review SEC-002 --by claude-review-1 --note "Revision, independent checks, result and residual risk"
-npm run agent -- accept SEC-002 --by coordinator --owner-decision --note "Owner accepted the review form. Record the merged revision or accepted report."
+npm run agent -- review SEC-002 --by claude-review-1 --finalized --note "Published revision, independent checks, result and residual risk"
 ```
 
 Use `revise` instead of `review` for blocking findings. It returns the task to the original worker, who must hand it off again. Review against the latest revision. The owner may also request a revision from owner review. Escalate unresolved disagreements after two rounds.
 
-Only after an explicit owner decision use `accept` for merged work or accepted findings, or `approve` for proposed assignments. For example, `npm run agent -- approve SEC-009 --by coordinator --owner-decision --note "Owner approved the contract and validator scope"`. Prerequisites must also be done. The owner flag records a decision. It does not make one.
+**Close verified assignments autonomously.** Check every criterion against the final artifact on `origin/master`. Verify relevant tests and independent review, resolve blockers, and tick the demonstrated criteria in the brief and issue. Use `review --finalized` for a clean independent review. Run `review` without that flag only to route a genuine pending decision to Your review. Keep incomplete work open.
+
+For a previously reviewed assignment in Your review, confirm the decision is resolved or the scoped deliverable is complete and needs no further decision. Use `npm run agent -- accept SEC-002 --by coordinator --finalized --note "Tested revision and independent evidence"`. The flag attests to the evidence. The tool checks the local transition and checklist. It cannot verify publication or update GitHub. Record `done` in the brief, [close the issue and sync tracking](github.md#update-one-assignment). Record any unavailable board update for retry without holding a verified issue open.
+
+Use `approve` only after an explicit owner decision on a proposal. For example, `npm run agent -- approve SEC-009 --by coordinator --owner-decision --note "Owner approved the contract and validator scope"`. Completion of a prerequisite never promotes dependent work. Keep decisions about implementation, data acquisition, spending and deployment separate from closing a research or design brief.
 
 Inspect worktrees after acceptance. Preserve unmerged changes, ignored evidence and experiment outputs. Once everything useful is retained, stop servers and use `git worktree remove <path>` for a clean completed checkout. Never force removal during routine cleanup.
 

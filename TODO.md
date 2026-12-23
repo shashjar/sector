@@ -1,6 +1,6 @@
 # Sector product backlog
 
-Keep ideas here until they have a scope and a way to verify the result. Track assignments and review in the [work queue](docs/agents/workflow.md). Check off a product outcome only after its slices are accepted. [Completed work through December 23](docs/completed.md) preserves the previous checklist and incident notes.
+Keep ideas here until they have a scope and a way to verify the result. Track assignments and review in the [work queue](docs/agents/workflow.md). Check off a product outcome once all its parts are verified and complete. [Completed work through December 23](docs/completed.md) preserves the previous checklist and incident notes.
 
 ## Priorities across the product
 
@@ -23,7 +23,7 @@ Capture discoveries while working. Search existing outcomes, briefs and issues f
 | Reliable interpretation | SEC-001–004, 018 | Independent labels, approved comparisons and a reversible model migration |
 | Shared traffic | SEC-005–006 | Authorized verification across deployed instances |
 | Current data | SEC-007 | Paired releases and changeover checks |
-| Airport practice | SEC-008–011 | Review the diagram contract, then trace, compare and retry |
+| Airport practice | SEC-008–011 | Approve implementation scope, then trace, compare and retry |
 | Two-way radio | SEC-012–013 | Simulated exchanges, uncertainty and meaningful feedback |
 | Lesson continuity | SEC-014–017 | Maneuvers, navigation, stored work and smaller screens |
 | Regression prevention | SEC-019–020 | Browser coverage and audio failure cases |
@@ -55,7 +55,7 @@ The [local Redis tests](docs/experiments/redis-local.md) passed. SEC-006 covers 
 
 ### Learn an airport and build a traffic picture
 
-[Traffic recall](app/practice/traffic/) supports freezing, placing contacts and comparing with the latest calls. KSQL taxi remains verbal while the [diagram proposal](docs/product/taxi.md) awaits review.
+[Traffic recall](app/practice/traffic/) supports freezing, placing contacts and comparing with the latest calls. The [diagram specification](docs/product/taxi.md) is complete. KSQL taxi remains verbal pending implementation.
 
 - [ ] Trace a simulated taxi clearance from parking on an airport diagram, mark hold-short points and runway crossings, then compare my route with the clearance
 - [ ] Change my taxi route on the diagram after amended instructions or a missed turn. Include unfamiliar signs, markings and hot spots, and let me follow progressive taxi instructions.

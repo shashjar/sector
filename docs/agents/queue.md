@@ -1,9 +1,9 @@
 # Sector assignments
 
-Check [GitHub issues](https://github.com/shashjar/sector/issues) and `npm run agent:status` for ownership and eligibility. The briefs below are ordered within priority. The metadata line gives priority, role, area, size, risk, published baseline and prerequisites. Update the baseline at proposal, approval, owner review and acceptance. The dispatcher overlays private work in progress. See [the handoff](../../PROGRESS.md) for evidence. Paths after **Own** reserve the expected writes. Read dependencies freely. All briefs use local fixtures and zero paid requests. Public reference research is allowed where specified. Keep raw data and private notes out of reports.
+Check [GitHub issues](https://github.com/shashjar/sector/issues) and `npm run agent:status` for ownership and eligibility. The briefs below are ordered within priority. The metadata line gives priority, role, area, size, risk, published baseline and prerequisites. Update the baseline at proposal, approval, any required owner review and verified completion. The dispatcher overlays private work in progress. See [the handoff](../../PROGRESS.md) for evidence. Paths after **Own** reserve the expected writes. Read dependencies freely. All briefs use local fixtures and zero paid requests. Public reference research is allowed where specified. Keep raw data and private notes out of reports.
 
 ## SEC-001 Find a second airport for callsign evaluation
-P1 | research | speech | M | low | owner | -
+P1 | research | speech | M | low | done | -
 
 All 76 radio examples in `scripts/speech/follow-up.md` come from KAGC. Review public dataset documentation for another airport with timed utterances and candidate traffic. No downloads, listener recordings or account creation.
 
@@ -43,7 +43,7 @@ Own: docs/experiments/link-loss.md
 - [ ] Run `node scripts/speech/score.mts` as a synthetic control and explain its limits. Record a reproducible analysis without raw speech or private paths.
 
 ## SEC-005 Verify shared traffic behavior locally
-P1 | quality | traffic | S | low | owner | -
+P1 | quality | traffic | S | low | done | -
 
 Two instances should respect the same snapshot age and cooldown. Use `docs/traffic-cache.md` and the private Redis test harness. No hosted Redis or provider requests.
 
@@ -63,7 +63,7 @@ Own: docs/traffic-verification.md
 - [ ] Walk a synthetic hit and an inconclusive sample through the decision tree. Explain what still needs an operator.
 
 ## SEC-007 Audit the next chart changeover
-P1 | quality | data | S | low | owner | -
+P1 | quality | data | S | low | done | -
 
 Read the two bundled manifest pairs, `lib/nasr.ts` and `scripts/frequencies.md`. Check the transition and expiry behavior with synthetic clocks. Leave generated data untouched.
 
@@ -73,7 +73,7 @@ Own: lib/nasr.test.ts tests/nasr.spec.ts
 - [x] Run the NASR, chart and frequency unit suites and the NASR and map-key browser cases. Report current coverage and gaps.
 
 ## SEC-008 Specify one taxi exercise
-P1 | planning | taxi | M | low | owner | -
+P1 | planning | taxi | M | low | done | -
 
 Students can already respond verbally in `lib/practice/lesson.ts`. Design one simulated trace, compare and retry loop. Review `components/practice/Pattern.tsx` and saved timeline compatibility. No live map or operational airport guidance.
 
@@ -193,7 +193,7 @@ Own: docs/experiments/browser-coverage.md
 - [ ] Document missing regressions and runtime tradeoffs. Recommend one measurable improvement or explain why coverage is sufficient.
 
 ## SEC-020 Probe interrupted listening
-P2 | quality | audio | M | low | owner | -
+P2 | quality | audio | M | low | done | -
 
 Study `useReplay.ts`, `useSegmenter.ts`, `useTranscripts.ts` and `tests/clips.ts`. Combine simulated drops, retunes and delayed responses. Do not contact live receivers.
 

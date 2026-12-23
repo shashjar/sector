@@ -18,7 +18,7 @@ Call out skipped checks, changes to data handling, saved data compatibility, sou
 
 - [ ] A different session checked the assignment and revision.
 - [ ] Blocking findings have a verified resolution.
-- [ ] Follow-ups are separate and the change is ready for owner acceptance.
+- [ ] Follow-ups are separate and all criteria have been verified against the final revision.
 
 ## Tracking
 

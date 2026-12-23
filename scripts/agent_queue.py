@@ -19,6 +19,11 @@ def primary():
     return Path(first.removeprefix("worktree "))
 
 
+def require_completed_checks(key, body):
+    if re.search(r"^- \[ \]", body, re.M):
+        raise ValueError(f"{key} has unchecked criteria in the brief")
+
+
 def load_tasks(source):
     tasks = {}
     for chunk in source.split("\n## ")[1:]:
@@ -36,6 +41,8 @@ def load_tasks(source):
                 or len(paths) != 1 or not paths[0].split() or "\nOwn: " not in body
                 or len(re.findall(r"^- \[[ x]\] \S", body, re.M)) < 2):
             raise ValueError(f"Invalid or duplicate task {key}")
+        if state == "done":
+            require_completed_checks(key, body)
         tasks[key] = dict(title=title, fields=fields, priority=priority, role=role, area=area,
                           initial=state, paths=paths[0].split(), body=body.strip(),
                           needs=[] if after == "-" else after.split())
@@ -82,9 +89,12 @@ def state_of(key, tasks, records):
     if key not in records:
         return tasks[key]["initial"]
     local = records[key]["state"]
-    # A released claim can predate review or acceptance on another checkout.
-    if local == "ready" and key in tasks and tasks[key]["initial"] in ("owner", "done"):
-        return tasks[key]["initial"]
+    # Preserve live reservations. Published completion supersedes stale reviews.
+    published = tasks.get(key, {}).get("initial")
+    if published == "done" and local in ("ready", "review", "owner"):
+        return "done"
+    if published == "owner" and local == "ready":
+        return "owner"
     return local
 
 
@@ -160,6 +170,8 @@ def dispatch(args):
     tasks = load_tasks((root / "docs/agents/queue.md").read_text())
     folder = root / ".sector"
     action, key, actor = args.action, args.id, args.by
+    if args.finalized and action not in ("review", "accept"):
+        raise ValueError("--finalized applies only to review or accept")
     if key and key not in tasks:
         raise ValueError("Unknown task ID")
     if action not in ("status", "next", "digest", "show") and (not actor or not actor.strip()):
@@ -218,7 +230,7 @@ def dispatch(args):
             "release": (("active", "blocked"), "ready"),
             "handoff": (("active",), "review"),
             "revise": (("review", "owner"), "active"),
-            "review": (("review",), "owner"),
+            "review": (("review",), "done" if args.finalized else "owner"),
             "accept": (("owner",), "done"),
         }
         allowed, dest = transitions[action]
@@ -231,7 +243,11 @@ def dispatch(args):
         if action in ("review", "revise") and any(
                 h["actor"] == actor and h["state"] == "review" for h in record["history"]):
             raise ValueError("Independent review required")
-        if action in ("approve", "accept") and not args.owner_decision:
+        if dest == "done":
+            if not (args.finalized or args.owner_decision):
+                raise ValueError("Confirm verification and publication with --finalized")
+            require_completed_checks(key, task["body"])
+        if action == "approve" and not args.owner_decision:
             raise ValueError("Owner decision required. Record it with --owner-decision")
         if action == "revise" and sum(r["state"] == "active" for r in records.values()) >= 3:
             raise ValueError("Finish an active task before resuming this one")
@@ -252,7 +268,10 @@ if __name__ == "__main__":
     parser.add_argument("--role", choices=["feature", "fix", "quality", "research", "planning"])
     parser.add_argument("--by")
     parser.add_argument("--note", default="")
-    parser.add_argument("--owner-decision", action="store_true")
+    confirmation = parser.add_mutually_exclusive_group()
+    confirmation.add_argument("--owner-decision", action="store_true")
+    confirmation.add_argument("--finalized", action="store_true",
+                              help="Confirm independent review, all checks and publication on master")
     try:
         dispatch(parser.parse_args())
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
