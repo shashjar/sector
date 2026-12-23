@@ -95,7 +95,7 @@ export function TransmissionCard({
       ) : null}
 
       {listenFirst
-        ? <ListeningExercise ready={!!transcript?.raw}>{content}</ListeningExercise>
+        ? <ListeningExercise original={transcript?.raw} flag={transcript?.flag}>{content}</ListeningExercise>
         : content}
       {manual && <ClipRequest clip={transmission} entry={transcript} manual={manual} />}
     </li>

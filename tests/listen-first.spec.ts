@@ -71,3 +71,77 @@ test("replay-only listening exercises never initiate transcription", async ({ pa
   await expect(page.getByRole("switch", { name: "Transcribe" })).not.toBeChecked();
   expect(requests).toBe(0);
 });
+
+test("compare a private copy with the original words and retry without transcript clues", async ({ page }) => {
+  const raw = "Cessna two Lima, hold short runway three zero.";
+  const edited = "Cessna corrected, hold short runway 30.";
+  const turn = {
+    speaker: "controller", match: "unmatched", callsign: null, confidence: 0,
+    original: raw, corrected: edited, instructions: [], runwayUnverified: false,
+  };
+  await page.route("**/api/ground", route => route.fulfill({ json: { transmissions: [turn] } }));
+  const sent: string[] = [];
+  page.on("request", request => {
+    if (request.method() === "POST") sent.push(request.postData() ?? "");
+  });
+  const receive = await simulatedReceiver(page, () => raw);
+  const panel = page.getByRole("complementary", { name: "Transmissions" });
+  const action = (name: string) => panel.getByRole("button", { name, exact: true }).first();
+  await action("Listen first").click();
+  await receive(4);
+  await action("Write an answer").click();
+  const answer = page.getByLabel("What I heard");
+  const copy = "cessna two lima hold short runway two PRIVATE";
+  await answer.fill(copy);
+  await expect(action("Compare words")).toHaveCount(0);
+  await action("Reveal text").click();
+  await action("Compare words").press("Enter");
+  const comparison = panel.getByRole("group", { name: "Listening comparison" });
+  await expect(comparison).toContainText(copy);
+  await expect(comparison).toContainText(raw);
+  await expect(comparison).not.toContainText("corrected");
+  await expect(comparison.locator("mark")).toHaveText(["two", "PRIVATE", "three", "zero."]);
+  await receive(5);
+  await expect(comparison).toHaveCount(1);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.getByRole("button", { name: /Transcript 2/ }).click();
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await action("Hide text").click();
+  await expect(comparison).toHaveCount(0);
+  await expect(panel).not.toContainText("three zero");
+  await expect(answer).toHaveValue(copy);
+  await action("Reveal text").click();
+  await action("Compare words").click();
+  await action("Clear and retry").click();
+  await expect(answer).toBeFocused();
+  await expect(answer).toHaveValue("");
+  await expect(panel).not.toContainText("corrected");
+  await expect(panel.getByRole("button", { name: "Reveal text" })).toHaveCount(2);
+  expect(sent.join(" ")).not.toContain("PRIVATE");
+  expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]))).not.toContain("PRIVATE");
+});
+
+test("a long listening comparison keeps the clip warning and starts at the first words on a phone", async ({ page }) => {
+  await page.route("**/api/ground", route => route.fulfill({ json: { transmissions: [] } }));
+  const receive = await simulatedReceiver(page, () => "Tower runway three zero");
+  await receive(3);
+  await page.getByRole("button", { name: "Flag an error" }).click();
+  await page.getByLabel("Transcript error").check();
+  await page.getByRole("button", { name: "Save flag" }).click();
+  await page.getByRole("button", { name: "Listen first" }).click();
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.getByRole("button", { name: /Transcript 1/ }).click();
+  const warning = page.getByText(/Flagged · Transcript error/);
+  await expect(warning).toHaveCount(0);
+  await page.getByRole("button", { name: "Write an answer" }).click();
+  await page.getByLabel("What I heard").fill("Tower ".repeat(83));
+  await page.getByRole("button", { name: "Reveal text" }).click();
+  await expect(warning).toBeVisible();
+  await page.getByRole("button", { name: "Compare words" }).click();
+  const comparison = page.getByRole("group", { name: "Listening comparison" });
+  await expect(comparison).toBeFocused();
+  await expect(warning).toBeInViewport();
+  await expect(comparison.getByText("Original AI")).toBeInViewport();
+  await page.getByRole("button", { name: "Edit answer" }).click();
+  await expect(page.getByLabel("What I heard")).toBeFocused();
+});

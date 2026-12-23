@@ -43,6 +43,8 @@ across the deployment.
 
 **Weather** comes from NOAA already decoded — no METAR parser — and is shown against runway alignment, because "favors runway 30" beats `30011KT` for anyone not already fluent.
 
+For a self-check with a receiver, open **Listen first**, write what you heard, reveal the text and select **Compare words**. Underlines identify wording differences with the original AI transcript. Check them against the audio. The comparison does not grade your answer.
+
 ## Developing Sector
 
 Start with the [roadmap](ROADMAP.md), [current handoff](PROGRESS.md) and [agent workflow](docs/agents/workflow.md). Run `npm run agent:status` for the queue or `npm run agent:next` for one full assignment. [Development](docs/development.md) covers local setup. [Verification](docs/testing.md) explains focused tests, PR checks and the extended suite.

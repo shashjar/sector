@@ -17,6 +17,18 @@ it.each([
 });
 
 it("bounds the work for a long turn", () => {
-  const { left, right } = compareWords("x ".repeat(5000), "y ".repeat(5000));
+  const { left, right, limited } = compareWords("x ".repeat(5000), "y ".repeat(5000));
+  expect(limited).toBe(true);
   expect(left.size + right.size).toBe(0);
+});
+
+it("aligns spoken words across case and sentence punctuation only during listening practice", () => {
+  const written = "lima hold short 28L 119.2 -4";
+  const raw = "Lima, hold short 28R 1192 4.";
+  const { a, b, left, right } = compareWords(written, raw, "listening");
+  expect(a.join("")).toBe(written);
+  expect(b.join("")).toBe(raw);
+  expect(Array.from(left, i => a[i])).toEqual(["28L", "119.2", "-4"]);
+  expect(Array.from(right, i => b[i])).toEqual(["28R", "1192", "4."]);
+  expect(compareWords("lima", "Lima,").left.size).toBe(1);
 });

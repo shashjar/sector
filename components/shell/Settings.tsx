@@ -85,7 +85,7 @@ function Guide() {
       <p><strong>Read the map.</strong> Open the map key for symbols and chart coverage. Select an aircraft to see its data and matched radio calls. Its position may be estimated.</p>
       <p><strong>Check conditions.</strong> Open the weather bar for a decoded report and runway winds. Pin it to the tuned airport to keep that report while exploring the map.</p>
       <p><strong>Listen again.</strong> Open Transcript to replay a clip, slow it down or search the text. You can keep the last 60 clips until you switch receivers or leave the page.</p>
-      <p><strong>Listen first.</strong> The headphones button hides answers until you reveal each clip. Write what you heard or say it aloud. This changes what you see and leaves transcription settings alone.</p>
+      <p><strong>Listen first.</strong> The headphones button hides answers until you reveal each clip. Write what you heard, then compare words with the original AI transcript. Your draft stays with the clip and clears when you exit practice. Transcription settings stay the same.</p>
       <div>
         <strong>Keyboard shortcuts</strong>
         <p className="text-xs">Use Option on a Mac. Move focus outside text fields first.</p>
