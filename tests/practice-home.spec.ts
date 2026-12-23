@@ -17,6 +17,7 @@ test("desktop practice navigation works without tuning or contacting live servic
     ["Avionics practice", "Avionics practice"],
     ["ATIS practice", "ATIS practice", "#radio"],
     ["Readback practice", "Readback practice", "#radio"],
+    ["Traffic recall", "Traffic recall", "#radio"],
     ["Briefing practice", "Briefing practice"],
     ["Flight debrief", "Flight debrief"],
     ["Judgment scenarios", "Judgment scenarios"],
@@ -65,7 +66,7 @@ test("radio practice returns to the same section and reflows at twice the normal
   await page.goto("/practice#radio");
   const overflow = () => page.locator("main, header > div, main > div, section, h3, label, button").evaluateAll(nodes =>
     nodes.filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1).map(el => el.tagName + " " + el.textContent?.slice(0, 30)));
-  for (const name of ["ATIS practice", "Readback practice"]) {
+  for (const name of ["ATIS practice", "Readback practice", "Traffic recall"]) {
     await expect(page.getByRole("heading", { name: "Radio & traffic" })).toBeInViewport();
     expect(await overflow()).toEqual([]);
     await page.getByRole("link", { name: new RegExp(name) }).click();

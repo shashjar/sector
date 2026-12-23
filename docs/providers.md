@@ -51,7 +51,7 @@ The [readiness quiz](../app/practice/readiness/) uses one-time entries or an exp
 
 In [walkaround practice](../app/practice/walkaround/) the photos, clue positions and instructor notes are kept only in the open exercise. The comparison is geometric and does not classify actual aircraft defects.
 
-[ATIS practice](../app/practice/atis/) and [readbacks](../app/practice/readback/) use fictional scripts. Only scripted phrases are passed to a browser voice identified as local and English. Text is available without speech. No microphone, receiver, remote speech fallback or model is needed. Responses and comparisons stay in the open exercise. The routes are excluded from page analytics.
+[ATIS practice](../app/practice/atis/), [readbacks](../app/practice/readback/) and [traffic recall](../app/practice/traffic/) use fictional scripts. Only scripted phrases are passed to a browser voice identified as local and English. Text is available without speech. No microphone, receiver, remote speech fallback or model is needed. Responses and comparisons stay in the open exercise. The routes are excluded from page analytics.
 
 [Avionics practice](../app/practice/avionics/) uses local test tones and an in-memory simulated radio stack. It does not use the microphone, transmit, tune a receiver or resolve GPS labels against navigation data.
 

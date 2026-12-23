@@ -81,6 +81,11 @@ const groups = [
         description: "Rehearse a reply to a controller. Compare your callsign, runway and numbers with the script.",
         icon: "M3 4h18v13H11l-5 4v-4H3zM7 10v2m3-5v7m4-6v5m3-4v3",
       },
+      {
+        href: "/practice/traffic", title: "Traffic recall", tag: "Locate",
+        description: "Follow a sequence of position reports. Place each aircraft from memory and replay the calls.",
+        icon: "M12 2a10 10 0 1 0 10 10 10 10 0 0 0-10-10M12 2v4m10 6h-4m-6 10v-4M2 12h4m3 3 2-5 5-2-2 5z",
+      },
     ],
   },
   {
