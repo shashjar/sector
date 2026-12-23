@@ -8,6 +8,7 @@ import type { MapRef } from "react-map-gl/maplibre";
 import { MAX_QUERY_RADIUS_NM, type Aircraft, type TrafficPicture } from "@/lib/adsb";
 import type { LonLat } from "@/lib/airspace";
 import { CALLSIGN_RADIUS_NM } from "@/lib/candidates";
+import { clockOffset } from "@/lib/trafficClock";
 import { retryAfterMs } from "@/lib/trafficRetry";
 import { matchesTrafficFilters, type TrafficFilters } from "@/lib/trafficFilters";
 import {
@@ -102,7 +103,8 @@ function project(aircraft: Aircraft, fetchedAt: number, now: number): Contact | 
     [aircraft.lon, aircraft.lat],
     aircraft.trackDeg,
     aircraft.groundSpeedKt,
-    Math.max(0, now - fetchedAt) / 1000,
+    // The report was already this old. Time since the fetch alone draws it behind.
+    ageSec,
   );
   return { aircraft, position, ageSec };
 }
@@ -216,9 +218,28 @@ export function watchTraffic(
   let inFlight: AbortController | null = null;
   let nextPollAt = 0;
   let backoffMs = 30_000;
+  let clockAheadMs = 0;
+  let clockOrigin = Date.now() - performance.now();
+
+  // A wall-clock correction invalidates every timestamp converted using the
+  // old clock. Clear both consumers together, even during a provider outage.
+  function checkClock() {
+    const origin = Date.now() - performance.now();
+    if (Math.abs(origin - clockOrigin) <= 1000) return;
+    clockOrigin = origin;
+    clockAheadMs = 0;
+    lastView = null;
+    matching = null;
+    updateField?.(null);
+    if (displayed) {
+      displayed = null;
+      update({ status: "loading", picture: null });
+    }
+  }
 
   async function poll() {
     if (document.hidden) return;
+    checkClock();
     const view = viewport(map);
     const wasTooWide = tooWide;
     tooWide = view === null;
@@ -228,14 +249,17 @@ export function watchTraffic(
     }
 
     // A pan or retune cannot undo an upstream request already sent.
-    if (inFlight || Date.now() < nextPollAt) return;
+    if (inFlight || performance.now() < nextPollAt) return;
     const plan = planQuery(view, field, fieldTurn);
     if (!plan) return;
     const { query, forMap } = plan;
     const [lon, lat] = query.center;
     // Alternate disjoint areas even on errors so neither starves the other.
     fieldTurn = !field || !coversField(query, field);
-    nextPollAt = Date.now() + POLL_INTERVAL_MS;
+    const sentAt = Date.now();
+    const sentOrigin = clockOrigin;
+    // Interval and Retry-After are elapsed durations, independent of wall time.
+    nextPollAt = performance.now() + POLL_INTERVAL_MS;
     const controller = new AbortController();
     inFlight = controller;
 
@@ -244,10 +268,11 @@ export function watchTraffic(
         `/api/traffic?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&radius=${query.radius}`,
         { signal: controller.signal },
       );
+      const receivedAt = Date.now();
       if (controller.signal.aborted) return;
       if (response.status === 429) {
         const delay = retryAfterMs(response.headers.get("retry-after"), backoffMs);
-        nextPollAt = Math.max(nextPollAt, Date.now() + delay);
+        nextPollAt = Math.max(nextPollAt, performance.now() + delay);
         backoffMs = Math.min(backoffMs * 2, 5 * 60_000);
         if (!tooWide) update({ status: "rate-limited", picture: displayed });
         return;
@@ -257,7 +282,7 @@ export function watchTraffic(
         if (controller.signal.aborted) return;
         if (details?.code === "unconfigured" || details?.code === "access_denied") {
           // Neither setup problem will improve with rapid retries.
-          nextPollAt = Date.now() + 60_000;
+          nextPollAt = performance.now() + 60_000;
           const status = details.code === "unconfigured" ? "unconfigured" : "access-denied";
           if (!tooWide) update({ status, picture: displayed });
           return;
@@ -266,10 +291,18 @@ export function watchTraffic(
       if (!response.ok) throw new Error(`traffic: HTTP ${response.status}`);
       const picture = (await response.json()) as TrafficPicture;
       if (controller.signal.aborted) return;
+      checkClock();
+      if (clockOrigin !== sentOrigin) return;
       if (!Array.isArray(picture.aircraft) || !Number.isFinite(picture.fetchedAt)) {
         throw new Error("Invalid traffic picture");
       }
       backoffMs = 30_000;
+      // Everything downstream compares this with the device clock, including
+      // callsign matching. Convert it once, here.
+      clockAheadMs = clockOffset(clockAheadMs, {
+        sentAt, receivedAt, fetchedAt: picture.fetchedAt, headers: response.headers,
+      });
+      picture.fetchedAt += clockAheadMs;
 
       // Check the current field again after the await. Only complete coverage
       // can replace a good picture, including a successful empty response.
@@ -309,7 +342,9 @@ export function watchTraffic(
       fieldTurn = !matching;
       void poll();
     },
+    checkClock,
     pictureFor(position: LonLat) {
+      checkClock();
       if (!field || position[0] !== field[0] || position[1] !== field[1]) return null;
       return matching;
     },
@@ -429,7 +464,10 @@ export function useTraffic(
     const map = mapRef.current?.getMap();
     if (!ready || !map) return;
     watcher.current = watchTraffic(map, traffic.setView, traffic.setField);
-    const interval = setInterval(traffic.tick, INTERPOLATE_INTERVAL_MS);
+    const interval = setInterval(() => {
+      watcher.current?.checkClock();
+      traffic.tick();
+    }, INTERPOLATE_INTERVAL_MS);
     document.addEventListener("visibilitychange", traffic.tick);
     return () => {
       clearInterval(interval);
