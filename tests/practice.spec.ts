@@ -112,3 +112,138 @@ test("open practice from the San Carlos airport panel and leave live audio behin
   await page.getByRole("link", { name: "Return to live map" }).click();
   await expect(page.getByText("No frequency tuned")).toBeVisible();
 });
+
+const questionKey = "sector.practice.ksql.question.v1";
+const storedQuestion = (page: Page) => page.evaluate(key => localStorage.getItem(key), questionKey);
+const notice = (page: Page) => page.getByRole("dialog", { name: "Instructor question" }).getByRole("alert");
+const draft = (page: Page) => page.getByLabel("One question for my instructor");
+const action = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+async function failNextQuestionRead(page: Page) {
+  await page.evaluate(key => {
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (name) {
+      if (name === key) {
+        Storage.prototype.getItem = get;
+        throw new DOMException("Blocked", "SecurityError");
+      }
+      return get.call(this, name);
+    };
+  }, questionKey);
+}
+
+test("recover an unreadable question without replacing it or losing a new draft", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const requests = await isolatedPractice(page);
+  await page.evaluate(key => localStorage.setItem(key, "Which ramp?"), questionKey);
+  await failNextQuestionRead(page);
+  const open = action(page, "Question");
+  await open.click();
+  await expect(notice(page)).toContainText("Cannot read");
+  await draft(page).fill("When do I call?");
+  await action(page, "Retry reading").press("Enter");
+  await expect(notice(page)).toContainText("Which ramp?");
+  await expect(notice(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(draft(page)).toHaveValue("When do I call?");
+  expect(await storedQuestion(page)).toBe("Which ramp?");
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await failNextQuestionRead(page);
+  await open.click();
+  await action(page, "Retry reading").click();
+  await expect(draft(page)).toHaveValue("Which ramp?");
+  await draft(page).fill("Discard this draft");
+  await page.keyboard.press("Escape");
+  await open.press("Enter");
+  await draft(page).click();
+  await expect(draft(page)).toHaveValue("Which ramp?");
+  expect(requests).toEqual([]);
+});
+
+test("holding Enter on retry cannot save a draft when storage recovers empty", async ({ page }) => {
+  await isolatedPractice(page);
+  await failNextQuestionRead(page);
+  await action(page, "Instructor Question").click();
+  await draft(page).fill("How do I request help?");
+  await action(page, "Retry reading").focus();
+  await page.keyboard.down("Enter");
+  await expect(action(page, "Save question")).toBeVisible();
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  expect(await storedQuestion(page)).toBeNull();
+  await expect(draft(page)).toHaveValue("How do I request help?");
+  await action(page, "Save question").press("Enter");
+  expect(await storedQuestion(page)).toBe("How do I request help?");
+});
+
+test("a double-click cannot confirm a newer change from another tab", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 580 });
+  await isolatedPractice(page);
+  const other = await page.context().newPage();
+  await isolatedPractice(other);
+  const edit = (text: string) => other.evaluate(([key, value]) => localStorage.setItem(key, value), [questionKey, text]);
+  await edit("Which runway?");
+  await action(page, "Question").click();
+  await draft(page).clear();
+  await edit("Which taxiway?");
+  await action(page, "Clear question").click();
+  await expect(notice(page)).toContainText("Which taxiway?");
+  expect(await storedQuestion(page)).toBe("Which taxiway?");
+  await draft(page).fill("Which exit?");
+  // Same-height text keeps the confirmation button under the pointer.
+  await edit("Which heading?");
+  await action(page, "Replace saved question").dblclick();
+  expect(await storedQuestion(page)).toBe("Which heading?");
+  await expect(notice(page)).toContainText("Which heading?");
+  await expect(draft(page)).toHaveValue("Which exit?");
+  await action(page, "Replace saved question").press("Enter");
+  expect(await storedQuestion(page)).toBe("Which exit?");
+  await other.evaluate(key => localStorage.removeItem(key), questionKey);
+  await action(page, "Save question").click();
+  await expect(notice(page)).toContainText("was cleared");
+  expect(await storedQuestion(page)).toBeNull();
+  await action(page, "Restore question").click();
+  expect(await storedQuestion(page)).toBe("Which exit?");
+  await other.close();
+});
+
+test("a failed save or clear leaves the question intact and can be retried", async ({ page }) => {
+  await isolatedPractice(page);
+  await page.evaluate(key => {
+    localStorage.setItem(key, "Previous question");
+    const { setItem, removeItem } = Storage.prototype;
+    Storage.prototype.setItem = function (name, value) {
+      if (name === key) {
+        Storage.prototype.setItem = setItem;
+        throw new DOMException("Full", "QuotaExceededError");
+      }
+      setItem.call(this, name, value);
+    };
+    Storage.prototype.removeItem = function (name) {
+      if (name === key) {
+        Storage.prototype.removeItem = removeItem;
+        throw new DOMException("Blocked", "SecurityError");
+      }
+      removeItem.call(this, name);
+    };
+  }, questionKey);
+  await action(page, "Instructor Question").click();
+  await draft(page).fill("Next question");
+  await failNextQuestionRead(page);
+  await action(page, "Save question").click();
+  await expect(page.getByText(/Cannot check for changes/)).toBeVisible();
+  expect(await storedQuestion(page)).toBe("Previous question");
+  await action(page, "Save question").click();
+  await expect(page.getByText(/Change not saved/)).toBeVisible();
+  await expect(draft(page)).toHaveValue("Next question");
+  expect(await storedQuestion(page)).toBe("Previous question");
+  await action(page, "Save question").click();
+  expect(await storedQuestion(page)).toBe("Next question");
+  await draft(page).clear();
+  await action(page, "Clear question").click();
+  await expect(page.getByText(/Change not saved/)).toBeVisible();
+  expect(await storedQuestion(page)).toBe("Next question");
+  await action(page, "Clear question").click();
+  expect(await storedQuestion(page)).toBeNull();
+});
