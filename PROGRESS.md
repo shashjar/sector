@@ -4,10 +4,10 @@
 
 ## Before dispatch
 
-All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.com/shashjar/sector/issues). **Five are complete and closed.** Twelve are ready by scope and dependencies. Three approved features are in progress from `1380aa9`. Ten proposals remain.
+All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.com/shashjar/sector/issues). **Six are complete and closed.** Twelve are ready by scope and dependencies. Two approved features are in progress from `1380aa9`. Ten proposals remain.
 
 - **Next available** · [SEC-002](https://github.com/shashjar/sector/issues/2), prepare a blinded listening worksheet. SEC-003, 004, 006 and 012–019 are also ready by scope. Run `npm run agent:next` after each decision.
-- **In progress** · [Taxi validation](https://github.com/shashjar/sector/issues/9), [diagram](https://github.com/shashjar/sector/issues/10) and [aircraft position estimates](https://github.com/shashjar/sector/issues/24). [Taxi integration](https://github.com/shashjar/sector/issues/11) remains a proposal. Instructor review is required before instructional release. See the [initiative map](TODO.md#initiative-map) for individual links.
+- **In progress** · [Taxi diagram](https://github.com/shashjar/sector/issues/10) and [aircraft position estimates](https://github.com/shashjar/sector/issues/24). [Taxi integration](https://github.com/shashjar/sector/issues/11) remains a proposal. Instructor review is required before instructional release. See the [initiative map](TODO.md#initiative-map) for individual links.
 - **Tracking** · Run `npm run agent:status`, `npm run agent:digest` and `npm run agent:report` from the updated primary checkout, including for workers on older branches. The report compares public issues with the briefs. Check [project Status](https://github.com/users/shashjar/projects/2/views/1) separately. Follow [the sync steps](docs/agents/github.md#update-one-assignment) at each checkpoint and [push each verified change](docs/agents/workflow.md#keeping-master-current). Log discoveries in the [inbox](TODO.md#inbox) as they arise.
 
 **Board check pending.** The project API denied access during this dispatch. With project access, compare the Status of #9, #10 and #24 with their current issue labels and [update each card](docs/agents/github.md#update-one-assignment). Use [independent review and finalization](docs/agents/workflow.md#review-and-acceptance) to close verified work as it lands. A completed study or specification does not authorize its follow-up.
@@ -20,6 +20,7 @@ All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.c
 | [SEC-005](https://github.com/shashjar/sector/issues/5) | [Local traffic coordination](docs/experiments/redis-local.md) · 28 tests including four Redis cases | Production sharing remains unverified. SEC-006 plans that check. |
 | [SEC-007](https://github.com/shashjar/sector/issues/7) | [Paired rollover and expiry](tests/nasr.spec.ts) · `c52d8c0` | Refresh the pair before expiry. The test change left the data untouched. |
 | [SEC-008](https://github.com/shashjar/sector/issues/8) | [Fictional taxi contract and examples](docs/product/taxi.md) · `7a5e7d4` | KSQL remains verbal. Instructor review and implementation are outstanding. |
+| [SEC-009](https://github.com/shashjar/sector/issues/9) | [First divergence and uncertainty](lib/practice/taxi/index.test.ts) · [`b5b8144`](https://github.com/shashjar/sector/commit/b5b8144) · 31 taxi tests and an independent walk of all 13 reachable states | Keep the reference and the excerpt aligned during instructor review. |
 | [SEC-020](https://github.com/shashjar/sector/issues/20) | [Interrupted listening](tests/interrupted-listening.spec.ts) · `c4e5da9` | Reconnect, retune, late responses and replay cleanup were tested with synthetic inputs. Live conditions remain outside this test. |
 
 ## Product and verification

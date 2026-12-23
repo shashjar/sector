@@ -83,7 +83,7 @@ Own: docs/product/taxi.md
 - [x] Explain diagram provenance, instructor review and simulation labeling. Identify the smallest useful release and request owner acceptance of the contract.
 
 ## SEC-009 Validate a scripted taxi route
-P1 | feature | taxi | M | medium | ready | SEC-008
+P1 | feature | taxi | M | medium | done | SEC-008
 
 After acceptance of SEC-008, implement the contract in `docs/product/taxi.md` in pure TypeScript. Compare a student's ordered route and stops with scripted expectations. Keep rendering, live data and saved lesson changes out of scope.
 
