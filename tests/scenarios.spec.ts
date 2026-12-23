@@ -31,7 +31,11 @@ test("the learner sees only the briefing before reveal and only the chosen outco
     await expect(page.getByText(example.event)).toHaveCount(0);
     await expect(page.getByText(example.decision)).toHaveCount(0);
     await expect(page.getByRole("radio")).toHaveCount(0);
-    await button(page, "Reveal event").press("Enter");
+    // Opening a scenario moves focus to the reading pane on the next frame.
+    await expect(page.locator('main [tabindex="-1"]').filter({ has: button(page, "Reveal event") })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(button(page, "Reveal event")).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(page.getByText(example.event)).toBeVisible();
     await expect(page.getByText(example.decision)).toBeVisible();
     for (const path of example.branches) {
