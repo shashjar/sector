@@ -61,6 +61,8 @@ Start here when choosing what to work on next. Within each section, open tasks r
 - [ ] Get independent human review of the [listening notes](scripts/speech/radio.ts) and test abbreviated callsigns beyond KAGC. Track wrong links separately from correct links withheld for low confidence.
 - [x] Keep replay available and skip matching on empty recognition without counting silence as a service outage
 - [ ] Test and deploy a successor before [GPT-4o Transcribe retires on February 26, 2027](https://developers.openai.com/api/docs/deprecations). Include parallel runways and clipped callsigns.
+- [ ] If Vercel AI Gateway credits run out, evaluate using OpenAI directly for transcription and Anthropic directly for callsign matching and instruction extraction.
+  - The $200/month personal plans for [ChatGPT Pro](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions) and [Claude Ultra](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans) each offer eligible subscribers $200 in monthly API credits. Claim each benefit separately and confirm the linked API organization's balance and model coverage before switching.
 - [x] Track aircraft within 15 NM of the tuned airport when I pan away or zoom out too far for map traffic
 - [x] Drop matching candidates when their positions expire on the map at 30 seconds, including during failed refreshes
 - [x] Clear the previous airport's context on retune and snapshot the originating field and eligible aircraft for each clip
