@@ -32,11 +32,16 @@ test("guide waits for a tune, works through an offline receiver and leaves the c
   await airport.getByRole("button", { name: /KJFK Tower/ }).click();
   await expect(guide).toContainText("Receiver offline");
   expect(connections[0]).toContain("kjfk_twr");
+  const pick = guide.getByRole("button", { name: "Pick a target" });
   await expect(async () => {
-    await guide.getByText("Pick a target").click({ timeout: 500 });
+    // A successful selection can finish between retries and remove the button.
+    if (await pick.isVisible()) await pick.click({ timeout: 500 });
     await expect(guide).toContainText("4 / 4", { timeout: 500 });
   }).toPass({ timeout: 8000 });
-  const follow = page.getByRole("button", { name: "Follow aircraft" });
+  const details = page.getByRole("region", { name: "Aircraft details" });
+  await expect(details.getByRole("heading", { name: "N5432L" })).toBeVisible();
+  await expect(details.getByText("Estimated map position", { exact: true })).toBeVisible();
+  const follow = details.getByRole("button", { name: "Follow aircraft" });
   await follow.click();
   await expect(follow).toHaveAttribute("aria-pressed", "true");
   const height = () => page.locator(".maplibregl-canvas").evaluate(canvas => (canvas as HTMLCanvasElement).height);
