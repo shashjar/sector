@@ -45,6 +45,8 @@ Sector helps people follow real airport activity and rehearse a flight. A studen
 
 ## Finish
 
+- Keep `origin/master` current as you work. The owner gives standing permission to commit and push directly to `master` without asking each time. Commit one feature, fix or other coherent change at a time, including its tests and relevant documentation. Push each verified commit promptly. Never batch unrelated work into an end-of-session commit.
+- When agents work in parallel, one coordinator [integrates and pushes](docs/agents/workflow.md#keeping-master-current) each change as it becomes ready. A solo agent does this directly. Respect an explicit request to stay local or provide a plan or review only.
 - Follow [verification profiles](docs/testing.md). Reproduce failures first. Run focused checks during work and the relevant completion suite against the final diff. Report skipped or blocked checks accurately.
 - Leave a [handoff](docs/agents/workflow.md#review-and-acceptance) tied to the tested revision. Include acceptance evidence, a short demonstration, limitations, risks and the next decision. For UI use sanitized desktop and phone captures. For research record reproducible findings, including negative results.
-- Request independent review. Do not self-approve, merge or deploy on queue authority. Only the coordinator updates shared progress after acceptance. Capture follow-ups without quietly expanding the task.
+- Request independent review. Keep queue acceptance, new product scope, spending and deployment decisions separate from Git publication. Capture follow-ups without quietly expanding the task.

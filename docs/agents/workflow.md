@@ -2,7 +2,18 @@
 
 For a fresh Codex or Claude Code session, use this prompt.
 
-> Read AGENTS.md and PROGRESS.md, then take the highest-priority eligible assignment in your role. Use a unique session name and a linked worktree. Verify the acceptance criteria, checkpoint any blockers and leave the result for independent review. Stay within the approved scope. Do not publish, merge, spend or deploy.
+> Read AGENTS.md and PROGRESS.md, then take the highest-priority eligible assignment in your role. Use a unique session name and a linked worktree. Checkpoint blockers and stay within scope. Commit each feature separately, verify it and keep master current as you go. Arrange independent review and leave a handoff.
+
+## Keeping master current
+
+The owner authorizes direct pushes to `origin/master` as work progresses. No per-push confirmation or pull request is required. A solo agent publishes its work. With parallel workers, each sends its commit and test evidence to one coordinator promptly so pushes stay ordered.
+
+1. Make a small, working change. Commit one feature or fix with its tests and related docs. Split shared prerequisites and unrelated changes into their own commits. Leave unfinished work in its worktree.
+2. Fetch `origin/master` and inspect the changes. Use a clean integration checkout based on the latest remote tip. Bring in the focused commit, review the staged paths and diff, and run the relevant [checks](../testing.md) against the result.
+3. Push that commit with `git push origin HEAD:master` as soon as it passes. Verify the remote revision and include it in the handoff. Continue with the next change. Avoid a final omnibus commit or a squash across features.
+4. If another push wins the race, fetch again, preserve the new work, reconcile the change and rerun affected checks. Never force-push or bypass branch protection. Report any actual blocker and retain the tested commit.
+
+Publishing a commit does not close an issue or record an owner decision. Keep proposal approval and acceptance in the queue. Separate authorization still applies to paid services, public issue changes and deployment operations. Follow a more specific request for a local-only pass, plan or review.
 
 ## Dispatch
 
