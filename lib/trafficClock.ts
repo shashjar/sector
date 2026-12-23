@@ -8,8 +8,7 @@
  * Each response limits what the difference can be. It arrived after everything
  * the server had already stamped, and was requested before the server finished
  * answering. Keep the previous estimate unless those limits rule it out, then
- * move only as far as they require. A correct clock is never adjusted, and
- * successive pictures stay comparable.
+ * use the closest estimate compatible with the available headers.
  */
 export function clockOffset(
   previous: number,
@@ -31,7 +30,11 @@ export function clockOffset(
   // Date drops the fraction of a second. A CDN may resend the original Date
   // with a whole-second Age, or a current Date. Allowing for both covers either.
   const age = headers.get("age");
-  const cachedMs = age === null ? 0 : ((Number(age) || 0) + 1) * 1000;
-  const least = sentAt - date - 1000 - cachedMs;
+  const apparent = sentAt - date - 1000;
+  // With no Age, a retained Date inside our five-second CDN window is
+  // insufficient evidence to start correcting a fast clock.
+  if (age === null && apparent - previous <= 5000) return Math.min(previous, most);
+  const cachedMs = age === null ? 0 : (Math.max(0, Number(age) || 0) + 1) * 1000;
+  const least = apparent - cachedMs;
   return Math.min(Math.max(previous, least), most);
 }

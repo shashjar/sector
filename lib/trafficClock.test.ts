@@ -32,6 +32,12 @@ describe("clockOffset", () => {
     }
   });
 
+  it("does not make a cached report younger when the original Date arrives without Age", () => {
+    const fetchedAt = T - 4_000;
+    const headers = new Headers({ date: new Date(fetchedAt).toUTCString() });
+    expect(clockOffset(0, { sentAt: T, receivedAt: T + 50, fetchedAt, headers })).toBe(0);
+  });
+
   it("corrects a wrong clock without overshooting it", () => {
     for (const ahead of [-3_600_000, -120_000, -10_000, 10_000, 29_000, 120_000, 3_600_000]) {
       for (let ms = 0; ms < 1000; ms += 37) {

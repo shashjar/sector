@@ -33,8 +33,9 @@ A slow clock was the less visible fault. It kept silent aircraft on the map and 
 
 ## Clock estimate
 
-[`clockOffset`](../../lib/trafficClock.ts) uses the picture's `fetchedAt` and the response's `Date` and `Age`. It moves only when the response proves the device wrong, so a correct clock is never adjusted.
+[`clockOffset`](../../lib/trafficClock.ts) uses the picture's `fetchedAt` and the response's `Date` and `Age`. It bounds the estimate using the request and response times. With an original `Date` but no `Age`, it tolerates up to five seconds of possible cache age before inferring a fast clock. A first cached response with both significant skew and a missing `Age` can still bias the estimate by the cache delay.
 
 - A correction leaves up to about a second plus connection time. While a CDN hit is the only evidence, it can leave up to about seven seconds. A fast clock then expires contacts early and a slow one late.
+- A wall clock change of more than one second relative to elapsed time clears the displayed and matching snapshots and invalidates a response spanning the change. Poll spacing and cooldowns use elapsed time.
 - Without `Date` a slow clock is still corrected and a fast one behaves as before.
 - [Tests](../../lib/trafficClock.test.ts) cover both ways a CDN may treat `Date`. The deployed CDN's headers were not checked.

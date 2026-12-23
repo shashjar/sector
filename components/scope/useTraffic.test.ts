@@ -221,6 +221,55 @@ describe("traffic for the scope and tuned field", () => {
     expect(matched()).toEqual([]);
   });
 
+  it("discards the old map and matching snapshot when a fast device clock is corrected", async () => {
+    const serverNow = Date.now();
+    vi.setSystemTime(serverNow + 120_000);
+    request.mockResolvedValueOnce(Response.json({ aircraft: [plane], fetchedAt: serverNow },
+      { headers: { date: new Date(serverNow).toUTCString() } }))
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockImplementationOnce(async () => batch(plane));
+    const { state, snapshot } = await start();
+    expect(snapshot().callsigns).toHaveLength(1);
+    await advance(2000);
+    vi.setSystemTime(serverNow + 2000);
+    watcher.checkClock();
+    expect(state()?.picture).toBeNull();
+    expect(snapshot().callsigns).toHaveLength(0);
+    await advance(3000);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(state()).toEqual({ status: "unreachable", picture: null });
+    watcher.setField(sql.position);
+    expect(snapshot().callsigns).toHaveLength(0);
+    await advance();
+    expect(snapshot().callsigns).toHaveLength(1);
+    expect(state()?.picture?.fetchedAt).toBe(Date.now());
+  });
+
+  it("honors a provider cooldown even if wall time jumps forward", async () => {
+    request.mockResolvedValueOnce(new Response(null, { status: 429, headers: { "retry-after": "15" } }))
+      .mockImplementationOnce(async () => batch(plane));
+    await start();
+    vi.setSystemTime(Date.now() + 120_000);
+    await advance(14_999);
+    expect(request).toHaveBeenCalledOnce();
+    await advance(1);
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("drops a snapshot in flight across a device clock change", async () => {
+    let finish!: (response: Response) => void;
+    request.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+      .mockImplementationOnce(async () => batch(plane));
+    const { snapshot } = await start();
+    const delayed = batch(plane);
+    vi.setSystemTime(Date.now() - 120_000);
+    finish(delayed);
+    await advance(0);
+    expect(snapshot().callsigns).toHaveLength(0);
+    await advance();
+    expect(snapshot().callsigns).toHaveLength(1);
+  });
+
   it("shares Retry-After and exponential backoff across pans, zooms and retunes", async () => {
     request.mockResolvedValueOnce(new Response(null, { status: 429, headers: { "retry-after": "15" } }))
       .mockResolvedValueOnce(new Response(null, { status: 429 }))
