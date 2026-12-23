@@ -1,4 +1,5 @@
-import { afterAll, describe, it, vi } from "vitest";
+import { setMaxListeners } from "node:events";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { watchTraffic } from "@/components/scope/useTraffic";
 
@@ -29,16 +30,20 @@ describe.runIf(process.env.SECTOR_TRAFFIC_SIM === "1")("traffic sharing simulati
   });
 
   it.each(cases)("$place, $viewers viewers", async ({ place, viewers }) => {
-    vi.useFakeTimers();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
+    const page = Object.assign(new EventTarget(), { hidden: false });
+    setMaxListeners(viewers, page);
+    vi.stubGlobal("document", page);
     let provider = 0, requests = 0, refused = 0, unseen = 0, slowest = 0, worst = 0;
     const ages: number[] = [];
     for (const seed of [1, 2, 3]) {
       let state = seed;
       const random = () => (state = (state * 1664525 + 1013904223) >>> 0) / 2 ** 32;
       vi.resetModules();
-      vi.setSystemTime(1.8e12);
+      // Reinstall both clocks per seed. Clearing timers and rewinding Date
+      // alone can leave performance.now() negative on later runs.
+      vi.useFakeTimers({ now: 1.8e12 });
+      const priorRequests = requests;
       const { GET } = await import("./route");
       vi.stubGlobal("fetch", async (url: string) => {
         if (url.startsWith("https://")) {
@@ -79,7 +84,8 @@ describe.runIf(process.env.SECTOR_TRAFFIC_SIM === "1")("traffic sharing simulati
         }
       }
       watchers.forEach((watcher) => watcher.stop());
-      vi.clearAllTimers();
+      vi.useRealTimers();
+      expect(requests, "each seed must exercise polling").toBeGreaterThan(priorRequests);
       worst = Math.max(worst, ...totals.map((total, index) => counts[index] ? total / counts[index] : Infinity));
     }
     ages.sort((a, b) => a - b);
