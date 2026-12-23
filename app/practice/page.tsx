@@ -76,6 +76,11 @@ const groups = [
         description: "Copy a simulated airport broadcast and use it in your first call to Ground. Check what you missed.",
         icon: "M8 21l4-13 4 13M9 18h6M8 4a6 6 0 0 0 0 8M16 4a6 6 0 0 1 0 8M5 1a10 10 0 0 0 0 14M19 1a10 10 0 0 1 0 14",
       },
+      {
+        href: "/practice/readback", title: "Readback practice", tag: "Respond",
+        description: "Rehearse a reply to a controller. Compare your callsign, runway and numbers with the script.",
+        icon: "M3 4h18v13H11l-5 4v-4H3zM7 10v2m3-5v7m4-6v5m3-4v3",
+      },
     ],
   },
   {

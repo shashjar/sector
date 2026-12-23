@@ -12,7 +12,7 @@ it("counts the page without shared map, receiver, query or extra event data", ()
 
 it("discards custom events, unknown pages and off-site or invalid URLs", () => {
   expect(pageView({ type: "event", url: "/" }, origin)).toBeNull();
-  for (const url of ["/practice/aircraft/N123", "/practice/atis", "/api/wx", "//example.com/", "http://["]) {
+  for (const url of ["/practice/aircraft/N123", "/practice/atis", "/practice/readback", "/api/wx", "//example.com/", "http://["]) {
     expect(pageView({ type: "pageview", url }, origin)).toBeNull();
   }
 });
