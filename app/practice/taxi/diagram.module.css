@@ -1,0 +1,13 @@
+.dash {
+  stroke-dasharray: 10 7;
+}
+
+.choice {
+  cursor: pointer;
+}
+
+.choice:hover circle,
+.choice:active circle {
+  fill: #92e6eb;
+  stroke: #071015;
+}

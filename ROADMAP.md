@@ -15,7 +15,7 @@ The [backlog](TODO.md) holds individual outcomes. [Task briefs](docs/agents/queu
 ## Current position · December 23, 2026
 
 - **Listening and trust.** Listen first now highlights differences against the original transcript. [Source selection](docs/experiments/airport-sources.md), local traffic checks, chart boundaries and interrupted listening checks are complete. Independent listening labels, a successor comparison and hosted traffic evidence remain open.
-- **Airport practice.** [Traffic recall](app/practice/traffic/) is available. The KSQL taxi step is still verbal. The [fictional diagram contract](docs/product/taxi.md) is complete. The validator and diagram are in development. Integration and instructor review remain separate steps.
+- **Airport practice.** [Traffic recall](app/practice/traffic/) is available. The KSQL taxi step is still verbal. The [fictional diagram contract](docs/product/taxi.md) is complete. The validator and interactive diagram have been tested separately. Integration and instructor review remain open.
 - **Radio.** Students can copy a fictional broadcast, rehearse first contact and check typed readbacks. Clarification, amendments, similar identifiers and broader equivalence remain design and research work in SEC-012 and SEC-013.
 
 See [delivery history](docs/completed.md) for tested behavior and [the handoff](PROGRESS.md) for next decisions.

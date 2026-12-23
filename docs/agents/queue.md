@@ -98,9 +98,9 @@ P1 | feature | taxi | L | medium | ready | SEC-008
 After acceptance of SEC-008, build the interactive diagram against `docs/product/taxi.md` with local fixtures. Keep navigation, validation and the existing lesson untouched until integration.
 
 Own: app/practice/taxi/Diagram.tsx app/practice/taxi/controls.tsx app/practice/taxi/diagram.module.css
-- [ ] Support pointer and keyboard selection, undo, reset and explicit stop markers. Provide a readable ordered text equivalent.
-- [ ] Keep simulation status visible and the answer hidden. Verify focus and a 320px viewport with no horizontal overflow.
-- [ ] Demonstrate both input paths in a temporary local harness. Supply screenshots and remove the harness before handoff.
+- [x] Support pointer and keyboard selection, undo, reset and explicit stop markers. Provide a readable ordered text equivalent.
+- [x] Keep simulation status visible and the answer hidden. Verify focus and a 320px viewport with no horizontal overflow.
+- [x] Demonstrate both input paths in a temporary local harness. Supply screenshots and remove the harness before handoff.
 
 ## SEC-011 Connect taxi practice and feedback
 P1 | feature | taxi | M | medium | proposed | SEC-009 SEC-010
