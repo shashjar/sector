@@ -2,7 +2,7 @@
 
 Help a student understand what is happening around an airport, rehearse what to do and say, and bring better questions to the next lesson. Keep listening and exploring useful on their own for pilots and aviation enthusiasts.
 
-The [backlog](TODO.md) holds individual outcomes. [Task briefs](docs/agents/queue.md) describe the next small steps. Shashank owns direction and acceptance. The first four priorities come from the existing backlog. Later milestones are candidates for refinement.
+The [backlog](TODO.md) holds individual outcomes. [Task briefs](docs/agents/queue.md) describe the next small steps. Shashank owns product direction and scope. Agents close verified work. The first four priorities come from the existing backlog. Later milestones are candidates for refinement.
 
 | Milestone | What a person can do | Evidence to advance |
 | --- | --- | --- |
@@ -26,4 +26,4 @@ Prioritize accurate speech and the migration, then distributed traffic verificat
 
 For a new idea, name the person, the situation and the decision it helps them make. Prefer observable improvements to a repeated interaction. Check whether an existing screen or lesson can carry the change. Defer broad framework rewrites, accounts, cloud sync and new data collection until a concrete requirement justifies them.
 
-Review milestones when the owner accepts a capability or evidence changes a premise. Record consequential decisions in [the decision log](DECISIONS.md).
+Review milestones when a capability ships or evidence changes a premise. Record consequential decisions in [the decision log](DECISIONS.md).

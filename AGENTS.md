@@ -24,7 +24,7 @@ Sector helps people follow real airport activity and rehearse a flight. A studen
 
 - A direct user assignment takes precedence. For queue work read [the handoff](PROGRESS.md), then run `npm run agent:status` and `npm run agent:next` in the primary checkout. Read the complete brief before claiming. Use [dispatch instructions](docs/agents/workflow.md) for concurrent work.
 - Use a unique session name and one linked worktree per implementation. Check branch, base, existing changes and owned paths. Preserve other work. Do not reset, clean, stash, switch or overwrite someone else's changes.
-- The owner sets priorities, approves scope and accepts results. Keep speculative work in [the inbox](TODO.md). Report a material ambiguity, unavailable input or overlapping edit with a concrete next step. Continue independent approved work if possible.
+- The owner sets priorities and approves scope. Agents verify and close completed assignments. Keep speculative work in [the inbox](TODO.md). Report a material ambiguity, unavailable input or overlapping edit with a concrete next step. Continue independent approved work if possible.
 - Read only relevant context from [architecture](docs/architecture.md), [decisions](DECISIONS.md), [experiments](EXPERIMENTS.md), [testing](docs/testing.md) and [roadmap](ROADMAP.md). Read the installed Next guide before coding. Keep both managed blocks above intact. Claude reads this same file.
 
 ## Build for the person using it
@@ -47,7 +47,7 @@ Sector helps people follow real airport activity and rehearse a flight. A studen
 
 - At claim, meaningful progress, a blocker, review and acceptance, follow [GitHub coordination](docs/agents/github.md). The owner authorizes routine updates to Sector issues and the Sector Development project. Keep the local queue, issue checklist and state, and project column aligned per assignment. In parallel work send each update to the coordinator immediately.
 - Check off each criterion only with evidence. Link the tested commit or report, checks and limitations. Update [PROGRESS.md](PROGRESS.md), affected product and engineering docs and remaining backlog with each verified change. Verify the push, issue and project separately before reporting sync. Record any outstanding mismatch and how to retry it.
-- When a new problem or idea surfaces, search [TODO.md](TODO.md), briefs and open and closed issues. Add evidence to an existing item or capture a new entry in the [inbox](TODO.md#inbox) right away. Include who benefits, the observation, a small next step and the related task. Keep it outside current scope. Publish scoped follow-ups as proposals. Leave promotion and acceptance to the owner.
+- When a new problem or idea surfaces, search [TODO.md](TODO.md), briefs and open and closed issues. Add evidence to an existing item or capture a new entry in the [inbox](TODO.md#inbox) right away. Include who benefits, the observation, a small next step and the related task. Keep it outside current scope. Publish scoped follow-ups as proposals. Leave promotion to the owner.
 
 ## Finish
 
@@ -55,4 +55,4 @@ Sector helps people follow real airport activity and rehearse a flight. A studen
 - When agents work in parallel, one coordinator [integrates and pushes](docs/agents/workflow.md#keeping-master-current) each change as it becomes ready. A solo agent does this directly. Respect an explicit request to stay local or provide a plan or review only.
 - Follow [verification profiles](docs/testing.md). Reproduce failures first. Run focused checks during work and the relevant completion suite against the final diff. Report skipped or blocked checks accurately.
 - Leave a [handoff](docs/agents/workflow.md#review-and-acceptance) tied to the tested revision. Include acceptance evidence, a short demonstration, limitations, risks and the next decision. For UI use sanitized desktop and phone captures. For research record reproducible findings, including negative results.
-- Request independent review. Keep queue acceptance, new product scope, spending and deployment decisions separate from Git publication. Capture follow-ups without quietly expanding the task.
+- Request independent review. Once every criterion is verified, blocking findings are resolved and the final result is on master, close the issue as completed without waiting for owner sign-off. Link the evidence and sync the queue and board. Reserve owner review for outstanding decisions. Closing a task grants no new scope, spending or deployment permission. Capture follow-ups without quietly expanding the task.

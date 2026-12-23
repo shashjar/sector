@@ -1,6 +1,6 @@
 # Sector assignments
 
-Check [GitHub issues](https://github.com/shashjar/sector/issues) and `npm run agent:status` for ownership and eligibility. The briefs below are ordered within priority. The metadata line gives priority, role, area, size, risk, published baseline and prerequisites. Update the baseline at proposal, approval, owner review and acceptance. The dispatcher overlays private work in progress. See [the handoff](../../PROGRESS.md) for evidence. Paths after **Own** reserve the expected writes. Read dependencies freely. All briefs use local fixtures and zero paid requests. Public reference research is allowed where specified. Keep raw data and private notes out of reports.
+Check [GitHub issues](https://github.com/shashjar/sector/issues) and `npm run agent:status` for ownership and eligibility. The briefs below are ordered within priority. The metadata line gives priority, role, area, size, risk, published baseline and prerequisites. Update the baseline at proposal, approval, any required owner review and verified completion. The dispatcher overlays private work in progress. See [the handoff](../../PROGRESS.md) for evidence. Paths after **Own** reserve the expected writes. Read dependencies freely. All briefs use local fixtures and zero paid requests. Public reference research is allowed where specified. Keep raw data and private notes out of reports.
 
 ## SEC-001 Find a second airport for callsign evaluation
 P1 | research | speech | M | low | owner | -

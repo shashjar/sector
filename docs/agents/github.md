@@ -11,7 +11,7 @@ The solo agent or parallel coordinator handles each transition as it happens. Wo
 1. **Claim or resume.** Follow [dispatch](workflow.md#dispatch), then update the issue and project before starting. Record a public-safe session alias and next checkpoint. Use one state label and the corresponding Status below. Keep priority, role and area aligned.
 2. **Progress or interruption.** Record meaningful milestones locally. Update the issue with the change, tested revision or report, checks passed or skipped and what remains. Tick only demonstrated criteria in the brief and issue. Reopen a check if a regression invalidates it. For a blocker include the exact input needed and whether the reservation remains. Mirror releases and revisions too.
 3. **Publish.** [Push each verified change](workflow.md#keeping-master-current) with relevant docs. Refresh [PROGRESS.md](../../PROGRESS.md) with current behavior, evidence, limitations and next action. Reconcile affected backlog outcomes, roadmap, usage, test and data notes. Link new decisions and experiments in their indexes. For direct assignments without a queued issue, update these same records and any related issues.
-4. **Review.** Link the commit or report and independent review result. Record stable transitions in `queue.md` so fresh clones see proposed, ready, owner and done. Keep the issue open through owner review. Only record approval or acceptance after the owner's decision. On acceptance confirm the change landed or report was accepted, close the issue as completed, update the product checklist for fully met outcomes and recheck dependencies.
+4. **Review and close.** Link the tested revision or report and independent checks. Once all criteria are verified, blocking findings are resolved and the deliverable is published on master, [finalize it](workflow.md#review-and-acceptance) without further permission. Record `done` in the brief, replace the state label with `state:done`, close the issue as completed and move the card to Done. Refresh the handoff, fully met backlog outcomes and dependencies. Keep a genuine unresolved decision in Your review. Separate later work from the completed assignment. Only the owner approves new scope.
 5. **Verify before moving on.** Read back the pushed revision, issue content, labels, open/closed state and board Status. Run `npm run agent:report` again. The [weekday summary](../../.github/workflows/queue.yml) and local report are read-only. They check issue titles, the published brief including its checklist, priority, role, area, state and closure. Append evidence below the generated brief. The local report includes dispatcher status, while Actions allows in-flight states. Neither verifies project columns. If a write fails, keep the evidence, record affected IDs, intended state and retry steps in the handoff, and disclose the gap until verified.
 
 | Issue label | Project Status | Meaning |
@@ -24,7 +24,7 @@ The solo agent or parallel coordinator handles each transition as it happens. Wo
 | `state:blocked` | Blocked | Waiting for an input |
 | `state:review` | Agent review | Awaiting independent checks |
 | `state:owner` | Your review | Awaiting owner decision |
-| `state:done` | Done | Accepted and closed |
+| `state:done` | Done | Verified, published and closed |
 
 Use [Ready](https://github.com/users/shashjar/projects/2/views/2), [Reviews](https://github.com/users/shashjar/projects/2/views/3) and [Waiting](https://github.com/users/shashjar/projects/2/views/4) for triage.
 

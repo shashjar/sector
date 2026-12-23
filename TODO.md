@@ -1,6 +1,6 @@
 # Sector product backlog
 
-Keep ideas here until they have a scope and a way to verify the result. Track assignments and review in the [work queue](docs/agents/workflow.md). Check off a product outcome only after its slices are accepted. [Completed work through December 23](docs/completed.md) preserves the previous checklist and incident notes.
+Keep ideas here until they have a scope and a way to verify the result. Track assignments and review in the [work queue](docs/agents/workflow.md). Check off a product outcome once all its parts are verified and complete. [Completed work through December 23](docs/completed.md) preserves the previous checklist and incident notes.
 
 ## Priorities across the product
 
