@@ -24,6 +24,7 @@ All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.c
 
 ## Product and verification
 
+- **Taxi validator** · Run `npm test -- lib/practice/taxi` for [the scripted examples](docs/product/taxi.md#comparison-and-examples). Trace Alpha across 18 to Bravo and mark the stop before 27 for a match. Crossing 27 instead reports an unscripted crossing at step 5. Only the script is compared. Attempts stay in memory.
 - **Listen first** compares a typed attempt with the original AI transcript. Check the flagged wording against replay, then retry. The comparison does not grade the listener.
 - **Flight practice → Radio & traffic** offers [ATIS](app/practice/atis/), [readbacks](app/practice/readback/) and [traffic recall](app/practice/traffic/). Try one line at a time, change a runway side or follow a round by ear. All three use fictional scripts and optional local voice. SEC-012 and SEC-013 cover clarification, amendments and broader phrasing.
 - **KSQL instructor questions** recheck browser storage before replacing or clearing saved text. Failed reads offer retry. The original storage key remains. See [delivery history](docs/completed.md) for the changes and tests.

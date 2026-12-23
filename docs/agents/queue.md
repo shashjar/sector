@@ -88,9 +88,9 @@ P1 | feature | taxi | M | medium | ready | SEC-008
 After acceptance of SEC-008, implement the contract in `docs/product/taxi.md` in pure TypeScript. Compare a student's ordered route and stops with scripted expectations. Keep rendering, live data and saved lesson changes out of scope.
 
 Own: lib/practice/taxi
-- [ ] Test an exact route, an omitted segment, a wrong turn, missing stop, unscripted crossing, ambiguous branch and partial response.
-- [ ] Return deterministic feedback tied to the first relevant divergence without mutating the scenario. Preserve uncertainty.
-- [ ] Run focused domain tests and standard checks. Include input and output for a correct and a divergent synthetic attempt.
+- [x] Test an exact route, an omitted segment, a wrong turn, missing stop, unscripted crossing, ambiguous branch and partial response.
+- [x] Return deterministic feedback tied to the first relevant divergence without mutating the scenario. Preserve uncertainty.
+- [x] Run focused domain tests and standard checks. Include input and output for a correct and a divergent synthetic attempt.
 
 ## SEC-010 Draw a simulated taxi route
 P1 | feature | taxi | L | medium | ready | SEC-008

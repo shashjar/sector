@@ -13,6 +13,7 @@ Keep ideas here until they have a scope and a way to verify the result. Track as
 
 Capture discoveries while working. Search existing outcomes, briefs and issues first. Link related work, describe the user's problem and suggest one small investigation. Leave private flight details and recordings out. Move scoped entries to the initiative map with their SEC ID.
 
+- [ ] **Reproduce map timeouts under load.** In SEC-009 verification, map-link, map-pick, map-recovery and map hit five-second waits with concurrent builds and browsers. All four passed twice on the same build with one worker. For [SEC-019](https://github.com/shashjar/sector/issues/19), compare map readiness timings on an idle runner and a busy runner before changing the tests.
 - [ ] **Radio practice on real phones.** Students using a screen reader may hear prompts and device speech together. Browser checks for [ATIS](tests/atis.spec.ts) and [traffic recall](tests/traffic-recall.spec.ts) leave this interaction unverified. Try one by-ear round with VoiceOver or TalkBack, interrupt playback, return and switch to text. Record any lost focus or overlapping speech. Related to SEC-015.
 - [ ] **Catch stale project columns.** An agent looking for work can see Inbox even after an issue gets its Proposed label. This happened on import of SEC-021–030. Investigate a read-only comparison of project Status and issue labels with existing project access. Report missing cards and mismatches without publishing private board content.
 

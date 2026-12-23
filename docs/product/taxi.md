@@ -1,6 +1,6 @@
 # Where does my taxi route end?
 
-**SEC-008 · Specification complete · Validator and diagram in development** · Baseline `2aeebe6`
+**SEC-008 · Specification complete · Validator implemented · Diagram in development** · Baseline `2aeebe6`
 
 A student can repeat the words and still draw the line through the wrong runway. At a fictional field, trace one route from parking, mark a stop and explain the two runway encounters.
 
@@ -27,7 +27,7 @@ Borrow [PatternSketch](../../components/practice/Pattern.tsx)'s solid amber atte
 
 ## One shared contract
 
-- **SEC-009** exports the types, `field`, `clearance` and `compareTaxi` from `lib/practice/taxi/index.ts`.
+- **SEC-009** exports the types, `field`, `clearance` and `compareTaxi` from [the validator](../../lib/practice/taxi/index.ts). Run `npm test -- lib/practice/taxi` for [both examples and failure cases](../../lib/practice/taxi/index.test.ts). The comparison uses the scripted actions. It does not interpret the excerpt. For this field an outgoing crossing identifies the departure holding point. A future script ending at a hold without a crossing edge will need explicit holding-point data.
 - **SEC-010** uses `TraceProps` for the controlled diagram and choices. While working in parallel, keep the required type declarations in `Diagram.tsx` so it builds alone. Use the fixture in a temporary harness and remove the harness before handoff.
 - **SEC-011** replaces the local declarations with type imports from SEC-009 and owns the attempt, undo/reset, comparison and reveal state.
 
