@@ -11,7 +11,18 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:browser": "playwright test",
-    "test:live": "node scripts/live-smoke.mts"
+    "test:live": "node scripts/live-smoke.mts",
+    "agent": "python3 scripts/agent_queue.py",
+    "agent:status": "python3 scripts/agent_queue.py status",
+    "agent:next": "python3 scripts/agent_queue.py next",
+    "agent:claim": "python3 scripts/agent_queue.py claim",
+    "agent:start": "python3 scripts/agent_queue.py start",
+    "agent:handoff": "python3 scripts/agent_queue.py handoff",
+    "agent:release": "python3 scripts/agent_queue.py release",
+    "agent:digest": "python3 scripts/agent_queue.py digest",
+    "agent:report": "python3 scripts/queue_report.py",
+    "agent:publish": "python3 scripts/publish_queue.py",
+    "agent:verify": "python3 scripts/verify.py"
   },
   "dependencies": {
     "@turf/bearing": "^7.4.0",

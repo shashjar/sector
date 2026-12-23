@@ -49,3 +49,6 @@ next-env.d.ts
 
 # FAA import scripts
 /scripts/__pycache__/
+
+# Agent claims and private handoffs live in the primary checkout.
+/.sector/

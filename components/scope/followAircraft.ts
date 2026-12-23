@@ -30,6 +30,9 @@ export function followAircraft(
   }
 
   function moveStarted(event: MapLibreEvent) {
+    // On an idle map, MapLibre's resize observer emits movestart with its
+    // entries spread onto the event. Closing the guide shouldn't release follow.
+    if ("0" in event && event[0] instanceof ResizeObserverEntry) return;
     if (!("followingAircraft" in event)) stop();
   }
 

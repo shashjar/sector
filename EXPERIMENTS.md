@@ -1,0 +1,26 @@
+# Sector research
+
+Start with the [runner and cost boundaries](scripts/speech/README.md) and [research protocol](docs/agents/research.md). A completed experiment can recommend leaving the product unchanged.
+
+| Study | Evidence and limits | Next decision |
+| --- | --- | --- |
+| [EXP-001 · Speech and matching](scripts/speech/comparison.md) | Paired 27 synthetic and 23 licensed calls exposed false clearances and a repeated runway-side error | Keep negative controls in the suite |
+| [EXP-002 · Matcher follow-up](scripts/speech/follow-up.md) | Across 103 clips Haiku 5.5 improved runways and actions while withholding three more correct links. All real calls came from KAGC | Revisit on independently annotated, held-out airports |
+| [Local traffic verification](docs/experiments/redis-local.md) | Two handlers, actual Lua scripts, synthetic upstream | Verify hosted topology separately |
+
+## Questions to investigate
+
+| ID | Question | Starting point |
+| --- | --- | --- |
+| EXP-003 | Do abbreviated links transfer to another airport? | SEC-001, SEC-002, SEC-004 |
+| EXP-004 | Which speech successor preserves evidence? | SEC-003 |
+| EXP-005 | How many identifiers are clipped by segmentation? | Compare matched boundaries on permitted audio |
+| EXP-006 | How does candidate density affect wrong links? | Fixed transcripts, controlled distractors |
+| EXP-007 | When does context from preceding turns help? | Vary prior turns without leaking future calls |
+| EXP-008 | What coverage is lost by conservative thresholds? | Calibrate and evaluate on separate splits |
+| EXP-009 | Which errors flip left and right? | Repeat noisy controls and audit individual failures |
+| EXP-010 | Can deterministic checks recover more valid labels? | Replay fixed responses and track new false positives |
+| EXP-011 | Where does perceived latency arise? | SEC-018 |
+| EXP-012 | Do listeners understand uncertain corrections? | Compare original and corrected views in a scripted usability task |
+
+Add accepted reports here once. Keep proposed assignments in [the queue](docs/agents/queue.md). Never commit raw recordings, detailed provider output or personal flight data.

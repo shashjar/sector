@@ -1,0 +1,154 @@
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+from datetime import date
+from queue_report import report
+from agent_queue import load_tasks, overlap
+from publish_queue import issue, publish
+from unittest.mock import patch
+from verify import BASELINE, default_base, selection
+
+ROOT = Path(__file__).resolve().parents[1]
+QUEUE = (ROOT / "docs/agents/queue.md").read_text()
+SCRIPT = ROOT / "scripts/agent_queue.py"
+
+
+class Briefs(unittest.TestCase):
+    def test_real_queue_and_dependencies(self):
+        tasks = load_tasks(QUEUE)
+        self.assertGreater(len(tasks), 0)
+        chunk = "\n## SEC-999 Test\nP1 | research | test | S | low | ready | SEC-999\nContext\nOwn: test\n- [ ] a\n- [ ] b"
+        for invalid in [chunk, chunk.replace(" | SEC-999", " | SEC-998"), QUEUE + QUEUE]:
+            with self.assertRaises(ValueError):
+                load_tasks(invalid)
+
+    def test_publication_is_opt_in_and_idempotent(self):
+        tasks = load_tasks(QUEUE)
+        with patch("publish_queue.gh") as gh, patch("builtins.print"):
+            publish(tasks)
+            gh.assert_not_called()
+            title, _, body = issue("SEC-001", tasks["SEC-001"])
+            self.assertIn("Acceptance criteria", body)
+            gh.side_effect = [json.dumps([[dict(title=title, html_url="example")]]), ""]
+            publish({"SEC-001": tasks["SEC-001"]}, apply=True)
+            self.assertEqual(gh.call_count, 2)
+
+    def test_path_overlap(self):
+        self.assertTrue(overlap(["app/practice"], ["app/practice/taxi/file.ts"]))
+        self.assertFalse(overlap(["lib/foo"], ["lib/foobar"]))
+
+    def test_report_flags_disagreement_without_private_history(self):
+        tasks = load_tasks(QUEUE)
+        row = dict(title="[SEC-001] Example", state="open", labels=[{"name": "state:active"}],
+                   updated_at="2026-12-20T12:00:00Z", number=1)
+        records = {"SEC-001": dict(state="review", history=["private note"])}
+        text = "\n".join(report(tasks, records, [row], date(2026, 12, 23)))
+        self.assertIn("local review", text)
+        self.assertIn("check handoff", text)
+        self.assertNotIn("private note", text)
+
+    def test_branch_checkout_without_local_master(self):
+        with patch("verify.subprocess.run") as command:
+            command.side_effect = [subprocess.CompletedProcess([], 1),
+                                   subprocess.CompletedProcess([], 0, stdout="123abc\n")]
+            self.assertEqual(default_base(), "123abc")
+            self.assertEqual(command.call_args.args[0][-1], "origin/master")
+
+    def test_spec_selection(self):
+        specs = {p.name.removesuffix(".spec.ts") for p in (ROOT / "tests").glob("*.spec.ts")}
+        self.assertEqual(selection(["README.md"], specs), BASELINE)
+        self.assertEqual(selection(["tests/clips.ts"], specs), specs)
+        for file, expected in [
+            ("components/scope/followAircraft.ts", "first-listen"),
+            ("lib/practice/flows.ts", "flows"), ("app/api/wx/route.ts", "weather"),
+            ("lib/adsb.ts", "traffic-status"), ("components/scope/Scope.tsx", "map"),
+            ("components/scope/useSegmenter.ts", "listening"), ("tests/bookmarks.spec.ts", "bookmarks"),
+            ("app/api/ground/verify.ts", "context"), ("lib/nasr.ts", "nasr"),
+        ]:
+            with self.subTest(file=file):
+                self.assertIn(expected, selection([file], specs))
+
+
+class Dispatch(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve() / "checkout"
+        self.root.mkdir()
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        self.git("init", "-q")
+        docs = self.root / "docs/agents"
+        docs.mkdir(parents=True)
+        briefs = ""
+        for i in range(1, 7):
+            after = "SEC-001" if i == 2 else "-"
+            path = "a/b" if i == 3 else "a" if i == 1 else str(i)
+            briefs += (f"\n## SEC-00{i} Example\nP1 | research | test | S | low | ready | {after}\n"
+                       f"Context\nOwn: {path}\n- [ ] first\n- [ ] second\n")
+        (docs / "queue.md").write_text(briefs)
+        self.git("add", "docs")
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture")
+        (self.root / ".env.local").write_text("EXAMPLE=local")
+
+    def git(self, *args):
+        subprocess.run(["git", *args], cwd=self.root, env=self.env, check=True)
+
+    def cli(self, *args, cwd=None, success=True):
+        result = subprocess.run([sys.executable, SCRIPT, *args], cwd=cwd or self.root,
+                                env=self.env, capture_output=True, text=True)
+        if success is not None:
+            self.assertEqual(result.returncode == 0, success, result.stderr + result.stdout)
+        return result
+
+    def test_simultaneous_claim(self):
+        with ThreadPoolExecutor(3) as pool:
+            results = list(pool.map(lambda who: self.cli("claim", "SEC-001", "--by", who, success=None), "abc"))
+        self.assertEqual(sorted(r.returncode for r in results), [0, 1, 1])
+        self.assertIn("SEC-004", self.cli("next").stdout)
+        self.cli("claim", "SEC-003", "--by", "other", success=False)
+
+    def test_failed_start_preserves_existing_folder_and_does_not_claim(self):
+        path = self.root.parent / "checkout-worktrees/SEC-001"
+        path.mkdir(parents=True)
+        marker = path / "keep"
+        marker.write_text("existing")
+        self.cli("start", "SEC-001", "--by", "A", success=False)
+        self.assertEqual(marker.read_text(), "existing")
+        self.assertIn("SEC-001", self.cli("next").stdout)
+
+    def test_three_worktrees(self):
+        for i in range(3):
+            self.cli("start", "--by", f"worker-{i}")
+        records = json.loads((self.root / ".sector/state.json").read_text())
+        self.assertEqual(len({v["port"] for v in records.values()}), 3)
+        for task, row in records.items():
+            path = Path(row["path"])
+            self.assertFalse((path / ".env.local").exists())
+            self.assertEqual(int((path / ".cache/agent-port").read_text()), row["port"])
+            self.assertIn(row["owner"], self.cli("show", task, cwd=path).stdout)
+            self.cli("start", task, "--by", row["owner"])
+        self.cli("start", "--by", "four", success=False)
+
+    def test_handoff_and_recovery(self):
+        def step(action, name, *args, success=True):
+            self.cli(action, "SEC-001", "--by", name, "--note", "evidence", *args, success=success)
+        step("claim", "A")
+        step("release", "B", success=False)
+        step("block", "A")
+        step("release", "A")
+        step("claim", "B")
+        step("handoff", "B")
+        step("review", "B", success=False)
+        step("revise", "C")
+        step("handoff", "B")
+        step("review", "C")
+        step("accept", "D", success=False)
+        step("accept", "D", "--owner-decision")
+        self.assertIn("SEC-002", self.cli("next").stdout)

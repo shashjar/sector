@@ -1,0 +1,30 @@
+name: Research question
+description: Propose a controlled experiment.
+body:
+  - type: markdown
+    attributes:
+      value: "Public issue. Omit private flight information, audio, credentials and raw service responses."
+  - type: textarea
+    id: question
+    attributes:
+      label: "Question and falsifiable hypothesis"
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: "Baseline, inputs, permissions, controls and exclusions"
+    validations:
+      required: true
+  - type: textarea
+    id: metrics
+    attributes:
+      label: "Metrics, decision rule and reproduction"
+    validations:
+      required: true
+  - type: textarea
+    id: budget
+    attributes:
+      label: "Resource limits and approved spend (zero by default)"
+    validations:
+      required: true

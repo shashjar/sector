@@ -1,0 +1,36 @@
+name: Agent assignment
+description: Propose a bounded, independently verifiable assignment.
+body:
+  - type: markdown
+    attributes:
+      value: "Public issue. Omit private flight information, audio, credentials and raw service responses."
+  - type: textarea
+    id: outcome
+    attributes:
+      label: "User outcome and relevant existing behavior"
+    validations:
+      required: true
+  - type: textarea
+    id: metadata
+    attributes:
+      label: "Priority, role, area, size, risk and dependencies"
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: "Owned paths, context, non-goals and external permissions"
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Observable acceptance criteria"
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: "Checks and expected handoff"
+    validations:
+      required: true
