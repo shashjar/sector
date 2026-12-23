@@ -4,13 +4,14 @@
 
 ## Before dispatch
 
-All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.com/shashjar/sector/issues). **Six are complete and closed.** Twelve are ready by scope and dependencies. Two approved features are in progress from `1380aa9`. Ten proposals remain.
+All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.com/shashjar/sector/issues). **Six are complete and closed.** Twelve are ready by scope and dependencies. Five approved changes are awaiting publication or in development. Seven proposals remain.
 
 - **Next available** · [SEC-002](https://github.com/shashjar/sector/issues/2), prepare a blinded listening worksheet. SEC-003, 004, 006 and 012–019 are also ready by scope. Run `npm run agent:next` after each decision.
-- **In progress** · [Taxi diagram](https://github.com/shashjar/sector/issues/10) and [aircraft position estimates](https://github.com/shashjar/sector/issues/24). [Taxi integration](https://github.com/shashjar/sector/issues/11) remains a proposal. Instructor review is required before instructional release. See the [initiative map](TODO.md#initiative-map) for individual links.
+- **In review** · [Taxi diagram](https://github.com/shashjar/sector/issues/10) and [aircraft position estimates](https://github.com/shashjar/sector/issues/24). Publication is pending. After verifying both on master, finalize the reviews and update their issues.
+- **Approved** · [Find flagged calls](https://github.com/shashjar/sector/issues/22), [replay markers](https://github.com/shashjar/sector/issues/23) and [taxi integration](https://github.com/shashjar/sector/issues/11). The taxi work uses the reviewed diagram locally. Its queue reservation depends on closing SEC-010. Keep the exercise out of normal navigation pending instructor review. See the [initiative map](TODO.md#initiative-map) for individual links.
 - **Tracking** · Run `npm run agent:status`, `npm run agent:digest` and `npm run agent:report` from the updated primary checkout, including for workers on older branches. The report compares public issues with the briefs. Check [project Status](https://github.com/users/shashjar/projects/2/views/1) separately. Follow [the sync steps](docs/agents/github.md#update-one-assignment) at each checkpoint and [push each verified change](docs/agents/workflow.md#keeping-master-current). Log discoveries in the [inbox](TODO.md#inbox) as they arise.
 
-**Board check pending.** The project API denied access during this dispatch. With project access, compare the Status of #9, #10 and #24 with their current issue labels and [update each card](docs/agents/github.md#update-one-assignment). Use [independent review and finalization](docs/agents/workflow.md#review-and-acceptance) to close verified work as it lands. A completed study or specification does not authorize its follow-up.
+**Board check pending.** The project API denied access during this dispatch. With project access, compare the Status of #9–11 and #22–24 with their current issue labels and [update each card](docs/agents/github.md#update-one-assignment). Use [independent review and finalization](docs/agents/workflow.md#review-and-acceptance) to close verified work as it lands. A completed study or specification does not authorize its follow-up.
 
 ## Completed assignments
 

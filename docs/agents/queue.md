@@ -103,7 +103,7 @@ Own: app/practice/taxi/Diagram.tsx app/practice/taxi/controls.tsx app/practice/t
 - [x] Demonstrate both input paths in a temporary local harness. Supply screenshots and remove the harness before handoff.
 
 ## SEC-011 Connect taxi practice and feedback
-P1 | feature | taxi | M | medium | proposed | SEC-009 SEC-010
+P1 | feature | taxi | M | medium | ready | SEC-009 SEC-010
 
 Use the integration contract in `docs/product/taxi.md` to connect the accepted diagram and validator as one discoverable practice exercise. Follow `app/practice/page.tsx` and `tests/practice-home.spec.ts`. Keep attempts in memory. Defer lesson timeline changes and amendments.
 
@@ -203,7 +203,7 @@ Own: tests/interrupted-listening.spec.ts
 - [x] Repeat the targeted spec three times. If already covered, document equivalent evidence instead of adding a duplicate.
 
 ## SEC-021 Find the calls I flagged in a busy transcript
-P1 | feature | speech | S | medium | proposed | -
+P1 | feature | speech | S | medium | ready | -
 
 A listener can flag an error, then lose the clip as new calls arrive. Add a “Flagged by me” choice to the existing transcript filter. Use the local flags already supplied by `components/scope/recentCallsigns.ts`. Keep bookmarks, matching and retention unchanged.
 
@@ -213,7 +213,7 @@ Own: components/shell/filterTranscript.ts components/shell/filterTranscript.test
 - [ ] Run filter unit tests and transcript-search, listen-first and bookmarks browser cases. Test keyboard and 320px with a synthetic multi-speaker clip. Verify no extra requests or storage.
 
 ## SEC-022 Mark where to start the next replay
-P1 | feature | audio | S | medium | proposed | -
+P1 | feature | audio | S | medium | ready | -
 
 To hear a clipped suffix again, listeners currently have to seek by hand each time. Let them mark one position in the selected replay, then play from that mark on demand. Use the playback bar’s existing `replay.seek` callback. Leave capture, decoding, shortcuts and bookmark format alone.
 
