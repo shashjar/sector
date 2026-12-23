@@ -77,6 +77,6 @@ The repository ships a local queue. For a hosted queue see [GitHub setup](github
 
 ### Coordinator prompt
 
-> Review active assignments, outstanding reviews, stale checkpoints, dependencies and recent merges. Reconcile the digest with actual branches and any authorized hosted issues. Report each deliverable, evidence, short demo and decision requested. Flag blockers and propose the next compatible assignments. Refresh PROGRESS.md only with accepted information.
+> Review active assignments, outstanding reviews, stale checkpoints, dependencies and recent pushes. Reconcile the digest with actual branches and any authorized hosted issues. Report each deliverable, evidence, short demo and decision requested. Flag blockers and propose the next compatible assignments. In PROGRESS.md distinguish published changes from pending owner decisions.
 
 Run the digest before dispatch and at the end of the day. Each week check review time, accepted outcomes, first-pass reviews, rework, conflicting edits, unexpected clarification and spend. Try to keep routine reviews under ten minutes, at least ten useful tasks available and no more than three waiting on the owner. Decrease concurrency if review time grows. Extend unattended runs only after a pilot demonstrates that recovery and verification work for the current environment.
