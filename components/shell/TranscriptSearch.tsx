@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 
 import type { TranscriptEntry } from "@/components/scope/useTranscripts";
 import { EMPTY_FILTER, transcriptOptions, type TranscriptFilter, type TranscriptTag } from "./filterTranscript";
@@ -17,13 +17,15 @@ export function TranscriptSearch({ filter, entries, count, total, onChange, onSt
 }) {
   const groups = useMemo(() => transcriptOptions(entries, filter.tag), [entries, filter.tag]);
   const active = filter.tag || filter.query.trim();
+  const search = useRef<HTMLInputElement>(null);
   return (
     <div role="search" aria-label="Transcript" className="shrink-0 border-b border-border bg-bg/50 px-2 py-1.5">
       <div className="flex flex-col gap-1.5 @min-[530px]:flex-row">
         <input
+          ref={search}
           type="search"
           aria-label="Search transcript"
-          placeholder="Callsign, runway or instruction"
+          placeholder={filter.tag?.group === "Review" ? "Search original words" : "Callsign, runway or instruction"}
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
@@ -58,7 +60,10 @@ export function TranscriptSearch({ filter, entries, count, total, onChange, onSt
             {count} of {total} {total === 1 ? "clip" : "clips"}
           </span>
           {active && (
-            <button type="button" onClick={() => onChange(EMPTY_FILTER)}
+            <button type="button" onClick={event => {
+              onChange(EMPTY_FILTER);
+              if (event.detail === 0) search.current?.focus();
+            }}
               className="h-8 rounded px-1 text-accent-bright hover:bg-surface-2">
               Clear
             </button>

@@ -208,9 +208,9 @@ P1 | feature | speech | S | medium | ready | -
 A listener can flag an error, then lose the clip as new calls arrive. Add a “Flagged by me” choice to the existing transcript filter. Use the local flags already supplied by `components/scope/recentCallsigns.ts`. Keep bookmarks, matching and retention unchanged.
 
 Own: components/shell/filterTranscript.ts components/shell/filterTranscript.test.ts components/shell/TranscriptSearch.tsx tests/transcript-search.spec.ts
-- [ ] Include all three flag reasons once per clip. Search inside original words only. Never restore corrections, aircraft links, instruction chips or verified tags for a flagged clip.
-- [ ] Clearing the last flag or evicting the last match leaves an empty filtered view with Clear available. Keep full-clip replay and the existing stop control for hidden playback. Listen first and retuning clear the search.
-- [ ] Run filter unit tests and transcript-search, listen-first and bookmarks browser cases. Test keyboard and 320px with a synthetic multi-speaker clip. Verify no extra requests or storage.
+- [x] Include all three flag reasons once per clip. Search inside original words only. Never restore corrections, aircraft links, instruction chips or verified tags for a flagged clip.
+- [x] Clearing the last flag or evicting the last match leaves an empty filtered view with Clear available. Keep full-clip replay and the existing stop control for hidden playback. Listen first and retuning clear the search.
+- [x] Run filter unit tests and transcript-search, listen-first and bookmarks browser cases. Test keyboard and 320px with a synthetic multi-speaker clip. Verify no extra requests or storage.
 
 ## SEC-022 Mark where to start the next replay
 P1 | feature | audio | S | medium | ready | -

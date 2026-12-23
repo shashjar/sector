@@ -93,3 +93,42 @@ describe("session transcript search", () => {
     expect(filterTranscript(clips, data, { query: "", tag: { group: "Runways", label: "Runway 28R" } }).clips).toEqual(clips);
   });
 });
+
+describe("Flagged by me", () => {
+  const tag: TranscriptTag = { group: "Review", label: "Flagged by me" };
+  const raw = entries.get("1")!.raw!;
+  const flags = ["Incorrect callsign", "Transcript error", "Callsign and transcript errors"] as const;
+  const clips = flags.map((_, i) => ({ ...clip, id: String(i + 1) }));
+  const flagged = new Map<string, TranscriptEntry>(clips.map(({ id }, i) =>
+    [id, { status: "done", raw, flag: flags[i] }]));
+
+  it("includes each retained, flagged clip once, in capture order, regardless of reason", () => {
+    const other = { ...clip, id: "other" };
+    const data = new Map(flagged).set(other.id, entries.get("1")!);
+    const view = filterTranscript([clips[2], other, clips[1], clip], data, { tag, query: "" });
+    expect(view.clips).toEqual([clips[2], clips[1], clip]);
+    expect(view.clips[0]).toBe(clips[2]);
+    expect(view.entries).toEqual(flagged);
+    expect(transcriptOptions(flagged, null)).toEqual([{ group: tag.group, labels: [tag.label] }]);
+  });
+
+  it("only searches the original clip, even if derived turns were supplied", () => {
+    const entry = { ...flagged.get("1")!, grounded: [first, second] };
+    const data = new Map([["1", entry]]);
+    expect(transcriptOptions(data, null)).toEqual([{ group: tag.group, labels: [tag.label] }]);
+    for (const query of ["N5432L", "UAL90", "28L", "Runway 28R", "Incorrect callsign"]) {
+      expect(filterTranscript([clip], data, { tag, query }).clips).toEqual([]);
+    }
+    expect(filterTranscript([clip], data, { tag: call, query: "" }).clips).toEqual([]);
+    const found = filterTranscript([clip], data, { tag, query: "UNITED ninety" });
+    expect(found.entries.get("1")).toEqual(flagged.get("1"));
+    expect(entry.grounded).toEqual([first, second]);
+  });
+
+  it("keeps an empty selection when the last flag is cleared or clip is evicted", () => {
+    expect(transcriptOptions(entries, tag)).toContainEqual({ group: tag.group, labels: [tag.label] });
+    expect(filterTranscript([clip], entries, { tag, query: "" }).clips).toEqual([]);
+    expect(filterTranscript([], flagged, { tag, query: "" }).entries.size).toBe(0);
+    expect(filterTranscript([clip], entries, EMPTY_FILTER).clips).toEqual([clip]);
+  });
+});

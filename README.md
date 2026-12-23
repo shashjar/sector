@@ -47,6 +47,8 @@ across the deployment.
 
 Open **Flight practice → Radio & traffic**. Try [copying an ATIS](app/practice/atis/), [reading back instructions](app/practice/readback/) or [reconstructing a traffic picture](app/practice/traffic/). Each exercise uses a fictional script with a text option. Choose **One line at a time** in ATIS to replay a phrase while you write. Playback needs a local English device voice. No microphone or provider account is required.
 
+After flagging an error, open **Search transcript → Flagged by me** to find that recording. Search the original words, even if the AI suggested a different callsign. Replay still plays the entire clip. If the last flag disappears, use **Clear** to see all calls again.
+
 For a self-check with a receiver, open **Listen first**, write what you heard, reveal the text and select **Compare words**. Underlines identify wording differences with the original AI transcript. Check them against the audio. The comparison does not grade your answer.
 
 ## Developing Sector

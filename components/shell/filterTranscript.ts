@@ -3,7 +3,7 @@ import type { TranscriptEntry, TranscriptTurn } from "@/components/scope/useTran
 
 import { INSTRUCTION_LABELS, instructionChips } from "./instructionChips";
 
-const groups = ["Verified callsigns", "Runways", "Instructions"] as const;
+const groups = ["Review", "Verified callsigns", "Runways", "Instructions"] as const;
 type Group = typeof groups[number];
 
 export interface TranscriptTag {
@@ -37,7 +37,11 @@ function tags(turn: TranscriptTurn) {
 export function transcriptOptions(entries: Map<string, TranscriptEntry>, selected: TranscriptTag | null) {
   const choices = new Map(groups.map((group) => [group, new Set<string>()]));
   if (selected) choices.get(selected.group)?.add(selected.label);
-  for (const { grounded } of entries.values()) {
+  for (const { flag, grounded } of entries.values()) {
+    if (flag) {
+      choices.get("Review")?.add("Flagged by me");
+      continue;
+    }
     for (const turn of grounded ?? []) {
       for (const { group, label } of tags(turn)) choices.get(group)?.add(label);
     }
@@ -88,6 +92,15 @@ export function filterTranscript(
   for (const clip of clips) {
     const entry = entries.get(clip.id);
     if (!entry?.raw) continue;
+    // A flag covers the entire recording. Search the original words only,
+    // even if a caller still has the derived turns for undo.
+    if (entry.flag) {
+      if ((!tag || tag.group === "Review") && matches(entry.raw)) {
+        results.set(clip.id, { status: "done", raw: entry.raw, flag: entry.flag });
+      }
+      continue;
+    }
+    if (tag?.group === "Review") continue;
     if (!entry.grounded?.length) {
       if (!tag && matches(entry.raw)) results.set(clip.id, entry);
       continue;

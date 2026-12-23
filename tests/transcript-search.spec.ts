@@ -126,3 +126,104 @@ test("compare the original and corrected words for just one turn on a phone", as
   await expect(group).toHaveCount(0);
   await expect(page.getByText(hold.corrected!, { exact: true })).toBeVisible();
 });
+
+test("find a flagged exchange by its original words and replay the whole clip on a phone", async ({ page }) => {
+  const reply: TranscriptTurn = {
+    ...hold, speaker: "aircraft", original: "Holding short, Three two Lima.",
+    corrected: "Holding short, N5432L.", instructions: [],
+  };
+  const raw = hold.original + " " + reply.original;
+  let turns = [hold, reply];
+  await page.route("**/api/ground", route => route.fulfill({ json: { transmissions: turns } }));
+  const receive = await simulatedReceiver(page, () => turns.map(turn => turn.original).join(" "), [{
+    id: "abc123", callsign: "N5432L", type: "C172", registration: "N5432L",
+    lat: 37.513, lon: -122.25, altitudeFt: 0, onGround: true, trackDeg: null,
+    groundSpeedKt: null, verticalRateFpm: null, squawk: null, positionAgeSec: 1,
+  }]);
+  const panel = page.getByRole("complementary", { name: "Transmissions" });
+  const list = panel.getByRole("list");
+  const button = (name: string) => panel.getByRole("button", { name, exact: true });
+  const search = panel.getByRole("searchbox");
+  const filter = panel.getByRole("combobox", { name: "Filter transcript" });
+  await expect(page.getByRole("button", { name: /Aircraft display · 1 contact/ })).toBeVisible();
+  await receive(12);
+  await expect(button("N5432L")).toHaveCount(2);
+  turns = [takeoff];
+  await receive(2);
+  await expect(list).toContainText(takeoff.corrected!);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.getByRole("button", { name: /Transcript 2/ }).click();
+
+  const requests: string[] = [];
+  page.on("request", request => {
+    if (request.method() === "POST" || /\/api\/(transcribe|ground)/.test(request.url())) requests.push(request.url());
+  });
+  const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+  const before = await storage();
+  await button("Flag an error").first().click();
+  await page.getByLabel("Incorrect callsign").check();
+  await page.getByLabel("Transcript error").check();
+  await page.getByRole("button", { name: "Save flag" }).click();
+  await button("Search transcript").press("Enter");
+  await search.press("Tab");
+  await expect(filter).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(filter.locator("option:checked")).toHaveText("Flagged by me");
+  await expect(panel).toContainText("1 of 2 clips");
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list).toContainText("Flagged · Callsign and transcript errors");
+  await expect(list).toContainText(raw);
+  await expect(panel).not.toContainText(/N5432L|Runway 30/);
+  await expect(button("Compare wording")).toHaveCount(0);
+  await expect(button("Clear")).toBeInViewport({ ratio: 1 });
+  expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+
+  await search.fill("holding");
+  await expect(list).toContainText(raw);
+  await button("Replay").click();
+  await expect(panel.getByRole("slider", { name: "Seek within clip" })).toHaveAttribute("max", "12");
+  await search.fill("N5432L");
+  await expect(panel).toContainText("No matching clips");
+  await button("Stop replay · clip outside results").click();
+  await expect(button("Stop replay · clip outside results")).toHaveCount(0);
+  await search.fill("");
+  await button("Edit error flag").click();
+  await page.getByRole("button", { name: "Clear flag" }).click();
+  await expect(panel).toContainText("No matching clips");
+  await expect(filter.locator("option:checked")).toHaveText("Flagged by me");
+  await button("Clear").press("Enter");
+  await expect(search).toBeFocused();
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  expect(await storage()).toBe(before);
+  expect(requests).toEqual([]);
+});
+
+test("flagged search resets in Listen first and stays empty after the last match expires", async ({ page }) => {
+  await page.route("**/api/ground", route => route.fulfill({ json: { transmissions: [] } }));
+  const receive = await simulatedReceiver(page, () => "Radio check");
+  const panel = page.getByRole("complementary", { name: "Transmissions" });
+  const search = panel.getByRole("button", { name: "Search transcript" });
+  const filter = panel.getByRole("combobox", { name: "Filter transcript" });
+  await receive(3);
+  await panel.getByRole("button", { name: "Flag an error" }).click();
+  await page.getByLabel("Transcript error").check();
+  await page.getByRole("button", { name: "Save flag" }).click();
+  await search.click();
+  await filter.selectOption({ label: "Flagged by me" });
+  await panel.getByRole("button", { name: "Listen first" }).click();
+  await expect(filter).toHaveCount(0);
+  await expect(panel).not.toContainText("Radio check");
+  await panel.getByRole("button", { name: "Exit practice" }).click();
+  await search.click();
+  await expect(filter).toHaveValue("");
+  await filter.selectOption({ label: "Flagged by me" });
+  await panel.getByRole("switch", { name: "Transcribe" }).click();
+  await receive(...Array(60).fill(1));
+  await expect(panel).toContainText("0 of 60 clips");
+  await expect(panel).toContainText("No matching clips");
+  await expect(filter.locator("option:checked")).toHaveText("Flagged by me");
+  await expect(panel.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
+  await page.getByRole("combobox", { name: /Search airports/ }).fill("KSFO");
+  await page.getByRole("option", { name: "Tune KSFO Tower" }).click();
+  await expect(filter).toHaveCount(0);
+});
