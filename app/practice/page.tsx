@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { taxiPreview } from "./taxi/preview";
 
 export const metadata: Metadata = {
   title: "Flight practice · Sector",
@@ -126,6 +127,11 @@ const groups = [
         description: "Compare a GPX track with your plan. Pin feedback to specific points and flag gaps for your instructor.",
         icon: "M3 18l5-10 5 6 7-9M3 22h18M3 2v20M18 17h3",
       },
+      ...(taxiPreview ? [{
+        href: "/practice/taxi", title: "Taxi route", tag: "Preview",
+        description: "Trace a fictional taxi instruction and mark where you’d stop.",
+        icon: "M3 16h14V4M6 4v16M10 9h11M14 4h6v6h-6z",
+      }] : []),
     ],
   },
 ];
@@ -194,7 +200,7 @@ export default function PracticeHome() {
         {groups.map(({ id, title, activities }) => (
           <section key={id} aria-labelledby={id} className="mt-8">
             <h2 id={id} tabIndex={-1} className="scroll-mt-4 text-xl font-medium tracking-tight text-[#edf3f8]">{title}</h2>
-            <div className="mt-3 grid grid-cols-1 gap-3 @min-[43rem]:grid-cols-3">
+            <div className={"mt-3 grid grid-cols-1 gap-3 " + (activities.length === 4 ? "@min-[36rem]:grid-cols-2" : "@min-[43rem]:grid-cols-3")}>
               {activities.map(({ title, description, tag, href, icon }) => (
                 <Link href={href} prefetch={false} key={href}
                   className="group min-w-0 rounded-xl border border-border bg-surface p-[min(1.25rem,6vw)] hover:border-border-strong hover:bg-surface-2">
@@ -202,7 +208,9 @@ export default function PracticeHome() {
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                       strokeWidth="1.6" className="text-accent-bright" aria-hidden="true"><path d={icon} /></svg>
                     <span className="label">{tag}</span>
-                    <span className="ml-auto text-text-dim group-hover:text-accent-bright" aria-hidden="true">↗</span>
+                    <svg className="ml-auto text-text-dim group-hover:text-accent-bright" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+                      <path d="M3 13L13 3M4 3H13V12" stroke="currentColor" strokeWidth="1.5" fill="none" />
+                    </svg>
                   </div>
                   <h3 className="mt-2 text-lg font-medium text-[#edf3f8]">{title}</h3>
                   <p className="mt-1 text-sm leading-relaxed text-text-dim">{description}</p>

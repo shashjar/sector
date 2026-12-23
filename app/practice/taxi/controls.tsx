@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, type Ref } from "react";
-import { edge, place, position, type Attempt, type Field, type TraceProps } from "./Diagram";
+import type { Attempt, Field, TraceProps } from "@/lib/practice/taxi";
+import { edge, place, position } from "./Diagram";
 
 const key = "min-h-11 cursor-pointer rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm font-medium hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50";
 const heading = "text-lg font-medium tracking-tight text-[#edf3f8]";

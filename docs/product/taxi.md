@@ -1,10 +1,19 @@
 # Where does my taxi route end?
 
-**SEC-008 · Specification complete · Validator and diagram implemented · Integration pending** · Baseline `2aeebe6`
+**SEC-008 · Specification complete · Integrated preview · Instructor review pending** · Baseline `2aeebe6`
 
 A student can repeat the words and still draw the line through the wrong runway. At a fictional field, trace one route from parking, mark a stop and explain the two runway encounters.
 
 **Scope.** [SEC-009 and SEC-010](../agents/queue.md#sec-009-validate-a-scripted-taxi-route) cover the validator and diagram independently. SEC-011 connects them in a review build at `/practice/taxi`. Keep the exercise unavailable in normal builds until instructor review. Defer amendments, progressive instructions, speech, scoring, real airports and saved attempts.
+
+## Run a local review
+
+Set `SECTOR_TAXI_PREVIEW=1` before building. Keep the same setting for [browser tests](../../tests/taxi.spec.ts). The Practice link and route use the same server-side setting. Rebuild without it to check the default 404 and hidden link. The flag is for review only.
+
+```sh
+SECTOR_TAXI_PREVIEW=1 npm run build
+SECTOR_TAXI_PREVIEW=1 npm run test:browser -- tests/taxi.spec.ts tests/practice-home.spec.ts tests/practice.spec.ts
+```
 
 ## Walk through the exercise
 
@@ -29,7 +38,7 @@ Borrow [PatternSketch](../../components/practice/Pattern.tsx)'s solid amber atte
 
 - **SEC-009** exports the types, `field`, `clearance` and `compareTaxi` from [the validator](../../lib/practice/taxi/index.ts). Run `npm test -- lib/practice/taxi` for [both examples and failure cases](../../lib/practice/taxi/index.test.ts). The comparison uses the scripted actions. It does not interpret the excerpt. For this field an outgoing crossing identifies the departure holding point. A future script ending at a hold without a crossing edge will need explicit holding-point data.
 - **SEC-010** provides [Diagram](../../app/practice/taxi/Diagram.tsx) and [EditControls and Routes](../../app/practice/taxi/controls.tsx). Pass the same `TraceProps` to Diagram and Routes. Mount EditControls only in edit mode with `undo`, `reset` and a `firstChoice` ref for focus. Replace the attempt array on every edit. A dot marks the endpoint, a square marks an explicit stop and a hollow square shows the scripted stop in review. Only render the specified field and connected traces. The temporary harness is excluded from the app.
-- **SEC-011** replaces the local declarations with type imports from SEC-009 and owns the attempt, undo/reset, comparison and reveal state.
+- **SEC-011** uses the validator types. [TaxiPractice](../../app/practice/taxi/TaxiPractice.tsx) owns the attempt, undo/reset, comparison and reveal state. Its explanations are specific to the one scripted route. Review them together with the scenario if the route changes.
 
 ```ts
 export type Point = readonly [number, number]

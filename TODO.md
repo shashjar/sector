@@ -25,7 +25,7 @@ Capture discoveries while working. Search existing outcomes, briefs and issues f
 | Reliable interpretation | SEC-001–004, 018 | Independent labels, approved comparisons and a reversible model migration |
 | Shared traffic | SEC-005–006 | Authorized verification across deployed instances |
 | Current data | SEC-007 | Paired releases and changeover checks |
-| Airport practice | SEC-008–011 | Connect trace, compare and retry, then obtain instructor review |
+| Airport practice | SEC-008–011 | Review the fictional exercise with an instructor before release |
 | Two-way radio | SEC-012–013 | Simulated exchanges, uncertainty and meaningful feedback |
 | Lesson continuity | SEC-014–017 | Maneuvers, navigation, stored work and smaller screens |
 | Regression prevention | SEC-019–020 | Browser coverage and audio failure cases |
@@ -57,9 +57,9 @@ The [local Redis tests](docs/experiments/redis-local.md) passed. SEC-006 covers 
 
 ### Learn an airport and build a traffic picture
 
-[Traffic recall](app/practice/traffic/) supports freezing, placing contacts and comparing with the latest calls. The [taxi diagram and validator](docs/product/taxi.md) are ready for integration in SEC-011. KSQL taxi remains verbal.
+[Traffic recall](app/practice/traffic/) supports freezing, placing contacts and comparing with the latest calls. The [fictional taxi exercise](docs/product/taxi.md#run-a-local-review) supports tracing, comparison and retry in review builds. KSQL taxi remains verbal.
 
-- [ ] Trace a simulated taxi clearance from parking on an airport diagram, mark hold-short points and runway crossings, then compare my route with the clearance
+- [ ] Have an instructor verify the [script, diagram and feedback](docs/product/taxi.md#release-checks) before making Taxi route available to learners.
 - [ ] Change my taxi route on the diagram after amended instructions or a missed turn. Include unfamiliar signs, markings and hot spots, and let me follow progressive taxi instructions.
 - [ ] Extend the KSQL runway 30 drawing exercise to other runways and airports. Let me rehearse left and right traffic, entries, departures, sequencing and runway changes.
 - [ ] Show a pilot's-eye view of landmarks, runway geometry and nearby terrain. Ask me to identify the airport, runway and traffic before revealing labels.

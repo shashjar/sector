@@ -51,6 +51,8 @@ After flagging an error, open **Search transcript → Flagged by me** to find th
 
 For a self-check with a receiver, open **Listen first**, write what you heard, reveal the text and select **Compare words**. Underlines identify wording differences with the original AI transcript. Check them against the audio. The comparison does not grade your answer.
 
+The [fictional taxi route](docs/product/taxi.md#run-a-local-review) is available for instructor review with `SECTOR_TAXI_PREVIEW=1 npm run dev`. Under **Skills & review**, choose **Taxi route**. Trace one segment at a time, mark a stop and compare with the script. Leaving clears the attempt. Normal builds omit the exercise.
+
 ## Developing Sector
 
 Start with the [roadmap](ROADMAP.md), [current handoff](PROGRESS.md) and [agent workflow](docs/agents/workflow.md). Run `npm run agent:status` for the queue or `npm run agent:next` for one full assignment. [Development](docs/development.md) covers local setup. [Verification](docs/testing.md) explains focused tests, PR checks and the extended suite.

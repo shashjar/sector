@@ -1,24 +1,6 @@
 import { useId } from "react";
+import type { Attempt, Field, TraceProps } from "@/lib/practice/taxi";
 import styles from "./diagram.module.css";
-
-// Shared contract in docs/product/taxi.md. Switch to domain imports in SEC-011.
-type Point = readonly [number, number];
-type Runway = "18" | "27";
-type Place = Readonly<{ id: string; label: string; xy: Point }>;
-type Edge = Readonly<{
-  id: string; from: string; to: string; via: "Alpha" | "Bravo" | "Charlie"; crosses?: Runway;
-}>;
-export type Field = Readonly<{
-  start: string; places: readonly Place[]; edges: readonly Edge[];
-}>;
-export type Action =
-  | { readonly kind: "trace"; readonly edge: string }
-  | { readonly kind: "stop"; readonly at: string };
-export type Attempt = readonly Action[];
-export type TraceProps = Readonly<{ field: Field; attempt: Attempt } & (
-  | { phase: "edit"; append: (action: Action) => void }
-  | { phase: "review"; reference: Attempt }
-)>;
 
 // The exercise supplies a validated field and connected traces.
 export function place(field: Field, id: string) {

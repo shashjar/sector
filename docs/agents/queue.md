@@ -108,9 +108,9 @@ P1 | feature | taxi | M | medium | ready | SEC-009 SEC-010
 Use the integration contract in `docs/product/taxi.md` to connect the accepted diagram and validator as one discoverable practice exercise. Follow `app/practice/page.tsx` and `tests/practice-home.spec.ts`. Keep attempts in memory. Defer lesson timeline changes and amendments.
 
 Own: app/practice/taxi app/practice/page.tsx tests/taxi.spec.ts tests/practice-home.spec.ts docs/providers.md
-- [ ] From Practice, attempt, compare, retry and exit. Explain the first mismatch without grading real-world ability.
-- [ ] Exercise correct and incorrect routes at desktop and phone widths, using keyboard and pointer. Assert no live or model requests.
-- [ ] Run taxi and practice browser suites. Provide screenshots and document data handling. Leave analytics opt-in for a separate decision.
+- [x] From Practice, attempt, compare, retry and exit. Explain the first mismatch without grading real-world ability.
+- [x] Exercise correct and incorrect routes at desktop and phone widths, using keyboard and pointer. Assert no live or model requests.
+- [x] Run taxi and practice browser suites. Provide screenshots and document data handling. Leave analytics opt-in for a separate decision.
 
 ## SEC-012 Design a scripted radio conversation
 P1 | planning | radio | M | low | ready | -

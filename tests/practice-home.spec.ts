@@ -9,6 +9,16 @@ test("desktop practice navigation works without tuning or contacting live servic
     return route.abort();
   });
   await page.goto("/practice");
+  const taxi = page.getByRole("region", { name: "Skills & review" }).getByRole("link", { name: /Taxi route/ });
+  if (process.env.SECTOR_TAXI_PREVIEW === "1") {
+    await taxi.click();
+    await expect(page.getByRole("heading", { name: "Taxi route" })).toBeVisible();
+    await page.getByRole("link", { name: /All practice/ }).click();
+    await expect(page).toHaveURL("/practice#review");
+    await expect(page.getByRole("heading", { name: "Skills & review" })).toBeInViewport();
+  } else {
+    await expect(page.locator('a[href="/practice/taxi"]')).toHaveCount(0);
+  }
   for (const [name, title, section] of [
     ["Lesson planner", "Plan your next lesson"],
     ["Personal minimums", "Compare your minimums"],
