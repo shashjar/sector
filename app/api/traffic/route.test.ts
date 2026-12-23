@@ -111,6 +111,35 @@ describe("traffic feed", () => {
     expect(upstream).toHaveBeenCalledTimes(2);
   });
 
+  it("filters concurrent fractional requests before returning the shared snapshot", async () => {
+    const upstream = vi.fn(async () => Response.json({ ac: [
+      { hex: "aaa111", lat: 0.01, lon: 0 },
+    ] }));
+    vi.stubGlobal("fetch", upstream);
+    const near = (radius: number) => GET(new Request(
+      "http://localhost/api/traffic?lat=0&lon=0&radius=" + radius,
+    )).then(response => response.json());
+    const [small, large] = await Promise.all([near(0.1), near(1)]);
+    expect(small.aircraft).toHaveLength(0);
+    expect(large.aircraft).toHaveLength(1);
+    expect(small.fetchedAt).toBe(large.fetchedAt);
+    expect(upstream).toHaveBeenCalledOnce();
+  });
+
+  it("does not spend a provider call on a canceled waiting viewer", async () => {
+    const upstream = vi.fn(async () => Response.json({ ac: [] }));
+    vi.stubGlobal("fetch", upstream);
+    await GET(request());
+    const controller = new AbortController();
+    const held = GET(new Request("http://localhost/api/traffic?lat=45&lon=-93&radius=31",
+      { signal: controller.signal }));
+    await vi.advanceTimersByTimeAsync(100);
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect((await held).status).toBe(499);
+    expect(upstream).toHaveBeenCalledOnce();
+  });
+
   it("holds a burst from another area for its turn and keeps provider calls a second apart", async () => {
     const starts: number[] = [];
     vi.stubGlobal("fetch", vi.fn(async () => {

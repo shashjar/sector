@@ -89,8 +89,8 @@ export async function GET(request: Request) {
 
   // The upstream takes whole nautical miles and rejects a radius below 1.
   const queryRadius = Math.max(1, Math.min(Math.ceil(radius), MAX_QUERY_RADIUS_NM));
-  const area = { lat, lon, radius: queryRadius };
-  const query = sharedArea(area);
+  const area = { lat, lon, radius };
+  const query = sharedArea({ lat, lon, radius: queryRadius });
   const url = `${UPSTREAM}/${query.lat.toFixed(5)}/${query.lon.toFixed(5)}/${query.radius}`;
   const reply = (result: TrafficPicture | Response) =>
     result instanceof Response ? result.clone() : snapshotResponse(withinArea(result, area));
@@ -98,6 +98,9 @@ export async function GET(request: Request) {
   const shared = sharedTrafficEnabled();
   const deadline = Date.now() + MAX_TURN_WAIT_MS;
   for (;;) {
+    // A canceled waiter should not start a new fetch. Existing shared work
+    // can still serve other viewers.
+    if (request.signal.aborted) return new Response(null, { status: 499 });
     const now = Date.now();
     for (const [key, picture] of cache) {
       if (!fresh(picture, now)) cache.delete(key);

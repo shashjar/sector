@@ -19,6 +19,14 @@ describe("shared traffic areas", () => {
     }
   });
 
+  it("checks containment at the precision sent to the provider", () => {
+    const area = { lat: 46.16874, lon: -88.43973, radius: 15 };
+    const { lat, lon, radius } = sharedArea(area);
+    const offset = distance([area.lon, area.lat], [Number(lon.toFixed(5)), Number(lat.toFixed(5))],
+      { units: "nauticalmiles" });
+    expect(offset + area.radius).toBeLessThanOrEqual(radius);
+  });
+
   it("gives the same area to nearby views and separate areas to distant ones", () => {
     const view = sharedArea({ lat: 37.51313, lon: -122.25084, radius: 38 });
     expect(sharedArea({ lat: 37.53, lon: -122.27, radius: 42 })).toEqual(view);

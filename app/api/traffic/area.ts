@@ -26,9 +26,11 @@ export function sharedArea(area: Area): Area {
     if (radius < area.radius) continue;
     // Centers sit half a radius apart. One degree of latitude is 60 nm.
     const latStep = radius / 2 / 60;
-    const lat = Math.round(area.lat / latStep) * latStep;
-    const lonStep = latStep / Math.cos((lat * Math.PI) / 180);
-    const lon = Math.round(area.lon / lonStep) * lonStep;
+    const row = Math.round(area.lat / latStep) * latStep;
+    const lonStep = latStep / Math.cos((row * Math.PI) / 180);
+    // Test the center that the provider actually receives.
+    const lat = Number(row.toFixed(5));
+    const lon = Number((Math.round(area.lon / lonStep) * lonStep).toFixed(5));
     if (Math.abs(lon) > 180) continue;
     if (separation(area, lat, lon) + area.radius <= radius) return { lat, lon, radius };
   }
