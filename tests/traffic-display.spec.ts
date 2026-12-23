@@ -1,11 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { normalizeAircraft } from "../lib/adsb";
+import { type Aircraft, normalizeAircraft } from "../lib/adsb";
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from "../lib/constants";
 
 async function denseTraffic(page: Page) {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (msg) => { if (msg.text().includes("[scope]")) errors.push(msg.text()); });
   const pixel = 360 / (512 * 2 ** DEFAULT_ZOOM);
   const target = (id: number, x: number, y: number) => normalizeAircraft({
     hex: String(100000 + id), flight: "N" + (1000 + id), alt_baro: 2500, gs: 0,
@@ -14,8 +11,15 @@ async function denseTraffic(page: Page) {
   // The usual space to the right of N1000 is occupied by another marker.
   const aircraft = [target(0, 0, 0), target(1, 38, 0)];
   for (let i = 0; i < 100; i++) aircraft.push(target(i + 2, i % 20 * 30 - 300, 70 + Math.floor(i / 20) * 16));
+  return openTraffic(page, aircraft);
+}
+
+async function openTraffic(page: Page, aircraft: Aircraft[]) {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (msg) => { if (msg.text().includes("[scope]")) errors.push(msg.text()); });
   await page.route("**/api/traffic?*", (route) =>
-    route.fulfill({ json: { aircraft, fetchedAt: Date.now() } }));
+    route.fulfill({ headers: { date: new Date().toUTCString() }, json: { aircraft, fetchedAt: Date.now() } }));
   await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations: [] } }));
   await page.route("**/api/transcribe", (route) => route.fulfill({ json: { configured: false } }));
   await page.route(/https:\/\/[^/]+\.arcgis(?:online)?\.com\//, (route) => route.fulfill({ status: 204 }));
@@ -23,7 +27,7 @@ async function denseTraffic(page: Page) {
     route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
   await page.goto(`/#map=${DEFAULT_CENTER.lat},${DEFAULT_CENTER.lon},${DEFAULT_ZOOM}&layer=street`);
   const display = page.getByRole("button", { name: /Aircraft display/ });
-  await expect(display).toContainText("102 contacts");
+  await expect(display).toContainText(`${aircraft.length} contact${aircraft.length === 1 ? "" : "s"}`);
   const bounds = (await page.locator(".maplibregl-canvas").boundingBox())!;
   return { bounds, display, errors };
 }
@@ -93,5 +97,56 @@ test("a narrow map paints both data blocks and keeps crowded markers visible whe
   await page.getByRole("checkbox", { name: /Aircraft data blocks/ }).uncheck();
   await page.keyboard.press("Escape");
   await expect.poll(sample).toEqual({ ...markers, left: false, right: false });
+  expect(errors).toEqual([]);
+});
+
+test("a selected symbol explains its estimate until the report expires and updates on return", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.clock.install();
+  const aircraft = normalizeAircraft({
+    hex: "abc321", flight: "N2457", ...DEFAULT_CENTER, seen_pos: 7, track: 0, gs: 45,
+  })!;
+  const { bounds, errors } = await openTraffic(page, [aircraft]);
+  const panel = page.getByRole("region", { name: "Aircraft details" });
+  await expect(async () => {
+    await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    await expect(panel).toContainText("N2457", { timeout: 300 });
+  }).toPass({ timeout: 5000 });
+  const summary = panel.getByText("Estimated map position", { exact: true });
+  await panel.getByRole("button", { name: "Follow aircraft" }).click();
+  await expect(summary).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByText(/^\d+s ago$/)).toBeInViewport({ ratio: 1 });
+  await expect(panel).toContainText("000°T");
+  await expect(panel.locator('[aria-live], [role="status"], [role="alert"]')).toHaveCount(0);
+  await panel.getByRole("button", { name: "Close aircraft details" }).focus();
+  // A listener can scroll the sheet while the sticky header still has focus.
+  await panel.evaluate(el => { el.scrollTop = 90; });
+  await page.keyboard.press("Tab");
+  await expect(summary).toBeFocused();
+  const header = (await panel.locator("header").boundingBox())!;
+  expect((await summary.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height);
+  await page.keyboard.press("Enter");
+  await expect(panel.getByText(/straight line.*turns/)).toBeVisible();
+  await expect(panel.getByText(/^\d+s ago$/)).toBeInViewport({ ratio: 1 });
+  await expect(summary).toBeFocused();
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+  aircraft.positionAgeSec = 31;
+  await page.clock.fastForward(6000);
+  await expect(panel).toContainText("No longer tracked");
+  await expect(panel).toContainText("Recent exchanges");
+  await expect(summary).toHaveCount(0);
+  await expect(panel.getByText(/straight line/)).toHaveCount(0);
+
+  aircraft.positionAgeSec = 7;
+  aircraft.groundSpeedKt = 0;
+  aircraft.trackDeg = null;
+  await page.clock.fastForward(6000);
+  await expect(panel.getByRole("button", { name: "Follow aircraft" })).toHaveAttribute("aria-pressed", "false");
+  await panel.getByText("Last reported position", { exact: true }).click();
+  await expect(panel.getByText(/may have moved/)).toBeVisible();
+  await expect(panel).toContainText("0 kt");
+  await expect(panel).not.toContainText("000°T");
+  await expect(summary).toHaveCount(0);
   expect(errors).toEqual([]);
 });

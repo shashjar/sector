@@ -30,7 +30,7 @@ The browser loads `mpg123-decoder` on demand and sends the decoded samples throu
 
 **Aircraft history** opens when you click a target, its data block or a linked callsign in the transcript. Each verified flight ID or registration maps to the ADS-B address recorded when the clip arrived. Uncertain matches stay in the transcript. The history shows matching turns from the last 60 clips on the receiver, even after tracking ends. Replay plays the whole clip and lowers live audio to 15% while capture continues at full level.
 
-**Traffic** polls ADS-B for the viewport and dead-reckons positions between polls, so targets glide instead of teleporting. A dot indicates an unknown track.
+**Traffic** polls ADS-B for the viewport. Select a target to see the age of its position report. **Last reported position** means the symbol is at the reported point. **Estimated map position** means Sector has moved the symbol forward using the reported track and groundspeed. Open the label for details. The estimate assumes straight flight and can miss turns. A dot indicates an unknown track.
 
 Traffic requests are spaced at least five seconds apart in each visible tab.
 The server shares identical in-flight requests, caches pictures for five seconds,

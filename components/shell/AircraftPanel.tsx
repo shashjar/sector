@@ -116,31 +116,44 @@ export function AircraftPanel({
   );
 }
 
-function Details({ contact: { aircraft, ageSec } }: { contact: Contact }) {
+function Details({ contact: { aircraft, position, ageSec } }: { contact: Contact }) {
+  const estimated = position[0] !== aircraft.lon || position[1] !== aircraft.lat;
   const { altitudeFt, groundSpeedKt, trackDeg, verticalRateFpm } = aircraft;
   const altitude = altitudeFt === null ? null : `${altitudeFt.toLocaleString("en-US")} ft`;
   const track = trackDeg === null ? null : `${String(Math.round(trackDeg) % 360).padStart(3, "0")}°T`;
   const verticalSpeed = verticalRateFpm === null
     ? null : `${verticalRateFpm > 0 ? "+" : ""}${verticalRateFpm} ft/min`;
   const fields = [
-    ["Registration", aircraft.registration],
-    ["Type", aircraft.type],
+    ["Position report", `${Math.floor(ageSec)}s ago`],
     ["Altitude", aircraft.onGround ? "Ground" : altitude],
-    ["Groundspeed", groundSpeedKt === null ? null : `${Math.round(groundSpeedKt)} kt`],
     ["Track", track],
+    ["Groundspeed", groundSpeedKt === null ? null : `${Math.round(groundSpeedKt)} kt`],
     ["Vertical speed", verticalSpeed],
     ["Squawk", aircraft.squawk],
-    ["Last position", `${Math.floor(ageSec)}s ago`],
+    ["Registration", aircraft.registration],
+    ["Type", aircraft.type],
   ];
 
   return (
-    <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 px-3 py-3">
-      {fields.map(([label, value]) => (
-        <div key={label}>
-          <dt className="label">{label}</dt>
-          <dd className="tnum mt-1 font-mono text-[0.82rem] text-text">{value ?? "—"}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <details className="border-b border-border px-3 pt-1 text-[0.82rem]">
+        <summary className="scroll-mt-14 cursor-pointer py-3 font-medium marker:text-accent-bright hover:text-accent-bright">
+          {estimated ? "Estimated map position" : "Last reported position"}
+        </summary>
+        <p className="pt-1 pb-2 leading-4 text-text-dim">
+          {estimated
+            ? "Sector projects the symbol in a straight line using the last reported track and groundspeed. It can miss turns."
+            : "The symbol marks the last reported point. The aircraft may have moved since then."}
+        </p>
+      </details>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 px-3 py-3">
+        {fields.map(([label, value]) => (
+          <div key={label}>
+            <dt className="label">{label}</dt>
+            <dd className="tnum mt-1 font-mono text-[0.82rem] text-text">{value ?? "—"}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }

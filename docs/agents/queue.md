@@ -228,9 +228,9 @@ P1 | feature | traffic | S | medium | ready | -
 An enthusiast sees a moving symbol beside “Last position” in aircraft details. Explain how the displayed position relates to the last report. Read `project` in `components/scope/useTraffic.ts` and `deadReckon` in `lib/aviation.ts`. Use the existing selected contact and avoid additional network calls. Leave polling, projection math, trails and camera behavior unchanged.
 
 Own: components/shell/AircraftPanel.tsx components/shell/AircraftPanel.test.ts tests/traffic-display.spec.ts
-- [ ] Distinguish a projected symbol from an unchanged reported point using the actual projected and reported positions. Keep the original report age. A nonzero age alone cannot establish projection.
-- [ ] Offer a short explanation of the straight-line estimate and its limits during turns. Preserve unknown speed or track, zero speed and true track 000°. On loss remove the estimate and preserve recent exchanges. Never suggest separation or intent.
-- [ ] Use synthetic selected contacts covering movement, stationary, missing data, stale loss and return. Run AircraftPanel and trafficFrames tests plus traffic-display and follow in Chrome. Check narrow layouts without per-frame screen reader announcements.
+- [x] Distinguish a projected symbol from an unchanged reported point using the actual projected and reported positions. Keep the original report age. A nonzero age alone cannot establish projection.
+- [x] Offer a short explanation of the straight-line estimate and its limits during turns. Preserve unknown speed or track, zero speed and true track 000°. On loss remove the estimate and preserve recent exchanges. Never suggest separation or intent.
+- [x] Use synthetic selected contacts covering movement, stationary, missing data, stale loss and return. Run AircraftPanel and trafficFrames tests plus traffic-display and follow in Chrome. Check narrow layouts without per-frame screen reader announcements.
 
 ## SEC-024 Sketch opposite traffic patterns on one fictional runway
 P2 | feature | practice | M | medium | proposed | SEC-011
