@@ -23,7 +23,7 @@ Capture discoveries while working. Search existing outcomes, briefs and issues f
 | Reliable interpretation | SEC-001–004, 018 | Independent labels, approved comparisons and a reversible model migration |
 | Shared traffic | SEC-005–006 | Authorized verification across deployed instances |
 | Current data | SEC-007 | Paired releases and changeover checks |
-| Airport practice | SEC-008–011 | Approve implementation scope, then trace, compare and retry |
+| Airport practice | SEC-008–011 | Build the validator and diagram, then connect trace, compare and retry |
 | Two-way radio | SEC-012–013 | Simulated exchanges, uncertainty and meaningful feedback |
 | Lesson continuity | SEC-014–017 | Maneuvers, navigation, stored work and smaller screens |
 | Regression prevention | SEC-019–020 | Browser coverage and audio failure cases |

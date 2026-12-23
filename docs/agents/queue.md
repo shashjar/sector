@@ -83,7 +83,7 @@ Own: docs/product/taxi.md
 - [x] Explain diagram provenance, instructor review and simulation labeling. Identify the smallest useful release and request owner acceptance of the contract.
 
 ## SEC-009 Validate a scripted taxi route
-P1 | feature | taxi | M | medium | proposed | SEC-008
+P1 | feature | taxi | M | medium | ready | SEC-008
 
 After acceptance of SEC-008, implement the contract in `docs/product/taxi.md` in pure TypeScript. Compare a student's ordered route and stops with scripted expectations. Keep rendering, live data and saved lesson changes out of scope.
 
@@ -93,7 +93,7 @@ Own: lib/practice/taxi
 - [ ] Run focused domain tests and standard checks. Include input and output for a correct and a divergent synthetic attempt.
 
 ## SEC-010 Draw a simulated taxi route
-P1 | feature | taxi | L | medium | proposed | SEC-008
+P1 | feature | taxi | L | medium | ready | SEC-008
 
 After acceptance of SEC-008, build the interactive diagram against `docs/product/taxi.md` with local fixtures. Keep navigation, validation and the existing lesson untouched until integration.
 
@@ -223,7 +223,7 @@ Own: components/shell/ReplayBar.tsx tests/replay.spec.ts
 - [ ] Extend the synthetic replay spec for seek, speed, decoder fallback, stop, eviction and retune. Exercise keyboard and a 320px phone, including playback in Listen first. Run the replay and audio-controls cases.
 
 ## SEC-023 Explain when a selected aircraft’s position is estimated
-P1 | feature | traffic | S | medium | proposed | -
+P1 | feature | traffic | S | medium | ready | -
 
 An enthusiast sees a moving symbol beside “Last position” in aircraft details. Explain how the displayed position relates to the last report. Read `project` in `components/scope/useTraffic.ts` and `deadReckon` in `lib/aviation.ts`. Use the existing selected contact and avoid additional network calls. Leave polling, projection math, trails and camera behavior unchanged.
 

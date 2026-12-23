@@ -4,13 +4,13 @@
 
 ## Before dispatch
 
-All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.com/shashjar/sector/issues). **Five are complete and closed.** Twelve are ready by scope and dependencies. The remaining thirteen are proposals. No assignment is active, blocked or waiting for review.
+All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.com/shashjar/sector/issues). **Five are complete and closed.** Twelve are ready by scope and dependencies. Three approved features are in progress from `1380aa9`. Ten proposals remain.
 
 - **Next available** · [SEC-002](https://github.com/shashjar/sector/issues/2), prepare a blinded listening worksheet. SEC-003, 004, 006 and 012–019 are also ready by scope. Run `npm run agent:next` after each decision.
-- **Proposed** · [Taxi validation](https://github.com/shashjar/sector/issues/9), [diagram](https://github.com/shashjar/sector/issues/10) and [integration](https://github.com/shashjar/sector/issues/11) remain proposals. The specification is complete. Approve implementation scope separately. SEC-021–030 are published as issues #22–31. See the [initiative map](TODO.md#initiative-map) for individual links.
+- **In progress** · [Taxi validation](https://github.com/shashjar/sector/issues/9), [diagram](https://github.com/shashjar/sector/issues/10) and [aircraft position estimates](https://github.com/shashjar/sector/issues/24). [Taxi integration](https://github.com/shashjar/sector/issues/11) remains a proposal. Instructor review is required before instructional release. See the [initiative map](TODO.md#initiative-map) for individual links.
 - **Tracking** · Run `npm run agent:status`, `npm run agent:digest` and `npm run agent:report` from the updated primary checkout, including for workers on older branches. The report compares public issues with the briefs. Check [project Status](https://github.com/users/shashjar/projects/2/views/1) separately. Follow [the sync steps](docs/agents/github.md#update-one-assignment) at each checkpoint and [push each verified change](docs/agents/workflow.md#keeping-master-current). Log discoveries in the [inbox](TODO.md#inbox) as they arise.
 
-**Sync verified December 23.** All 30 cards match the issue states. Use [independent review and finalization](docs/agents/workflow.md#review-and-acceptance) to close verified work as it lands. A completed study or specification does not authorize its follow-up.
+**Board check pending.** The project API denied access during this dispatch. With project access, compare the Status of #9, #10 and #24 with their current issue labels and [update each card](docs/agents/github.md#update-one-assignment). Use [independent review and finalization](docs/agents/workflow.md#review-and-acceptance) to close verified work as it lands. A completed study or specification does not authorize its follow-up.
 
 ## Completed assignments
 

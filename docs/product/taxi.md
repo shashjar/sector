@@ -1,10 +1,10 @@
 # Where does my taxi route end?
 
-**SEC-008 · Specification complete · Implementation proposed** · Baseline `2aeebe6`
+**SEC-008 · Specification complete · Validator and diagram in development** · Baseline `2aeebe6`
 
 A student can repeat the words and still draw the line through the wrong runway. At a fictional field, trace one route from parking, mark a stop and explain the two runway encounters.
 
-**Next decision.** Approve implementation of one standalone exercise at `/practice/taxi`, the fixture and the contract below. This lets [SEC-009 and SEC-010](../agents/queue.md#sec-009-validate-a-scripted-taxi-route) proceed independently once promoted. SEC-011 connects them. Defer amendments, progressive instructions, speech, scoring, real airports and saved attempts.
+**Scope.** [SEC-009 and SEC-010](../agents/queue.md#sec-009-validate-a-scripted-taxi-route) cover the validator and diagram independently. SEC-011 would connect them in a standalone exercise at `/practice/taxi` after separate approval. Defer amendments, progressive instructions, speech, scoring, real airports and saved attempts.
 
 ## Walk through the exercise
 
