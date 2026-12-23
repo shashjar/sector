@@ -8,6 +8,7 @@ import subprocess
 BASELINE = {"practice", "replay", "student", "transcript"}
 # Names are Playwright spec stems. Keep related tests alongside the baseline.
 GROUPS = {
+    r"followaircraft|firstlisten|aircraftpanel": "first-listen follow",
     r"traffic|adsb|aircraftpanel|useairportguides": "context traffic-display traffic-filters traffic-status follow",
     r"weather|wx/|taf|metar|radar|runwaywinds": "weather radar compact",
     r"ground/|transcrib|transcript|candidates|callsign|grounding|instruction|transmissioncard":

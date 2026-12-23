@@ -19,6 +19,8 @@ async function load(page: Page) {
 }
 
 test("guide waits for a tune, works through an offline receiver and leaves the chosen target following", async ({ page }) => {
+  // Finish outside a camera animation so the guide resize follows the idle-map path.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const connections = await load(page);
   await page.getByText("Guide my first listen").click();
   const guide = page.getByRole("region", { name: "First listen" });
@@ -36,8 +38,12 @@ test("guide waits for a tune, works through an offline receiver and leaves the c
   }).toPass({ timeout: 8000 });
   const follow = page.getByRole("button", { name: "Follow aircraft" });
   await follow.click();
+  await expect(follow).toHaveAttribute("aria-pressed", "true");
+  const height = () => page.locator(".maplibregl-canvas").evaluate(canvas => (canvas as HTMLCanvasElement).height);
+  const before = await height();
   await guide.getByText("Finish").click();
   await expect(guide).toHaveCount(0);
+  await expect.poll(height).toBeGreaterThan(before);
   await expect(follow).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("contentinfo")).toContainText("KJFK Tower");
 });

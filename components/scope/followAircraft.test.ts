@@ -60,6 +60,17 @@ it("follows movement while preserving zoom and skips jitter and unnecessary came
   expect(map.easeTo).toHaveBeenCalledTimes(2);
 });
 
+it("keeps following after a container resize on an idle map", () => {
+  vi.stubGlobal("ResizeObserverEntry", class {});
+  const { cleanup, traffic, map, stop, listeners } = start();
+  listeners.get("movestart")!({ 0: new ResizeObserverEntry() });
+  vi.advanceTimersByTime(1000);
+  traffic.tick();
+  expect(stop).not.toHaveBeenCalled();
+  expect(map.easeTo).toHaveBeenCalledTimes(2);
+  cleanup();
+});
+
 it("hands the camera back on an external move and never stops the new animation", () => {
   const { cleanup, traffic, map, stop, listeners } = start();
   listeners.get("movestart")!({});

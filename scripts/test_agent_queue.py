@@ -65,6 +65,7 @@ class Briefs(unittest.TestCase):
         self.assertEqual(selection(["README.md"], specs), BASELINE)
         self.assertEqual(selection(["tests/clips.ts"], specs), specs)
         for file, expected in [
+            ("components/scope/followAircraft.ts", "first-listen"),
             ("lib/practice/flows.ts", "flows"), ("app/api/wx/route.ts", "weather"),
             ("lib/adsb.ts", "traffic-status"), ("components/scope/Scope.tsx", "map"),
             ("components/scope/useSegmenter.ts", "listening"), ("tests/bookmarks.spec.ts", "bookmarks"),
