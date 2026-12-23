@@ -8,6 +8,7 @@ import type { MapRef } from "react-map-gl/maplibre";
 import { MAX_QUERY_RADIUS_NM, type Aircraft, type TrafficPicture } from "@/lib/adsb";
 import type { LonLat } from "@/lib/airspace";
 import { CALLSIGN_RADIUS_NM } from "@/lib/candidates";
+import { clockOffset } from "@/lib/trafficClock";
 import { retryAfterMs } from "@/lib/trafficRetry";
 import { matchesTrafficFilters, type TrafficFilters } from "@/lib/trafficFilters";
 import {
@@ -102,7 +103,8 @@ function project(aircraft: Aircraft, fetchedAt: number, now: number): Contact | 
     [aircraft.lon, aircraft.lat],
     aircraft.trackDeg,
     aircraft.groundSpeedKt,
-    Math.max(0, now - fetchedAt) / 1000,
+    // The report was already this old. Time since the fetch alone draws it behind.
+    ageSec,
   );
   return { aircraft, position, ageSec };
 }
@@ -216,6 +218,7 @@ export function watchTraffic(
   let inFlight: AbortController | null = null;
   let nextPollAt = 0;
   let backoffMs = 30_000;
+  let clockAheadMs = 0;
 
   async function poll() {
     if (document.hidden) return;
@@ -235,7 +238,8 @@ export function watchTraffic(
     const [lon, lat] = query.center;
     // Alternate disjoint areas even on errors so neither starves the other.
     fieldTurn = !field || !coversField(query, field);
-    nextPollAt = Date.now() + POLL_INTERVAL_MS;
+    const sentAt = Date.now();
+    nextPollAt = sentAt + POLL_INTERVAL_MS;
     const controller = new AbortController();
     inFlight = controller;
 
@@ -244,6 +248,7 @@ export function watchTraffic(
         `/api/traffic?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&radius=${query.radius}`,
         { signal: controller.signal },
       );
+      const receivedAt = Date.now();
       if (controller.signal.aborted) return;
       if (response.status === 429) {
         const delay = retryAfterMs(response.headers.get("retry-after"), backoffMs);
@@ -270,6 +275,12 @@ export function watchTraffic(
         throw new Error("Invalid traffic picture");
       }
       backoffMs = 30_000;
+      // Everything downstream compares this with the device clock, including
+      // callsign matching. Convert it once, here.
+      clockAheadMs = clockOffset(clockAheadMs, {
+        sentAt, receivedAt, fetchedAt: picture.fetchedAt, headers: response.headers,
+      });
+      picture.fetchedAt += clockAheadMs;
 
       // Check the current field again after the await. Only complete coverage
       // can replace a good picture, including a successful empty response.

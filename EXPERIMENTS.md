@@ -7,6 +7,7 @@ Start with the [runner and cost boundaries](scripts/speech/README.md) and [resea
 | [EXP-001 · Speech and matching](scripts/speech/comparison.md) | Paired 27 synthetic and 23 licensed calls exposed false clearances and a repeated runway-side error | Keep negative controls in the suite |
 | [EXP-002 · Matcher follow-up](scripts/speech/follow-up.md) | Across 103 clips Haiku 5.5 improved runways and actions while withholding three more correct links. All real calls came from KAGC | Revisit on independently annotated, held-out airports |
 | [Local traffic verification](docs/experiments/redis-local.md) | 28 tests passed, including four Redis integration cases with two handlers and synthetic traffic | [Review local evidence](https://github.com/shashjar/sector/issues/5) and plan hosted checks separately in SEC-006 |
+| [Aircraft positions and device clocks](docs/experiments/traffic-positions.md) | Synthetic flights and clocks. Projecting by full report age removes the lag in straight flight but worsens old reports of continuous steep circling. A slow clock kept silent aircraft for minutes | Check response headers on the deployed CDN when hosted checks are authorized |
 
 ## Questions to investigate
 

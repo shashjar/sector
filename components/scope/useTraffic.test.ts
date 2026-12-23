@@ -1,8 +1,10 @@
+import distance from "@turf/distance";
 import type maplibregl from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { normalizeAircraft, type Aircraft } from "@/lib/adsb";
 import type { LonLat } from "@/lib/airspace";
+import { deadReckon } from "@/lib/aviation";
 import { buildCandidateSet, type TunedField } from "@/lib/candidates";
 import { findFeed } from "@/lib/feeds";
 import { groundTranscript } from "./groundTranscript";
@@ -193,6 +195,32 @@ describe("traffic for the scope and tuned field", () => {
     expect(snapshot().callsigns).toEqual([]);
   });
 
+  it.each([
+    ["29 seconds fast", 29_000],
+    ["two minutes fast", 120_000],
+    ["two minutes slow", -120_000],
+  ])("shows current traffic and expires it on time when the device clock is %s", async (_, ahead) => {
+    // The aircraft was heard 4 seconds before the fetch. One heard 30 seconds before never shows.
+    const silent = { ...plane, id: "abc789", callsign: "N999ZZ", positionAgeSec: 30 };
+    request.mockImplementationOnce(async () => {
+      const serverNow = Date.now() - ahead;
+      return Response.json({ aircraft: [plane, silent], fetchedAt: serverNow },
+        { headers: { date: new Date(serverNow).toUTCString() } });
+    }).mockRejectedValue(new TypeError("offline"));
+    const { state, snapshot } = await start();
+    const shown = () => trafficFeatures(state()!.picture, Date.now()).features.map((f) => f.id);
+    const matched = () => snapshot().callsigns.map((target) => target.callsign);
+    expect(shown()).toEqual([plane.id]);
+    expect(matched()).toEqual(["N5432L"]);
+    // A fast clock may expire a contact up to a second early, never late.
+    await advance(24_900);
+    expect(shown()).toEqual([plane.id]);
+    expect(matched()).toEqual(["N5432L"]);
+    await advance(1_100);
+    expect(shown()).toEqual([]);
+    expect(matched()).toEqual([]);
+  });
+
   it("shares Retry-After and exponential backoff across pans, zooms and retunes", async () => {
     request.mockResolvedValueOnce(new Response(null, { status: 429, headers: { "retry-after": "15" } }))
       .mockResolvedValueOnce(new Response(null, { status: 429 }))
@@ -278,5 +306,41 @@ describe("aircraft selection", () => {
     expect(findContact(plane.id, null, field, 27_000)).toBeNull();
     const replacement = { ...plane, id: "other" };
     expect(findContact(plane.id, { fetchedAt: 27_000, aircraft: [replacement] }, null, 27_000)).toBeNull();
+  });
+});
+
+describe("projected positions", () => {
+  const nm = (a: number[], b: number[]) => distance(a, b, { units: "nauticalmiles" });
+  const start: LonLat = [-122, 37.5];
+  const at = (lon: number, lat: number, ageSec: number, trackDeg = 90, speed = 120): Aircraft =>
+    ({ ...plane, lon, lat, positionAgeSec: ageSec, trackDeg, groundSpeedKt: speed });
+  const drawn = (aircraft: Aircraft, elapsedMs = 0) =>
+    trafficFeatures({ aircraft: [aircraft], fetchedAt: 0 }, elapsedMs).features[0]?.geometry.coordinates;
+
+  it.each([[1, 0], [10, 0], [10, 5000], [20, 9000]])(
+    "includes a report's %s seconds of age and %s ms since the fetch", (ageSec, elapsedMs) => {
+      const truth = deadReckon(start, 90, 120, ageSec + elapsedMs / 1000);
+      expect(nm(drawn(at(...start, ageSec), elapsedMs), truth)).toBeLessThan(0.001);
+    });
+
+  it("does not jump when a newer report arrives from an aircraft holding its course", () => {
+    const before = drawn(at(...start, 12), 5000);
+    const next = deadReckon(start, 90, 120, 14);
+    expect(nm(before, drawn(at(...next, 3)))).toBeLessThan(0.001);
+  });
+
+  it("never projects past the expiry limit and leaves aircraft without a course in place", () => {
+    expect(nm(start, drawn(at(...start, 29.9), 99))).toBeLessThan(120 * 30 / 3600);
+    expect(drawn(at(...start, 29.9), 100)).toBeUndefined();
+    expect(drawn({ ...at(...start, 20), trackDeg: null })).toEqual(start);
+    expect(drawn({ ...at(...start, 20), groundSpeedKt: null })).toEqual(start);
+  });
+
+  it("stays closer than the raw report through a standard-rate turn", () => {
+    for (let age = 1; age < 30; age++) {
+      let truth = start;
+      for (let t = 0; t < age; t += 0.1) truth = deadReckon(truth, 90 + 3 * (t + 0.05), 120, 0.1);
+      expect(nm(drawn(at(...start, age)), truth)).toBeLessThan(nm(start, truth));
+    }
   });
 });
