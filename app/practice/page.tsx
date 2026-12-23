@@ -69,6 +69,16 @@ const groups = [
     ],
   },
   {
+    id: "radio", title: "Radio & traffic",
+    activities: [
+      {
+        href: "/practice/atis", title: "ATIS practice", tag: "Copy",
+        description: "Copy a simulated airport broadcast and use it in your first call to Ground. Check what you missed.",
+        icon: "M8 21l4-13 4 13M9 18h6M8 4a6 6 0 0 0 0 8M16 4a6 6 0 0 1 0 8M5 1a10 10 0 0 0 0 14M19 1a10 10 0 0 1 0 14",
+      },
+    ],
+  },
+  {
     id: "navigation", title: "Navigation",
     activities: [
       {

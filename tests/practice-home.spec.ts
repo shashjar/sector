@@ -9,12 +9,13 @@ test("desktop practice navigation works without tuning or contacting live servic
     return route.abort();
   });
   await page.goto("/practice");
-  for (const [name, title] of [
+  for (const [name, title, section] of [
     ["Lesson planner", "Plan your next lesson"],
     ["Personal minimums", "Compare your minimums"],
     ["Readiness quiz", "Readiness quiz"],
     ["Walkaround practice", "Walkaround practice"],
     ["Avionics practice", "Avionics practice"],
+    ["ATIS practice", "ATIS practice", "#radio"],
     ["Briefing practice", "Briefing practice"],
     ["Flight debrief", "Flight debrief"],
     ["Judgment scenarios", "Judgment scenarios"],
@@ -29,7 +30,8 @@ test("desktop practice navigation works without tuning or contacting live servic
     await page.getByRole("link", { name: new RegExp(name) }).click();
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await page.getByRole("link", { name: /All practice|← Practice/ }).click();
-    await expect(page).toHaveURL("/practice");
+    await expect(page).toHaveURL("/practice" + (section ?? ""));
+    if (section) await expect(page.getByRole("heading", { name: "Radio & traffic" })).toBeInViewport();
   }
   await page.getByRole("link", { name: /KSQL kneeboard/ }).click();
   await expect(page.getByRole("button", { name: "Print / Save PDF" })).toBeVisible();
@@ -45,9 +47,31 @@ test("phone menu explains the effect of leaving a receiver and links to practice
   await practice.click();
   await expect(page.getByRole("heading", { name: "Flight practice" })).toBeInViewport();
   await expect(page.getByRole("link", { name: /Cockpit recall/ })).toBeVisible();
+  await page.getByRole("link", { name: "Radio & traffic" }).click();
+  await expect(page.getByRole("link", { name: /ATIS practice/ })).toBeInViewport();
   await page.getByRole("link", { name: "Skills & review" }).click();
   await expect(page.getByRole("link", { name: /Flight debrief/ })).toBeInViewport();
   expect(await page.locator("main").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
   await page.getByRole("link", { name: /Live map/ }).click();
   await expect(page.getByText("No frequency tuned")).toBeVisible();
+});
+
+test("radio practice returns to the same section and reflows at twice the normal text size", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => { document.documentElement.style.fontSize = "200%"; });
+  });
+  await page.goto("/practice#radio");
+  const overflow = () => page.locator("main, header > div, main > div, section, h3, label, button").evaluateAll(nodes =>
+    nodes.filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1).map(el => el.tagName + " " + el.textContent?.slice(0, 30)));
+  for (const name of ["ATIS practice"]) {
+    await expect(page.getByRole("heading", { name: "Radio & traffic" })).toBeInViewport();
+    expect(await overflow()).toEqual([]);
+    await page.getByRole("link", { name: new RegExp(name) }).click();
+    await expect(page.getByText("Simulation", { exact: true })).toBeInViewport();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    expect(await overflow()).toEqual([]);
+    await page.getByRole("link", { name: /All practice/ }).click();
+    await expect(page).toHaveURL("/practice#radio");
+  }
 });

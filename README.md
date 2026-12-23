@@ -43,6 +43,10 @@ across the deployment.
 
 **Weather** comes from NOAA already decoded — no METAR parser — and is shown against runway alignment, because "favors runway 30" beats `30011KT` for anyone not already fluent.
 
+## Practice without a receiver
+
+Open **Flight practice → Radio & traffic**. Try [copying an ATIS](app/practice/atis/). The exercise uses a fictional script with a text option. Choose **One line at a time** in ATIS to replay a phrase while you write. Playback needs a local English device voice. No microphone or provider account is required.
+
 For a self-check with a receiver, open **Listen first**, write what you heard, reveal the text and select **Compare words**. Underlines identify wording differences with the original AI transcript. Check them against the audio. The comparison does not grade your answer.
 
 ## Developing Sector
