@@ -45,6 +45,7 @@ The [roadmap](ROADMAP.md) groups later exercises by milestone. Start with one le
 The [local Redis tests](docs/experiments/redis-local.md) passed. SEC-006 covers planning a separate production check.
 
 - [ ] Configure the [shared traffic store](docs/traffic-cache.md) in production if needed. Verify that separate instances share cached traffic and rate limits using Redis metrics. A CDN hit alone can't confirm this.
+- [ ] Decide whether a still map should refresh every 5 seconds instead of 10. Listeners would see positions about 2.5 seconds newer on average, for [twice the provider calls](docs/experiments/traffic-sharing.md). Next step: confirm the production adsb.lol key's daily allowance.
 
 ## Learning and Training
 
