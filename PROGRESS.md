@@ -1,6 +1,6 @@
 # Sector handoff
 
-**December 23, 2026** · [Published product changes through `7896981`](https://github.com/shashjar/sector/compare/2aeebe6...7896981) · [Queue and tracking changes through `8262dcd`](https://github.com/shashjar/sector/compare/7896981...8262dcd)
+**December 23, 2026** · [Practice and listening changes through `7896981`](https://github.com/shashjar/sector/compare/2aeebe6...7896981) · [Queue and tracking changes through `8262dcd`](https://github.com/shashjar/sector/compare/7896981...8262dcd)
 
 ## Before dispatch
 
@@ -27,7 +27,9 @@ All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.c
 - **Listen first** compares a typed attempt with the original AI transcript. Check the flagged wording against replay, then retry. The comparison does not grade the listener.
 - **Flight practice → Radio & traffic** offers [ATIS](app/practice/atis/), [readbacks](app/practice/readback/) and [traffic recall](app/practice/traffic/). Try one line at a time, change a runway side or follow a round by ear. All three use fictional scripts and optional local voice. SEC-012 and SEC-013 cover clarification, amendments and broader phrasing.
 - **KSQL instructor questions** recheck browser storage before replacing or clearing saved text. Failed reads offer retry. The original storage key remains. See [delivery history](docs/completed.md) for the changes and tests.
-- **Aircraft positions** are projected from the age of the report, and a wrong device clock no longer hides aircraft or keeps silent ones. See [measurements and limits](docs/experiments/traffic-positions.md). Headers from the deployed CDN remain unchecked.
+- **Traffic sharing** · [#32](https://github.com/shashjar/sector/pull/32) lets nearby views share a snapshot and filters each reply to the requested radius. A competing area can wait up to two seconds locally. In the [single-process simulation](docs/experiments/traffic-sharing.md), ten viewers in one metro went from 44% of requests refused to zero. Widely separated views can consume more provider calls. Poll frequency and the provider gate are unchanged.
+- **Aircraft positions** · [#33](https://github.com/shashjar/sector/pull/33) projects from full report age. Device clock jumps clear old snapshots without shortening cooldowns. [Synthetic estimates](docs/experiments/traffic-positions.md) improved for straight flight and patterns but worsened for older reports in steep circles. [SEC-023](https://github.com/shashjar/sector/issues/24) still covers explaining estimates to the viewer.
+- **Traffic verification** · The combined tree passed lint, production build, 1,035 Vitest cases including local Redis and 16 simulation scenarios, 24 queue tests and 52 Chrome cases. No live provider or hosted checks. Include CDN timestamp behavior and shared-store contention in [SEC-006](https://github.com/shashjar/sector/issues/6) planning.
 - **Product baseline** · At `7896981` lint, production build, 991 Vitest tests with local Redis, 13 Python tests, 169 Chrome tests and 32 targeted WebKit tests passed. Automated accessibility checks covered 24 states. A muted local voice completed 57 phrases. Physical phones, screen readers, pronunciation and instructor feedback remain separate checks.
 - **Closure checks** · A fresh production build at `1da6ebe` passed 55 traffic and chart unit tests with Redis enabled and six Chrome cases for NASR, map key and interrupted listening. The source study and taxi specification match the independently reviewed artifacts. All 24 queue tests passed at `8262dcd`.
 
