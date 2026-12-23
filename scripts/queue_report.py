@@ -73,8 +73,10 @@ def report(tasks, records, rows, today, local=True):
             expected = state_of(key, tasks, records)
             if state != expected:
                 checks.append("local " + expected)
-        elif state != task["initial"] and state not in ("active", "review", "blocked"):
-            checks.append("published " + task["initial"])
+        baseline = task["initial"]
+        in_flight = baseline in ("ready", "owner") and state in ("active", "review", "blocked")
+        if state != baseline and not in_flight:
+            checks.append("published " + baseline)
         url = f'https://github.com/{REPO}/issues/{item["number"]}'
         yield f'| [{key}]({url}) {task["title"]} | {state} | {date} | {", ".join(checks)} |'
     for key in sorted(groups.keys() - tasks.keys()):

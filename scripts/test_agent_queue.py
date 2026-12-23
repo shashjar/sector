@@ -72,6 +72,20 @@ class Briefs(unittest.TestCase):
         self.assertIn("closure mismatch", check(state="closed"))
         self.assertIn("missing brief", check(title="[SEC-999] Untracked"))
 
+    def test_digest_only_allows_in_flight_work_on_dispatchable_or_revised_tasks(self):
+        tasks = load_tasks("\n## SEC-001 Example\nP1 | quality | test | S | low | ready | -\n"
+                           "Context\nOwn: a\n- [ ] first\n- [ ] second")
+        task = tasks["SEC-001"]
+        title, tags, body = issue("SEC-001", task)
+        for initial in ("ready", "owner", "proposed", "done"):
+            task["initial"] = initial
+            for state in ("active", "review", "blocked"):
+                labels = [tag for tag in tags if not tag.startswith("state:")] + ["state:" + state]
+                row = dict(title=title, body=body, state="open", labels=[{"name": t} for t in labels],
+                           updated_at="2026-12-23T12:00:00Z", number=1)
+                line = list(report(tasks, {}, [row], date(2026, 12, 23), local=False))[-1]
+                self.assertEqual("published " + initial in line, initial in ("proposed", "done"), line)
+
     def test_branch_checkout_without_local_master(self):
         with patch("verify.subprocess.run") as command:
             command.side_effect = [subprocess.CompletedProcess([], 1),
