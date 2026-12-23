@@ -7,10 +7,18 @@ The [backlog](TODO.md) holds individual outcomes. [Task briefs](docs/agents/queu
 | Milestone | What a person can do | Evidence to advance |
 | --- | --- | --- |
 | 1 · Trust what I hear | Follow a flight, identify uncertainty and replay original words even during interruptions | Independently reviewed labels beyond KAGC, paired successor comparison with errors inspected individually, tested fallback, verified shared traffic limits and current paired data |
-| 2 · Learn an airport | Rehearse a scripted taxi route, explain a discrepancy and try again | One keyboard and touch exercise works without live services. Learners can distinguish their attempt from the reference. Review the first scenario before amendments, signs, new patterns and traffic recall |
-| 3 · Talk on the radio | Hear a simulated call, respond, clarify and see which fields changed | Deterministic exchanges handle similar identifiers, a missed instruction and a frequency change. Verify privacy and uncertainty before adding optional speech |
+| 2 · Learn an airport | Rehearse a scripted taxi route, explain a discrepancy and try again | One keyboard and touch exercise works without live services. Learners can distinguish their attempt from the reference. Review the first taxi scenario before amendments and progressive directions |
+| 3 · Talk on the radio | Hear a simulated call, respond, clarify and see which fields changed | Deterministic exchanges handle similar identifiers, a missed instruction and a frequency change. Verify privacy and uncertainty before adding spoken input |
 | 4 · Rehearse a flight | Carry an airplane, route and goals through preparation, scenario changes and debrief | Reviewed sources for performance, fuel and maneuvers. A diversion or abnormal event preserves the student's reasoning and exposes gaps |
 | 5 · Learn across lessons | Return to a recurring difficulty or prepare for an oral | Trace a suggestion back to an attempt, a source and an instructor question. Include explicit deletion. Keep proficiency decisions with the instructor |
+
+## Current position · December 23, 2026
+
+- **Listening and trust.** Listen first now highlights differences against the original transcript. [Source selection](docs/experiments/airport-sources.md), local traffic checks, chart boundaries and interrupted listening await owner review. Independent listening labels, a successor comparison and hosted traffic evidence remain open.
+- **Airport practice.** [Traffic recall](app/practice/traffic/) is available. The KSQL taxi step is still verbal. Review the [fictional diagram contract](docs/product/taxi.md) before dispatching the validator or diagram.
+- **Radio.** Students can copy a fictional broadcast, rehearse first contact and check typed readbacks. Clarification, amendments, similar identifiers and broader equivalence remain design and research work in SEC-012 and SEC-013.
+
+See [delivery history](docs/completed.md) for tested behavior and [the handoff](PROGRESS.md) for next decisions.
 
 ## Choosing work
 

@@ -11,7 +11,10 @@ Keep ideas here until they have a scope and a way to verify the result. Track as
 
 ## Inbox
 
-Capture the problem, who encountered it and what they were trying to do. Include a reproduction if possible. Leave private flight details and recordings out.
+Capture discoveries while working. Search existing outcomes, briefs and issues first. Link related work, describe the user's problem and suggest one small investigation. Leave private flight details and recordings out. Move scoped entries to the initiative map with their SEC ID.
+
+- [ ] **Radio practice on real phones.** Students using a screen reader may hear prompts and device speech together. Browser checks for [ATIS](tests/atis.spec.ts) and [traffic recall](tests/traffic-recall.spec.ts) leave this interaction unverified. Try one by-ear round with VoiceOver or TalkBack, interrupt playback, return and switch to text. Record any lost focus or overlapping speech. Related to SEC-015.
+- [ ] **Catch stale project columns.** An agent looking for work can see Inbox even after an issue gets its Proposed label. This happened on import of SEC-021–030. Investigate a read-only comparison of project Status and issue labels with existing project access. Report missing cards and mismatches without publishing private board content.
 
 ## Initiative map
 
@@ -20,10 +23,13 @@ Capture the problem, who encountered it and what they were trying to do. Include
 | Reliable interpretation | SEC-001–004, 018 | Independent labels, approved comparisons and a reversible model migration |
 | Shared traffic | SEC-005–006 | Authorized verification across deployed instances |
 | Current data | SEC-007 | Paired releases and changeover checks |
-| Airport practice | SEC-008–011 | Amendments, progressive taxi, pattern variations and traffic recall |
+| Airport practice | SEC-008–011 | Review the diagram contract, then trace, compare and retry |
 | Two-way radio | SEC-012–013 | Simulated exchanges, uncertainty and meaningful feedback |
 | Lesson continuity | SEC-014–017 | Maneuvers, navigation, stored work and smaller screens |
 | Regression prevention | SEC-019–020 | Browser coverage and audio failure cases |
+| Listening and map proposals | [SEC-021](https://github.com/shashjar/sector/issues/22), [SEC-022](https://github.com/shashjar/sector/issues/23), [SEC-023](https://github.com/shashjar/sector/issues/24) | Find flags, mark replay starts and explain estimated positions |
+| Flight practice proposals | [SEC-024](https://github.com/shashjar/sector/issues/25), [SEC-025](https://github.com/shashjar/sector/issues/26), [SEC-026](https://github.com/shashjar/sector/issues/27) | Compare patterns, account for fuel and brief a passenger |
+| Review proposals | [SEC-027](https://github.com/shashjar/sector/issues/28), [SEC-028](https://github.com/shashjar/sector/issues/29), [SEC-029](https://github.com/shashjar/sector/issues/30), [SEC-030](https://github.com/shashjar/sector/issues/31) | Connect questions to lessons, revisit missed checks, compare debrief moments and try an oral question |
 
 The [roadmap](ROADMAP.md) groups later exercises by milestone. Start with one lesson a student can rehearse at home, fly with an instructor and revisit afterward. Keep monitoring focused on specific debugging questions.
 
@@ -36,6 +42,8 @@ The [roadmap](ROADMAP.md) groups later exercises by milestone. Start with one le
 
 ## Aircraft and Traffic
 
+The [local Redis tests](docs/experiments/redis-local.md) passed. SEC-006 covers planning a separate production check.
+
 - [ ] Configure the [shared traffic store](docs/traffic-cache.md) in production if needed. Verify that separate instances share cached traffic and rate limits using Redis metrics. A CDN hit alone can't confirm this.
 
 ## Learning and Training
@@ -46,19 +54,23 @@ The [roadmap](ROADMAP.md) groups later exercises by milestone. Start with one le
 
 ### Learn an airport and build a traffic picture
 
+[Traffic recall](app/practice/traffic/) supports freezing, placing contacts and comparing with the latest calls. KSQL taxi remains verbal while the [diagram proposal](docs/product/taxi.md) awaits review.
+
 - [ ] Trace a simulated taxi clearance from parking on an airport diagram, mark hold-short points and runway crossings, then compare my route with the clearance
 - [ ] Change my taxi route on the diagram after amended instructions or a missed turn. Include unfamiliar signs, markings and hot spots, and let me follow progressive taxi instructions.
 - [ ] Extend the KSQL runway 30 drawing exercise to other runways and airports. Let me rehearse left and right traffic, entries, departures, sequencing and runway changes.
 - [ ] Show a pilot's-eye view of landmarks, runway geometry and nearby terrain. Ask me to identify the airport, runway and traffic before revealing labels.
-- [ ] Freeze a traffic scenario, hide the targets and have me place other aircraft using the calls I heard. Reveal their positions and replay the sequence.
+- [ ] Review the published [traffic recall flow](tests/traffic-recall.spec.ts) for acceptance. Freeze a scenario, place hidden contacts from the calls, reveal the picture and replay the sequence.
 - [ ] Rehearse arrivals and departures at both towered and non-towered fields, including an unfamiliar airport at night
 
 ### Listen and talk on the radio
 
+[ATIS](app/practice/atis/) already includes a full broadcast, three checked fields and a first-call self-review. [Readback practice](app/practice/readback/) checks typed fields in four scripted calls. [Listen first](tests/listen-first.spec.ts) compares a private answer to the original AI transcript.
+
 - [ ] Give me a simulated push-to-talk radio with other traffic, frequency changes and a controller that responds to what I actually say
-- [ ] Practice copying a full ATIS and using it on first contact. Rehearse flight following, handoffs, position reports and CTAF calls.
+- [ ] Carry the copied ATIS into a two-way first contact. Rehearse flight following, handoffs, position reports and CTAF calls.
 - [ ] Mix in similar callsigns, blocked transmissions and amended instructions. Let me ask for clarification, say unable or request more time.
-- [ ] Check my own readback against the simulated clearance. Compare callsign, runway, hold-short instructions, heading, altitude, frequency and squawk. Accept equivalent phrasing and explain consequential omissions.
+- [ ] Extend readback feedback beyond listed answers. Test equivalent phrasing, similar callsigns, changed runway sides and numbers, and omitted holds before assessing free-form responses (SEC-013).
 
 ### Plan and rehearse a cross-country
 

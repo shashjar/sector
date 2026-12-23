@@ -1,6 +1,6 @@
 # Sector decisions
 
-These are retrospective records of behavior at `762fc1f`. A change to the underlying assumptions merits review. Keep superseded decisions linked so a later agent can follow the reasoning.
+Entries 001–010 record behavior at `762fc1f`. A change to the underlying assumptions merits review. Keep superseded decisions linked so a later agent can follow the reasoning.
 
 | ID | Decision | Why it matters |
 | --- | --- | --- |
@@ -14,5 +14,6 @@ These are retrospective records of behavior at `762fc1f`. A change to the underl
 | [008](docs/decisions/008-recordings.md) | Keep practice microphone takes local | Preserve learner control |
 | [009](docs/decisions/009-cycles.md) | Pair chart and frequency releases | Avoid mixed effective dates |
 | [010](docs/decisions/010-models.md) | Compare models on paired inputs | Reveal tradeoffs hidden by aggregate accuracy |
+| [011](docs/decisions/011-radio-practice.md) | Keep spoken practice local and deterministic | Separate rehearsal from live interpretation and grading |
 
-For a new consequential choice, add one file with status, date, context, alternatives, evidence, consequences and conditions for reconsideration. Link it here at integration. Routine implementation choices belong in the PR.
+For a new consequential choice, add one file with status, date, context, alternatives, evidence, consequences and conditions for reconsideration. Link it here at integration. Routine implementation choices belong in the change and its handoff.

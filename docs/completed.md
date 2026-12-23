@@ -1,4 +1,20 @@
-# Completed work through 2026-12-23
+# Sector delivery history
+
+## Published on December 23, 2026
+
+[Changes through `7896981`](https://github.com/shashjar/sector/compare/2aeebe6...7896981) include the following verified features. See [the handoff](../PROGRESS.md) for pending decisions and [the backlog](../TODO.md) for remaining outcomes.
+
+| What to try | What was verified |
+| --- | --- |
+| [Listen first](../tests/listen-first.spec.ts) · `45122f7` | Type, reveal, compare with the original AI transcript, check flags and retry. A difference is a cue to replay the audio. |
+| [ATIS practice](../tests/atis.spec.ts) · `355e0be` | Three fictional broadcasts. Replay one line, check code, UTC and altimeter, then rehearse first contact. |
+| [Readback practice](../tests/readback-drill.spec.ts) · `77a2da8` | Four calls covering a hold short, vector and altitude, handoff and squawk. Review individual typed fields and retry. |
+| [Traffic recall](../tests/traffic-recall.spec.ts) · `a556ffd` | Three rounds of changing reports. Freeze, place contacts or choose Unsure, then compare against the latest report. Try the next round by ear. |
+| [Instructor questions](../components/practice/Question.tsx) · `7993e73` | Retry failed reads and resolve conflicting drafts before replacing or clearing saved text. The same browser key is used. Concurrent writes can still race. |
+
+Local voice playback (`1ced7ce`), large-text navigation (`c3d209c`) and [browser test selection](../scripts/verify.py) (`0845bf4`) support these flows.
+
+## Earlier checklist
 
 Historical checklist from [the product backlog](../TODO.md) at `762fc1f`. Follow the [current queue](agents/workflow.md) for new work.
 
