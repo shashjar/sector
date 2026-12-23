@@ -138,30 +138,30 @@ function Circuit() {
 
 export default function PracticeHome() {
   return (
-    <main className="h-dvh overflow-y-auto">
+    <main className="h-dvh overflow-y-auto wrap-anywhere">
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5 sm:px-8">
+        <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center justify-between px-5 sm:px-8">
           <span className="font-mono text-xs tracking-[.22em]">SECTOR</span>
           <Link prefetch={false} href="/" className="rounded py-2 text-sm text-text-dim hover:text-text">← Live map</Link>
         </div>
       </header>
-      <div className="mx-auto max-w-5xl px-5 py-7 sm:px-8 sm:py-10">
+      <div className="@container mx-auto max-w-5xl px-[min(1.25rem,6vw)] py-7 sm:px-8 sm:py-10">
         <h1 className="text-3xl font-medium tracking-tight text-[#edf3f8] sm:text-4xl">Flight practice</h1>
         <p className="mt-2 text-sm leading-relaxed text-text-dim">Work through a full flight or pick a single skill. No live radio or microphone needed.</p>
 
         <Link href="/practice/ksql" prefetch={false}
-          className="group mt-6 grid items-center overflow-hidden rounded-xl border border-border-strong bg-surface hover:border-accent sm:grid-cols-[1.25fr_1fr]">
-          <div className="p-5 sm:p-8">
+          className="group mt-6 grid items-center overflow-hidden rounded-xl border border-border-strong bg-surface hover:border-accent @min-[36rem]:grid-cols-[1.25fr_1fr]">
+          <div className="min-w-0 p-[min(1.25rem,6vw)] @min-[36rem]:p-8">
             <p className="label text-accent-bright">KSQL · San Carlos</p>
             <h2 className="mt-3 text-2xl font-medium tracking-tight text-[#edf3f8]">Fly the pattern</h2>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-text-dim">
-              Make the calls, sketch your taxi route and decide when to go around. Start at the ramp or choose a five-minute drill.
+              Make the calls, draw the pattern and decide when to go around. Start at the ramp or choose a five-minute drill.
             </p>
             <span className="mt-5 inline-flex min-h-10 items-center gap-4 rounded-md bg-accent px-4 text-sm font-medium text-bg group-hover:bg-accent-bright">
               Open simulation <span aria-hidden="true">→</span>
             </span>
           </div>
-          <div className="hidden pr-5 sm:block"><Circuit /></div>
+          <div className="hidden pr-5 @min-[36rem]:block"><Circuit /></div>
         </Link>
         <nav aria-label="Jump to practice category" className="mt-5 flex flex-wrap gap-2">
           {groups.map(({ id, title }) => (
@@ -174,10 +174,10 @@ export default function PracticeHome() {
         {groups.map(({ id, title, activities }) => (
           <section key={id} aria-labelledby={id} className="mt-8">
             <h2 id={id} tabIndex={-1} className="scroll-mt-4 text-xl font-medium tracking-tight text-[#edf3f8]">{title}</h2>
-            <div className="mt-3 grid gap-3 md:grid-cols-3">
+            <div className="mt-3 grid grid-cols-1 gap-3 @min-[43rem]:grid-cols-3">
               {activities.map(({ title, description, tag, href, icon }) => (
                 <Link href={href} prefetch={false} key={href}
-                  className="group rounded-xl border border-border bg-surface p-5 hover:border-border-strong hover:bg-surface-2">
+                  className="group min-w-0 rounded-xl border border-border bg-surface p-[min(1.25rem,6vw)] hover:border-border-strong hover:bg-surface-2">
                   <div className="flex items-center gap-2">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                       strokeWidth="1.6" className="text-accent-bright" aria-hidden="true"><path d={icon} /></svg>
