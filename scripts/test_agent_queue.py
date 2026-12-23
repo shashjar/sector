@@ -53,6 +53,25 @@ class Briefs(unittest.TestCase):
         self.assertIn("check handoff", text)
         self.assertNotIn("private note", text)
 
+    def test_report_compares_public_brief_and_all_managed_labels(self):
+        key = "SEC-001"
+        tasks = load_tasks("\n## SEC-001 Example\nP1 | quality | test | S | low | owner | -\n"
+                           "Context\nOwn: a\n- [x] first\n- [x] second")
+        title, tags, body = issue(key, tasks[key])
+        row = dict(title=title, body=body + "\n\nReview evidence", state="open",
+                   labels=[{"name": tag} for tag in tags + ["extra"]],
+                   updated_at="2026-12-23T12:00:00Z", number=1)
+
+        def check(**changes):
+            return list(report(tasks, {}, [dict(row, **changes)], date(2026, 12, 23), local=False))[-1]
+
+        self.assertTrue(check().endswith(" |  |"))
+        self.assertIn("brief changed", check(body=body.replace("- [x]", "- [ ]", 1)))
+        self.assertIn("title changed", check(title=title + " changed"))
+        self.assertIn("role changed", check(labels=row["labels"] + [{"name": "role:other"}]))
+        self.assertIn("closure mismatch", check(state="closed"))
+        self.assertIn("missing brief", check(title="[SEC-999] Untracked"))
+
     def test_branch_checkout_without_local_master(self):
         with patch("verify.subprocess.run") as command:
             command.side_effect = [subprocess.CompletedProcess([], 1),

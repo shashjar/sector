@@ -8,7 +8,7 @@ import re
 import sys
 
 from agent_queue import load_tasks, primary, state_of, transaction
-from publish_queue import REPO
+from publish_queue import REPO, issue
 
 
 def issues():
@@ -50,19 +50,35 @@ def report(tasks, records, rows, today, local=True):
         item = items[0]
         labels = {tag["name"] for tag in item["labels"]}
         states = [s.removeprefix("state:") for s in labels if s.startswith("state:")]
-        state = "closed" if item["state"] == "closed" else states[0] if len(states) == 1 else "ambiguous"
+        state = states[0] if len(states) == 1 else "ambiguous"
         date = datetime.fromisoformat(item["updated_at"].replace("Z", "+00:00")).date()
         checks = []
         if state in ("active", "review", "owner", "blocked") and (today - date).days >= 2:
             checks.append("check handoff")
-        if task["priority"] not in labels:
+        title, _, brief = issue(key, task)
+        if item["title"] != title:
+            checks.append("title changed")
+        # Allow appended review notes and GitHub's CRLF line endings.
+        if not (item.get("body") or "").replace("\r\n", "\n").startswith(brief):
+            checks.append("brief changed")
+        if {tag for tag in labels if re.fullmatch(r"P[0-4]", tag)} != {task["priority"]}:
             checks.append("priority changed")
+        for field in ("role", "area"):
+            prefix = field + ":"
+            if {tag for tag in labels if tag.startswith(prefix)} != {prefix + task[field]}:
+                checks.append(field + " changed")
+        if (item["state"] == "closed") != (state == "done"):
+            checks.append("closure mismatch")
         if local:
             expected = state_of(key, tasks, records)
-            if state != expected and (expected, state) != ("done", "closed"):
+            if state != expected:
                 checks.append("local " + expected)
+        elif state != task["initial"] and state not in ("active", "review", "blocked"):
+            checks.append("published " + task["initial"])
         url = f'https://github.com/{REPO}/issues/{item["number"]}'
         yield f'| [{key}]({url}) {task["title"]} | {state} | {date} | {", ".join(checks)} |'
+    for key in sorted(groups.keys() - tasks.keys()):
+        yield f'| {key} | — | — | missing brief |'
 
 
 if __name__ == "__main__":
