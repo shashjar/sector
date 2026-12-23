@@ -1,0 +1,27 @@
+# Verification profiles
+
+Work from the assignment checkout. Pick the smallest check that reproduces the problem, then verify the integrated behavior. Run all commands from the repository root.
+
+| Level | Command or action |
+| --- | --- |
+| Focused | `npm test -- lib/practice` or another Vitest path. Run specific specs against a fresh production build. Use list mode to inspect selection |
+| Completion | `npm run agent:verify` runs lint, Vitest, Python discovery, production build and affected browser cases. Set `CHROME_CHANNEL=chrome` for installed Chrome |
+| PR | [Checks](../.github/workflows/checks.yml) run on the merge result against its first parent. All PRs keep practice, replay, student and transcript checks |
+| Extended | `npm run agent:verify -- --full` runs every browser spec. Also available weekly and by manual workflow dispatch. Use [synthetic soak instructions](../README.md#extended-audio-test) for lifecycle changes |
+| Explicit external work | Live smoke, hosted traffic, new model calls, real recordings and deployment checks require specific authorization. A skipped check is never a pass |
+
+Use `npm run agent:verify -- --list` to preview selection. Local default is the merge base with `master`, including uncommitted and untracked paths. Pass `--base <starting-sha>` when working from another branch or after committing directly on master. Use `--browser-only` after a fresh build. Unset `SECTOR_URL`. The verifier uses the worktree's Playwright port. The existing browser command still supports a deliberate server override.
+
+## Pick checks by risk
+
+| Area | Look for |
+| --- | --- |
+| Audio | Synthetic MP3, rapid retune, blocked autoplay, replay cleanup, queue cancellation, replay-only privacy. Run extended soak for resource changes |
+| Speech | `npm test -- app/api/ground app/api/transcribe scripts/speech` and `node scripts/speech/score.mts`. Inspect false links, side changes, false actions and exclusions individually |
+| Traffic | Age, backoff, contention, failed refreshes and overlays. With local Redis 7 run `SECTOR_TEST_REDIS=1 npm test -- app/api/traffic` and verify all integration cases executed |
+| Weather | Stale, partial and recovered reports, wind components and station identity |
+| Charts | Both manifests, expiry, airport selection, map key and [paired rebuild checks](../scripts/frequencies.md#two-cycle-release) |
+| Practice | Start, attempt, feedback, retry, return and service isolation. Test old saves, malformed records and deletion where applicable |
+| Interface | Desktop and phone, keyboard and touch, dense data, focus, scrolling and recovery. Capture only synthetic content |
+
+Selection is a heuristic. Add any missed cross-area cases manually. Run full checks for shared behavior. Review which services a new spec intercepts before scheduling it. Never weaken assertions or replace a failed run with an unexplained retry.

@@ -1,0 +1,24 @@
+name: Feature idea
+description: Describe an improvement to listening, exploring or practice.
+body:
+  - type: markdown
+    attributes:
+      value: "Public issue. Omit private flight information, audio, credentials and raw service responses."
+  - type: textarea
+    id: person
+    attributes:
+      label: "Who needs this and in what situation?"
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: "What should they be able to accomplish?"
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: "What would a successful interaction look like?"
+    validations:
+      required: true

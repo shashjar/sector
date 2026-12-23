@@ -2,24 +2,28 @@ name: Pull request checks
 
 on:
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 10 * * 1"
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.event.pull_request.number }}
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
@@ -32,4 +36,10 @@ jobs:
       - name: Exercise the built app with simulated services
         env:
           CHROME_CHANNEL: chrome
-        run: npm run test:browser -- practice.spec.ts replay.spec.ts student.spec.ts transcript.spec.ts --workers=2
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            npm run agent:verify -- --browser-only --base HEAD^1
+          else
+            npm run agent:verify -- --browser-only --full --base HEAD
+          fi

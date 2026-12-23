@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a reproducible problem with synthetic or public examples.
+body:
+  - type: markdown
+    attributes:
+      value: "Public issue. Omit private flight information, audio, credentials and raw service responses."
+  - type: textarea
+    id: repro
+    attributes:
+      label: "Steps, device, browser and revision"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "Observed behavior and impact"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected behavior and recovery"
+    validations:
+      required: true

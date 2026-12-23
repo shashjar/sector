@@ -1,0 +1,71 @@
+# Run a Sector work session
+
+For a fresh Codex or Claude Code session, use this prompt.
+
+> Read AGENTS.md and PROGRESS.md, then take the highest-priority eligible assignment in your role. Use a unique session name and a linked worktree. Verify the acceptance criteria, checkpoint any blockers and leave the result for independent review. Stay within the approved scope. Do not publish, merge, spend or deploy.
+
+## Dispatch
+
+From the primary Sector checkout on macOS or Linux with Git, Python 3.10+ and Node 22.18+ installed, run these read-only commands.
+
+```sh
+npm run agent:status
+npm run agent:next
+npm run agent:next -- --role planning
+npm run agent -- show SEC-008
+npm run agent:digest
+```
+
+For [published issues](github.md), run `npm run agent:report` and resolve discrepancies before dispatch. Read the [briefs](queue.md) and [current handoff](../../PROGRESS.md). The earliest eligible task within the highest priority wins. A ready task can still be waiting on a dependency or a file reservation. Recheck actual branch changes before dispatch. Use the owner-approved integration checkout as the primary tree. New branches start at its committed HEAD.
+
+### Start a worker
+
+```sh
+npm run agent:start -- SEC-008 --by codex-taxi-1
+```
+
+This claims the task, creates a sibling worktree and prints its path, branch, base revision and test port. Open the worker in **that directory**. Run `npm ci` there before coding. Install a browser or set `CHROME_CHANNEL=chrome`. [Development setup](../development.md) covers dev ports and fixtures. Inspect available disk before preparing multiple full installs.
+
+- Omit the ID to choose automatically, optionally using `--role research`, `planning`, `feature`, `fix` or `quality`. Check the printed assignment.
+- For a read-only investigation or an already isolated checkout use `npm run agent:claim -- SEC-005 --by codex-traffic-1`. To prepare a worktree later, use start with the same ID and session. Never run two workers under one session name.
+- Three active assignments and five pending reviews are the local ceilings. Shift capacity to review before accumulating more. A practical opening mix is SEC-001 research, SEC-008 design and SEC-007 verification.
+- The primary checkout's ignored `.sector/state.json` holds private session history. A local lock serializes writes across linked worktrees. This is coordination among trusted sessions, not authentication. Retain the state file when cleaning caches. Separate clones do not share it.
+- The brief's final metadata fields are **initial** state and dependency IDs. Use status for the current state. Reserve exact paths or directory prefixes after `Own:`. Keep IDs stable. Scope or priority edits belong in a reviewed planning change on the primary checkout.
+
+## While working
+
+Pick a [feature](implementation.md), [research](research.md), [planning](planning.md) or [independent review](review.md) brief. For quality investigations, reproduce first. Keep drafts and private inputs local. A task title or public issue does not grant additional access.
+
+```sh
+npm run agent -- checkpoint SEC-008 --by codex-taxi-1 --note "Contract drafted. Next test the keyboard flow."
+npm run agent -- block SEC-008 --by codex-taxi-1 --note "Need a decision about diagram scope. Draft retained on branch."
+npm run agent:release -- SEC-008 --by codex-taxi-1 --note "Stopped. Inspect the existing branch before resuming."
+```
+
+These illustrate transitions. Blocked work keeps its reservation until released. A release returns the task to ready and preserves its branch and files. For abandoned work inspect the last checkpoint, Git status and branch, confirm the worker stopped, then release using its recorded name with an explicit recovery reason. Reclaim with a new name. Do not automatically steal an old claim. If a branch exists without its worktree, inspect it and reattach with `git worktree add <expected-path> <existing-branch>` before resuming.
+
+## Review and acceptance
+
+Use one handoff per assignment. Record the tested commit, relevant diff, each criterion and evidence, commands and results, skipped checks, demo steps, risks, storage changes, follow-ups and the owner decision needed. Use the [PR template](../../.github/pull_request_template.md) locally even if no PR is published. Keep public notes sanitized.
+
+```sh
+npm run agent:handoff -- SEC-008 --by codex-taxi-1 --note "Revision and evidence location, remaining limitations and decision"
+npm run agent -- review SEC-008 --by claude-review-1 --note "Revision, independent checks, result and residual risk"
+npm run agent -- accept SEC-008 --by coordinator --owner-decision --note "Owner accepted the design. Record the merged revision or accepted report."
+```
+
+Use `revise` instead of `review` for blocking findings. It returns the task to the original worker, who must hand it off again. Review against the latest revision. The owner may also request a revision from owner review. Escalate unresolved disagreements after two rounds.
+
+Only after an explicit owner decision use `accept` for merged work or accepted findings, or `approve` for proposed assignments. For example, `npm run agent -- approve SEC-009 --by coordinator --owner-decision --note "Owner approved the contract and validator scope"`. Prerequisites must also be done. The owner flag records a decision. It does not make one.
+
+Inspect worktrees after acceptance. Preserve unmerged changes, ignored evidence and experiment outputs. Once everything useful is retained, stop servers and use `git worktree remove <path>` for a clean completed checkout. Never force removal during routine cleanup.
+
+## Coordination across machines
+
+The repository ships a local queue. For a hosted queue see [GitHub setup](github.md). Use **one dispatcher** on the primary checkout for all claims, including workers in other clones. Remote workers receive a specific assignment and report checkpoints to the dispatcher. Never run competing automatic selectors on independent clones.
+
+### Coordinator prompt
+
+> Review active assignments, outstanding reviews, stale checkpoints, dependencies and recent merges. Reconcile the digest with actual branches and any authorized hosted issues. Report each deliverable, evidence, short demo and decision requested. Flag blockers and propose the next compatible assignments. Refresh PROGRESS.md only with accepted information.
+
+Run the digest before dispatch and at the end of the day. Each week check review time, accepted outcomes, first-pass reviews, rework, conflicting edits, unexpected clarification and spend. Try to keep routine reviews under ten minutes, at least ten useful tasks available and no more than three waiting on the owner. Decrease concurrency if review time grows. Extend unattended runs only after a pilot demonstrates that recovery and verification work for the current environment.

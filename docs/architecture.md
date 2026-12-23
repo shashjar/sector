@@ -1,0 +1,20 @@
+# Finding your way around Sector
+
+Start with the behavior being changed and follow one data path. See [decisions](../DECISIONS.md) for rationale and [providers](providers.md) for disclosure and retention.
+
+| Behavior | Entry and data path | Critical boundary |
+| --- | --- | --- |
+| Map and selection | `app/page.tsx` → `components/Cockpit.tsx` → `components/scope/Scope.tsx` and shell panels | Panning or choosing an airport must not retune a receiver |
+| Radio | `useTuner.ts`, `radio.ts` → browser decoder → `public/worklets/` → `useSegmenter.ts` → `useReplay.ts` | Capture and listening volume differ. Release audio URLs on eviction and retune |
+| Recognition | `components/scope/useTranscripts.ts` → `app/api/transcribe/` → `app/api/ground/` → `components/shell/TransmissionCard.tsx` | Clip-time candidates and original wording survive retries. Reject late replies |
+| Traffic | `useTraffic.ts` → `app/api/traffic/` → `lib/adsb.ts` → interpolated positions and `lib/candidates.ts` | Preserve fetch time and discard expired contacts. Shared quota requires a configured store |
+| Weather | `useWeather.ts` → `app/api/wx/` → `lib/metar.ts`, `lib/taf.ts` → WeatherBar | Source, validity and missing observations matter before formatting |
+| Charts | `scripts/frequencies.md` → `public/data/` and `next/` → `lib/nasr.ts` → chart layers and airport panel | One snapshot per session, chart and frequencies advance together |
+| Training | `app/practice/page.tsx` → exercise route + `lib/practice/` | KSQL uses `components/practice/`. Saved attempts snapshot historical material. Keep private inputs local |
+| Analytics | `app/PageAnalytics.tsx` → `lib/pageView.ts` | Explicit static paths only. No shared map or learner data |
+
+Hook filenames in the table live under `components/scope/`. Keep pure calculations near their tests. Prefer separate exercise routes with local UI, domain functions, fixtures and a browser spec. Follow one sibling exercise through navigation, storage disclosure and mobile return flow before adding a route.
+
+## Parallel work
+
+Reserve exact files or directories in the brief. Separate validator and UI contracts before dispatch. One integrator owns shared navigation, analytics decisions and provider documentation for a group of related changes. Coordinate Cockpit, Scope, TranscriptPanel, TransmissionCard and global CSS explicitly. Keep generated releases and lockfile changes in dedicated assignments.
