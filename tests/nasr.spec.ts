@@ -20,12 +20,27 @@ for (const cycle of [primary, upcoming]) {
     // Different published approach channels prove the data changed, not just the caption.
     const channel = cycle === primary ? "128.000" : "135.325";
     const frequencies = airport.getByRole("list", { name: "FAA frequencies" });
-    await expect(frequencies.getByText(channel, { exact: true }).first()).toBeVisible();
-    await expect(airport).toContainText("FAA NASR · " + cycle.chart.effectiveDate);
+    const approach = frequencies.getByText(channel, { exact: true }).first();
+    const source = "FAA NASR · " + cycle.chart.effectiveDate;
+    await expect(approach).toBeVisible();
+    await expect(airport).toContainText(source);
+    const chart = page.getByRole("button", { name: /Chart key/ });
+    await expect(chart).toContainText("Study only");
+    await expect(airport).not.toContainText("Past cycle");
+
+    // An open map keeps its original pair when the clock crosses expiry.
+    await page.clock.fastForward(cycle.end - cycle.start);
+    await expect(chart.getByRole("status")).toHaveText("Past cycle");
+    await expect(airport).toContainText("Past cycle · Check current FAA frequencies.");
+    await expect(approach).toBeVisible();
+    await expect(airport).toContainText(source);
     await airport.getByRole("button", { name: "Close", exact: true }).click();
-    await page.getByRole("button", { name: /Chart key/ }).click();
+    await chart.click();
     const key = page.getByRole("region", { name: "Aeronautical chart key" });
-    await expect(key).toContainText("FAA NASR · " + cycle.chart.effectiveDate);
+    await expect(key).toContainText(source);
+    await expect(key).toContainText(cycle === primary
+      ? "Past cycle. Reload to switch cycles. Reloading stops audio and clears clips."
+      : "Past cycle. Check current FAA publications.");
     await expect.poll(() => [...sources].sort()).toEqual([
       ...["airspace", "fixes", "labels", "navaids"].map(name => cycle.base + "/chart/" + name + ".geojson"),
       cycle.base + "/frequencies.json",
