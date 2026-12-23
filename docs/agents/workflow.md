@@ -17,6 +17,8 @@ Publishing a commit does not close an issue or record an owner decision. Keep pr
 
 ## Dispatch
 
+Use the up-to-date primary checkout for **all** queue commands, including checkpoints and reviews from older branches. Older scripts may reject newer briefs. From another worktree, use `npm --prefix /path/to/primary-checkout run agent:status` with the actual path. If a brief disappears while reserved, restore it before resuming.
+
 From the primary Sector checkout on macOS or Linux with Git, Python 3.10+ and Node 22.18+ installed, run these read-only commands.
 
 ```sh
@@ -43,7 +45,7 @@ This claims the task, creates a sibling worktree and prints its path, branch, ba
 - For a read-only investigation or an already isolated checkout use `npm run agent:claim -- SEC-003 --by codex-migration-1`. To prepare a worktree later, use start with the same ID and session. Never run two workers under one session name.
 - Three active assignments and five pending reviews are the local ceilings. Shift capacity to review before accumulating more. When reviews reach the ceiling, next shows a preview and claims wait for capacity.
 - The primary checkout's ignored `.sector/state.json` holds private session history. A local lock serializes writes across linked worktrees. This is coordination among trusted sessions, not authentication. Retain the state file when cleaning caches. Separate clones do not share it.
-- The last two fields are the published baseline and dependency IDs. Record stable transitions in the brief (proposed, ready, owner or done). Local reservations and history take precedence in the primary checkout. A fresh clone honors the published baseline, including pending reviews and completed prerequisites. The primary dispatcher handles revisions using the original worker history. Reserve exact paths or directory prefixes after `Own:`. Keep IDs stable. Scope or priority edits belong in a reviewed planning change on the primary checkout.
+- The last two fields are the published baseline and dependency IDs. Record stable transitions in the brief (proposed, ready, owner or done). Local reservations and history remain in the primary checkout. Published owner review or completion takes precedence over stale released claims. A fresh clone honors the published baseline, including pending reviews and completed prerequisites. The primary dispatcher handles revisions using the original worker history. Reserve exact paths or directory prefixes after `Own:`. Keep IDs stable. Scope or priority edits belong in a reviewed planning change on the primary checkout.
 
 ## While working
 

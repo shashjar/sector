@@ -79,11 +79,17 @@ def overlap(left, right):
 
 
 def state_of(key, tasks, records):
-    return records.get(key, {}).get("state", tasks[key]["initial"])
+    if key not in records:
+        return tasks[key]["initial"]
+    local = records[key]["state"]
+    # A released claim can predate review or acceptance on another checkout.
+    if local == "ready" and key in tasks and tasks[key]["initial"] in ("owner", "done"):
+        return tasks[key]["initial"]
+    return local
 
 
 def review_full(tasks, records):
-    return sum(state_of(k, tasks, records) in ("review", "owner") for k in tasks) >= 5
+    return sum(state_of(k, tasks, records) in ("review", "owner") for k in tasks.keys() | records.keys()) >= 5
 
 
 def reason(key, tasks, records):
@@ -91,9 +97,10 @@ def reason(key, tasks, records):
     for dep in task["needs"]:
         if state_of(dep, tasks, records) != "done":
             return "needs " + dep
-    for other in tasks:
+    # A branch switch must not discard reservations for absent briefs.
+    for other in sorted(tasks.keys() | records.keys()):
         if other != key and state_of(other, tasks, records) in ("active", "review", "owner", "blocked"):
-            reserved = records.get(other, {}).get("paths", tasks[other]["paths"])
+            reserved = records.get(other, {}).get("paths") or tasks[other]["paths"]
             if overlap(task["paths"], reserved):
                 return "overlap " + other
     return ""
@@ -113,7 +120,7 @@ def show(key, task, record):
 
 def claim(args, root, key, tasks, records, eligible):
     task, record = tasks[key], records[key]
-    current = record["state"]
+    current = state_of(key, tasks, records)
     if args.action == "start" and git(
             "status", "--porcelain", "--", "docs/agents/queue.md", "scripts/agent_queue.py", "package.json", cwd=root):
         raise ValueError("Commit the dispatcher and briefs before starting a linked worktree")
@@ -178,6 +185,9 @@ def dispatch(args):
                         print(row["updated"], row["history"][-1]["note"], row.get("branch", ""))
                     else:
                         print("See the linked issue and PROGRESS.md for the published handoff.")
+            for k in sorted(records.keys() - tasks.keys()):
+                if state(k) in ("active", "blocked", "review", "owner"):
+                    print(k, state(k), "missing brief. Restore the assignment before resuming.")
             print(sum(eligible(k) for k in tasks), "eligible by scope and dependencies")
             if review_full(tasks, records):
                 print("Review queue full. Resolve pending reviews before claiming new work.")
@@ -195,7 +205,7 @@ def dispatch(args):
             show(key, task, records.get(key, {}))
             return
         record = records.setdefault(key, {"state": task["initial"]})
-        current = record["state"]
+        current = state_of(key, tasks, records)
         if action in ("claim", "start"):
             claim(args, root, key, tasks, records, eligible(key))
             show(key, task, record)

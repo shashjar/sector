@@ -137,6 +137,30 @@ class Dispatch(unittest.TestCase):
         self.assertIn("Review queue full", self.cli("status").stdout)
         self.assertIn("Review queue full", self.cli("claim", "--by", "a", success=False).stderr)
 
+    def test_missing_briefs_still_reserve_paths_and_review_capacity(self):
+        self.cli("claim", "SEC-001", "--by", "a")
+        path = self.root / "docs/agents/queue.md"
+        remaining = path.read_text().split("## SEC-003", 1)[1]
+        path.write_text("\n## SEC-003" + remaining)
+        self.assertIn("overlap SEC-001", self.cli("status").stdout)
+        self.assertIn("SEC-004", self.cli("next").stdout)
+        ledger = self.root / ".sector/state.json"
+        records = json.loads(ledger.read_text())
+        records["SEC-001"]["state"] = "review"
+        ledger.write_text(json.dumps(records))
+        path.write_text(path.read_text().replace("low | ready", "low | owner"))
+        self.assertIn("Review queue full", self.cli("digest").stdout)
+
+    def test_released_work_respects_newly_published_review_and_acceptance(self):
+        self.cli("claim", "SEC-001", "--by", "a")
+        self.cli("release", "SEC-001", "--by", "a", "--note", "stopped")
+        path = self.root / "docs/agents/queue.md"
+        path.write_text(path.read_text().replace("low | ready", "low | owner", 1))
+        self.assertIn("SEC-004", self.cli("next").stdout)
+        self.cli("claim", "SEC-001", "--by", "b", success=False)
+        path.write_text(path.read_text().replace("low | owner", "low | done", 1))
+        self.assertIn("SEC-002", self.cli("next").stdout)
+
     def test_simultaneous_claim(self):
         with ThreadPoolExecutor(3) as pool:
             results = list(pool.map(lambda who: self.cli("claim", "SEC-001", "--by", who, success=None), "abc"))
