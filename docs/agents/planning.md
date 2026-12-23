@@ -4,6 +4,8 @@
 
 Aim for 10–20 eligible tasks across research, implementation and quality. Identify the learner, a concrete scenario, evidence of the problem, the smallest useful outcome and the non-goals. Inspect real files and fixtures. Split large work at stable interfaces. Prefer a useful vertical slice over infrastructure with no consumer.
 
+Check the [inbox](../../TODO.md#inbox), existing briefs and closed and open issues first. Link the original entry to its assignment when scoped. [Publish and verify](github.md) each proposal on GitHub and the board.
+
 Append a brief to [queue.md](queue.md) in a planning change. Use a unique SEC number, a single metadata line, one **Own** line listing relative paths separated by spaces, and at least two observable checks. Include verification, data permissions and an expected artifact. Use `-` for no dependencies or space-separated SEC IDs. Run Python tests in the candidate checkout.
 
 ```md

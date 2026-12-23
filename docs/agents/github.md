@@ -1,20 +1,37 @@
 # Hosted coordination
 
-[Sector issues](https://github.com/shashjar/sector/issues) are public. Run `npm run agent:report` to compare the current labels and local assignments before dispatch. The [weekday digest](../../.github/workflows/queue.yml) writes a read-only Actions summary with stale handoffs and the next chart deadline. It starts on the default branch once merged. Each issue keeps one state label. Review differences before assigning work. Use [Ready](https://github.com/shashjar/sector/issues?q=is%3Aopen%20label%3Astate%3Aready) and [Agent review](https://github.com/shashjar/sector/issues?q=is%3Aopen%20label%3Astate%3Areview) for quick access.
+[Sector issues](https://github.com/shashjar/sector/issues) are public. The [Sector Development board](https://github.com/users/shashjar/projects/2/views/1) is private. The owner authorizes routine issue creation for scoped assignments and updates to both surfaces as work progresses. Keep credentials, private paths, recordings, personal flight data and raw provider output off both. Preserve owner edits and unrelated labels. Follow explicit local-only requests.
 
-The first 20 briefs were published as issues #1–20 on December 23, 2026. The owner’s [Sector Development board](https://github.com/users/shashjar/projects/2/views/1) is private. New issues are imported into Inbox for triage. The saved [Ready](https://github.com/users/shashjar/projects/2/views/2), [Reviews](https://github.com/users/shashjar/projects/2/views/3) and [Waiting](https://github.com/users/shashjar/projects/2/views/4) views separate available work, decisions and dependencies. Publishing creates public issues. Local dispatch, testing and handoffs need no GitHub account. Keep real recordings, payment details, private paths, tokens and individual flight information out of GitHub.
+Use the stable `[SEC-…]` title prefix across open and closed issues. Issue numbers can differ from assignment numbers. The [brief](queue.md) records scope, checks and durable status. The primary checkout holds reservations and private history. Use one dispatcher across machines. Before dispatch compare `npm run agent:report`, `npm run agent:status`, the issue and the board. Reconcile conflicting assignments before starting the affected work.
 
-## Preview and publish
+## Update one assignment
 
-1. Run `npm run agent:publish` to preview the initial briefs with no network calls. Optionally select IDs after `--`. Compare with current status and exclude completed work. Review all public text.
-2. With owner authorization and an authenticated GitHub CLI, one coordinator runs `npm run agent:publish -- --publish-to shashjar/sector SEC-001 SEC-008` for selected issues. Omit IDs to seed the full initial queue. Keep the bracketed SEC ID in the title.
-3. Check the board after automatic import. If necessary, pass `--project 2` to attach an existing issue with project access. Verify the status after triage.
-4. The publisher matches SEC IDs across open and closed issues and skips existing content. A failed run can be resumed. Run one publisher at a time. It never closes issues, overwrites owner edits, or sends private handoff history.
+The solo agent or parallel coordinator handles each transition as it happens. Workers send the coordinator their evidence and any new ideas at each checkpoint.
 
-## Board
+1. **Claim or resume.** Follow [dispatch](workflow.md#dispatch), then update the issue and project before starting. Record a public-safe session alias and next checkpoint. Use one state label and the corresponding Status below. Keep priority, role and area aligned.
+2. **Progress or interruption.** Record meaningful milestones locally. Update the issue with the change, tested revision or report, checks passed or skipped and what remains. Tick only demonstrated criteria in the brief and issue. Reopen a check if a regression invalidates it. For a blocker include the exact input needed and whether the reservation remains. Mirror releases and revisions too.
+3. **Publish.** [Push each verified change](workflow.md#keeping-master-current) with relevant docs. Refresh [PROGRESS.md](../../PROGRESS.md) with current behavior, evidence, limitations and next action. Reconcile affected backlog outcomes, roadmap, usage, test and data notes. Link new decisions and experiments in their indexes. For direct assignments without a queued issue, update these same records and any related issues.
+4. **Review.** Link the commit or report and independent review result. Record stable transitions in `queue.md` so fresh clones see proposed, ready, owner and done. Keep the issue open through owner review. Only record approval or acceptance after the owner's decision. On acceptance confirm the change landed or report was accepted, close the issue as completed, update the product checklist for fully met outcomes and recheck dependencies.
+5. **Verify before moving on.** Read back the pushed revision, issue content, labels, open/closed state and board Status. Run `npm run agent:report` again. The [weekday summary](../../.github/workflows/queue.yml) and local report are read-only. Neither verifies project columns. If a write fails, keep the evidence, record affected IDs, intended state and retry steps in the handoff, and disclose the gap until verified.
 
-Keep the issue label aligned with its column. Inbox, Investigating, Proposed, Ready, In Progress, Blocked, Agent review, Your review and Done correspond to `state:inbox`, `state:investigating`, `state:proposed`, `state:ready`, `state:active`, `state:blocked`, `state:review`, `state:owner` and `state:done`. The brief gives size, risk, dependencies, reserved paths and acceptance criteria. Record assigned session, checkpoint and linked PR on the issue. Save filtered views for eligible work, blockers and owner decisions.
+| Issue label | Project Status | Meaning |
+| --- | --- | --- |
+| `state:inbox` | Inbox | Untriaged intake |
+| `state:investigating` | Investigating | Scoping the problem |
+| `state:proposed` | Proposed | Scoped, awaiting approval |
+| `state:ready` | Ready | Approved, check dependencies and capacity |
+| `state:active` | In Progress | Claimed or returned for revision |
+| `state:blocked` | Blocked | Waiting for an input |
+| `state:review` | Agent review | Awaiting independent checks |
+| `state:owner` | Your review | Awaiting owner decision |
+| `state:done` | Done | Accepted and closed |
 
-For a hosted team the issue records the current agreed scope and status. Before dispatch, reconcile hosted changes with local briefs and reservations on one coordinator machine. Pause dispatch on discrepancies. Assign a single named session, update the issue, then send the worker its task. Mirror checkpoints and review outcomes there with permission. Use the local lock to coordinate workers sharing the checkout. The publisher is a one-time import, with no background synchronization.
+Use [Ready](https://github.com/users/shashjar/projects/2/views/2), [Reviews](https://github.com/users/shashjar/projects/2/views/3) and [Waiting](https://github.com/users/shashjar/projects/2/views/4) for triage.
 
-The [issue forms](../../.github/ISSUE_TEMPLATE/) standardize intake. Only the owner promotes proposed work and accepts results. Close after merge or an accepted report. Refresh shared documents in a single integration change.
+## New ideas and issues
+
+Search [TODO.md](../../TODO.md), the queue and GitHub for a match as soon as a discovery arises. Add evidence to the existing record or log the audience, problem, example, smallest useful investigation and origin in the inbox. Keep exploration separate from the current task. Once [scoped](planning.md), link the inbox entry to a proposed brief and issue. Only the owner sets priority and promotes proposals.
+
+1. Preview selected briefs offline with `npm run agent:publish -- SEC-009`, substituting the new IDs. Review all public text.
+2. One coordinator with authenticated GitHub CLI runs `npm run agent:publish -- --publish-to shashjar/sector SEC-009` for the selected IDs. Without the CLI use the same reviewed content in GitHub.
+3. The publisher skips existing issues, including closed ones. Update these individually, retaining prior evidence. Check automatic import into Inbox or attach the existing issue with `--project 2` when authorized access is available. Set and verify the actual Status after import. Labels alone do not move cards.
