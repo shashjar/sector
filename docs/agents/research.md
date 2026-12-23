@@ -12,4 +12,4 @@ Start at [the experiment index](../../EXPERIMENTS.md). Prefer fixed saved result
 4. Compare correct, wrong, withheld, false-positive and excluded counts with denominators. Inspect changed sides and false actions individually. Separate p50 and p95 latency, missing costs and reuse of inference.
 5. Explain limitations, recommendation, rollback or next experiment. Include enough information for independent reproduction.
 
-Write the report at the path in the brief. The coordinator indexes accepted findings.
+Write the report at the path in the brief. The coordinator links the report in the experiment index at handoff, marks pending review and updates the decision after acceptance.

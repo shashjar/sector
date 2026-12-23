@@ -6,13 +6,13 @@ Start with the [runner and cost boundaries](scripts/speech/README.md) and [resea
 | --- | --- | --- |
 | [EXP-001 · Speech and matching](scripts/speech/comparison.md) | Paired 27 synthetic and 23 licensed calls exposed false clearances and a repeated runway-side error | Keep negative controls in the suite |
 | [EXP-002 · Matcher follow-up](scripts/speech/follow-up.md) | Across 103 clips Haiku 5.5 improved runways and actions while withholding three more correct links. All real calls came from KAGC | Revisit on independently annotated, held-out airports |
-| [Local traffic verification](docs/experiments/redis-local.md) | Two handlers, actual Lua scripts, synthetic upstream | Verify hosted topology separately |
+| [Local traffic verification](docs/experiments/redis-local.md) | 28 tests passed, including four Redis integration cases with two handlers and synthetic traffic | [Review local evidence](https://github.com/shashjar/sector/issues/5) and plan hosted checks separately in SEC-006 |
 
 ## Questions to investigate
 
 | ID | Question | Starting point |
 | --- | --- | --- |
-| EXP-003 | Do abbreviated links transfer to another airport? | SEC-001, SEC-002, SEC-004 |
+| EXP-003 | Do abbreviated links transfer to another airport? | [KBTP source proposal](docs/experiments/airport-sources.md) awaiting review in [SEC-001](https://github.com/shashjar/sector/issues/1). No samples acquired. Prepare blinded review and error categories in SEC-002 and SEC-004 |
 | EXP-004 | Which speech successor preserves evidence? | SEC-003 |
 | EXP-005 | How many identifiers are clipped by segmentation? | Compare matched boundaries on permitted audio |
 | EXP-006 | How does candidate density affect wrong links? | Fixed transcripts, controlled distractors |
@@ -23,4 +23,4 @@ Start with the [runner and cost boundaries](scripts/speech/README.md) and [resea
 | EXP-011 | Where does perceived latency arise? | SEC-018 |
 | EXP-012 | Do listeners understand uncertain corrections? | Compare original and corrected views in a scripted usability task |
 
-Add accepted reports here once. Keep proposed assignments in [the queue](docs/agents/queue.md). Never commit raw recordings, detailed provider output or personal flight data.
+Link each report once as evidence becomes available. Mark designs, pending reviews and accepted conclusions distinctly. Keep proposed assignments in [the queue](docs/agents/queue.md). Never commit raw recordings, detailed provider output or personal flight data.
