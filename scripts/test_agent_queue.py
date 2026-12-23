@@ -65,6 +65,14 @@ class Briefs(unittest.TestCase):
         self.assertEqual(selection(["README.md"], specs), BASELINE)
         self.assertEqual(selection(["tests/clips.ts"], specs), specs)
         for file, expected in [
+            ("app/practice/traffic/Compass.tsx", "traffic-recall"),
+            ("app/practice/traffic/TrafficRecall.tsx", "traffic-zoom"),
+            ("lib/practice/readback.ts", "readback-drill"),
+            ("components/practice/usePracticeVoice.ts", "atis"),
+            ("components/practice/RadioHeader.tsx", "readback-drill"),
+            ("tests/practiceVoice.ts", "traffic-recall"),
+            ("components/shell/ListeningExercise.tsx", "listen-first"),
+            ("components/scope/useTranscripts.ts", "interrupted-listening"),
             ("components/scope/followAircraft.ts", "first-listen"),
             ("lib/practice/flows.ts", "flows"), ("app/api/wx/route.ts", "weather"),
             ("lib/adsb.ts", "traffic-status"), ("components/scope/Scope.tsx", "map"),
