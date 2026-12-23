@@ -55,7 +55,7 @@ Own: app/api/traffic/redis.test.ts docs/experiments/redis-local.md
 ## SEC-006 Write a production traffic verification plan
 P1 | planning | traffic | S | low | ready | -
 
-Read `app/api/traffic/shared.ts` and `docs/traffic-cache.md`. Design a low-volume procedure for an authorized operator. No configuration changes or production calls.
+Start from the local-only results in `docs/experiments/redis-local.md`. Read `app/api/traffic/shared.ts` and `docs/traffic-cache.md`. Design a low-volume procedure for an authorized operator. No configuration changes or production calls.
 
 Own: docs/traffic-verification.md
 - [ ] Distinguish CDN, process and shared-store hits using instance evidence, Redis metrics and preserved timestamps.
@@ -85,7 +85,7 @@ Own: docs/product/taxi.md
 ## SEC-009 Validate a scripted taxi route
 P1 | feature | taxi | M | medium | proposed | SEC-008
 
-Implement the accepted contract in pure TypeScript. Compare a student's ordered route and stops with scripted expectations. Keep rendering, live data and saved lesson changes out of scope.
+After acceptance of SEC-008, implement the contract in `docs/product/taxi.md` in pure TypeScript. Compare a student's ordered route and stops with scripted expectations. Keep rendering, live data and saved lesson changes out of scope.
 
 Own: lib/practice/taxi
 - [ ] Test an exact route, an omitted segment, a wrong turn, missing stop, unscripted crossing, ambiguous branch and partial response.
@@ -95,7 +95,7 @@ Own: lib/practice/taxi
 ## SEC-010 Draw a simulated taxi route
 P1 | feature | taxi | L | medium | proposed | SEC-008
 
-Build the interactive diagram against the accepted contract with local fixtures. Keep navigation, validation and the existing lesson untouched until integration.
+After acceptance of SEC-008, build the interactive diagram against `docs/product/taxi.md` with local fixtures. Keep navigation, validation and the existing lesson untouched until integration.
 
 Own: app/practice/taxi/Diagram.tsx app/practice/taxi/controls.tsx app/practice/taxi/diagram.module.css
 - [ ] Support pointer and keyboard selection, undo, reset and explicit stop markers. Provide a readable ordered text equivalent.
@@ -105,7 +105,7 @@ Own: app/practice/taxi/Diagram.tsx app/practice/taxi/controls.tsx app/practice/t
 ## SEC-011 Connect taxi practice and feedback
 P1 | feature | taxi | M | medium | proposed | SEC-009 SEC-010
 
-Integrate the accepted diagram and validator as one discoverable practice exercise. Follow `app/practice/page.tsx` and `tests/practice-home.spec.ts`. Keep attempts in memory. Defer lesson timeline changes and amendments.
+Use the integration contract in `docs/product/taxi.md` to connect the accepted diagram and validator as one discoverable practice exercise. Follow `app/practice/page.tsx` and `tests/practice-home.spec.ts`. Keep attempts in memory. Defer lesson timeline changes and amendments.
 
 Own: app/practice/taxi app/practice/page.tsx tests/taxi.spec.ts tests/practice-home.spec.ts docs/providers.md
 - [ ] From Practice, attempt, compare, retry and exit. Explain the first mismatch without grading real-world ability.
@@ -115,7 +115,7 @@ Own: app/practice/taxi app/practice/page.tsx tests/taxi.spec.ts tests/practice-h
 ## SEC-012 Design a scripted radio conversation
 P1 | planning | radio | M | low | ready | -
 
-Use `components/shell/ReplyRecorder.tsx`, `readbacks.ts` and the avionics trainer as context. Propose a simulated first-contact exchange with a text fallback. No new microphone access, inference or transmission.
+Build on the first-call self-review in `app/practice/atis/` and typed exercises in `app/practice/readback/`. Review `components/practice/usePracticeVoice.ts`, `components/shell/ReplyRecorder.tsx` and the avionics trainer. Propose a simulated first-contact exchange with a text fallback. No new microphone access, inference or transmission.
 
 Own: docs/product/radio.md
 - [ ] Diagram idle, listening, responding, clarification, blocked audio, retune and exit states. Separate simulated and live capture.
@@ -125,7 +125,7 @@ Own: docs/product/radio.md
 ## SEC-013 Define how to compare readbacks
 P1 | research | radio | M | low | ready | -
 
-Investigate typed responses against fictional scripted instructions. Compare `components/shell/readbacks.ts` with `app/api/ground/instructions.ts`. Do not loosen the live verifier or submit microphone audio.
+Start with the four fictional calls and listed field alternatives in `lib/practice/readback.ts` and its tests. Identify where equivalent or ambiguous responses need additional evidence. Compare `components/shell/readbacks.ts` with `app/api/ground/instructions.ts`. Do not loosen the live verifier or submit microphone audio.
 
 Own: docs/experiments/readback-cases.md
 - [ ] Include equivalent phrasing, omitted hold, changed side, changed numbers, cancellation, similar identifiers and uncertain text.
@@ -145,7 +145,7 @@ Own: docs/product/landing-cards.md
 ## SEC-015 Audit narrow-screen practice
 P2 | quality | practice | M | low | ready | -
 
-Follow a learner from practice home through a KSQL drill, a cockpit exercise and debrief. Use synthetic inputs in an isolated browser. Report findings without redesigning screens.
+Check the current large-text navigation from `c3d209c`. Follow a learner from practice home through a KSQL drill, a cockpit exercise and debrief. Use synthetic inputs in an isolated browser. Report findings without redesigning screens.
 
 Own: docs/experiments/mobile-practice.md
 - [ ] Check 320px and tablet widths, keyboard focus, touch controls, overflow, simulation labeling and return navigation.
@@ -155,7 +155,7 @@ Own: docs/experiments/mobile-practice.md
 ## SEC-016 Investigate exercise registration
 P2 | planning | practice | S | low | ready | -
 
-Trace adding an exercise through `app/practice/page.tsx`, `lib/pageView.ts`, browser navigation and data-flow docs. Evaluate contention before proposing a refactor.
+Trace adding an exercise through `app/practice/page.tsx`, `lib/pageView.ts`, browser navigation and data-flow docs. Use the ATIS and traffic recall additions as concrete examples. Evaluate contention before proposing a refactor.
 
 Own: docs/product/registration.md
 - [ ] Compare current integration with a minimal alternative using two concurrent exercise examples. Count shared edits.
@@ -165,7 +165,7 @@ Own: docs/product/registration.md
 ## SEC-017 Audit saved practice compatibility
 P2 | quality | storage | M | low | ready | -
 
-Inspect `lib/practice/timeline.ts`, aircraft and panel stores and saved plan readers. Use fictional older and malformed records in isolated tests only.
+Inspect `lib/practice/timeline.ts`, aircraft and panel stores and saved plan readers. Include the existing conflict and failed-read checks for `components/practice/Question.tsx` in the baseline. Use fictional older and malformed records in isolated tests only.
 
 Own: docs/experiments/practice-storage.md
 - [ ] Map keys, schema versions, deletion paths, recovery behavior and references between stores.
@@ -185,7 +185,7 @@ Own: docs/experiments/latency.md
 ## SEC-019 Audit browser coverage
 P2 | quality | tooling | S | low | ready | -
 
-Compare the PR workflow with the Playwright inventory and recent changes. Evaluate selection offline. Keep workflow permissions and live services unchanged.
+Compare the PR workflow with the Playwright inventory and recent changes. Evaluate `scripts/verify.py` offline, including the radio and listening selection changes from `0845bf4`. Keep workflow permissions and live services unchanged.
 
 Own: docs/experiments/browser-coverage.md
 - [ ] List baseline, affected and extended suites. Identify unmatched files and shared components with broad impact.
