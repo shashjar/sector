@@ -44,7 +44,8 @@ class Briefs(unittest.TestCase):
         self.assertFalse(overlap(["lib/foo"], ["lib/foobar"]))
 
     def test_report_flags_disagreement_without_private_history(self):
-        tasks = load_tasks(QUEUE)
+        tasks = load_tasks("\n## SEC-001 Example\nP1 | quality | test | S | low | ready | -\n"
+                           "Context\nOwn: a\n- [ ] first\n- [ ] second")
         row = dict(title="[SEC-001] Example", state="open", labels=[{"name": "state:active"}],
                    updated_at="2026-12-20T12:00:00Z", number=1)
         records = {"SEC-001": dict(state="review", history=["private note"])}
