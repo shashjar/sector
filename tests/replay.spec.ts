@@ -34,6 +34,8 @@ test("playback speed, seeking and adjacent clips share one player and survive ne
   await first.click();
   await expect(first).toBeDisabled();
   await expect(slider).toHaveAttribute("max", "7");
+  // The new duration is visible before the replacement player starts.
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(0);
   await slider.fill("3.5");
   await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThanOrEqual(3.45);
   const fromMark = transport.getByRole("button", { name: /Play from/ });
@@ -133,6 +135,7 @@ test("a failed media decoder falls back to PCM and the playhead advances after a
 test("a listener can move, replay and clear one local start mark on a phone", async ({ page }) => {
   await page.addInitScript(() => {
     const starts: { offset: number; speed: number }[] = [];
+    const seeks: number[] = [];
     let recordings = 0;
     const create = URL.createObjectURL.bind(URL);
     URL.createObjectURL = data => {
@@ -140,12 +143,17 @@ test("a listener can move, replay and clear one local start mark on a phone", as
       return create(data);
     };
     window.Audio = class extends Audio {
+      get currentTime() { return super.currentTime; }
+      set currentTime(value: number) {
+        seeks.push(value);
+        super.currentTime = value;
+      }
       play() {
         starts.push({ offset: this.currentTime, speed: this.playbackRate });
         return super.play();
       }
     };
-    Object.defineProperty(window, "replayProbe", { get: () => ({ starts, recordings }) });
+    Object.defineProperty(window, "replayProbe", { get: () => ({ starts, recordings, seeks }) });
   });
   const probe = () => page.evaluate(() => Reflect.get(window, "replayProbe"));
   const receive = await simulatedReceiver(page);
@@ -165,12 +173,18 @@ test("a listener can move, replay and clear one local start mark on a phone", as
   await expect(mark).toBeDisabled();
   await toolbar.getByLabel("Replay speed").selectOption("0.5");
   await slider.fill("2");
+  // Starting at an offset sets currentTime even before playback advances.
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(2);
   await slider.press("Tab");
   await expect(mark).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(fromMark).toBeVisible();
   const first = await fromMark.innerText();
+  // A range fill sends both input and change. Only the requested seek should
+  // reach the player, even when the last progress tick had a different value.
   await slider.fill("9");
+  expect((await probe()).seeks).toEqual([2, 9]);
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(9);
   await toolbar.getByRole("button", { name: "Move mark to current position" }).click();
   await expect(fromMark).not.toHaveText(first);
   const label = await fromMark.innerText();

@@ -67,9 +67,11 @@ export function ReplayBar({ clips, replay }: { clips: Transmission[]; replay: Re
       </div>
       <div className="flex h-6 min-w-40 flex-1 items-center gap-2 px-1 @min-[530px]:min-w-0
         @min-[530px]:@max-[670px]:grid @min-[530px]:@max-[670px]:h-8 @min-[530px]:@max-[670px]:grid-rows-[20px_12px] @min-[530px]:@max-[670px]:gap-0">
+        {/* React onChange also handles the range's final change event, which can
+            carry the previous progress tick and undo the listener’s seek. */}
         <input aria-label="Seek within clip" type="range" min="0" max={clip.durationSec} step={0.05}
           value={time} aria-valuetext={`${time.toFixed(1)} of ${clip.durationSec.toFixed(1)} seconds`}
-          onChange={(event) => replay.seek(clip, event.currentTarget.valueAsNumber)}
+          onInput={(event) => replay.seek(clip, event.currentTarget.valueAsNumber)}
           className="h-6 w-full min-w-0 flex-1 cursor-pointer accent-accent" />
         <span className="tnum min-w-16 text-right text-[0.7rem] text-text-dim @min-[530px]:@max-[670px]:text-center">{time.toFixed(1)} / {clip.durationSec.toFixed(1)}s</span>
       </div>
