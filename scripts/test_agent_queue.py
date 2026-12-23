@@ -115,6 +115,28 @@ class Dispatch(unittest.TestCase):
             self.assertEqual(result.returncode == 0, success, result.stderr + result.stdout)
         return result
 
+    def test_reviewed_work_survives_a_fresh_clone(self):
+        path = self.root / "docs/agents/queue.md"
+        path.write_text(path.read_text().replace("low | ready", "low | owner", 1))
+        self.assertIn("SEC-001", self.cli("digest").stdout)
+        self.assertIn("SEC-004", self.cli("next").stdout)
+        self.cli("claim", "SEC-001", "--by", "a", success=False)
+        self.cli("revise", "SEC-001", "--by", "b", "--note", "revisit", success=False)
+        self.assertFalse((self.root / ".sector/state.json").exists())
+        self.cli("accept", "SEC-001", "--by", "owner", "--owner-decision", "--note", "accepted")
+        self.assertIn("SEC-002", self.cli("next").stdout)
+
+    def test_done_prerequisite_does_not_need_private_history(self):
+        path = self.root / "docs/agents/queue.md"
+        path.write_text(path.read_text().replace("low | ready", "low | done", 1))
+        self.assertIn("SEC-002", self.cli("next").stdout)
+
+    def test_pending_review_cap_is_visible_without_a_ledger(self):
+        path = self.root / "docs/agents/queue.md"
+        path.write_text(path.read_text().replace("low | ready", "low | owner", 5))
+        self.assertIn("Review queue full", self.cli("status").stdout)
+        self.assertIn("Review queue full", self.cli("claim", "--by", "a", success=False).stderr)
+
     def test_simultaneous_claim(self):
         with ThreadPoolExecutor(3) as pool:
             results = list(pool.map(lambda who: self.cli("claim", "SEC-001", "--by", who, success=None), "abc"))

@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import sys
 
-from agent_queue import load_tasks, primary, transaction
+from agent_queue import load_tasks, primary, state_of, transaction
 from publish_queue import REPO
 
 
@@ -58,7 +58,7 @@ def report(tasks, records, rows, today, local=True):
         if task["priority"] not in labels:
             checks.append("priority changed")
         if local:
-            expected = records.get(key, {}).get("state", task["initial"])
+            expected = state_of(key, tasks, records)
             if state != expected and (expected, state) != ("done", "closed"):
                 checks.append("local " + expected)
         url = f'https://github.com/{REPO}/issues/{item["number"]}'

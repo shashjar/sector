@@ -41,7 +41,7 @@ This claims the task, creates a sibling worktree and prints its path, branch, ba
 - For a read-only investigation or an already isolated checkout use `npm run agent:claim -- SEC-005 --by codex-traffic-1`. To prepare a worktree later, use start with the same ID and session. Never run two workers under one session name.
 - Three active assignments and five pending reviews are the local ceilings. Shift capacity to review before accumulating more. A practical opening mix is SEC-001 research, SEC-008 design and SEC-007 verification.
 - The primary checkout's ignored `.sector/state.json` holds private session history. A local lock serializes writes across linked worktrees. This is coordination among trusted sessions, not authentication. Retain the state file when cleaning caches. Separate clones do not share it.
-- The brief's final metadata fields are **initial** state and dependency IDs. Use status for the current state. Reserve exact paths or directory prefixes after `Own:`. Keep IDs stable. Scope or priority edits belong in a reviewed planning change on the primary checkout.
+- The last two fields are the published baseline and dependency IDs. Record stable transitions in the brief (proposed, ready, owner or done). Local reservations and history take precedence in the primary checkout. A fresh clone honors the published baseline, including pending reviews and completed prerequisites. The primary dispatcher handles revisions using the original worker history. Reserve exact paths or directory prefixes after `Own:`. Keep IDs stable. Scope or priority edits belong in a reviewed planning change on the primary checkout.
 
 ## While working
 

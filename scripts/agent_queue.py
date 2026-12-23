@@ -31,10 +31,10 @@ def load_tasks(source):
                 or role not in ("feature", "fix", "research", "planning", "quality")
                 or size not in ("XS", "S", "M", "L") or not re.fullmatch(r"[a-z][a-z0-9-]*", area)
                 or risk not in ("low", "medium", "high", "restricted")
-                or state not in ("proposed", "ready") or (state == "ready" and risk == "restricted")
+                or state not in ("proposed", "ready", "owner", "done") or (state == "ready" and risk == "restricted")
                 or any(Path(p).is_absolute() or ".." in Path(p).parts for line in paths for p in line.split())
                 or len(paths) != 1 or not paths[0].split() or "\nOwn: " not in body
-                or len(re.findall(r"^- \[ \] \S", body, re.M)) < 2):
+                or len(re.findall(r"^- \[[ x]\] \S", body, re.M)) < 2):
             raise ValueError(f"Invalid or duplicate task {key}")
         tasks[key] = dict(title=title, fields=fields, priority=priority, role=role, area=area,
                           initial=state, paths=paths[0].split(), body=body.strip(),
@@ -78,14 +78,23 @@ def overlap(left, right):
                for a in map(Path, left) for b in map(Path, right))
 
 
+def state_of(key, tasks, records):
+    return records.get(key, {}).get("state", tasks[key]["initial"])
+
+
+def review_full(tasks, records):
+    return sum(state_of(k, tasks, records) in ("review", "owner") for k in tasks) >= 5
+
+
 def reason(key, tasks, records):
     task = tasks[key]
     for dep in task["needs"]:
-        if records.get(dep, {}).get("state") != "done":
+        if state_of(dep, tasks, records) != "done":
             return "needs " + dep
-    for other, record in records.items():
-        if other != key and record["state"] in ("active", "review", "owner", "blocked"):
-            if overlap(task["paths"], record["paths"]):
+    for other in tasks:
+        if other != key and state_of(other, tasks, records) in ("active", "review", "owner", "blocked"):
+            reserved = records.get(other, {}).get("paths", tasks[other]["paths"])
+            if overlap(task["paths"], reserved):
                 return "overlap " + other
     return ""
 
@@ -114,7 +123,7 @@ def claim(args, root, key, tasks, records, eligible):
             raise ValueError(f"{key} unavailable ({current}) " + reason(key, tasks, records))
         if sum(r["state"] == "active" for r in records.values()) >= 3:
             raise ValueError("Three active tasks. Finish one before dispatching more.")
-        if sum(r["state"] in ("review", "owner") for r in records.values()) >= 5:
+        if review_full(tasks, records):
             raise ValueError("Review queue full. Review pending handoffs first.")
         ports = {r.get("port") for r in records.values() if r is not record and
                  (r["state"] == "active" or (r.get("path") and Path(r["path"]).exists()))}
@@ -150,7 +159,7 @@ def dispatch(args):
         raise ValueError("Supply --by with a unique session name")
     with transaction(folder, action in ("status", "digest", "show", "next")) as records:
         def state(k):
-            return records.get(k, {}).get("state", tasks[k]["initial"])
+            return state_of(k, tasks, records)
 
         def eligible(k):
             return (state(k) == "ready" and not reason(k, tasks, records)
@@ -165,8 +174,13 @@ def dispatch(args):
                 print(f'{k}  {task["priority"]}  {state(k):9} {task["role"]:9} {task["title"]}',
                       why or row.get("owner", ""))
                 if action == "digest":
-                    print(row["updated"], row["history"][-1]["note"], row.get("branch", ""))
-            print(sum(eligible(k) for k in tasks), "eligible")
+                    if row.get("history"):
+                        print(row["updated"], row["history"][-1]["note"], row.get("branch", ""))
+                    else:
+                        print("See the linked issue and PROGRESS.md for the published handoff.")
+            print(sum(eligible(k) for k in tasks), "eligible by scope and dependencies")
+            if review_full(tasks, records):
+                print("Review queue full. Resolve pending reviews before claiming new work.")
             return
         if action in ("next", "claim", "start") and not key:
             key = next((k for k in tasks if eligible(k)), None)
@@ -176,6 +190,8 @@ def dispatch(args):
             raise ValueError("Supply a task ID")
         task = tasks[key]
         if action in ("show", "next"):
+            if action == "next" and review_full(tasks, records):
+                print("Review queue full. Preview only until a review is resolved.")
             show(key, task, records.get(key, {}))
             return
         record = records.setdefault(key, {"state": task["initial"]})
@@ -200,6 +216,8 @@ def dispatch(args):
             raise ValueError(f"{action} requires {allowed} and --note with evidence or rationale")
         if action in ("checkpoint", "release", "block", "handoff") and actor != record.get("owner"):
             raise ValueError("Only the claiming session can change this assignment")
+        if action == "revise" and not record.get("owner"):
+            raise ValueError("Revise from the original dispatcher with the worker history.")
         if action in ("review", "revise") and any(
                 h["actor"] == actor and h["state"] == "review" for h in record["history"]):
             raise ValueError("Independent review required")
