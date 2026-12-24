@@ -593,7 +593,7 @@ Own: lib/practice/flight/systems
 - [x] Replay the same inputs after reset and across pause. Attach focused Vitest results and a timestamped state trace identifying omitted systems.
 
 ## SEC-052 Resume an interrupted cockpit flow
-P2 | feature | practice | M | medium | proposed | SEC-035 SEC-040
+P2 | feature | practice | M | medium | ready | SEC-035 SEC-040
 
 Extend the interruption idea in `lib/practice/flows.ts` with a reusable checklist and recall component for the fictional trainer. Accept snapshots and authored items, distinguishing observed settings from learner confirmations. Keep personal sheets, storage and the flight shell separate.
 
@@ -629,7 +629,7 @@ Own: lib/practice/flight/projection app/practice/flight/outside
 - [x] Exercise keyboard and touch look controls, resize and reduced motion. Attach projection tests, phone and desktop captures and measured rendering cost for a repeatable approach.
 
 ## SEC-055 Steer, brake and stop on the surface
-P2 | feature | taxi | M | high | proposed | SEC-034 SEC-051
+P2 | feature | taxi | M | high | ready | SEC-034 SEC-051
 
 The diagram in `app/practice/taxi/Diagram.tsx` traces a route without modeling motion. Build a pure ground step for the fictional trainer from engine output, steering, speed, braking and fixed ticks. Expose position, heading, footprint and wheel contact through rollout speeds. Keep route evaluation and liftoff separate.
 
