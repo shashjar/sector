@@ -449,7 +449,7 @@ Own: lib/practice/flight/weather
 - [ ] Verify cardinal directions, north wrap, zero versus unknown, gust bounds, midnight and a mid-call update. Check expected drift and sock direction against independent hand calculations.
 
 ## SEC-040 Open an isolated flight rehearsal and leave it cleanly
-P1 | feature | practice | M | high | proposed | SEC-031 SEC-033 SEC-037
+P1 | feature | practice | M | high | ready | SEC-031 SEC-033 SEC-037
 
 Create an opt-in review route at /practice/flight with an inert parked fixture and named slots for Radio, view, panel, coach, voice and review. Provide an empty Radio entry for SEC-044 to replace, plus a test-only component mount with no public fixture URL. Follow the taxi preview pattern with a separate default-off switch. Leave public navigation alone.
 
