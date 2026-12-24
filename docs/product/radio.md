@@ -55,3 +55,21 @@ On retry, open with “Alder Bend Ground, Skyhawk 734KT, West ramp, request taxi
 - **Optional speech.** Follow [local playback](../../components/practice/usePracticeVoice.ts) in SEC-075. Speak only eligible fixed script phrases after opt-in. Missing voice, failure or timeout leaves received text intact. Stop on pause, interruption, retune or exit. A late callback cannot change the conversation. SEC-076 private replay and SEC-077 recognition research are separate. [Recognition](flight-queue.md#make-voice-optional) remains disabled. Only deliberately submitted text enters this exchange. Keep student words out of synthesis.
 
 All calls are fictional drafts. The [existing references](taxi.md#release-checks) and readback drill cite FAA AIM Change 3, July 9, 2026, §4-2 for radio procedures, §4-3-18 for taxi and §4-4-7 for readbacks. Recheck applicable editions, wording and corrections with an instructor before release. No operational clearance or proficiency assessment.
+
+## What the typed radio hears
+
+[SEC-041](../../lib/practice/flight/calls.ts) reads one submitted turn of up to 1,000 UTF-16 code units. Each field and uncertainty points back into the original text. The exercise passes the speaker role separately. The grammar has no expected answer. These examples cover the fictional ground exchange and the [four short exercises](../../lib/practice/readback.ts).
+
+| Detail | Words heard | Interpretation | Leave unresolved |
+| --- | --- | --- | --- |
+| Runway and side | Hold short of two eight right | Hold short 28R | 28L or 28R, two eight Romeo |
+| Taxiway | Via Alpha and Bravo | A then B | Via Alpha or Bravo |
+| Heading | Right heading zero eight zero | Right, 080° | Heading 80 |
+| Altitude | Climb and maintain four thousand | Climb, 4,000 ft | Maintain 180, climb 4000 ft/min |
+| Frequency | Contact Birch Tower one one eight point six fife | Contact Birch Tower, 118.650 MHz | Contact Tower 11865 |
+| Transponder | Squawk zero four six two | Code 0462 | Squawk 462 |
+| ATIS | Information Echo | E | Information Echo or Foxtrot |
+
+With “hold short 28L, correction 28R”, keep the original field marked superseded. A new verb such as “taxi to” cannot inherit a crossing. Inspect **all** issues, the speaker, addressee, channel and intent before comparing the remaining fields against the current delivered revision. A partial identifier, an unexpected place, a question or an inability cannot acknowledge an instruction. A missing position can invite “say position.” A place the parser does not recognize needs clarification.
+
+Only the three-digit, two-letter fictional registrations are in scope. A successful parse alone cannot change simulated authority or establish correct phraseology. Preserve unsupported wording for the learner to inspect. Keep live transcript matching separate.

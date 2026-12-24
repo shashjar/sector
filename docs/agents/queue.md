@@ -461,16 +461,16 @@ Own: tests/flight-fixture app/practice/flight/Radio.tsx app/practice/flight/page
 - [ ] Verify gated 404 and opt-in entry with keyboard, touch, 200% text and 320 px. Repeated mount, hide, resume and exit must leave no timer or private response active. Preserve KSQL and taxi routes.
 
 ## SEC-041 Identify who called and what they meant
-P1 | feature | radio | M | medium | ready | SEC-013 SEC-033
+P1 | feature | radio | M | medium | done | SEC-013 SEC-033
 
 A student hears a similar registration on Ground. Turn a complete typed transmission into a structured call using SEC-013 examples and `lib/practice/readback.test.ts`. Use a bounded vocabulary and local synthetic text only. Leave live matching untouched.
 
 In the [first call](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#prove-the-conversation-first), distinguish a missing position from an unrecognized one so Ground can ask for the right clarification.
 
 Own: lib/practice/flight/calls.ts lib/practice/flight/calls.test.ts
-- [ ] Preserve original words and evidence spans alongside speaker, addressee, station, intent and ordered fields. Distinguish request, instruction, readback, report, correction, clarification and inability.
-- [ ] Test N246SP against N264SP, a clipped suffix, a question and conflicting numbers. Keep unresolved fields explicit. Never complete a call from the expected answer.
-- [ ] Run focused Vitest and publish a fixture table showing accepted equivalents and withheld interpretations for runway side, taxiway, heading, altitude, frequency, squawk and ATIS code. Preserve leading zeroes and units.
+- [x] Preserve original words and evidence spans alongside speaker, addressee, station, intent and ordered fields. Distinguish request, instruction, readback, report, correction, clarification and inability.
+- [x] Test N246SP against N264SP, a clipped suffix, a question and conflicting numbers. Keep unresolved fields explicit. Never complete a call from the expected answer.
+- [x] Run focused Vitest and publish a fixture table showing accepted equivalents and withheld interpretations for runway side, taxiway, heading, altitude, frequency, squawk and ATIS code. Preserve leading zeroes and units.
 
 ## SEC-042 Track exactly what the simulated controller authorized
 P1 | feature | radio | L | high | proposed | SEC-032 SEC-041
