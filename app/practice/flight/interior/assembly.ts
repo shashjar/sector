@@ -19,6 +19,10 @@ export function installCabin(scene: Scene) {
   light.position.set(-0.8, 1, 0.45);
   scene.add(interior.group, controls.group, ambient, light);
   return {
+    sameHardware(next: DeckFrame) {
+      const before = previous?.controls;
+      return !!before && (Object.keys(before) as (keyof typeof before)[]).every(key => before[key] === next.controls[key]);
+    },
     update(seat: DeckFrame) {
       if (previous?.controls !== seat.controls) controls.update(seat.controls);
       if (previous?.indications !== seat.indications) instruments.update(seat.indications);

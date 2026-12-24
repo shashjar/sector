@@ -1,0 +1,91 @@
+import { useEffect, useRef, type PointerEvent, type KeyboardEvent, type ReactNode } from "react";
+import { contact, type Contact } from "@/lib/practice/flight/reach/contact";
+import type { lowerControls } from "@/lib/practice/flight/interior/inspection";
+import type { useGaze } from "../outside/controls";
+import type { mountSeat } from "../outside/renderer";
+
+export type Place = (typeof lowerControls)[number]["id"];
+type CanvasEvent = PointerEvent<HTMLCanvasElement>;
+type Probe = ReturnType<typeof mountSeat>["surface"];
+export type Reach = {
+  look: number;
+  close: () => void;
+  start: (event: CanvasEvent, hit: Contact | "waiting", again: (x: number, y: number) => Contact | null) => void;
+  dock: (view: (place: Place) => void, tools?: ReactNode) => ReactNode;
+  fallback: ReactNode;
+};
+
+export function ReachDock({ reach, inspect, tools }: { reach: Reach; inspect: (place: Place) => void; tools?: ReactNode }) {
+  return reach.dock(inspect, tools);
+}
+
+/** Reserve each pointer for its first use. A glance cannot become a switch
+ * press, nor can a second finger pan out from under a control in motion. */
+export function useSurface(
+  gaze: ReturnType<typeof useGaze>, reach: Reach | undefined, probe: Probe, signal?: AbortSignal,
+) {
+  const hands = useRef(new Set<number>());
+  const head = useRef<number | null>(null);
+  useEffect(() => {
+    const held = hands.current;
+    const clear = () => { held.clear(); head.current = null; };
+    signal?.addEventListener("abort", clear);
+    window.addEventListener("blur", clear);
+    return () => {
+      clear();
+      signal?.removeEventListener("abort", clear);
+      window.removeEventListener("blur", clear);
+    };
+  }, [signal]);
+
+  function contactAt(x: number, y: number) {
+    const nearest = probe(x, y);
+    if (!nearest || nearest === "waiting") return nearest;
+    const { hit, camera, area, origin } = nearest;
+    return contact(hit, camera, area, origin);
+  }
+  function release(event: CanvasEvent) {
+    hands.current.delete(event.pointerId);
+    if (head.current !== event.pointerId) return;
+    head.current = null;
+    gaze.onPointerCancel();
+  }
+  if (!reach) return gaze;
+  return {
+    ...gaze,
+    onPointerDown(event: CanvasEvent) {
+      if (head.current !== null || event.button !== 0 || event.defaultPrevented || event.metaKey
+        || event.ctrlKey || event.altKey || signal?.aborted) return;
+      const hit = contactAt(event.clientX, event.clientY);
+      if (hit) {
+        reach.start(event, hit, (x, y) => {
+          const current = contactAt(x, y);
+          return current === "waiting" ? null : current;
+        });
+        event.preventDefault();
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) hands.current.add(event.pointerId);
+      } else if (!hands.current.size) {
+        gaze.onPointerDown(event);
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) head.current = event.pointerId;
+      }
+    },
+    onPointerMove(event: CanvasEvent) {
+      if (head.current === event.pointerId) gaze.onPointerMove(event);
+    },
+    onPointerUp(event: CanvasEvent) {
+      if (head.current === event.pointerId) gaze.onPointerUp(event);
+      release(event);
+    },
+    onPointerCancel: release,
+    onLostPointerCapture: release,
+    onBlur() {
+      head.current = null;
+      gaze.onBlur();
+    },
+    onKeyDown(event: KeyboardEvent<HTMLCanvasElement>) {
+      if (!hands.current.size) gaze.onKeyDown(event);
+      else if (!event.altKey && !event.metaKey && !event.ctrlKey
+        && /^(Arrow(Up|Down|Right|Left)|Home|PageUp|PageDown|Escape)$/.test(event.key)) event.preventDefault();
+    },
+  };
+}

@@ -1,5 +1,6 @@
 import { BoxGeometry, CapsuleGeometry, ExtrudeGeometry, Group, LatheGeometry, MathUtils, Shape, TorusGeometry, Vector2 } from "three";
 import type { PhysicalControls } from "@/lib/practice/flight/interior/seat";
+import type { Hardware } from "@/lib/practice/flight/reach/contact";
 import { Casting, freeGeometry, satin } from "./metalwork";
 
 const rubber = 0x151a1e, ebony = 0x252b2e, satinBlack = 0x373e43;
@@ -143,7 +144,17 @@ export function createHardware() {
   valve.drum(steel, 0.009, 0.016, [0, 0, 0], "y");
   valve.box(red, [0.012, 0.011, 0.028], [0, 0.004, -0.014], 0.002);
   const fuel = valve.join(group, finish, "Fuel selector", [0.08, 0.72, -0.20]);
-  fixed.join(group, finish, "Control mounts");
+  const mounts = fixed.join(group, finish, "Control mounts");
+
+  // Only the exact solid hit is eligible. In particular the thumb switch
+  // is a child of the wheel, but moving either one must not claim the other.
+  const targets: Record<Exclude<Hardware, "fixed">, typeof wheel> = {
+    yoke: wheel, transmit: ptt, leftPedal: pedals[0], rightPedal: pedals[1],
+    battery: rockers[0].mesh, alternator: rockers[1].mesh, avionics: rockers[2].mesh,
+    ignition: key, parkingBrake: parking, throttle, mixture, flapsDeg: flap, trim, fuelValve: fuel,
+  };
+  for (const [id, mesh] of Object.entries(targets)) mesh.userData.control = id;
+  for (const mesh of [mounts, shaft, trimIndex]) mesh.userData.control = "fixed";
 
   function update(c: PhysicalControls) {
     const forward = 0.33 - 0.06 * c.pitch;

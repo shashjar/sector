@@ -100,6 +100,16 @@ Use the [seated fixture](interior.tsx) through the same private mount. Run `npm 
 
 All meshes, scale markings, placards and synthetic examples are authored in this repository. No member aircraft imagery, manufacturer artwork, external texture requests or copied procedures are involved. The private entry bundles Three.js under its MIT license. The in-memory browser fixture including React was about 251 kB compressed, about 37 kB above the exterior fixture. It loads on private mount and adds no graphics import to the short radio exercise.
 
+### Reach for a control
+
+The [stationary bench](reach.tsx) connects the same seated view to [physical gestures and keyboard controls](../../app/practice/flight/reach/README.md). Run `npm run test:browser -- tests/flight-reach.spec.ts --workers=1` with a local build.
+
+1. Choose **Cold**, enter and resume. Inspect **Switches**. Try pressing the upper face of a rocker, then its neighbor. Compare the selected position and bus state separately.
+2. The yoke can obscure the ignition. Lean to the right before turning the key. Cancel the hold or switch to typing. Resume must leave the starter released.
+3. In **Ready**, hold rudder and brake with separate contacts. Return to the scan. Compare the flap lever with the indication while power is interrupted. Check **Text view** for the nonvisual alternative.
+
+The airplane stays at the ramp regardless of throttle. These are isolated mechanical checks with illustrative instrument responses. The thumb switch cannot send a call.
+
 ### Measurement limits
 
 Alternate **Approach** and **Bank** for four warmups then 20 samples per size at pixel ratio 1. Count draw calls and triangles in the shared outside and cabin passes. Time the rendering callback, then run separately with a one-pixel WebGL readback at the end of each draw. The latter forces completion and stalls the pipeline. Values vary with system load.

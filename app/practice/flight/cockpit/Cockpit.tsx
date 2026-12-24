@@ -21,7 +21,7 @@ const separator = "space-y-1.5 border-t border-border pt-3";
 const look = { ...keys, ArrowLeft: keys.q, ArrowRight: keys.e };
 const flaps = (value: 0 | 10 | 20): Actuation => ({ kind: "set", control: "flapsDeg", value });
 
-function LowerPanel({ input, seat }: { input: Binding; seat: CockpitSeat }) {
+export function LowerPanel({ input, seat }: { input: Binding; seat: CockpitSeat }) {
   const c = seat.controls;
   const detents = {
     ...keys, ArrowUp: flaps(c.flapsDeg === 20 ? 10 : 0), ArrowDown: flaps(c.flapsDeg === 0 ? 10 : 20),

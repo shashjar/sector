@@ -32,7 +32,7 @@ for (const name of ["B", "C", "D", "E"] as const) {
   cues.push([[...point, field.signs.centerHeightM], field.signs.widthM, 1, "a yellow sign", "Taxiway " + name, facingTrueDeg]);
 }
 
-export function firstSolid(cabin: PerspectiveCamera, shell: Object3D, ndc: Vector2, range = Infinity) {
+export function firstSurface(cabin: PerspectiveCamera, shell: Object3D, ndc: Vector2, range = Infinity) {
   const ray = new Raycaster();
   ray.setFromCamera(ndc, cabin);
   // Raycaster bounds are slant distances, not camera-space depth.
@@ -42,9 +42,13 @@ export function firstSolid(cabin: PerspectiveCamera, shell: Object3D, ndc: Vecto
   for (const hit of ray.intersectObject(shell)) {
     let node: Object3D | null = hit.object;
     while (node && node.visible && !node.userData.transparent) node = node.parent;
-    if (!node) return hit.object;
+    if (!node) return hit;
   }
   return null;
+}
+
+export function firstSolid(cabin: PerspectiveCamera, shell: Object3D, ndc: Vector2, range = Infinity) {
+  return firstSurface(cabin, shell, ndc, range)?.object ?? null;
 }
 
 export function visibleCue(

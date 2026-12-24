@@ -14,10 +14,13 @@ type Host = Readonly<{
 type Shortcuts = Readonly<Record<string, Actuation | "pause">>;
 type Projection = Readonly<{
   drag?: (event: PointerEvent) => readonly Actuation[];
+  /** A physical latch starts exactly at the shown setting. Grab without
+   * resubmitting it, then send each new position once until released. */
+  atRest?: boolean;
   /** For taps on a shared surface, test the original pick again at release. */
   sameTarget?: (event: PointerEvent) => boolean;
 }>;
-type Pointer = Projection & { target: HTMLElement; origin: Origin };
+type Pointer = Projection & { target: HTMLElement; origin: Origin; last?: Actuation };
 const editing = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role=textbox], [role=combobox]';
 const modal = 'dialog[open], [aria-modal=true]:not(dialog, [hidden])';
 
@@ -95,18 +98,27 @@ function attach(host: () => Host) {
       pause();
       return;
     }
+    const last = projection.atRest && projection.drag && actions.length === 1 && actions[0].kind === "set"
+      ? actions[0] : undefined;
     pointers.set(event.pointerId, {
-      origin, target, drag: projection.drag, sameTarget: tap ? projection.sameTarget : undefined,
+      origin, target, last, drag: projection.drag, sameTarget: tap ? projection.sameTarget : undefined,
     });
-    accept(result);
+    accept(last ? { ...result, frame: null } : result);
   }
   window.addEventListener("pointermove", event => {
     const p = pointers.get(event.pointerId);
     if (!p) return;
     if (!(event.buttons & 1) || !p.target.isConnected) return pause();
     if (p.drag && available()) {
-      const result = move(captures, p.origin, p.drag(event));
+      const next = p.drag(event);
+      const result = move(captures, p.origin, next);
       if (!result) return pause();
+      if (p.last) {
+        const a = next[0];
+        if ("value" in a && "value" in p.last && a.kind === p.last.kind
+          && a.control === p.last.control && a.value === p.last.value) return;
+        p.last = a;
+      }
       accept(result);
     }
   }, events);

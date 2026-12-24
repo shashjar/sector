@@ -1,7 +1,7 @@
 import { Mesh, PerspectiveCamera, Scene, Vector2, WebGLRenderer } from "three";
 import { setCabinCamera, setCamera, viewport, type Look, type Pose, type Viewport } from "@/lib/practice/flight/projection";
 import { sightLimit, type Weather } from "@/lib/practice/flight/weather";
-import { describe, firstSolid } from "./describe";
+import { describe, firstSurface } from "./describe";
 import { createShell } from "./shell";
 import { createOutside } from "./world";
 
@@ -14,7 +14,7 @@ export type SeatFrame = Readonly<{
   focalPx?: number;
 }>;
 export type SeatReading = { text: string; visible: boolean; review: boolean };
-type Interior<T> = { update: (frame: T) => void; dispose: () => void };
+type Interior<T> = { update: (frame: T) => void; dispose: () => void; sameHardware?: (next: T) => boolean };
 
 // One canvas and one shell. Draw the field first. Keep the same eye and
 // lens when resetting depth for nearby hardware, even during inspection.
@@ -55,6 +55,7 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
   let pending: number | undefined;
   let snapshot: T | undefined;
   let drawn: Viewport | undefined;
+  let lens: SeatFrame | undefined;
   function render() {
     pending = undefined;
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -83,6 +84,7 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
         instruments?.update(snapshot);
         renderer.render(interior, cabin);
         drawn = area;
+        lens = snapshot;
       } catch {
         disabled = true;
       }
@@ -102,29 +104,39 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
   const observer = new ResizeObserver(schedule);
   observer.observe(canvas);
   canvas.addEventListener("webglcontextlost", lost);
+  function surface(clientX: number, clientY: number) {
+    if (!drawn || disabled || !instruments) return "waiting" as const;
+    // A pending needle refresh alone cannot move a switch under the pilot's
+    // hand. A changed lens, moving hardware or a resize invalidates the pick.
+    if (pending !== undefined && (!snapshot || lens?.look !== snapshot.look
+      || lens.focalPx !== snapshot.focalPx || lens.magnification !== snapshot.magnification
+      || !instruments.sameHardware?.(snapshot))) return "waiting" as const;
+    const rect = canvas.getBoundingClientRect();
+    if (canvas.clientWidth !== drawn.width + 2 * drawn.left || canvas.clientHeight !== drawn.height + 2 * drawn.top) {
+      return "waiting" as const;
+    }
+    const x = (clientX - rect.left - drawn.left) / drawn.width;
+    const y = (clientY - rect.top - drawn.top) / drawn.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return null;
+    const hit = firstSurface(cabin, interior, new Vector2(2 * x - 1, 1 - 2 * y));
+    return hit && { hit, camera: cabin, area: drawn, origin: { x: rect.left, y: rect.top } };
+  }
   return {
     show(frame: T) {
       if (disposed) return;
       snapshot = frame;
       schedule();
     },
-    // Inspect the first solid in the last committed image. Do not pick through
-    // a post, a yoke or a stale frame waiting for resize.
+    surface,
     pick(clientX: number, clientY: number) {
-      if (!drawn || disabled || pending !== undefined || !instruments) return null;
-      const rect = canvas.getBoundingClientRect();
-      const x = (clientX - rect.left - drawn.left) / drawn.width;
-      const y = (clientY - rect.top - drawn.top) / drawn.height;
-      if (x < 0 || x > 1 || y < 0 || y > 1) return null;
-      if (canvas.clientWidth !== drawn.width + 2 * drawn.left || canvas.clientHeight !== drawn.height + 2 * drawn.top) {
-        return null;
-      }
-      return firstSolid(cabin, interior, new Vector2(2 * x - 1, 1 - 2 * y));
+      const found = surface(clientX, clientY);
+      return found && found !== "waiting" ? found.hit.object : null;
     },
     dispose() {
       if (disposed) return;
       disabled = disposed = true;
       snapshot = undefined;
+      lens = undefined;
       if (pending !== undefined) cancelAnimationFrame(pending);
       canvas.removeEventListener("webglcontextlost", lost);
       observer.disconnect();

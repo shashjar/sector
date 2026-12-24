@@ -65,6 +65,25 @@ describe("ownership and ordered release", () => {
 });
 
 describe("physical travel and discrete controls", () => {
+  it("retains the key owner across RUN and spring START and releases only at the spring", () => {
+    const origin = touch(4);
+    const run = { kind: "set", control: "ignition", value: "run" } as const;
+    const keyIn = engage([], origin, [run])!;
+    const held = move(keyIn.captures, origin, [hold("start")])!;
+    expect(engage(held.captures, key("Space"), [run])).toBeNull();
+    expect(move(held.captures, touch(4), [run])).toBeNull();
+    expect(move(held.captures, origin, [hold("transmit")])).toBeNull();
+    expect(move(held.captures, origin, [battery])).toBeNull();
+    expect(release(held.captures, origin, false)?.frame?.actions).toEqual([{ kind: "release", control: "start" }]);
+    expect(engage(held.captures, touch(5), [{ kind: "neutral" }])?.frame?.actions).toEqual([
+      { kind: "release", control: "start" }, { kind: "neutral" },
+    ]);
+    const latched = move(held.captures, origin, [run])!;
+    expect(engage(latched.captures, key("Space"), [hold("start")])).toBeNull();
+    expect(release(latched.captures, origin)?.frame).toBeNull();
+    expect(release(keyIn.captures, origin)?.frame).toBeNull();
+  });
+
   it("latches only on a completed tap and permits a fresh owner after cancellation", () => {
     const a = touch(1);
     const waiting = engage([], a, [battery], true)!;

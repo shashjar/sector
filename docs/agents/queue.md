@@ -1213,14 +1213,14 @@ Own: app/practice/flight/interior lib/practice/flight/interior tests/flight-inte
 - [x] Compare sanitized desktop and small-screen captures against the reference plan. Record frame cost, loading, asset rights and cleanup. Exercise reduced motion, graphics loss and a usable alternate representation without losing the session.
 
 ## SEC-104 Manipulate physical controls where they sit
-P2 | feature | practice | L | high | ready | SEC-053 SEC-103
+P2 | feature | practice | L | high | done | SEC-053 SEC-103
 
 Bind the trainer’s existing actions to the [visible cockpit geometry](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#one-place-to-look-and-reach). A student should rehearse reach, direction and confirmation without opening a separate control dashboard.
 
 Own: app/practice/flight/reach lib/practice/flight/reach tests/flight-reach.spec.ts
-- [ ] Map discrete positions, spring return, rotary detents and continuous travel to supported switches, starter, throttle, mixture, flaps, trim, yoke, pedals and brakes. Reflect actual setting and motion independently of powered indications.
-- [ ] Check picking and focus from different eye positions, an obscured switch, a drag off the control and an interrupted hold. Prevent nearby controls, camera gestures and text entry from stealing a flight input.
-- [ ] Rehearse a flow by pointer, keyboard and touch with hints off. Compare command traces with accessible equivalents, verify handover and demonstrate feedback for unavailable controls. Record limits of physical rehearsal.
+- [x] Map discrete positions, spring return, rotary detents and continuous travel to supported switches, starter, throttle, mixture, flaps, trim, yoke, pedals and brakes. Reflect actual setting and motion independently of powered indications.
+- [x] Check picking and focus from different eye positions, an obscured switch, a drag off the control and an interrupted hold. Prevent nearby controls, camera gestures and text entry from stealing a flight input.
+- [x] Rehearse a flow by pointer, keyboard and touch with hints off. Compare command traces with accessible equivalents, verify handover and demonstrate feedback for unavailable controls. Record limits of physical rehearsal.
 
 ## SEC-105 Use the radio and navigation stack in place
 P2 | feature | radio | L | high | proposed | SEC-059 SEC-104

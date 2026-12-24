@@ -98,7 +98,14 @@ export function move(captures: Captures, origin: Origin, actions: readonly Actua
   const claim = captures.find(c => c.origin === origin);
   if (!claim || claim.deferred || actions.length !== claim.actions.length) return null;
   if (!actions.every((a, i) => valid(a) && (a.kind === "set" || a.kind === "hold")
-    && a.kind === claim.actions[i].kind && target(a) === target(claim.actions[i]))) return null;
+    && target(a) === target(claim.actions[i])
+    && (a.kind === claim.actions[i].kind || target(a) === "ignition"))) return null;
+  // One continuous key rotation can leave a latch for spring-loaded START
+  // or return to a latch. Release must reflect the current side of the stop.
+  if (actions[0].kind !== claim.actions[0].kind) {
+    const current = { ...claim, actions: actions.map(a => ({ ...a })) };
+    return result(captures.map(c => c === claim ? current : c), origin, actions);
+  }
   return result(captures, origin, actions);
 }
 
