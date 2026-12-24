@@ -7,7 +7,7 @@ import { queueLimit, stepMs } from "./session";
 
 export type Transmission = Readonly<{
   id: number; tick: number; channelKHz: number; text: string;
-  source: "ground" | "atis" | "other" | "pilot";
+  source: "ground" | "tower" | "atis" | "other" | "pilot";
 }>;
 type Span = readonly [number, number];
 export type Receipt =
@@ -58,7 +58,7 @@ export function scheduleAirtime<T extends Transmission>(
   air: Airtime<T>, transmission: T, com: ComState, timing: Timing = {},
 ): Airtime<T> {
   const { tick, source, id, text, channelKHz } = transmission;
-  if (!["pilot", "ground", "atis", "other"].includes(source) || !Number.isSafeInteger(id) || id < 0
+  if (!["pilot", "ground", "tower", "atis", "other"].includes(source) || !Number.isSafeInteger(id) || id < 0
     || !validTick(tick) || !Number.isInteger(channelKHz) || parseChannel(mhz(channelKHz)) !== channelKHz
     || typeof text !== "string" || !text.trim() || text.length > 1024) {
     throw new RangeError("Invalid transmission");

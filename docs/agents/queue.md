@@ -533,16 +533,16 @@ Own: lib/practice/flight/ground.ts lib/practice/flight/ground.test.ts app/practi
 - [x] Run focused Vitest and ATIS regressions. Provide before-and-after transcripts, resulting restrictions and desktop and phone captures of the isolated copy and clarification flow.
 
 ## SEC-047 Rehearse Tower’s departure sequence
-P2 | feature | radio | M | high | ready | SEC-036 SEC-043 SEC-045
+P2 | feature | radio | M | high | done | SEC-036 SEC-043 SEC-045
 
 Holding short with traffic ahead, a student calls Tower. Adapt the ready call in `lib/practice/lesson.ts` to the fictional field. Script branches with synthetic aircraft events. Defer controls, performance and abort criteria.
 
 Use the same ready call with and without occupying traffic. The [departure sequence](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#the-continuous-flight) should change while the pilot’s reply stays intact.
 
 Own: lib/practice/flight/departureRadio.ts lib/practice/flight/departureRadio.test.ts
-- [ ] Exercise hold short, line up and wait, and explicit takeoff clearance as distinct responses. A readiness report, another aircraft’s clearance or a wrong runway grants no departure permission.
-- [ ] Compare a cancellation before the takeoff roll with a pilot-initiated rejected takeoff. End the prior clearance, permit a delayed report and request intentions without requiring a radio reply before stopping.
-- [ ] Run focused Vitest. Provide timed normal and interrupted exchanges alongside permission changes. Show that a duplicate takeoff call cannot revive the canceled revision. Flag phrasing for instructor review.
+- [x] Exercise hold short, line up and wait, and explicit takeoff clearance as distinct responses. A readiness report, another aircraft’s clearance or a wrong runway grants no departure permission.
+- [x] Compare a cancellation before the takeoff roll with a pilot-initiated rejected takeoff. End the prior clearance, permit a delayed report and request intentions without requiring a radio reply before stopping.
+- [x] Run focused Vitest. Provide timed normal and interrupted exchanges alongside permission changes. Show that a duplicate takeoff call cannot revive the canceled revision. Flag phrasing for instructor review.
 
 ## SEC-048 Call inbound and return to the ramp
 P2 | feature | radio | L | high | ready | SEC-036 SEC-043 SEC-045

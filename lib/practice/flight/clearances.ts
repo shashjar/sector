@@ -57,11 +57,14 @@ function script(
 
 const alpha = { kind: "taxi", runway: "27", at: "A", from: "park", limit: "west" } as const;
 const hold18 = { kind: "holdShort", runway: "18", at: "A", from: "west", limit: "a18w" } as const;
+const hold27 = { kind: "holdShort", runway: "27", at: "B", from: "b", limit: "b27" } as const;
+const lineUp = { kind: "lineUpAndWait", runway: "27", at: "B", from: "b", limit: "line27" } as const;
+const takeoff = { kind: "takeoff", runway: "27", at: "B", from: "b", limit: "departure" } as const;
 const onward: readonly ClearanceAction[] = [
   { kind: "cross", runway: "18", at: "A", from: "west", limit: "clear" },
   { kind: "taxi", runway: "27", at: "A", from: "clear", limit: "corner" },
   { kind: "taxi", runway: "27", at: "B", from: "corner", limit: "b" },
-  { kind: "holdShort", runway: "27", at: "B", from: "b", limit: "b27" },
+  hold27,
 ];
 
 // G1 names departure runway 27. G2 mentions 18 only as the hold on Alpha.
@@ -85,12 +88,16 @@ export const clearances = Object.freeze({
   ], "restriction"),
   holdAlpha: script(ground, "holdAlpha", null, [hold18], "restriction"),
   releaseAlpha: script(ground, "releaseAlpha", "holdAlpha", [], "restriction"),
-  lineUp: script(tower, "lineUp", null, [
-    { kind: "lineUpAndWait", runway: "27", at: "B", from: "b", limit: "line27" },
-  ]),
-  takeoff: script(tower, "takeoff", null, [
-    { kind: "takeoff", runway: "27", at: "B", from: "b", limit: "departure" },
-  ]),
+  lineUp: script(tower, "lineUp", null, [lineUp]),
+  takeoff: script(tower, "takeoff", null, [takeoff]),
+  // A separate Tower sequence after a hold. Entering under lineup spends
+  // only that term. A subsequent takeoff starts from the verified line.
+  towerHold: script(tower, "towerHold", null, [hold27]),
+  towerLineUp: script(tower, "towerLineUp", "towerHold", [lineUp]),
+  towerTakeoff: script(tower, "towerTakeoff", "towerLineUp", [{ ...takeoff, from: "line27" }]),
+  cancelLineUp: script(tower, "cancelLineUp", "towerLineUp", []),
+  cancelTakeoff: script(tower, "cancelTakeoff", "takeoff", []),
+  cancelTowerTakeoff: script(tower, "cancelTowerTakeoff", "towerTakeoff", []),
   land: script(tower, "land", null, [
     { kind: "land", runway: "27", at: "threshold27", from: "final", limit: "rollout" },
   ]),
@@ -164,6 +171,11 @@ export function issue(ledger: ClearanceLedger, candidate: Instruction, pose?: Gr
   if (next > 1) return ledger;
   if (instruction === clearances.G3 && (prior?.next !== 1 || !prior.acknowledged)) return ledger;
   if (instruction === clearances.charlieStop && (prior?.next !== 2 || !prior.acknowledged || !beforeCharlie(pose))) return ledger;
+  if (instruction === clearances.towerLineUp || instruction === clearances.towerTakeoff) {
+    const expected = instruction === clearances.towerLineUp ? 0 : 1;
+    if (!prior?.acknowledged || prior.delivery !== "received" || prior.next !== expected) return ledger;
+  }
+  if (instruction.station === tower.station && !instruction.actions.length && prior?.next !== 0) return ledger;
   const history = prior ? update(ledger, prior, { retiredBy: instruction.revision }) : ledger;
   return [...history, {
     instruction, retiredBy: null, delivery: "pending", transmission: 0, acknowledged: false, next,

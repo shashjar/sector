@@ -140,3 +140,23 @@ This [Ground exercise](../../../lib/practice/flight/ground.test.ts) uses fiction
 In a different run the crossing was already complete. The amended call was “Skyhawk 734KT, amended taxi instructions, taxi via Alpha, Charlie. Hold short of Runway 27 at Charlie.” A progressive request claiming West ramp triggered a position check. “N734KT, clear of 18 on Alpha” got only the next segment of Alpha. At the verified turn, “Ground, N734KT, Alpha at Charlie, request progressive taxi” got “Skyhawk 734KT, turn left on Charlie.” Neither call granted runway entry.
 
 On the 96th record, stop the attempt and discard outstanding transmissions. The ledger retires the route with a distinct end marker, keeping the last readback and any independent hold for review. A later callback cannot reopen the crossing. The moving exercise must still check live position, stopping room and occupancy.
+
+## Departure on Tower
+
+Use the [timed exchange](../../../lib/practice/flight/departureRadio.test.ts) at fictional Alder Bend. In both runs, N734KT transmits “Alder Bend Tower, Skyhawk 734KT, holding short of Runway 27 at Bravo, ready for departure, request west departure.” The call reaches Tower at 8.20 s. The two replies reflect different traffic. This exercise requires an exact addressed action and runway in the readback. Its wording and timings await instructor review.
+
+| Time | Clear runway | Occupying traffic |
+| --- | --- | --- |
+| 12.00 s | “Skyhawk 734KT, Runway 27, cleared for takeoff.” | “Skyhawk 734KT, hold short of Runway 27.” |
+| 15.40 s | “Runway 27, cleared for takeoff, N734KT.” Entry available. | “Hold short of Runway 27, N734KT.” Remain short. |
+| 19.20 s | | N743KT receives its own clearance. N734KT still holds. |
+| 30.00–38.00 s | | Traffic clears. “Skyhawk 734KT, Runway 27, line up and wait.” The addressed readback permits entry only. |
+| 45.00–46.00 s | Alignment verified. Starting the roll spends the clearance. | |
+| 68.00 s | | Alignment uses the lineup instruction. No takeoff yet. |
+| 71.80–75.20 s | | Separate takeoff clearance and readback. The roll becomes available. |
+
+**Cancellation before rolling.** At 76.00 s Tower cancels the second departure. Withdraw permission immediately. The radio shows only “Transmission blocked” at 80.15 s. “Tower, N734KT, say again” brings a fresh transmission at 86.55 s. “Skyhawk 734KT, cancel takeoff clearance. Say intentions when able.” Stay aligned. An earlier grant, late receipt or duplicate readback cannot revive it.
+
+**Pilot rejection.** In the clear-runway case, the pilot rejects at 56 s, stops at 80 s and reports at 100 s. No radio reply is needed to slow or stop. At 105.15 s Tower asks for intentions. These are supplied observations for a radio test. No braking or performance inference follows.
+
+A movement host must verify the actual hold at handoff, preserve any independent restrictions, then apply withdrawals and traffic before testing `departureAuthority` at the instant of entry or roll. The [Tower model](../../../lib/practice/flight/departureRadio.ts) does not move the airplane. Use `observeDeparture` and received captions at the seat. Keep the controller journal for review. Bind each pending radio slot to its transmission by identity across retries.
