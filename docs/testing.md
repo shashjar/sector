@@ -20,6 +20,8 @@ When adding a lesson, check [registration and direct access](product/registratio
 
 The [selector](../scripts/verify.py) chooses files independently of preview flags. Flight changes include the room guard and the matching adapter where available. Shared changes use representative checks. Keep lazy imports such as Radio → GroundLesson and Seat → ReachDeck in `FLIGHT_EDGES`. Use `--full` for all [private mounts](../tests/flight-fixture/README.md) after broad fixture changes.
 
+[Conflicting evidence](experiments/flight-safety.md) covers the running West ramp through verified shutdown. Recheck the same track with two different radio histories, a clipped transmission, late withdrawal and unavailable browser capabilities after changing the clock, clearance or review. Run the one-worker suite with the private preview enabled.
+
 [Access under workload](experiments/flight-access.md) covers a correction with reduced keyboard space, simultaneous pedal inputs, captions, forced colors, doubled text and a go-around over a draft. Repeat the real-device checks separately.
 
 [Workload review](../tests/flight-workload.spec.ts) compares the pre-contact interval, the pilot’s actual copies and the later Tower result. Recheck a same-tick ATIS revision, a traffic call in progress, a deferred old copy, banked retry suppression and a surviving reason on a second try. Exercise **Guide** and **Text steps** separately.

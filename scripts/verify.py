@@ -99,6 +99,8 @@ def flight_specs(section, available):
         names.add("complete")
     if "complete" in names:
         names.update({"diversion", "learn", "voice"})
+    if "complete" in names or section in {"manualframes", "textsteps", "isolation", "clearances", "ramp", "rampphase"}:
+        names.add("safety")
     if "learn" in names or section in {"mount", "reach", "interior", "ramp"}:
         names.add("stepped")
     return {"flight-room"} | {f"flight-{name}" for name in names if f"flight-{name}" in available}
@@ -119,6 +121,9 @@ def selection(files, available):
             if name.startswith("flight-"):
                 selected.add("flight-room")
                 continue
+        if file.startswith("tests/flight-cases/"):
+            selected.update(flight_specs("safety", available))
+            continue
         flight = re.match(r"^(?:(?:app|lib)/practice/flight|tests/flight-fixture)/([^/.]+)", file)
         if flight:
             selected.update(flight_specs(flight[1].lower(), available))

@@ -965,16 +965,16 @@ Own: app/practice/flight/FlightRoom.tsx app/practice/flight/DecisionView.tsx tes
 - [x] Verify a cold start, radio setup and approach in one seated view with operable controls. Run a text-only flight, an assisted approach and an early stop at desktop and phone widths. Compare outcomes across presentations given identical commands. Confirm no microphone, live data, analytics or persistence.
 
 ## SEC-083 Challenge the complete flight with conflicting evidence
-P2 | quality | practice | L | high | ready | SEC-082
+P2 | quality | practice | L | high | done | SEC-082
 
 Build an independent scenario suite for the integrated rehearsal. Use authored expectations derived from the reviewed scenario and source register. Avoid computing expected outcomes with the code under test.
 
 Pair [two identical ground tracks](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#cases-that-catch-convincing-mistakes) with different delivery histories. Review should expose the communication difference even when the track is identical.
 
 Own: tests/flight-safety.spec.ts tests/flight-cases docs/experiments/flight-safety.md
-- [ ] Check every transition on a complete sortie, a rejected departure, a go-around and a branch ending early. Assert movement, issued permission, delivery, acknowledgment and coaching separately. Fail on a fabricated clearance or false completion.
-- [ ] Inject a similar callsign, wrong side, partial crossing, last-tick cancellation, occupied runway, stale ATIS, invalid coordinates, lost frame and late callbacks. Verify a safe pause or explicit uncertainty without rewriting history.
-- [ ] Deny network, permissions and storage. Verify no provider, analytics, private logs or leaked handles. Run with multiple seeds and frame schedules. Publish reproducible failures, revision and residual limits.
+- [x] Check every transition on a complete sortie, a rejected departure, a go-around and a branch ending early. Assert movement, issued permission, delivery, acknowledgment and coaching separately. Fail on a fabricated clearance or false completion.
+- [x] Inject a similar callsign, wrong side, partial crossing, last-tick cancellation, occupied runway, stale ATIS, invalid coordinates, lost frame and late callbacks. Verify a safe pause or explicit uncertainty without rewriting history.
+- [x] Deny network, permissions and storage. Verify no provider, analytics, private logs or leaked handles. Run with multiple seeds and frame schedules. Publish reproducible failures, revision and residual limits.
 
 ## SEC-084 Review the rehearsal as an instructor would
 P2 | quality | practice | M | high | ready | SEC-032 SEC-082

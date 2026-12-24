@@ -54,6 +54,7 @@ class BrowserSelection(unittest.TestCase):
         clock = "tests/flight-fixture/manualFrames.ts"
         small = SPECS - {"flight-outbound", "flight-controller-voice", "flight-preparation", "flight-inbound",
                          "flight-complete", "flight-learn", "flight-stepped", "flight-diversion", "flight-voice", "flight-workload"}
+        small.discard("flight-safety")
         self.assertEqual(selection([clock], small), BASELINE | {"flight-room", "flight-ramp"})
         extended = SPECS | {"flight-outbound", "flight-controller-voice", "flight-review"}
         for path, name in {
@@ -122,6 +123,16 @@ class BrowserSelection(unittest.TestCase):
                      "app/practice/flight/ParkedLesson.tsx", "app/practice/flight/FlightRoom.tsx"):
             with self.subTest(path=path):
                 self.assertIn("flight-access", selection([path], SPECS))
+
+    def test_safety(self):
+        for path in ("tests/flight-cases/guard.ts",
+                     "tests/flight-cases/pilot.ts",
+                     "app/practice/flight/FlightRoom.tsx",
+                     "lib/practice/flight/clearances.ts",
+                     "tests/flight-fixture/manualFrames.ts",
+                     "lib/practice/flight/homePhase/index.ts"):
+            with self.subTest(path=path):
+                self.assertIn("flight-safety", selection([path], SPECS))
 
     def test_shared_surfaces(self):
         offline = {"airport", "follow", "map", "map-link", "map-pick", "map-recovery", "readbacks", "receivers"}
