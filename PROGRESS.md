@@ -40,6 +40,8 @@
 
 **Release pause** · Earlier pushes to master triggered automatic Vercel deployments and hit the deployment limit. [The temporary Git setting](https://github.com/shashjar/sector/commit/7f0993e49a5227a759cd48a8b4f9e791403e67cf) pauses master deployments through handoff. The owner will decide when to remove it. Removing the pause can trigger a production build.
 
+**Choosing a lesson** · The [lesson menu checks](tests/flight-fixture/README.md#choose-a-lesson) cover all six choices, an interrupted download, changing focus while waiting and 200% text at 320 px. A failed required cockpit or radio stops the session and keeps the last committed tick for review. An unavailable optional coach leaves the flight running.
+
 **Ramp to hold** · [Drive the amended route](tests/flight-fixture/README.md#taxi-to-the-hold). Try a note on the move, a missed instruction, a fresh crossing or a stop on Charlie. At a supported stop choose **Stop** and retry from the hold. The optional preflight carries the decision and landing cues into a cold study. The disputed pre-start item and actual start sequence stay withheld. Switching to an independent running example preserves the clock, notes and earlier observations. A slow frame can pause live taxi, especially with software WebGL.
 
 **Cabin geometry** · [Shaped bolsters, seat seams, footwells and window returns](docs/product/flight/flight-deck.md#rays-to-test-from-the-seat) retain the existing sightlines. Compared 6,660 rays and draw counts at 12 angles, with 1,606 added triangles. Repeated 39 unit and 27 browser checks, types, lint and gated build including context recovery, two-finger pedal holds and identifying real rendered traffic through the aperture.
@@ -174,5 +176,5 @@ These checks use fictional inputs unless noted. Follow the issue links for teste
 
 ## Upcoming work
 
-- **Data** · The [next chart manifest](public/data/next/chart/manifest.json) starts December 24, 2026 at 09:01 UTC. Complete the next [paired refresh](scripts/frequencies.md#two-cycle-release) before **January 21, 2027 at 09:01 UTC**.
-- **Speech** · All 76 real clips in the [103-clip comparison](scripts/speech/follow-up.md) came from KAGC. Labels still need independent human review. The eight-case synthetic baseline uses an older matcher. Recheck the February 26, 2027 retirement date recorded in [the backlog](TODO.md) during SEC-003. Model spending and production changes require separate decisions.
+- **Data** · The [December chart manifest](public/data/next/chart/manifest.json) took effect December 24, 2026 at 09:01 UTC. Complete the next [paired refresh](scripts/frequencies.md#two-cycle-release) before **January 21, 2027 at 09:01 UTC**.
+- **Speech** · All 76 real clips in the [103-clip comparison](scripts/speech/follow-up.md) came from KAGC. Labels still need independent human review. The eight-case synthetic baseline uses an older matcher. The [SEC-003 comparison](docs/experiments/speech-migration.md) confirmed the February 26, 2027 shutdown date. Prepare a reviewed replay by February 12. Model spending and production changes require separate decisions.

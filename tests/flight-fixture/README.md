@@ -7,6 +7,12 @@ SECTOR_FLIGHT_PREVIEW=1 npm run build
 SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- tests/flight-room.spec.ts --workers=1
 ```
 
+## Choose a lesson
+
+Use the arrow keys to move between lessons. Choosing a lesson never starts the clock. Tab to **Enter simulation** or the lesson's first setup control. If a download is slow, choose a different lesson or move back to **All practice**. A late response must leave focus where you moved it. The selected card shows when a lesson is loading or unavailable, even with enlarged text on a short phone.
+
+The [room checks](../flight-room.spec.ts) delay and block the Local flight bundle. They also remove a required station in a running fixture. Losing the entire workspace or its only radio stops time and opens the last recorded attempt for review. A local instrument or 3D failure keeps the other working controls available.
+
 ## Register a lesson
 
 [Radio.tsx](../../app/practice/flight/Radio.tsx) offers a choice of local lessons before entry. Each supplies one `FlightLesson<World, Command, DueEvent, Seat>`. [FlightRoom](../../app/practice/flight/FlightRoom.tsx) owns timing and disposal. Pass a paused [session](../../lib/practice/flight/session/index.ts) factory and a pure `observe` projection that returns only facts the pilot can see or hear. Keep pending events and unheard transmissions out of every view, including accessible text.

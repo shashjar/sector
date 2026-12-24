@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, useLayoutEffect, useRef, useState } from "react";
+import { lazy, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { mhz } from "@/lib/practice/avionics";
 import { MAX_CALL_LENGTH, parseCall } from "@/lib/practice/flight/calls";
 import {
@@ -9,7 +9,7 @@ import {
 import { seatedLesson } from "./seat/Lesson";
 import { busyLesson } from "./ParkedLesson";
 import { ReviewLink } from "./review/ReviewLink";
-import { clock, FlightRoom, Slot, type FlightControls, type FlightLesson, type FlightReview } from "./FlightRoom";
+import { clock, FlightRoom, LessonFocus, LessonPlaceholder, Slot, type FlightControls, type FlightLesson, type FlightReview } from "./FlightRoom";
 
 // Decorative side elevation for the brief. No airport or instrument cues.
 function Skyhawk() {
@@ -306,29 +306,75 @@ const GroundLesson = lazy(() => import("./GroundLesson"));
 const Preparation = lazy(() => import("./arrivalPrep"));
 
 const options = [
-  { id: "west", name: "First call" },
-  { id: "busy", name: "Busy channel" },
-  { id: "seat", name: "Left seat" },
-  { id: "ramp", name: "Ramp to hold" },
-  { id: "local", name: "Local flight" },
-  { id: "prep", name: "Arrival prep" },
+  { id: "west", name: "First call", cue: "Taxi request" },
+  { id: "busy", name: "Busy channel", cue: "Two radios" },
+  { id: "seat", name: "Left seat", cue: "3D cockpit" },
+  { id: "ramp", name: "Ramp to hold", cue: "Taxi & run-up" },
+  { id: "local", name: "Local flight", cue: "Depart & return" },
+  { id: "prep", name: "Arrival prep", cue: "Weather & ATIS" },
 ] as const;
+type Choice = typeof options[number]["id"];
 
-export function Rehearsal() {
-  const [choice, choose] = useState<typeof options[number]["id"]>("west");
-  const chooser = (
-    <fieldset aria-label="Choose a lesson" className="mt-4 grid min-w-0 grid-cols-2 gap-1 rounded-lg border border-border-strong bg-surface p-1">
-      {options.map(({ id, name }) => (
-        <label key={id} className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md px-2 text-center text-sm font-medium text-text-dim has-checked:bg-surface-2 has-checked:text-accent-bright has-checked:ring-1 has-checked:ring-border-strong has-focus-visible:outline-2 has-focus-visible:outline-accent-bright">
-          <input type="radio" name="lesson" className="sr-only" checked={choice === id} onChange={() => choose(id)} />
-          {name}
+function Picker({ choice, choose, restoreRef, waiting }: {
+  choice: Choice;
+  choose: (id: Choice) => void;
+  restoreRef: RefObject<"exit" | "lesson" | null>;
+  waiting?: "Loading…" | "Unavailable";
+}) {
+  const group = useId();
+  const selected = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    // A lazy lesson replaces the fieldset twice. Continue native arrow
+    // navigation across both mounts, without focusing on initial entry.
+    const radio = selected.current;
+    if (!radio || restoreRef.current !== "lesson") return;
+    if (!waiting) restoreRef.current = null;
+    if (document.activeElement === document.body) radio.focus({ preventScroll: true });
+    if (document.activeElement === radio) radio.parentElement?.scrollIntoView({ block: "nearest" });
+  }, [choice, restoreRef, waiting]);
+
+  return (
+    <fieldset aria-label="Choose a lesson" className="mt-4 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-1.5">
+      {options.map(({ id, name, cue }) => (
+        <label key={id} className="relative flex min-h-14 min-w-0 cursor-pointer flex-col justify-center rounded-md border border-border-strong bg-surface px-2.5 py-2 text-sm hover:bg-surface-2 has-checked:border-[#7fdce4] has-checked:bg-[#10323a] has-checked:text-[#acf2ff] has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent-bright">
+          <input type="radio" name="lesson" className="sr-only" checked={choice === id}
+            ref={choice === id ? selected : undefined}
+            aria-labelledby={group + id} aria-describedby={group + id + "-cue"}
+            onFocus={() => { if (waiting) restoreRef.current = "lesson"; }}
+            onChange={() => { restoreRef.current = "lesson"; choose(id); }} />
+          <span className="flex items-center gap-1 font-medium" id={group + id}>
+            {name}
+            {choice === id && <svg aria-hidden="true" className="ml-auto size-3.5 shrink-0" viewBox="0 0 16 16">
+              <path d="M2.5 8l3.6 3.6L13.5 4" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>}
+          </span>
+          <span className="mt-0.5 text-xs text-text-dim" id={group + id + "-cue"}>
+            {choice === id && waiting ? waiting : cue}
+          </span>
         </label>
       ))}
     </fieldset>
   );
-  if (choice === "local") return <Slot name="Local flight"><Outbound chooser={chooser} /></Slot>;
-  if (choice === "prep") return <Slot name="Arrival preparation"><Preparation chooser={chooser} /></Slot>;
-  if (choice === "ramp") return <Slot name="Ramp rehearsal"><GroundLesson chooser={chooser} /></Slot>;
+}
+
+export function Rehearsal() {
+  const [choice, choose] = useState<Choice>("west");
+  const restoreRef = useRef<"exit" | "lesson" | null>(null);
+  const selection = { choice, choose, restoreRef };
+  const chooser = <Picker {...selection} />;
+  const Lesson = choice === "local" ? Outbound : choice === "prep" ? Preparation : choice === "ramp" ? GroundLesson : null;
+  if (Lesson) {
+    return <LessonFocus value={restoreRef}>
+      <Slot key={choice} name={options.find(o => o.id === choice)!.name}
+        placeholder={(message, failed) => (
+          <LessonPlaceholder chooser={<Picker {...selection} waiting={failed ? "Unavailable" : "Loading…"} />}>
+            {message}
+          </LessonPlaceholder>
+        )}>
+        <Lesson chooser={chooser} />
+      </Slot>
+    </LessonFocus>;
+  }
   const entry = { chooser, illustration: <Skyhawk /> };
   if (choice === "seat") return <FlightRoom lesson={{ ...seatedLesson, ...entry }} />;
   return choice === "busy" ? <FlightRoom lesson={{ ...busyLesson, ...entry }} />

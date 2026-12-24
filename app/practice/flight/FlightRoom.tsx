@@ -1,4 +1,4 @@
-import { Component, Suspense, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { Component, Suspense, createContext, useContext, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import type { Attempt as PriorDecision, RetryOffer, RetryPoint, createRetries } from "@/lib/practice/flight/retry";
@@ -73,7 +73,10 @@ export type FlightLesson<W, C, D, S, R = unknown> = Readonly<{
   slots: Partial<Record<Station, ComponentType<FlightControls<S, C>>>> & { review?: ComponentType<FlightReview<S, R>> };
 }>;
 
+type RequiredSurface = "Cockpit" | "Radio";
 type Attempt<S, C, R> = {
+  failed?: RequiredSurface;
+  fail: (surface: RequiredSurface) => void;
   run: string;
   controls: FlightControls<S, C>;
   reason: Session<unknown>["reason"];
@@ -98,6 +101,7 @@ function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render: (valu
   let animation: number | undefined;
   let editing = false;
   let stopped = false;
+  let failed: RequiredSurface | undefined;
 
   function connect() {
     const owner = new AbortController();
@@ -192,6 +196,7 @@ function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render: (valu
       }];
       from = origin;
       editing = stopped = false;
+      failed = undefined;
       publish(restored);
     }
     const retry = (saved: Checkpoint<W, C, D>) => () => {
@@ -247,6 +252,17 @@ function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render: (valu
       retry: entry ? retry(entry) : undefined,
     };
     render({
+      failed,
+      // The whole working surface has gone away. Stop even if a blur
+      // or a newer tick expired the last rendered input in this branch.
+      // A failed optional view still has its own local fallback.
+      fail(surface) {
+        if (stopped || lifetime.signal.aborted || session.run !== next.run || session.branch !== next.branch) return;
+        failed = surface;
+        stopped = true;
+        editing = false;
+        interrupt("manual");
+      },
       choice: offer ? { offer, onRetry } : undefined,
       practice: stopped && point ? { label: point.label, tick: point.saved.tick, retry: retry(point.saved) } : undefined,
       run: session.run + "/" + session.branch, reason: session.reason, controls,
@@ -290,13 +306,24 @@ const key = "inline-flex min-h-[44px] cursor-pointer items-center justify-center
 const primary = "min-h-[44px] cursor-pointer rounded-md bg-accent-bright px-[16px] py-[8px] text-sm font-semibold text-bg hover:bg-[#ffcd68]";
 const heading = "font-medium tracking-tight text-[#edf3f8]";
 
-export class Slot extends Component<{ name: string; children?: ReactNode }> {
+export class Slot extends Component<{
+  name: string;
+  children?: ReactNode;
+  placeholder?: (message: ReactNode, unavailable: boolean) => ReactNode;
+  onFailure?: () => void;
+}> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onFailure?.(); }
   render() {
-    const { name, children } = this.props;
-    if (this.state.failed || !children) return <p className="text-sm text-text-dim">{name} unavailable</p>;
-    return <Suspense fallback={<p role="status">Loading {name}…</p>}>{children}</Suspense>;
+    const { name, children, placeholder } = this.props;
+    const unavailable = this.state.failed || !children;
+    const message = unavailable
+      ? <p role={placeholder ? "alert" : "status"} className="text-sm text-accent-bright">{name} unavailable</p>
+      : <p role="status" className="text-sm text-text-dim">Loading {name}…</p>;
+    const fallback = placeholder ? placeholder(message, unavailable) : message;
+    if (unavailable) return fallback;
+    return <Suspense fallback={fallback}>{children}</Suspense>;
   }
 }
 
@@ -333,6 +360,57 @@ function Preparation<W, C, D>({ render, enter }: {
   enter: (factory: (id: string) => Session<W, C, D>) => void;
 }) {
   return render(enter);
+}
+
+// When a lazy lesson replaces its placeholder, restore the most recent
+// keyboard target. The pilot may have moved to the exit while waiting.
+export const LessonFocus = createContext<RefObject<"exit" | "lesson" | null> | null>(null);
+
+function Toolbar({ children, leave, wide }: { children?: ReactNode; leave?: () => void; wide?: boolean }) {
+  const restoreRef = useContext(LessonFocus);
+  const back = useRef<HTMLAnchorElement>(null);
+  useLayoutEffect(() => {
+    if (restoreRef?.current === "exit" && document.activeElement === document.body) {
+      back.current?.focus({ preventScroll: true });
+    }
+  }, [restoreRef]);
+  return (
+    <header className="@container/toolbar shrink-0 border-b border-border bg-surface">
+      <div className={"mx-auto flex min-h-14 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-[12px] py-[5px] sm:px-6" + (wide ? "" : " max-w-5xl")}>
+        <div className={"flex flex-wrap items-center justify-between gap-x-3" + (children ? " w-full @min-[31rem]/toolbar:w-auto" : " flex-1")}>
+          <Link ref={back} onFocus={() => { if (restoreRef) restoreRef.current = "exit"; }}
+            href="/practice" prefetch={false} aria-label="All practice" title="All practice"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center text-xs text-text-dim hover:text-text sm:text-sm"
+            onNavigate={event => { if (leave) { event.preventDefault(); leave(); } }}>
+            ←<span className="ml-1 @max-[15rem]/toolbar:hidden">All practice</span>
+          </Link>
+          <span className="rounded border border-accent/40 bg-accent-wash px-2 py-1 font-mono text-[0.65rem] tracking-wider text-accent-bright uppercase">Simulation</span>
+        </div>
+        {children}
+      </div>
+    </header>
+  );
+}
+
+// Keep the simulation label, exit and other lessons reachable if an
+// optional lesson takes a long time to load or its bundle is missing.
+export function LessonPlaceholder({ chooser, children }: { chooser: ReactNode; children: ReactNode }) {
+  return (
+    <main className="fixed inset-0 flex h-dvh flex-col wrap-anywhere">
+      <Toolbar />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <section className="mx-auto max-w-5xl px-3 py-3 sm:px-6 sm:py-8">
+          <div className="max-w-[30rem]">
+            <p className="label">Flight rehearsal · Preview</p>
+            <h1 className={heading + " mt-3 text-3xl sm:text-4xl"}>Alder Bend</h1>
+            {chooser}
+            <div className="mt-4">{children}</div>
+            <p className="mt-1 text-sm text-text-dim">You can choose another lesson.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
 }
 
 export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: FlightLesson<W, C, D, S, R> }) {
@@ -439,51 +517,41 @@ export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: Flight
 
   return (
     <main className="fixed inset-0 flex h-dvh flex-col wrap-anywhere">
-      <header className="@container/toolbar shrink-0 border-b border-border bg-surface">
-        <div className={"mx-auto flex min-h-14 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-[12px] py-[5px] sm:px-6" + (Workspace ? "" : " max-w-5xl")}>
-          <div className="flex w-full flex-wrap items-center justify-between gap-x-3 @min-[31rem]/toolbar:w-auto">
-            <Link href="/practice" prefetch={false} aria-label="All practice" title="All practice"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center text-xs text-text-dim hover:text-text sm:text-sm"
-              onNavigate={event => { if (attempt) { event.preventDefault(); request("leave"); } }}>
-              ←<span className="ml-1 @max-[15rem]/toolbar:hidden">All practice</span>
-            </Link>
-            <span className="rounded border border-accent/40 bg-accent-wash px-2 py-1 font-mono text-[0.65rem] tracking-wider text-accent-bright uppercase">Simulation</span>
-          </div>
-          {attempt && controls ? (
-            <>
-              <div className="flex flex-wrap items-center gap-x-2 text-xs text-text-dim sm:ml-auto">
-                <span role="status">{message(attempt)}</span>
-                <span role="timer" className="font-mono text-text">{clock(controls.tick)}</span>
-              </div>
-              <div className="ml-auto flex flex-wrap gap-1 sm:ml-0">
-                {review ? <button className={key} onClick={() => request("restart")}>Restart</button> : (
-                  <>
-                    {Priority && <Priority {...controls} />}
-                    {/* Losing a held key on pointer down can pause the flight.
-                        Never send the ensuing click to the new Resume button. */}
-                    <button key={controls.running ? "pause" : "resume"} ref={toggle}
-                      className={key + " disabled:cursor-auto disabled:opacity-60" + (controls.editing ? " [@media(max-height:480px)]:hidden" : "")}
-                      disabled={controls.editing || blocked(attempt.reason)}
-                      onKeyDown={event => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}
-                      onClick={event => {
-                        restoreToggle.current = event.detail === 0;
-                        if (controls.running) attempt.pause();
-                        else controls.resume();
-                      }}>{controls.running ? "Pause" : "Resume"}</button>
-                    <button className={key} onClick={controls.review}>Stop</button>
-                  </>
-                )}
-              </div>
-            </>
-          ) : <span className="text-xs text-text-dim sm:ml-auto">Preview</span>}
-        </div>
-      </header>
+      <Toolbar wide={!!Workspace} leave={attempt ? () => request("leave") : undefined}>
+        {attempt && controls && (
+          <>
+            <div className="flex flex-wrap items-center gap-x-2 text-xs text-text-dim sm:ml-auto">
+              <span role="status">{message(attempt)}</span>
+              <span role="timer" className="font-mono text-text">{clock(controls.tick)}</span>
+            </div>
+            <div className="ml-auto flex flex-wrap gap-1 sm:ml-0">
+              {review ? <button className={key} onClick={() => request("restart")}>Restart</button> : (
+                <>
+                  {Priority && <Priority {...controls} />}
+                  {/* Losing a held key on pointer down can pause the flight.
+                      Never send the ensuing click to the new Resume button. */}
+                  <button key={controls.running ? "pause" : "resume"} ref={toggle}
+                    className={key + " disabled:cursor-auto disabled:opacity-60" + (controls.editing ? " [@media(max-height:480px)]:hidden" : "")}
+                    disabled={controls.editing || blocked(attempt.reason)}
+                    onKeyDown={event => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}
+                    onClick={event => {
+                      restoreToggle.current = event.detail === 0;
+                      if (controls.running) attempt.pause();
+                      else controls.resume();
+                    }}>{controls.running ? "Pause" : "Resume"}</button>
+                  <button className={key} onClick={controls.review}>Stop</button>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </Toolbar>
       <div ref={content} className="min-h-0 flex-1 overflow-y-auto">
         <div className={Workspace ? "h-full" : "mx-auto max-w-5xl px-3 py-3 sm:px-6 sm:py-8"}>
           {!controls ? (
-            <section key={briefing} className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <section key={briefing} className="flex flex-wrap items-start gap-x-6 gap-y-2">
               <div className="min-w-0 flex-[1_1_22rem]">
-                <p className="label">Flight rehearsal</p>
+                <p className="label">Flight rehearsal · Preview</p>
                 <h1 className={heading + " mt-3 text-3xl sm:text-4xl"}>{lesson.title}</h1>
                 <div inert={loading === "pending"}>{lesson.chooser}</div>
                 <p className="mt-3 max-w-md text-sm leading-relaxed">{lesson.briefing}</p>
@@ -503,7 +571,7 @@ export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: Flight
                   Couldn’t prepare the example. Try again or choose another start.
                 </p>}
               </div>
-              {lesson.illustration && <div className="min-w-0 flex-[1_1_21rem]">{lesson.illustration}</div>}
+              {lesson.illustration && <div className="my-auto min-w-0 flex-[1_1_21rem]">{lesson.illustration}</div>}
             </section>
           ) : (
             <section key={run} className={Workspace ? "flex h-full flex-col" : "space-y-3 sm:space-y-4"}>
@@ -517,9 +585,12 @@ export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: Flight
               {attempt?.reason === "retry" && !stopped && controls.from && <RetryOrientation point={controls.from} />}
               {!Workspace && Instruments && <Slot name="Instruments"><Instruments seat={controls.seat} /></Slot>}
               {Workspace ? (
-                <Slot name="Cockpit"><Workspace {...controls} /></Slot>
+                <Slot name="Cockpit" onFailure={() => attempt?.fail("Cockpit")}><Workspace {...controls} /></Slot>
               ) : review ? (
                 <>
+                  {attempt?.failed && <p role="alert" className="text-sm text-accent-bright">
+                    {attempt.failed} unavailable. Flight stopped. Review the last recorded actions or restart.
+                  </p>}
                   {attempt?.choice && <DecisionRetry {...attempt.choice} />}
                   <Slot name="Review">{slots.review && <slots.review {...review} />}</Slot>
                   {attempt?.practice && (
@@ -543,7 +614,8 @@ export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: Flight
                     const Adapter = slots[name];
                     if (!Adapter && name !== "radio") return null;
                     return (
-                      <Slot key={name} name={name[0].toUpperCase() + name.slice(1)}>
+                      <Slot key={name} name={name[0].toUpperCase() + name.slice(1)}
+                        onFailure={name === "radio" ? () => attempt?.fail("Radio") : undefined}>
                         {Adapter && <Adapter {...controls} />}
                       </Slot>
                     );
@@ -554,7 +626,10 @@ export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: Flight
           )}
           {!Workspace && <div className="mt-6 border-t border-border pt-3 text-xs leading-relaxed text-text-dim">
             <p>Fictional field · Instructor review pending · For study only</p>
-            {!lesson.workspace && absent.length > 0 && <p>Unavailable in this preview · {absent.join(", ")}</p>}
+            {!lesson.workspace && absent.length > 0 && <details>
+              <summary className="min-h-11 cursor-pointer content-center text-text">Lesson limits</summary>
+              <p>Unavailable in this preview · {absent.join(", ")}</p>
+            </details>}
           </div>}
         </div>
       </div>

@@ -19,6 +19,74 @@ test("only the flight review build can enter, with no link in Practice", async (
 });
 
 if (preview) {
+  test("arrow keys cross lazy lessons without losing the selected radio or starting an exercise", async ({ page, baseURL }) => {
+    const clean = await isolated(page, baseURL!);
+    await page.goto(path);
+    const group = page.getByRole("group", { name: "Choose a lesson" });
+    const radio = (name: string) => group.getByRole("radio", { name, exact: true });
+    await radio("First call").focus();
+    for (const name of ["Busy channel", "Left seat", "Ramp to hold", "Local flight", "Arrival prep", "First call"]) {
+      await page.keyboard.press("ArrowRight");
+      await expect(radio(name)).toBeChecked();
+      await expect(enter(page)).toBeEnabled();
+      await expect(radio(name)).toBeFocused();
+      await expect(page.getByRole("timer")).toHaveCount(0);
+    }
+    await page.keyboard.press("ArrowLeft");
+    await expect(radio("Arrival prep")).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(radio("First call")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(enter(page)).toBeFocused();
+    await clean();
+  });
+
+  test("finishing a slow download respects a pilot who moved to All practice", async ({ page, baseURL }) => {
+    const clean = await isolated(page, baseURL!);
+    await page.goto(path);
+    const local = page.getByRole("radio", { name: "Local flight", exact: true });
+    await expect(enter(page)).toBeEnabled();
+    const { promise, resolve } = Promise.withResolvers<void>();
+    await page.route("**/_next/static/**", async route => {
+      if (route.request().resourceType() === "script") await promise;
+      await route.fallback();
+    });
+    try {
+      await local.press("Space");
+      await expect(page.getByText(/Loading Local flight/)).toBeVisible();
+      await expect(local).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(practice(page)).toBeFocused();
+    } finally {
+      resolve();
+    }
+    await expect(enter(page)).toBeEnabled();
+    await expect(practice(page)).toBeFocused();
+    await expect(local).toBeChecked();
+    await clean();
+  });
+
+  test("a missing lesson chunk leaves working alternatives and a way out", async ({ page, baseURL }) => {
+    const clean = await isolated(page, baseURL!);
+    await page.goto(path);
+    await page.setViewportSize({ width: 320, height: 540 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    const first = page.getByRole("radio", { name: "First call", exact: true });
+    await expect(first).toBeChecked();
+    // Block only new scripts. First call is already in the initial bundle.
+    await page.route("**/_next/static/**", route =>
+      route.request().resourceType() === "script" ? route.abort() : route.fallback());
+    await page.getByRole("radio", { name: "Local flight", exact: true }).press("Space");
+    await expect(page.getByText("Local flight unavailable")).toBeVisible();
+    await expect(page.getByText("Unavailable", { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(practice(page)).toBeInViewport();
+    await expect(enter(page)).toHaveCount(0);
+    await first.press("Space");
+    await enter(page).press("Enter");
+    await expect(button(page, "Your call")).toBeEnabled();
+    await clean();
+  });
+
   test("keyboard pause, stop, guarded restart and exit keep the rehearsal private", async ({ page, baseURL }) => {
     const clean = await isolated(page, baseURL!);
     await page.goto(path);
@@ -29,8 +97,17 @@ if (preview) {
     for (const cue of ["N734KT", "West ramp", "Parking brake set", "121.700 MHz", "Alder Bend Ground"]) {
       await expect(page.getByText(cue, { exact: true }).and(page.locator("p, h2"))).toBeVisible();
     }
+    // Keep this keyboard handoff independent of the machine's wall clock.
+    // A real frame gap can correctly replace Pause before we press Enter.
+    const advance = await manualFrames(page);
     await button(page, "Resume").press("Space");
-    await button(page, "Pause").press("Enter");
+    await advance(1000);
+    await expect(page.getByRole("timer")).toHaveText("00:01");
+    await expect(button(page, "Pause")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(button(page, "Resume")).toBeFocused();
+    await advance(1000);
+    await expect(page.getByRole("timer")).toHaveText("00:01");
     await button(page, "Stop").press("Enter");
     await expect(page.getByRole("heading", { name: "Rehearsal stopped" })).toBeFocused();
     await button(page, "Restart").press("Enter");
@@ -126,7 +203,8 @@ test("an isolated adapter freezes to type, rejects old callbacks and releases it
   const press = (name: string) => button(page, name).press("Enter");
   const draft = page.getByRole("textbox", { name: "Draft" });
   await enter(page).click();
-  await expect(page.getByText("Coach unavailable")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Coach unavailable" })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(button(page, "Type call")).toBeVisible();
 
   // Deliver exactly one monotonic browser sample at a time, including a
@@ -274,6 +352,33 @@ test("running intervals isolate delayed adapters across edits, blur, stop, retry
   expect(trace.filter(e => e.startsWith("voice"))).toEqual(["voice 2 tick 6"]);
   await clean();
 });
+
+for (const station of ["Cockpit", "Radio"]) {
+  test("losing the required " + station + " cancels the running interval and opens review", async ({ page, baseURL }) => {
+    const clean = await isolated(page, baseURL!, true);
+    await page.addInitScript(name => { Reflect.set(window, "flightStation", name); }, station);
+    await mountFlight(page, "tests/flight-fixture/adapters.tsx");
+    await enter(page).click();
+    const step = await manualFrames(page);
+    const press = (name: string) => button(page, name).press("Enter");
+    await press("Resume");
+    await step(100);
+    await press("Lose station");
+    await expect(page.getByRole("alert")).toContainText(station + " unavailable");
+    await page.evaluate(() => Reflect.get(window, "adapterTest").next());
+    await step(200);
+    await expect(page.getByText("Review tick 2")).toBeVisible();
+    await expect(button(page, "Resume")).toHaveCount(0);
+    expect(await page.evaluate(() => Reflect.get(window, "adapterTest").log)).toEqual([
+      "enter 1 branch 0", "variant 1 tick 1", "variant 1 tick 2", "end 1", "abort 1", "close 1",
+    ]);
+    await press("Try again");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(button(page, "Resume")).toBeEnabled();
+    await expect(button(page, "Lose station")).toBeEnabled();
+    await clean();
+  });
+}
 
 test("an interruption during adapter registration retires that interval before the second slot opens", async ({ page, baseURL }) => {
   const clean = await isolated(page, baseURL!, true);

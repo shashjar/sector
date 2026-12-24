@@ -1,5 +1,6 @@
 // No browser voice or scenario load. Registration is held open until the
 // test deliberately resolves the pending adapter, including after teardown.
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { FlightRoom, type FlightLesson } from "@/app/practice/flight/FlightRoom";
 import { parked, parkedSession } from "@/lib/practice/flight/session";
@@ -15,6 +16,12 @@ Reflect.set(window, "adapterTest", {
   log, next: () => pending.shift()?.(), unmount: () => root.unmount(),
 });
 let sequence = 0;
+function Surface() {
+  const [failure, breakSurface] = useState(false);
+  if (failure) throw new Error("Synthetic station failure");
+  return <button onClick={() => breakSurface(true)}>Lose station</button>;
+}
+const failAt = Reflect.get(window, "flightStation");
 const lesson: FlightLesson<World, never, never, string> = {
   title: "Local fixture", briefing: "A stationary airplane.", start: parkedSession,
   observe: world => world.position, retryFromEntry: true,
@@ -41,8 +48,9 @@ const lesson: FlightLesson<World, never, never, string> = {
       })));
     }),
   },
+  workspace: failAt === "Cockpit" ? Surface : undefined,
   slots: {
-    radio: ({ seat, editing, edit, resume }) => <>
+    radio: failAt === "Radio" ? Surface : ({ seat, editing, edit, resume }) => <>
       <p>{seat}</p>
       {editing ? <button onClick={resume}>Finish edit</button> : <button onClick={edit}>Type note</button>}
     </>,
