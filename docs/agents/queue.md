@@ -857,16 +857,16 @@ Own: lib/practice/flight/retry app/practice/flight/retry tests/flight-retry.spec
 - [ ] Prove a late reply, held push-to-talk and stale answer cannot cross branches. Compare same-input replays, changed choices, bounded retries, canceled restart and clean exit with deterministic fixtures.
 
 ## SEC-074 Offer a coach without flying the lesson for the learner
-P2 | feature | practice | M | high | ready | SEC-031 SEC-037 SEC-044
+P2 | feature | practice | M | high | done | SEC-031 SEC-037 SEC-044
 
 Design a shared cue and workload policy with a single compact coach view. Use the existing drill and decision prompts as inspiration. Start with parked and synthetic airborne scenarios. Leave voice and integrated layout separate.
 
 A [busy pilot](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane) may defer a weather copy for traffic. Leave room for the decision and avoid prompting over a critical radio call.
 
 Own: lib/practice/flight/coach app/practice/flight/coach tests/flight-coach.spec.ts
-- [ ] Let a learner choose coaching, independent practice or a named assist such as holding attitude during typing. Explain exactly who has control, which axes are managed and how to take over. Log every intervention.
-- [ ] Stage observe, attempt, hint and worked example. Offer immediate pause or discontinuation. Suppress nonessential prompts during a critical maneuver and keep the controller distinct from the instructor.
-- [ ] Test competing alerts, a refused hint, input takeover, inability to respond, idle recovery, no speech and narrow displays. Verify no hint mutates a clearance or silently credits the learner.
+- [x] Let a learner choose coaching, independent practice or a named assist such as holding attitude during typing. Explain exactly who has control, which axes are managed and how to take over. Log every intervention.
+- [x] Stage observe, attempt, hint and worked example. Offer immediate pause or discontinuation. Suppress nonessential prompts during a critical maneuver and keep the controller distinct from the instructor.
+- [x] Test competing alerts, a refused hint, input takeover, inability to respond, idle recovery, no speech and narrow displays. Verify no hint mutates a clearance or silently credits the learner.
 
 ## SEC-075 Hear scripted controller calls on the device
 P2 | feature | audio | M | medium | done | SEC-040 SEC-049
