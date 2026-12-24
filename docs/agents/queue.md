@@ -857,7 +857,7 @@ Own: lib/practice/flight/retry app/practice/flight/retry tests/flight-retry.spec
 - [ ] Prove a late reply, held push-to-talk and stale answer cannot cross branches. Compare same-input replays, changed choices, bounded retries, canceled restart and clean exit with deterministic fixtures.
 
 ## SEC-074 Offer a coach without flying the lesson for the learner
-P2 | feature | practice | M | high | proposed | SEC-031 SEC-037 SEC-044
+P2 | feature | practice | M | high | ready | SEC-031 SEC-037 SEC-044
 
 Design a shared cue and workload policy with a single compact coach view. Use the existing drill and decision prompts as inspiration. Start with parked and synthetic airborne scenarios. Leave voice and integrated layout separate.
 
