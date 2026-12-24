@@ -11,7 +11,7 @@ import type { ArrivalReview, InboundSeat, Runway } from "./types";
 
 // Both issues have the same wind and visibility. Keep their identity,
 // time and notice out of the outside renderer and the pilot projection.
-const scene = {
+export const scene = {
   ...groundWeather, observation: { ...groundWeather.observation, notice: undefined },
   report: { ...groundWeather.report, notice: undefined, code: "", time: "" },
 };

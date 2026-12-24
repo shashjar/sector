@@ -43,8 +43,8 @@ function pick(id: Hardware, where: Local, eye = scan.eyeM, controls = ready, pho
   return contact(hit, camera, area, { x: 33, y: 85 })!;
 }
 
-function drag(hit: Contact, c = ready) {
-  const result = grip(hit, c, false);
+function drag(hit: Contact, c = ready, canStart = true) {
+  const result = grip(hit, c, false, canStart);
   if (!("drag" in result) || !result.drag) throw new Error("No travel on " + hit.control);
   return (to: Local) => result.drag!(hit.screen(to))[0];
 }
@@ -62,6 +62,14 @@ describe("Reaching the first visible surface", () => {
     expect(rotate([y, -x, z])).toEqual({ kind: "hold", control: "start", value: 1 });
     expect(rotate([x, y, z])).toEqual({ kind: "set", control: "ignition", value: "run" });
     expect(rotate([-y, x, z])).toEqual({ kind: "set", control: "ignition", value: "off" });
+  });
+
+  it("lets a pilot turn the key off at shutdown without reaching Start", () => {
+    const key = pick("ignition", [0, 0.007, 0.028], lean);
+    const rotate = drag(key, ready, false);
+    const [x, y, z] = key.point;
+    expect(rotate([y, -x, z])).toEqual({ kind: "set", control: "ignition", value: "run" });
+    expect(drag(key, ready, false)([-y, x, z])).toEqual({ kind: "set", control: "ignition", value: "off" });
   });
 
   it("can return from a partial rotation and cannot press START by crossing the axis", () => {

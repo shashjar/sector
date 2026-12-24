@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { ArrivalTrial, Guide, InboundCommand, InboundView } from "@/lib/practice/flight/inboundPhase";
 import { key, field, primary } from "../avionics/styles";
+import { ExitPlan } from "./Finish";
+import { nameOf } from "./home/ExitChart";
 import { clock, type FlightControls } from "./FlightRoom";
 import type { Controls } from "./outbound/FlightDeck";
 
@@ -17,7 +19,7 @@ export function GoAround({ seat, running, send }: FlightControls<InboundView, In
   return <ClimbAction going={seat.seat.arrival.goingAround} running={running} send={send} />;
 }
 
-function ClimbAction({ running, send, going }: Pick<Arrival, "running" | "send"> & { going: boolean }) {
+function ClimbAction({ running, send, going }: Pick<FlightControls<InboundView, InboundCommand>, "running" | "send"> & { going: boolean }) {
   return <button type="button" disabled={going}
     className="min-h-[44px] rounded-md border border-[#cf8b5e] bg-[#3a241b] px-[10px] text-sm font-semibold text-[#ffcfac] hover:bg-[#503122] disabled:opacity-75"
     onPointerDown={e => e.preventDefault()}
@@ -67,6 +69,7 @@ export function ArrivalStrip({ controls }: { controls: Arrival }) {
     <div className="flex flex-wrap items-center gap-x-2">
       {leg !== "joining" && <span className="capitalize">{leg}</span>}
       <span className="text-[#a8f4fb]">{active}</span>
+      {controls.planned && <span className="text-text-dim">Exit · {nameOf(controls.planned)}</span>}
       {positionHelp !== "off" && (positionHelp !== "between" || leg === "downwind" || leg === "joining") && <span className="text-accent-bright" role="status">
         Fix aid · {positionHelp === "between" ? "Between points" : positionHelp}
       </span>}
@@ -115,6 +118,7 @@ export function PatternCard({ controls, plan }: { controls: Arrival; plan: () =>
       onClick={() => input?.enqueue({ kind: "positionHelp", enabled: !help })}>
       {help ? "Hide position help" : "Show position help"}
     </button>
+    {active && <ExitPlan controls={controls} />}
     <details>
       <summary className="min-h-11 cursor-pointer py-2 text-[#acf2ff]">Flying the return</summary>
       <div className="space-y-3 text-text-dim">

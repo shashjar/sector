@@ -109,7 +109,7 @@ Work on Tower dialogue, traffic, flight dynamics, pilotage and the climb indepen
 
 ## Return, land and secure
 
-Use [Return to Alder Bend](../../tests/flight-fixture/README.md#return-to-alder-bend) to continue an actual outbound attempt through an amended entry or go-around. The [measured samples](../../lib/practice/flight/inboundPhase/README.md#reproduce-the-measured-samples) distinguish runway occupation, radio evidence and the first supported wheel interval. The separate [exit drill](../../tests/flight-fixture/README.md#exit-and-secure-the-trainer) still starts at a supplied contact. SEC-071 connects the two through shutdown.
+Use [Return to Alder Bend](../../tests/flight-fixture/README.md#return-to-alder-bend) to continue an actual outbound attempt through an amended entry or go-around. The [measured samples](../../lib/practice/flight/inboundPhase/README.md#reproduce-the-measured-samples) distinguish runway occupation, radio evidence and the first supported wheel interval. Choose an exit before landing to [continue through shutdown](../../tests/flight-fixture/README.md#continue-through-shutdown). The separate [exit drill](../../tests/flight-fixture/README.md#exit-and-secure-the-trainer) starts at a supplied contact for shorter repetitions. The [cold start conflict](flight/evidence.md#resolve-a-conflict-without-teaching-a-guess) remains open. Use West ramp for a running airplane.
 
 | Brief | Outcome | Issue |
 | --- | --- | --- |

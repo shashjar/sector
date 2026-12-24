@@ -12,7 +12,7 @@ import { clock, type FlightControls } from "./FlightRoom";
 type EditorSeat = Omit<GroundSeat, "attempts" | "matched"> & { matched?: boolean };
 type Controls = Pick<FlightControls<EditorSeat, GroundCommand>,
   "seat" | "editing" | "submitting" | "edit" | "cancel" | "resume" | "send">;
-type Editor = Controls & { disabled?: boolean; secondaryAction?: boolean };
+type Editor = Controls & { disabled?: boolean; finished?: boolean; secondaryAction?: boolean };
 const primary = "min-h-[44px] cursor-pointer rounded-md bg-accent-bright px-3 py-2 text-sm font-semibold text-bg hover:bg-[#ffcd68] disabled:cursor-default disabled:opacity-60";
 const secondary = "min-h-[44px] cursor-pointer rounded-md border border-border-strong px-3 py-2 text-sm font-medium hover:bg-surface-2 disabled:cursor-default disabled:opacity-60";
 const input = "mt-1 block min-h-[44px] w-full min-w-0 rounded-md border border-border-strong bg-bg p-2 text-base text-[#edf3f8]";
@@ -81,7 +81,7 @@ function useEditor(editing: boolean, busy: boolean) {
   return { trigger, form };
 }
 
-export function AtisCopy({ seat, edit, editing, send, submitting, cancel, resume, disabled, secondaryAction }: Editor) {
+export function AtisCopy({ seat, edit, editing, send, submitting, cancel, resume, disabled, finished, secondaryAction }: Editor) {
   const { copies, reportId } = seat;
   const saved = copies.at(-1);
   const [draft, setDraft] = useState<{ after: number; notes: GroundNotes; reportId: number | null } | null>(null);
@@ -130,14 +130,14 @@ export function AtisCopy({ seat, edit, editing, send, submitting, cancel, resume
                 </div>
               ))}
             </dl>
-          ) : <p className="my-2 text-sm text-text-dim">Copy the report in your own shorthand.</p>}
+          ) : <p className="my-2 text-sm text-text-dim">{finished ? "No saved copy." : "Copy the report in your own shorthand."}</p>}
           {saved?.reportId === null && <p className="mb-2 text-sm text-text-dim">No complete broadcast linked.</p>}
           {saved && older && <p className="mb-2 text-sm text-accent-bright">You heard a newer ATIS after this copy.</p>}
-          <button ref={trigger} className={saved || secondaryAction ? secondary : primary} disabled={disabled || submitting || seat.ended}
+          {!finished && <button ref={trigger} className={saved || secondaryAction ? secondary : primary} disabled={disabled || submitting || seat.ended}
             onClick={() => {
               if (!current) setDraft({ after: copies.length, notes: empty, reportId });
               edit();
-            }}>{current ? "Continue draft" : saved ? "New copy" : "Write ATIS notes"}</button>
+            }}>{current ? "Continue draft" : saved ? "New copy" : "Write ATIS notes"}</button>}
         </>
       )}
     </section>
@@ -185,7 +185,7 @@ export function GroundDialogue(props: Editor) {
   );
 }
 
-export function CallEditor({ seat, editing, edit, cancel, resume, send, submitting, disabled, secondaryAction, transmitter, tick, received }:
+export function CallEditor({ seat, editing, edit, cancel, resume, send, submitting, disabled, finished, secondaryAction, transmitter, tick, received }:
   Editor & { transmitter?: string; tick?: number; received?: { label: string; text: string } }) {
   const { journal, turn } = seat;
   const saved = seat.copies.at(-1);
@@ -200,6 +200,12 @@ export function CallEditor({ seat, editing, edit, cancel, resume, send, submitti
   const unsentId = useId();
   const unsent = !!text.trim() && !submitting && !seat.busy;
   const { trigger, form } = useEditor(editing, submitting || seat.busy);
+  if (finished) return text.trim() ? (
+    <div className="border-t border-border px-3 py-2 text-sm">
+      <p role="status" className="text-accent-bright">Draft not sent</p>
+      <p className="mt-1 whitespace-pre-wrap wrap-anywhere">{text}</p>
+    </div>
+  ) : null;
   return (
     <div className="border-t border-border px-[12px] py-[10px]">
       {seat.notice && <p role="status" className="mb-2 text-sm text-accent-bright">{seat.notice}</p>}

@@ -9,13 +9,17 @@ export function time(tick: number) {
   return minutes + ":" + ((hundredths % 6000) / 100).toFixed(2).padStart(5, "0");
 }
 
+export function contactTime({ tick, fraction }: { tick: number; fraction: number }) {
+  return time(tick - 1 + fraction);
+}
+
 const landing = {
   open: "No landing clearance",
   issued: "Tower issued a landing clearance",
   heard: "Clearance received in full",
   acknowledged: "Readback matched",
   disputed: "Check the clearance again",
-  withdrawn: "Go-around · No clearance carries forward",
+  withdrawn: "Landing authority withdrawn",
   used: "Clearance used at touchdown",
   unresolved: "Unresolved at the end of this attempt",
 } satisfies Record<ArrivalReview["permissions"][number]["state"], string>;
@@ -28,7 +32,8 @@ export function ArrivalChanges({ record }: { record: ArrivalReview }) {
       <ol className="space-y-2">
         {permissions.map(({ state, tick, circuit }, i) => <li key={i}>
           {permissions[i - 1]?.circuit !== circuit && <p className="mt-3 text-text-dim">Circuit {circuit}</p>}
-          <span className="mr-2 font-mono text-[#acf2ff]">{time(tick)}</span>{landing[state]}
+          <span className="mr-2 font-mono text-[#acf2ff]">{state === "used" && record.touchdown?.tick === tick
+            ? contactTime(record.touchdown) : time(tick)}</span>{landing[state]}
         </li>)}
       </ol>
     </section>

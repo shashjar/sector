@@ -193,7 +193,11 @@ test("taxi after cancellation stops the exercise at the protected area without g
   await act("Throttle 30%", 10_000);
   // Exclude the framework's live route announcer outside the lesson.
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Reached the protected area without confirmed entry");
-  await expect(b("Your call")).toBeDisabled();
+  // Ended sessions expose the record without an editor or a send action.
+  await expect(page.getByRole("region", { name: "Tower radio" })).toContainText("End of attempt");
+  await expect(b("Your call")).toHaveCount(0);
+  await expect(b("Send and resume")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Your call" })).toHaveCount(0);
   await expect(b("Resume")).toBeDisabled();
   await expect(b("Brake")).toBeDisabled();
   await expect(b("Full pull")).toHaveCount(0);

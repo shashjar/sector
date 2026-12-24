@@ -3,7 +3,8 @@ import { briefLimit, noteVersions } from "@/lib/practice/flight/parkedLesson";
 import { field, key, primary } from "../../avionics/styles";
 import { clock } from "../FlightRoom";
 import { Draft } from "../ParkedLesson";
-import type { Controls } from "./FlightDeck";
+import { FinishCard } from "../Finish";
+import type { Controls, Station } from "./FlightDeck";
 import { Guide } from "./Guide";
 import { PatternCard, ReturnChoice } from "../Inbound";
 import { PatternPlate } from "./PatternPlate";
@@ -50,7 +51,7 @@ const hints = {
 };
 const button = key + " w-full";
 
-export function Card({ controls }: { controls: Controls }) {
+export function Card({ controls }: { controls: Station }) {
   const { editing, seat, stage, submitting, input } = controls;
   const { notebook: book, notes } = seat;
   const [editor, select] = useState<Editor>("note");
@@ -58,7 +59,9 @@ export function Card({ controls }: { controls: Controls }) {
   const [floor, altitude] = useState("");
   const [copied, save] = useState(-1);
   const validFloor = !floor || (/^\d{1,5}$/.test(floor) && Number(floor) <= 60000);
-  const available = !seat.limitation && !submitting && !(controls.stage === "inbound" && controls.seat.arrival.landed);
+  const closed = seat.limitation || (controls.stage === "inbound" && controls.seat.arrival.landed)
+    || (controls.stage === "home" && controls.seat.home.end);
+  const available = !closed && !submitting;
   const airborne = seat.inFlight && available && !book.plan;
   const last = notes.at(-1);
   // Preserve interrupted or cancelled text. Retire a note draft only once
@@ -83,7 +86,7 @@ export function Card({ controls }: { controls: Controls }) {
       save(notes.length);
     }
   }
-  if (editing) return <Draft label={editor === "plan" ? "Save plan and resume" : "Save and resume"}
+  const form = editing && <Draft label={editor === "plan" ? "Save plan and resume" : "Save and resume"}
     valid={!!text[editor].trim() && (editor !== "brief" || validFloor) && available}
     cancel={controls.cancel} commit={commit}
     discard={() => { update(""); if (editor === "brief") altitude(""); controls.resume(); }}>
@@ -101,8 +104,11 @@ export function Card({ controls }: { controls: Controls }) {
     </label>}
     {editor === "plan" && <p className="mb-3 text-sm text-text-dim">Saving closes the exercise and keeps you flying. Any unfinished goals stay open in review.</p>}
   </Draft>;
-  return <div className="space-y-4 text-sm leading-5 wrap-anywhere">
-    {controls.stage === "inbound" ? <PatternCard controls={controls} plan={() => open("descent")} /> : <>
+  // A note temporarily hides the card. Keep the uncommitted taxi brief
+  // mounted so cancelling cannot silently restore an older route.
+  const card = <div hidden={editing} className="space-y-4 text-sm leading-5 wrap-anywhere">
+    {controls.stage === "home" ? <FinishCard controls={controls} />
+      : controls.stage === "inbound" ? <PatternCard controls={controls} plan={() => open("descent")} /> : <>
       <Guide />
       {book.plan ? <section className="space-y-2">
         <h2 className="font-semibold">Return planned · {clock(book.plan.tick)}</h2>
@@ -135,16 +141,17 @@ export function Card({ controls }: { controls: Controls }) {
         {!seat.inFlight && <p className="text-text-dim">These actions are available in flight. You can return early.</p>}
       </section>}
     </>}
-    <section className="space-y-2 border-t border-border pt-3">
+    {(!closed || last) && <section className="space-y-2 border-t border-border pt-3">
       <h2 className="font-semibold">Kneeboard · {notes.length}/{noteVersions}</h2>
       {last && <p className="whitespace-pre-wrap"><span className="font-mono text-xs text-[#acf2ff]">{clock(last.tick)} </span>{last.text}</p>}
-      <button className={button} disabled={!available || notes.length >= noteVersions} onClick={() => open("note")}>
+      {!closed && <button className={button} disabled={!available || notes.length >= noteVersions} onClick={() => open("note")}>
         {text.note ? "Continue note" : "Add note"}
-      </button>
+      </button>}
       {notes.length > 1 && <details>
         <summary className="min-h-11 cursor-pointer py-2 text-text-dim">Earlier notes</summary>
         {notes.slice(0, -1).reverse().map((note, i) => <p key={i} className="py-1 whitespace-pre-wrap">{clock(note.tick)} · {note.text}</p>)}
       </details>}
-    </section>
+    </section>}
   </div>;
+  return <>{form}{card}</>;
 }

@@ -155,7 +155,7 @@ export function ParkingDrill() {
         </div>
         <div className="min-w-0 space-y-4">
           {end ? <Review state={state} retry={retry} /> : checks ? <>
-            <EndChecks checks={checks} brake={surface.parkingBrake} send={send} />
+            <EndChecks checks={checks} brake={surface.parkingBrake} send={send} settle={() => send({ kind: "settle" })} />
             {checks.ready && <button className={primary + " w-full"} onClick={() => send("end")}>Finish and review</button>}
           </> : <Decision state={state} send={send} />}
           <details className="border-t border-border pt-1 text-sm leading-6 text-text-dim">

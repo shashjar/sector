@@ -821,16 +821,16 @@ Own: app/practice/flight/FlightRoom.tsx app/practice/flight/Inbound.tsx lib/prac
 - [x] Test traffic unseen, changed entry, stale landing permission and normal touchdown. Record one synchronized trace and side-view captures showing where a wrong runway or turn becomes observable.
 
 ## SEC-071 Complete a continuous flight back to a secured airplane
-P2 | feature | practice | L | high | ready | SEC-064 SEC-070
+P2 | feature | practice | L | high | done | SEC-064 SEC-070
 
 Join touchdown to rollout, Ground, parking and shutdown. Own end-to-end composition after the inbound integration. This is the first uninterrupted engine-off to engine-off flight, still in review.
 
 Compare the [touchdown handoff](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#can-two-teams-work-on-different-halves) on the first and second approaches. Only actual contact starts rollout. No taxi-back turn should survive a go-around.
 
 Own: app/practice/flight/FlightRoom.tsx app/practice/flight/Finish.tsx lib/practice/flight/homePhase tests/flight-complete.spec.ts
-- [ ] Carry touchdown energy into rollout, pass a missed exit, clear the entire airframe, change station on handoff, request taxi, brief the inbound route, park and secure. Model any second crossing separately.
-- [ ] Distinguish secured, stopped early, unresolved and unsupported endings. Bind the variant and voice slots to the session, disabled by default. Verify late registration and teardown with a fake adapter. Retain the final review until explicit dismissal. Ending at a gate or engine stoppage elsewhere must not mark a flight complete.
-- [ ] Run a full uninterrupted flight and one with an amended taxi and go-around. Compare state at every handoff against a checked trace, including elapsed time, fuel and calls. Demonstrate reset without leaked inputs.
+- [x] Carry touchdown energy into rollout, pass a missed exit, clear the entire airframe, change station on handoff, request taxi, brief the inbound route, park and secure. Model any second crossing separately.
+- [x] Distinguish secured, stopped early, unresolved and unsupported endings. Bind the variant and voice slots to the session, disabled by default. Verify late registration and teardown with a fake adapter. Retain the final review until explicit dismissal. Ending at a gate or engine stoppage elsewhere must not mark a flight complete.
+- [x] Run a full uninterrupted flight and one with an amended taxi and go-around. Compare state at every handoff against a checked trace, including elapsed time, fuel and calls. Demonstrate reset without leaked inputs.
 
 ## SEC-072 Review the moment a call changed a decision
 P2 | feature | debrief | M | medium | done | SEC-037 SEC-044

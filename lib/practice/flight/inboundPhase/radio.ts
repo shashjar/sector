@@ -148,6 +148,12 @@ export function prepareRadio(r: Radio, c: Context): Radio {
 }
 
 export function finishRadio(r: Radio, tick: number, com: ComState) {
+  return receive(r, tick, com).radio;
+}
+
+// A later Ground controller shares this receiver. One advance, even when
+// a broadcast, a pilot transmission and the new reply overlap.
+export function receive(r: Radio, tick: number, com: ComState) {
   let { ground, turn, others, notice, tower, entryCall, lostAt, reports } = r;
   const output = stepAirtime(connect(r.air, tower, com, r.origin), tick, com);
   for (const { transmission: tx, receipt } of output.deliveries) {
@@ -189,7 +195,7 @@ export function finishRadio(r: Radio, tick: number, com: ComState) {
     air: connect(output.air, tower, com, r.origin),
     captions: output.captions.length ? [...r.captions, ...output.captions] : r.captions,
   };
-  return radio;
+  return { radio, deliveries: output.deliveries };
 }
 
 export function authorized(r: Radio) {

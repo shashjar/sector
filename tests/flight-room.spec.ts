@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { simulatedReceiver } from "./clips";
 import { isolated } from "./flight-fixture/isolation";
 import { mountFlight } from "./flight-fixture/mount";
+import { manualFrames } from "./flight-fixture/manualFrames";
 
 const preview = process.env.SECTOR_FLIGHT_PREVIEW === "1";
 const path = "/practice/flight";
@@ -225,5 +226,77 @@ test("an isolated adapter freezes to type, rejects old callbacks and releases it
     await expect(page.locator("main")).not.toContainText("private word");
     if (!attempt) await enter(page).press("Enter");
   }
+  await clean();
+});
+
+test("running intervals isolate delayed adapters across edits, blur, stop, retry and unmount", async ({ page, baseURL }) => {
+  const clean = await isolated(page, baseURL!, true);
+  await mountFlight(page, "tests/flight-fixture/adapters.tsx");
+  await enter(page).click();
+  await expect(button(page, "Resume")).toBeEnabled();
+  const step = await manualFrames(page);
+  const press = (name: string) => button(page, name).press("Enter");
+  const events = () => page.evaluate(() => Reflect.get(window, "adapterTest").log as string[]);
+  const next = () => page.evaluate(() => Reflect.get(window, "adapterTest").next());
+  expect(await events()).toEqual([]);
+  await press("Resume");
+  await step(200);
+  expect(await events()).toEqual(["enter 1 branch 0", "variant 1 tick 1", "variant 1 tick 2", "variant 1 tick 3", "variant 1 tick 4"]);
+  await press("Type note");
+  await press("Finish edit");
+  await next(); // preceding interval, now expired
+  await step(50);
+  expect((await events()).slice(-3)).toEqual(["enter 2 branch 0", "close 1", "variant 2 tick 5"]);
+  await next();
+  await step(50);
+  expect((await events()).slice(-2)).toEqual(["variant 2 tick 6", "voice 2 tick 6"]);
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await step(200);
+  expect((await events()).slice(-3)).toEqual(["end 2", "abort 2", "close 2"]);
+  await press("Resume");
+  await step(50);
+  await press("Stop");
+  await next();
+  await expect(page.getByText("Review tick 7")).toBeVisible();
+  await step(200);
+  await expect(page.getByText("Review tick 7")).toBeVisible();
+  await press("Try again");
+  await press("Resume");
+  await step(50);
+  expect((await events()).slice(-2)).toEqual(["enter 4 branch 1", "variant 4 tick 1"]);
+  await page.evaluate(() => Reflect.get(window, "adapterTest").unmount());
+  await next();
+  await step(200);
+  const trace = await events();
+  for (const id of [1, 2, 3, 4]) {
+    for (const event of ["abort", "end", "close"]) expect(trace.filter(e => e === event + " " + id)).toHaveLength(1);
+  }
+  expect(trace.filter(e => e.startsWith("voice"))).toEqual(["voice 2 tick 6"]);
+  await clean();
+});
+
+test("an interruption during adapter registration retires that interval before the second slot opens", async ({ page, baseURL }) => {
+  const clean = await isolated(page, baseURL!, true);
+  await mountFlight(page, "tests/flight-fixture/adapters.tsx");
+  await enter(page).click();
+  const step = await manualFrames(page);
+  const interrupt = (name: "blur" | "pagehide") => page.evaluate(name =>
+    Reflect.get(window, "adapterTest").interrupt(name), name);
+  const events = () => page.evaluate(() => Reflect.get(window, "adapterTest").log as string[]);
+  await interrupt("blur");
+  await button(page, "Resume").press("Enter");
+  await step(200);
+  expect(await events()).toEqual(["enter 1 branch 0", "end 1"]);
+  await expect(page.getByText("Paused while away")).toBeVisible();
+  await interrupt("pagehide");
+  await button(page, "Resume").press("Enter");
+  await step(200);
+  await expect(enter(page)).toBeVisible();
+  expect(await events()).toEqual(["enter 1 branch 0", "end 1", "enter 2 branch 0", "end 2"]);
+  await enter(page).click();
+  await button(page, "Resume").press("Enter");
+  await page.evaluate(() => Reflect.get(window, "adapterTest").next());
+  await step(50);
+  expect((await events()).slice(-3)).toEqual(["enter 3 branch 0", "variant 3 tick 1", "voice 3 tick 1"]);
   await clean();
 });

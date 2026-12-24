@@ -22,7 +22,7 @@ export const switches = {
 export type Switch = keyof typeof switches;
 export function switchPosition(c: SystemsControls, brake: boolean, trim: number, id: Switch) {
   if (id === "parkingBrake") return brake ? "Set" : "Released";
-  if (id === "trim") return trim === 0 ? "Centered" : "Center";
+  if (id === "trim") return trim === 0 ? "Centered" : "Off center";
   if (id === "fuelValve") return c.fuelValve ? "Open" : "Closed";
   if (id === "flapsDeg") return c.flapsDeg + "°";
   if (id === "ignition" || id === "mixture") return c[id];
@@ -32,7 +32,7 @@ export function switchPosition(c: SystemsControls, brake: boolean, trim: number,
 export type ShutdownAction =
   | { kind: "switch"; control: Switch }
   | { kind: "check"; index: number; revision: number }
-  | { kind: "aside" | "resume" | "settle" };
+  | { kind: "aside" | "resume" } | { kind: "settle" };
 type Snapshot = Readonly<{ aircraft: Aircraft; sheet: Attempt }>;
 
 function observed({ indications, systems, surface }: Aircraft) {
@@ -63,7 +63,18 @@ export function shutdownChecks({ aircraft, sheet }: Snapshot) {
   }));
 }
 
-function moveSwitch(c: SystemsControls, control?: Switch): Partial<SystemsControls> {
+export function endChecks(aircraft: Aircraft, sheet: Attempt | null, atStand: boolean) {
+  if (!sheet) return null;
+  const { systems, indications } = aircraft;
+  const rows = shutdownChecks({ sheet, aircraft });
+  return {
+    controls: systems.controls, trim: aircraft.trim, rpm: sheet.observed.rpm, volts: indications.volts,
+    flapReading: indications.gauges.flapsDeg.value, rows, revision: sheet.revision, interrupted: sheet.interrupted,
+    ready: atStand && !sheet.interrupted && rows.every(item => item.state === "Verified"),
+  };
+}
+
+export function moveSwitch(c: SystemsControls, control?: Switch): Partial<SystemsControls> {
   switch (control) {
     case "fuelValve": case "avionics": case "battery": case "alternator":
       return { [control]: !c[control] };
@@ -74,19 +85,22 @@ function moveSwitch(c: SystemsControls, control?: Switch): Partial<SystemsContro
   }
 }
 
-function hardware({ aircraft, sheet }: Snapshot, control?: Switch): Snapshot {
+// Combine simultaneous hardware inputs into one physical step. A switch
+// moved away and back still invalidates a check in the affected group.
+export function stepStand({ aircraft, sheet }: Snapshot, settings: Partial<SystemsControls> = {},
+  trim = aircraft.trim, brake = aircraft.surface.parkingBrake, touched: readonly Switch[] = []): Snapshot {
   const { surface, weather } = aircraft;
-  const energy = stepSystems(aircraft.systems, moveSwitch(aircraft.systems.controls, control));
+  const energy = stepSystems(aircraft.systems, settings);
   const moved = stepSurface(surface, {
     drive: energy.drive, rudder: 0, brake: 0,
-    setParkingBrake: control === "parkingBrake" ? !surface.parkingBrake : undefined,
+    setParkingBrake: brake,
   });
   // The supplied stand is level and the throttle remains idle. No start
   // key or throttle action exists in this exercise.
   if (!moved.ok || moved.parkingRejected || moved.sweep.distanceM !== 0) throw new Error("Invalid parking state");
   const next = {
     tick: aircraft.tick + 1, systems: energy.state, weather, surface: moved.state,
-    trim: control === "trim" ? 0 : aircraft.trim,
+    trim,
   };
   const indications = stepIndications(aircraft.indications, {
     ...next, motion: { ...moved.state, kind: "surface", curvatureRadPerM: 0 },
@@ -94,9 +108,13 @@ function hardware({ aircraft, sheet }: Snapshot, control?: Switch): Snapshot {
   const current = { ...next, indications };
   // A group includes its physical controls as well as one observed item.
   // Moving another switch in that group invalidates a previous verification.
-  const changed = !control || control === "parkingBrake" ? [] as const
-    : control === "battery" || control === "alternator" ? ["avionics"] as const
-    : control === "avionics" ? [] as const : ["rpm"] as const;
+  const changed = touched.map(control => {
+    switch (control) {
+      case "parkingBrake": return "parkingBrake";
+      case "battery": case "alternator": case "avionics": return "avionics";
+      default: return "rpm";
+    }
+  });
   return { aircraft: current, sheet: observeChecklist(sheet, observed(current), changed) };
 }
 
@@ -115,9 +133,13 @@ export function changeShutdown(state: Snapshot, command: ShutdownAction): Snapsh
     case "switch":
       if ((command.control === "trim" && state.aircraft.trim === 0)
         || (command.control === "flapsDeg" && state.aircraft.systems.controls.flapsDeg === 0)) return state;
-      return Object.hasOwn(switches, command.control) ? hardware(state, command.control) : state;
+      if (!Object.hasOwn(switches, command.control)) return state;
+      return stepStand(state, moveSwitch(state.aircraft.systems.controls, command.control),
+        command.control === "trim" ? 0 : state.aircraft.trim,
+        command.control === "parkingBrake" ? !state.aircraft.surface.parkingBrake : state.aircraft.surface.parkingBrake,
+        [command.control]);
     case "settle":
-      for (let i = 0; i < 4000 / stepMs; i++) state = hardware(state);
+      for (let i = 0; i < 4000 / stepMs; i++) state = stepStand(state);
       return state;
     default: return state;
   }

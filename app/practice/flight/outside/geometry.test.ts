@@ -5,7 +5,8 @@ import { forward, setCabinCamera, setCamera, viewport, type Look, type Pose, typ
 import { prepareWeather, type Weather } from "@/lib/practice/flight/weather";
 import { changing } from "@/lib/practice/flight/weather/fixtures";
 import { describe, visibleCue } from "./describe";
-import { Ground, paintField, pathOf } from "./ground";
+import { pathOf } from "./path";
+import { Ground, paintField } from "./ground";
 import { createShell } from "./shell";
 
 const weather = prepareWeather(changing);

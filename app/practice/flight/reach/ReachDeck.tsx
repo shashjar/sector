@@ -25,7 +25,7 @@ type Props = {
   controlsBinding?: Binding;
   traffic?: Targets;
   /** Some phases can expose physical positions without accepting changes. */
-  handling?: "taxi" | "roll" | "flight" | "approach";
+  handling?: "taxi" | "roll" | "flight" | "approach" | "surface" | "shutdown";
 };
 const groups: ReadonlyArray<{ id: Place; label: string; controls: readonly Selection[] }> = [
   { id: "wheel", label: "Yoke", controls: ["yoke", "transmit"] },
@@ -36,6 +36,9 @@ const groups: ReadonlyArray<{ id: Place; label: string; controls: readonly Selec
 ];
 
 function available(control: Selection, mode: Props["handling"]) {
+  if (mode === "surface") return false;
+  if (mode === "shutdown") return control !== "yoke" && control !== "transmit" && control !== "throttle"
+    && control !== "leftPedal" && control !== "rightPedal";
   if (!mode || mode === "taxi" || control === "throttle" || control === "yoke" || control === "transmit") return true;
   if (mode === "roll") return control === "leftPedal" || control === "rightPedal" || control === "parkingBrake";
   return control === "trim" || (mode === "approach" && control === "flapsDeg");
@@ -74,8 +77,8 @@ function read(id: Selection, { controls: c, indications: p }: SeatSnapshot, tran
   }
 }
 
-type EquivalentProps = { id: Selection; binding: Binding; seat: SeatSnapshot; assisted: boolean };
-function Equivalent({ id, binding, seat: { controls: c }, assisted }: EquivalentProps) {
+type EquivalentProps = { id: Selection; binding: Binding; seat: SeatSnapshot; assisted: boolean; shutdown?: boolean };
+function Equivalent({ id, binding, seat: { controls: c }, assisted, shutdown }: EquivalentProps) {
   const command = (title: string, action: Actuation, selected: boolean) =>
     <button {...binding.button(action, keys)} aria-pressed={selected} className={latch + " px-3"}>{title}</button>;
   switch (id) {
@@ -86,7 +89,7 @@ function Equivalent({ id, binding, seat: { controls: c }, assisted }: Equivalent
       return <div className={row}>
         {command("Off", { kind: "set", control: id, value: "off" }, c.ignition === "off")}
         {command("Run", { kind: "set", control: id, value: "run" }, c.ignition === "run")}
-        <button {...binding.button(hold("start"), keys)} aria-pressed={c.ignition === "start"} className={key + " px-3"}>Hold Start</button>
+        {!shutdown && <button {...binding.button(hold("start"), keys)} aria-pressed={c.ignition === "start"} className={key + " px-3"}>Hold Start</button>}
       </div>;
     case "mixture":
       return <div className={row}>{command("Pull to cutoff", { kind: "set", control: id, value: "cutoff" }, c.mixture === "cutoff")}
@@ -156,7 +159,7 @@ export function ReachDeck({ seat, settings, input, stack, initialLook, controlsB
         choose(hit.control);
       }
       if (!input) return explain("Paused. Resume to move a control.");
-      const movement = grip(hit, controls, assisted);
+      const movement = grip(hit, controls, assisted, handling !== "shutdown");
       if ("unavailable" in movement) return explain(movement.unavailable);
       const { initial, drag, sameTarget } = movement;
       binding.pointer(event, initial, {
@@ -183,7 +186,9 @@ export function ReachDeck({ seat, settings, input, stack, initialLook, controlsB
               {tools}
               <button className={tab} aria-pressed={help} onClick={() => hints(!help)}>Gestures</button>
             </div>
-            {help && <p className="text-center text-text-dim">{gestures[group.id]}</p>}
+            {help && <p className="text-center text-text-dim">{handling === "shutdown" && group.id === "switches"
+              ? "Press the upper or lower rocker. Turn the key counterclockwise to Off. The starter is unavailable."
+              : gestures[group.id]}</p>}
             <div className={row + " sm:gap-x-6"}>
               {group.id !== "pedals" && (
                 <div className={row} role="group" aria-label="Selected hardware">
@@ -195,7 +200,7 @@ export function ReachDeck({ seat, settings, input, stack, initialLook, controlsB
               <div className={"w-full max-w-md text-center " + (group.id === "pedals" || selected === "throttle"
                 ? "" : "sm:w-auto sm:min-w-48")} role="group"
                 aria-label={titles[selected] + " actions"} aria-describedby={reading}>
-                <Equivalent id={selected} seat={seat} binding={binding} assisted={assisted} />
+                <Equivalent id={selected} seat={seat} binding={binding} assisted={assisted} shutdown={handling === "shutdown"} />
               </div>
             </div>
           </div>
@@ -211,7 +216,10 @@ export function ReachDeck({ seat, settings, input, stack, initialLook, controlsB
         </div>
       </section>
     ),
-    fallback: (
+    fallback: handling === "shutdown" || handling === "surface" ? (
+      <p className="p-3 text-sm">{handling === "shutdown" ? "Use Card to work the switches and check the indications."
+        : "Simulated pilot handling. Use Chart for position and Card for the route."}</p>
+    ) : (
       <div className="mx-auto grid max-w-4xl gap-3 p-3 md:grid-cols-2">
         <section aria-label="Flight controls" className="space-y-3 rounded-xl border border-border bg-surface p-3">
           <div className={row}><span>{assisted ? "Yoke assisted" : "Manual yoke"}</span>{(!handling || assisted) && transfer}</div>

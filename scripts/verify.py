@@ -48,7 +48,7 @@ GROUPS = {
 # The host guard and its private example run even when the preview is closed.
 # Exact feature names handle leaf changes. Keep shared, lazy and renamed edges
 # explicit here instead of matching unrelated words like "radio" and "traffic".
-ROUTES = "radio parked seat ramp outbound preparation inbound"
+ROUTES = "radio parked seat ramp outbound preparation inbound complete"
 FLIGHT_EDGES = {
     "page preview flightroom session": ROUTES + " held",
     "isolation": ROUTES + " held controller-voice",
@@ -57,7 +57,8 @@ FLIGHT_EDGES = {
     "manualframes": "ramp outbound preparation inbound",
     "localflight": "outbound inbound",
     "sight arrivalsight": "visibility",
-    "inboundphase": "inbound",
+    "inboundphase inbound arrival": "inbound",
+    "homephase home finish parking reach inbound arrival": "complete",
     "arrivalprep": "preparation",
     "controlinput input": "input held cockpit seat ramp",
     "airtime calls clearances ground groundlesson parkedlesson readback": "ground radio parked seat ramp preparation inbound",
@@ -87,6 +88,9 @@ def flight_specs(section, available):
     for features, edges in FLIGHT_EDGES.items():
         if section in features.split():
             names.update(edges.split())
+    # The continuous flight flies the same departure, arrival and radio stack.
+    if "inbound" in names:
+        names.add("complete")
     return {"flight-room"} | {f"flight-{name}" for name in names if f"flight-{name}" in available}
 
 

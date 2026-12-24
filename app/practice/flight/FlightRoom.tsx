@@ -3,7 +3,8 @@ import { flushSync } from "react-dom";
 import Link from "next/link";
 import type { Attempt as PriorDecision, RetryOffer, RetryPoint, createRetries } from "@/lib/practice/flight/retry";
 import { DecisionRetry, RetryOrientation } from "./retry";
-import { checkpoint, exit, fork, frame, pause, resume, stepMs, submit, type Checkpoint, type JournalEntry, type Session } from "@/lib/practice/flight/session";
+import { connectAdapters, type Adapters } from "@/lib/practice/flight/session/adapters";
+import { checkpoint, exit, fork, frame, pause, resume, sampleFrame, stepMs, submit, type Checkpoint, type JournalEntry, type Session } from "@/lib/practice/flight/session";
 
 type Snapshot<S> = Readonly<{ seat: S; tick: number; attemptNumber: number; from?: RetryPoint }>;
 type Observation<S> = Snapshot<S> & Readonly<{ signal: AbortSignal }>;
@@ -46,6 +47,8 @@ export type FlightLesson<W, C, D, S, R = unknown> = Readonly<{
   /** Optional replay of a supplied prefix, in bounded chunks before entry. */
   replay?: { label: string; prepare: (id: string) => Generator<void, Session<W, C, D>> };
   observe: (world: W) => S;
+  /** Disabled unless the lesson supplies a read-only adapter. */
+  adapters?: Adapters<W>;
   /** Optional current-view observation. At most one sample per rendered
    * frame, never carried over to a later tick or substituted for input. */
   measure?: (view: S) => C | null;
@@ -91,7 +94,7 @@ function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render: (valu
   let from: RetryPoint | undefined;
   const lifetime = new AbortController();
   let turn = new AbortController();
-  let device: { owner: AbortController; input: PilotInput<C> } | null = null;
+  let device: ReturnType<typeof connect> | null = null;
   let animation: number | undefined;
   let editing = false;
   let stopped = false;
@@ -118,7 +121,7 @@ function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render: (valu
       },
       pause() { if (current()) interrupt("manual"); },
     };
-    return { owner, input };
+    return { owner, input, deliver: undefined as ReturnType<typeof connectAdapters<W>> };
   }
 
   function disconnect() {
@@ -132,6 +135,7 @@ function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render: (valu
   function schedule(view: S) {
     if (animation === undefined && device) {
       const { signal } = device.input;
+      const { deliver } = device;
       animation = requestAnimationFrame(() => {
         if (signal.aborted) return;
         animation = undefined;
@@ -141,9 +145,15 @@ function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render: (valu
         const observation = lesson.measure?.(view);
         const batch = observation == null ? session
           : submit(session, session.ticket, observation).session ?? session;
-        const next = frame(batch, performance.now());
+        const now = performance.now();
+        const observed = deliver && sampleFrame(batch, now);
+        const next = observed ? observed.session : frame(batch, now);
         if (next === batch) schedule(view);
-        else publish(next, batch.ticket !== next.ticket);
+        else {
+          publish(next, batch.ticket !== next.ticket);
+          // A pause, replacement or terminal sample ends this lease first.
+          if (observed) deliver?.(observed.samples);
+        }
       });
     }
   }
@@ -155,7 +165,8 @@ function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render: (valu
   function publish(next: typeof session, invalidate = true) {
     if (lifetime.signal.aborted || next.world === null) return;
     const endedInput = next.status !== "running" ? disconnect() : null;
-    if (next.status === "running") device ??= connect();
+    const entering = next.status === "running" && !device ? connect() : null;
+    if (entering) device = entering;
     const endedTurn = invalidate ? turn : null;
     if (invalidate) turn = new AbortController();
     session = next;
@@ -245,7 +256,14 @@ function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render: (valu
       } : null,
       pause: () => { if (current()) interrupt("manual"); },
     });
-    schedule(snapshot.seat);
+    // Opening an adapter can synchronously lose focus or even hide the page.
+    // Make this owner and session interruptible before calling either slot.
+    if (entering && device === entering) {
+      entering.deliver = connectAdapters(lesson.adapters, {
+        run: next.run, branch: next.branch, signal: entering.input.signal,
+      });
+    }
+    if (current()) schedule(snapshot.seat);
     // Abort listeners run synchronously. A release may itself pause the
     // current input, so never overwrite state after notifying listeners.
     endedInput?.abort();

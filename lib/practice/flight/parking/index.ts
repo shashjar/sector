@@ -16,7 +16,7 @@ import { practiceTouchdown } from "./fixture";
 import {
   at, exitTurn, followTrace, joinTurn, plans, stands, stoppedExit, type Exit, type Stand, type Trace,
 } from "./motion";
-import { beginShutdown, changeShutdown, shutdownChecks, switches, switchPosition, type ShutdownAction } from "./shutdown";
+import { beginShutdown, changeShutdown, endChecks, switches, switchPosition, type ShutdownAction } from "./shutdown";
 import { enterRollout, type Aircraft, type Touchdown } from "./transfer";
 
 export { enterRollout, type Touchdown };
@@ -234,15 +234,14 @@ function taxi(s: Parking, exit: Exit, selected: "taxi" | "right" | "left" | Stan
     selected === "park" ? "Stopped at West ramp." : "Stopped at the alternate stand.");
 }
 
-function verified(s: Parking) {
-  return !!s.stand && at(s.aircraft.surface, stands[s.stand], 90) && s.sheet && !s.sheet.interrupted
-    && shutdownChecks({ aircraft: s.aircraft, sheet: s.sheet }).every(row => row.state === "Verified");
+function endState(s: Parking) {
+  return endChecks(s.aircraft, s.sheet, !!s.stand && at(s.aircraft.surface, stands[s.stand], 90));
 }
 
 export function decide(s: Parking, command: Command): Parking {
   if (s.end) return s;
   if (s.events.length >= 127) return finish(s, "incomplete", "Exercise limit reached.");
-  if (command === "end") return verified(s)
+  if (command === "end") return endState(s)?.ready
     ? finish(s, "secured", "All three Trainer A end checks verified.")
     : finish(s, "incomplete", "Exercise ended with shutdown unresolved.");
   if (command === "tune") return tune(s);
@@ -325,7 +324,7 @@ export function decide(s: Parking, command: Command): Parking {
 /** Received words and measured motion only, including in disconnected
  * review. No controller ledger, unrevealed trial or future instructions. */
 export function observeParking(s: Parking) {
-  const { phase, end, exit, way, stand, events, sheet, aircraft, distanceM } = s;
+  const { phase, end, exit, way, stand, events, aircraft, distanceM } = s;
   const { surface, systems, indications, tick } = aircraft;
   const message = events.at(-1)!.message;
   const panel = panelReading(instrumentSeat(indications));
@@ -345,10 +344,7 @@ export function observeParking(s: Parking) {
     clearance: phase === "gap" ? undefined : events.findLast(e => e.message.startsWith("Ground ·"))?.message,
     entered18: s.entered18, cleared18: s.cleared18, cleared27: s.cleared27,
     history: end ? events : [],
-    checks: sheet && {
-      controls: systems.controls, trim: aircraft.trim, rpm: sheet.observed.rpm, volts: indications.volts, flapReading: indications.gauges.flapsDeg.value,
-      rows: shutdownChecks({ sheet, aircraft }), revision: sheet.revision, interrupted: sheet.interrupted, ready: !!verified(s),
-    },
+    checks: endState(s),
   };
 }
 export type ParkingSeat = ReturnType<typeof observeParking>;

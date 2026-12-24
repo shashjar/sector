@@ -99,7 +99,7 @@ function turn(
   };
 }
 
-export function grip(hit: Contact, c: PhysicalControls, assisted: boolean): Outcome {
+export function grip(hit: Contact, c: PhysicalControls, assisted: boolean, canStart = true): Outcome {
   const { control, point: [x, y, z] } = hit;
   switch (control) {
     case "fixed": return { unavailable: "Fixed part. Change the viewing angle to reach past it." };
@@ -120,7 +120,7 @@ export function grip(hit: Contact, c: PhysicalControls, assisted: boolean): Outc
     case "battery": case "alternator": case "avionics": return rocker(hit, control);
     case "ignition": {
       if (c.ignition === "start") return { unavailable: "Key held at Start. Release it before turning again." };
-      return turn(hit, 2, 45, c.ignition === "off" ? -1 : 0, -1, 1,
+      return turn(hit, 2, 45, c.ignition === "off" ? -1 : 0, -1, canStart ? 1 : 0,
         n => n === 1 ? hold("start") : { kind: "set", control, value: n < 0 ? "off" : "run" });
     }
     case "fuelValve": return turn(hit, 1, 90, +c.fuelValve, 0, 1,

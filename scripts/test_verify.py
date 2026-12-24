@@ -27,6 +27,16 @@ class BrowserSelection(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertTrue(required | {"flight-room"} <= selection([path], SPECS))
 
+    def test_continuous_flight_uses_real_radio_arrival_and_parking(self):
+        for path in ("lib/practice/flight/homePhase/index.ts", "app/practice/flight/Finish.tsx",
+                     "app/practice/flight/home/FinalState.tsx", "app/practice/flight/parking/EndChecks.tsx",
+                     "lib/practice/flight/parking/motion.ts", "lib/practice/flight/reach/index.ts",
+                     "tests/flight-fixture/arrival.ts", "app/practice/flight/outbound/Radio.tsx",
+                     "lib/practice/flight/inboundPhase/view.ts", "app/practice/flight/Inbound.tsx",
+                     "tests/flight-fixture/localFlight.ts", "lib/practice/flight/clearances.ts"):
+            with self.subTest(path=path):
+                self.assertIn("flight-complete", selection([path], SPECS))
+
     def test_leaf_fixture_and_direct_edits_stay_focused(self):
         for path, name in {
             "app/practice/flight/trafficView/Traffic.tsx": "flight-visibility",
@@ -42,7 +52,7 @@ class BrowserSelection(unittest.TestCase):
     def test_optional_consumers_follow_checkout_inventory(self):
         # A helper may land before a feature or survive removal of its spec.
         clock = "tests/flight-fixture/manualFrames.ts"
-        small = SPECS - {"flight-outbound", "flight-controller-voice", "flight-preparation", "flight-inbound"}
+        small = SPECS - {"flight-outbound", "flight-controller-voice", "flight-preparation", "flight-inbound", "flight-complete"}
         self.assertEqual(selection([clock], small), BASELINE | {"flight-room", "flight-ramp"})
         extended = SPECS | {"flight-outbound", "flight-controller-voice", "flight-review"}
         for path, name in {

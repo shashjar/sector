@@ -208,14 +208,31 @@ function advance<W, C, D>(s: Session<W, C, D>): Session<W, C, D> {
   return suspend ? stop(next, "conflict") : next;
 }
 
+export type Sample<W> = Readonly<{ world: W; tick: number }>;
+
 /** Pause if more than 250 ms have accumulated since the last committed tick.
  * A frame that cannot advance one full step returns the very same object. */
 export function frame<W, C, D>(s: Session<W, C, D>, nowMs: number) {
+  return advanceFrame(s, nowMs);
+}
+
+export function sampleFrame<W, C, D>(s: Session<W, C, D>, nowMs: number) {
+  const samples: Sample<W>[] = [];
+  return { session: advanceFrame(s, nowMs, samples), samples };
+}
+
+function advanceFrame<W, C, D>(s: Session<W, C, D>, nowMs: number, samples?: Sample<W>[]) {
   if (s.status !== "running") return s;
   const now = micros(nowMs);
   const elapsed = now - s.anchor;
   if (!Number.isSafeInteger(now) || elapsed < 0 || elapsed > micros(maxFrameMs)) return stop(s, "lag");
-  while (s.status === "running" && now - s.anchor >= micros(stepMs)) s = advance(s);
+  while (s.status === "running" && now - s.anchor >= micros(stepMs)) {
+    const before = s.tick;
+    s = advance(s);
+    // At most five samples. Never invoke an adapter inside the integrator
+    // or publish a step that failed to commit.
+    if (samples && s.tick !== before && s.world !== null) samples.push({ tick: s.tick, world: s.world });
+  }
   return s;
 }
 

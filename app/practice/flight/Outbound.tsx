@@ -2,10 +2,11 @@
 
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import {
-  observeInbound, practiceInbound, prepareInboundBravo, reviewInbound, startInboundBravo, startInbound,
-  type InboundCommand, type InboundView,
-} from "@/lib/practice/flight/inboundPhase";
+  observeHome, practiceHome, prepareHomeBravo, reviewHome, startHomeBravo, startHome,
+  type HomeCommand, type HomeView,
+} from "@/lib/practice/flight/homePhase";
 import type { DepartureTrial } from "@/lib/practice/flight/outboundPhase";
+import { Brake } from "./Finish";
 import { GoAround } from "./Inbound";
 import { Sight, type ReadSight } from "./trafficView/sight";
 import { FlightRoom, type FlightControls } from "./FlightRoom";
@@ -22,12 +23,19 @@ const entries = [
 ] as const;
 type Entry = typeof entries[number][0];
 
-function Station(controls: FlightControls<InboundView, InboundCommand>) {
+function Priority(controls: FlightControls<HomeView, HomeCommand>) {
+  const view = controls.seat;
+  if (view.stage === "home") return <Brake {...controls} seat={view.seat} />;
+  return <GoAround {...controls} seat={view} />;
+}
+
+function Station(controls: FlightControls<HomeView, HomeCommand>) {
   const { seat: view, running, editing, submitting, send } = controls;
   const trial = useContext(Trial);
   // Keep the physical stack, gaze, unfinished drafts and held controls
   // mounted when the learner commits the return plan.
-  if (view.stage === "inbound") return <FlightDeck {...controls} stage={view.stage} seat={view.seat} />;
+  if (view.stage === "home") return <FlightDeck {...controls} stage="home" seat={view.seat} planned={view.planned} />;
+  if (view.stage === "inbound") return <FlightDeck {...controls} stage="inbound" seat={view.seat} planned={view.planned} />;
   if (view.stage !== "ramp") {
     return <FlightDeck {...controls} seat={view.seat} stage={view.stage} canReturn={view.canReturn} />;
   }
@@ -45,6 +53,7 @@ function Station(controls: FlightControls<InboundView, InboundCommand>) {
 export default function Outbound({ chooser }: { chooser: ReactNode }) {
   const [entry, startAt] = useState<Entry>("bravo");
   const [trial, select] = useState<DepartureTrial>("normal");
+  const [amend, setAmend] = useState(false);
   const supplied = entry === "bravo";
   const sight = useRef<ReadSight>(null);
   return <Trial value={trial}><Sight value={sight}>
@@ -67,6 +76,10 @@ export default function Outbound({ chooser }: { chooser: ReactNode }) {
               : entry === "cold" ? "Explore the interrupted start. A disputed item prevents starting. Use the separate running example to taxi."
               : "Copy ATIS, work Ground and stop at the Bravo pad for the run-up exercise before taxiing to the hold."}
           </p>
+          {entry === "ready" && <label className="mt-1 flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={amend} onChange={e => setAmend(e.currentTarget.checked)} />
+            Include a taxi amendment
+          </label>}
         </fieldset>
         <label className="flex flex-wrap items-center gap-2 text-sm text-text-dim">Departure
           <select className="min-h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 text-text"
@@ -82,20 +95,21 @@ export default function Outbound({ chooser }: { chooser: ReactNode }) {
         <Guide />
         <Plan />
         <p>Set up the airplane yourself. A call can’t move it. Check the controls before resuming. Typing pauses the clock.</p>
-        <p className="text-text-dim">Fictional Trainer A. On return, you can ask a simulated pilot to fly one leg at a time. You own the radio, route and landing decision. This study ends at touchdown.</p>
+        <p className="text-text-dim">Fictional Trainer A. On return, you can ask a simulated pilot to fly one leg at a time. You own the radio, route and landing decision. End at touchdown or use Card on return to plan an assisted exit, taxi and shutdown.</p>
       </div>,
-      start: id => entry === "bravo" ? startInboundBravo(id) : startInbound(id, { kind: entry, trial: "normal" }),
-      replay: supplied ? { label: "Replaying the example taxi…", prepare: prepareInboundBravo } : undefined,
+      start: id => entry === "bravo" ? startHomeBravo(id) : startHome(id, { kind: entry, trial: entry === "ready" && amend ? "holdBefore18" : "normal" }),
+      replay: supplied ? { label: "Replaying the example taxi…", prepare: prepareHomeBravo } : undefined,
       prepare: enter => <PreflightLink enabled={entry === "cold"} onCold={preflight =>
-        enter(id => startInbound(id, { kind: "cold", trial: "normal", preflight }))} />,
-      observe: observeInbound, compare: reviewInbound, practicePoint: practiceInbound,
-      priority: GoAround,
-      measure(view): InboundCommand | null {
+        enter(id => startHome(id, { kind: "cold", trial: "normal", preflight }))} />,
+      observe: observeHome, compare: reviewHome, practicePoint: practiceHome,
+      priority: Priority,
+      measure(view): HomeCommand | null {
         if (view.stage !== "inbound") return null;
         const scan = sight.current?.();
         return scan?.targets === view.seat.targets ? { kind: "observe", scan } : null;
       },
-      reportsConflict: view => !!view.seat.limitation || (view.stage === "inbound" && view.seat.arrival.landed),
+      reportsConflict: view => !!view.seat.limitation || (view.stage === "inbound" && view.seat.arrival.landed)
+        || (view.stage === "home" && !!view.seat.home.end),
       retryFromEntry: true, workspace: Station, slots: { review: Review },
     }} />
   </Sight></Trial>;

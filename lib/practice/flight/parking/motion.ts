@@ -190,22 +190,54 @@ function advance(trace: Trace, plan: Plan, input: ReturnType<typeof demand>): Tr
 // At 4 m/s even a contact at the threshold fits in this many steps.
 const limit = 1 + Math.ceil((field.strips.p27.ends[1].threshold[0] - points.delta[0]) / (taxiMps * seconds));
 
+type Demand = ReturnType<typeof demand>;
+
+// The continuous host owns the clock, radio and traffic. Keep just enough
+// of a chosen maneuver to advance through the NEXT interval, including
+// the pressure selected for the measured stopping distance.
+export type Leg = Readonly<{
+  plan: Plan;
+  trace: Trace;
+  brake: number;
+  held: Demand | null;
+  steps: number;
+}>;
+
+export function startLeg(aircraft: Aircraft, plan: Plan): Leg {
+  return { plan, trace: initial(aircraft), brake: 0, held: null, steps: 0 };
+}
+
+export function finished({ plan, trace, steps }: Leg) {
+  if (trace.unresolved || (steps && trace.aircraft.surface.speedMps === 0)) return true;
+  const remaining = plan.targetM - trace.distanceM;
+  switch (plan.finish) {
+    case "approach": return remaining < 0 || (remaining <= taxiMps * seconds && trace.aircraft.surface.speedMps <= taxiMps);
+    case "pass": return remaining < 0;
+    case "rolling": return remaining < 1e-8;
+    default: return false;
+  }
+}
+
+// A COM or instrument setting may have changed before the next interval.
+// Keep the leg's physical sample, weather, fuel and clock authoritative.
+export function stepLeg(leg: Leg, indications = leg.trace.aircraft.indications): Leg {
+  if (finished(leg)) return leg;
+  const { plan, held, steps } = leg;
+  if (steps >= limit) return { ...leg, trace: { ...leg.trace, unresolved: "End of the supported trace." } };
+  const { aircraft } = leg.trace;
+  if (indications.tick !== aircraft.tick) return { ...leg, trace: { ...leg.trace, unresolved: "Instrument tick mismatch." } };
+  const trace = indications === aircraft.indications ? leg.trace : { ...leg.trace, aircraft: { ...aircraft, indications } };
+  const controls = held ?? demand(aircraft.surface, plan, plan.targetM - trace.distanceM);
+  return {
+    plan, trace: advance(trace, plan, controls), steps: steps + 1, brake: controls.brake,
+    held: plan.finish === "stop" && controls.brake > 0 ? controls : null,
+  };
+}
+
 /** Burst only through a chosen maneuver with constant external conditions.
  * Supply no future route or radio events. */
 export function followTrace(aircraft: Aircraft, plan: Plan): Trace {
-  let trace = initial(aircraft);
-  let stop: ReturnType<typeof demand> | null = null;
-  for (let i = 0; i < limit; i++) {
-    const s = trace.aircraft.surface;
-    const remaining = plan.targetM - trace.distanceM;
-    if (plan.finish === "approach" && remaining <= taxiMps * seconds && s.speedMps <= taxiMps) return trace;
-    if (plan.finish === "pass" && remaining < 0) return trace;
-    if (plan.finish === "rolling" && remaining < 1e-8) return trace;
-    const controls: ReturnType<typeof demand> = stop ?? demand(s, plan, remaining);
-    if (plan.finish === "stop" && controls.brake > 0) stop = controls;
-    trace = advance(trace, plan, controls);
-    if (trace.unresolved || trace.aircraft.surface.speedMps === 0) return trace;
-    if (plan.finish === "approach" && trace.distanceM > plan.targetM) return trace;
-  }
-  return { ...trace, unresolved: "End of the supported trace." };
+  let leg = startLeg(aircraft, plan);
+  while (!finished(leg)) leg = stepLeg(leg);
+  return leg.trace;
 }

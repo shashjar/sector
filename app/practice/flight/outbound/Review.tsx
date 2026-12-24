@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { mhz } from "@/lib/practice/avionics";
-import type { ArrivalReview, InboundReview, InboundView } from "@/lib/practice/flight/inboundPhase";
-import type { Checkpoint, OutboundReview, OutboundSeat, TowerRecord } from "@/lib/practice/flight/outboundPhase";
+import type { HomeReview, HomeView, RadioRecord } from "@/lib/practice/flight/homePhase";
+import type { ArrivalReview } from "@/lib/practice/flight/inboundPhase";
+import type { Checkpoint, OutboundReview, OutboundSeat } from "@/lib/practice/flight/outboundPhase";
 import { field, key, primary } from "../../avionics/styles";
 import { type FlightReview } from "../FlightRoom";
+import { FinalState } from "../home/FinalState";
 import { RampReview } from "../ramp/Review";
-import { ArrivalChanges, time } from "./ArrivalChanges";
+import { ArrivalChanges, contactTime, time } from "./ArrivalChanges";
 
-type Props = FlightReview<InboundView, InboundReview>;
+type Props = FlightReview<HomeView, HomeReview>;
 const disclosure = "min-h-11 cursor-pointer py-3 text-sm text-[#acf2ff]";
 const fmt = (n: number | null) => n === null ? "—" : String(Math.round(n));
 
@@ -20,7 +22,7 @@ function Sample({ event }: { event: Checkpoint }) {
   </li>;
 }
 
-function Turn({ call, seat }: { call: TowerRecord; seat: OutboundSeat }) {
+function Turn({ call, seat }: { call: RadioRecord; seat: OutboundSeat }) {
   const { speaker, status, addressedTo, tick, finished, revision } = call;
   const mark = speaker !== "You" && call.text && seat.notebook.addresses.find(a => a.tick === finished);
   return <li className="space-y-1">
@@ -35,7 +37,7 @@ function Turn({ call, seat }: { call: TowerRecord; seat: OutboundSeat }) {
   </li>;
 }
 
-function Arrival({ record, seat }: { record: ArrivalReview; seat: OutboundSeat }) {
+function Arrival({ record, seat, continued }: { record: ArrivalReview; seat: OutboundSeat; continued: boolean }) {
   const { information: info, touchdown, unresolved } = record;
   const at = (tick: number | null) => tick == null ? "Not recorded" : time(tick);
   const timeline = [
@@ -48,8 +50,8 @@ function Arrival({ record, seat }: { record: ArrivalReview; seat: OutboundSeat }
     <h3 className="text-base font-semibold">Return to Alder Bend · {record.circuits === 1 ? "1 circuit" : record.circuits + " circuits"}</h3>
     <div className="space-y-2 rounded-lg border border-border bg-surface p-4">
       {touchdown ? <>
-        <p className="font-medium">{touchdown.reason ? "Surface contact · Review required" : "Touchdown · Rollout not flown"}</p>
-        <p>At {time(touchdown.tick - 1 + touchdown.fraction)} · {fmt(touchdown.speedMps * 3600 / 1852)} kt airspeed · {fmt(touchdown.sinkMps * 60 / 0.3048)} ft/min down</p>
+        <p className="font-medium">{touchdown.reason ? "Surface contact · Review required" : continued ? "Touchdown · Assisted rollout" : "Touchdown · Rollout not flown"}</p>
+        <p>At {contactTime(touchdown)} · {fmt(touchdown.speedMps * 3600 / 1852)} kt airspeed · {fmt(touchdown.sinkMps * 60 / 0.3048)} ft/min down</p>
         {touchdown.reason && <p>{touchdown.reason}</p>}
       </> : <p>Stopped before contact.</p>}
       {unresolved.length > 0 && <ul className="list-disc space-y-1 pl-4 marker:text-[#efbd76]">
@@ -92,7 +94,8 @@ function Arrival({ record, seat }: { record: ArrivalReview; seat: OutboundSeat }
         {!record.calls.length && <p>No arrival calls recorded.</p>}
       </section>
       <section>
-        <h4 className="mb-3 font-semibold">Flight path and assistance</h4>
+        <h4 className="mb-1 font-semibold">Flight path and assistance</h4>
+        <p className="mb-3 text-sm text-text-dim">Samples show the end of each recorded 0.05 s step. Contact can occur within the step.</p>
         <ol className="space-y-4">
           {record.events.map((event, i) => <Sample key={i} event={event} />)}
         </ol>
@@ -136,7 +139,7 @@ function Evidence({ record, seat }: { record: OutboundReview; seat: OutboundSeat
   </div>;
 }
 
-function FlightRecord({ seat, record }: { seat: OutboundSeat; record: InboundReview }) {
+function FlightRecord({ seat, record }: { seat: OutboundSeat; record: HomeReview }) {
   const [text, change] = useState("");
   const [show, reveal] = useState(false);
   const { notebook: book } = seat;
@@ -158,7 +161,10 @@ function FlightRecord({ seat, record }: { seat: OutboundSeat; record: InboundRev
         onClick={() => reveal(!show)}>{show ? "Hide flight record" : "Compare with flight record"}</button>
     </div>
     {show && (record.arrival ? <>
-      <Arrival record={record.arrival} seat={seat} />
+      {record.home && <FinalState record={record.home}>
+        {record.home.calls.map((call, i) => <Turn key={i} call={call} seat={seat} />)}
+      </FinalState>}
+      <Arrival record={record.arrival} seat={seat} continued={!!record.home} />
       <details><summary className={disclosure}>Departure and local exercise</summary>
         <Evidence seat={seat} record={record} />
       </details>
