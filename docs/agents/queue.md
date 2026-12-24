@@ -881,16 +881,16 @@ Own: app/practice/flight/useControllerVoice.ts lib/practice/flight/controllerSpe
 - [x] Run focused tests with `tests/practiceVoice.ts`. Report queue delay and cancellation under simulated latency. Supply a pronunciation checklist for callsigns, digits, runway sides and handoffs. Leave instructor listening review pending.
 
 ## SEC-076 Hold to practice a radio call privately
-P2 | feature | audio | L | high | ready | SEC-038 SEC-040 SEC-049
+P2 | feature | audio | L | high | done | SEC-038 SEC-040 SEC-049
 
 A student steering by touch wants to rehearse a reply. Follow decision 008 and `components/shell/voiceRecording.ts`. Keep push-to-talk usable without recording. Optional recording stays in memory for local replay only.
 
 For [local recording](https://github.com/shashjar/sector/blob/master/docs/decisions/008-recordings.md), release the button while the permission prompt is open. Granting permission later should leave the microphone idle.
 
 Own: app/practice/flight/PushToTalk.tsx lib/practice/flight/ptt tests/flight-ptt.spec.ts
-- [ ] Explain retention before permission. Require separate opt-in and deliberate activation. Show recording state, elapsed time and stop. Offer keyboard, touch, accessible start/stop, bounded playback and discard. No recognition or real transmission.
-- [ ] Cap capture at 20 seconds. Release tracks on stop. Discard on cancellation, lost focus, retune, pause or exit. Test release during permission, denied access and lost pointer capture while steering.
-- [ ] Run synthetic recorder and browser tests at 320 px and desktop. Capture recovery, prove late grants close immediately and verify no lingering URLs, uploads, storage or logs.
+- [x] Explain retention before permission. Require separate opt-in and deliberate activation. Show recording state, elapsed time and stop. Offer keyboard, touch, accessible start/stop, bounded playback and discard. No recognition or real transmission.
+- [x] Cap capture at 20 seconds. Release tracks on stop. Discard on cancellation, lost focus, retune, pause or exit. Test release during permission, denied access and lost pointer capture while steering.
+- [x] Run synthetic recorder and browser tests at 320 px and desktop. Capture recovery, prove late grants close immediately and verify no lingering URLs, uploads, storage or logs.
 
 ## SEC-077 Decide whether offline recognition is supportable
 P2 | research | speech | M | low | ready | SEC-013

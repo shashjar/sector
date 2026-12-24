@@ -116,6 +116,14 @@ The [COM bench](com.tsx) lets you start and finish each call by hand. The [brows
 
 Capture `routeCom` at the start of a transmission. The host verifies the run and turn, coverage, overlap and delivery before passing words to the handoff model. Only fully received words belong in the transcript. See [COM routing](../../lib/practice/flight/com.ts) and [flight timing](../../docs/product/flight/contracts.md).
 
+## Rehearse without transmitting
+
+Run `npm run test:browser -- tests/flight-ptt.spec.ts --workers=1` for the [private seat](ptt.tsx). Its capture, permission and player are synthetic. It never requests the device microphone. The flight preview remains typed only.
+
+- Keep one finger on a steering control and press **Hold to talk** with another. Try **Start** and **Stop** or use the keyboard. Rehearsing with the microphone off creates no take.
+- Select **Record this take** for a single practice call. Release while permission is pending. Even a late grant must close without retaining audio. Try a new opt-in and stop before 20 seconds. A local take stays in this tab until discarded or interrupted.
+- Retune, pause or leave during each phase. The host must abort the current radio signal immediately, including on loss of ownership. A new signal starts with recording off. The host can refuse overlapping activity. Neither rehearsing nor playing a take submits pilot words.
+
 ## Decide whether to start
 
 Run `npm run test:browser -- tests/flight-preflight.spec.ts` for the [private West ramp cases](../../lib/practice/flight/preflight/README.md). Brief the landing, including when to set a task aside. On Flight A, inspect the wheel, resolve the passenger interruption and try using the file for N743KT while retaining the original plan. Check the registration, revisit the changed notice and revise the decision. Flight B keeps an unresolved wheel query even after a missed mark. Cancel or postpone either flight. Opening the cold cockpit starts neither the engine nor the simulation clock.
