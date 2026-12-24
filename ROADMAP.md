@@ -22,7 +22,7 @@ See [delivery history](docs/completed.md) for tested behavior and [the handoff](
 
 ## From a radio call to a whole flight
 
-The [chair-flight proposal](docs/product/chair-flight.md) connects milestones 2–4. Start with one fictional towered airport, one generic trainer and one daylight visual lesson. Keep short practice available at every stage. The [work index](docs/product/flight-queue.md) groups the proposals by outcome. No new work has been promoted.
+The [chair-flight proposal](docs/product/chair-flight.md) connects milestones 2–4. Start with one fictional towered airport, one generic trainer and one daylight visual lesson. Keep short practice available at every stage. The [work index](docs/product/flight-queue.md) groups the proposals by outcome. The Ground walkthrough, evidence rules and shared event examples are the first approved steps. Keep simulation behind a separate review gate.
 
 | Demonstration | What must carry forward |
 | --- | --- |

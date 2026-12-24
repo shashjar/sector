@@ -1,6 +1,6 @@
 # Chair-fly a lesson from start to shutdown
 
-**Product proposal · SEC-031–110 · No implementation or release approved**
+**Design target · SEC-031–110 · Development in stages, no release approved**
 
 [Work by milestone](flight-queue.md) · [Assignment briefs](../agents/queue.md#sec-031-walk-through-a-first-chair-flight-on-paper) · [Verification plan](flight-verification.md) · [Roadmap](../../ROADMAP.md)
 

@@ -1,24 +1,18 @@
 # Sector handoff
 
-**December 23, 2026** · [Taxi preview, listening tools and aircraft details](https://github.com/shashjar/sector/compare/1380aa9...00baeff) · [Earlier deliveries](docs/completed.md)
+**December 24, 2026** · [Previous deliveries](docs/completed.md) · [Starting revision](https://github.com/shashjar/sector/commit/305f137)
 
-## Before dispatch
+## Current work
 
-All 110 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.com/shashjar/sector/issues). **Eleven are complete and closed.** Twelve are ready by scope and dependencies. 87 proposals remain, including the 80 [chair-flight proposals](docs/product/flight-queue.md).
+**First outcome** · Get a response from Ground at West ramp, miss a restriction, repair the readback and retry. SEC-031–033 are open for the walkthrough, evidence rules and event examples. SEC-012 and SEC-013 supply the radio dialogue and comparison cases. Follow the [milestone index](docs/product/flight-queue.md) and the [queue](docs/agents/queue.md) for dependencies.
 
-- **Next available** · [SEC-002](https://github.com/shashjar/sector/issues/2), prepare a blinded listening worksheet. SEC-003, 004, 006 and 012–019 are also ready by scope. Run `npm run agent:next` after each decision.
-- **Taxi release** · SEC-009–011 are complete. Keep the exercise disabled in normal builds pending [instructor review](docs/product/taxi.md#release-checks). KSQL taxi remains verbal.
-- **Tracking** · Run `npm run agent:status`, `npm run agent:digest` and `npm run agent:report` from the updated primary checkout, including for workers on older branches. The report compares public issues with the briefs. Check [project Status](https://github.com/users/shashjar/projects/2/views/1) separately. Follow [the sync steps](docs/agents/github.md#update-one-assignment) at each checkpoint and [push each verified change](docs/agents/workflow.md#keeping-master-current). Log discoveries in the [inbox](TODO.md#inbox) as they arise.
+**Scope** · The owner authorized the Ready work and incremental promotion of SEC-031–077, 079–080, 082–086, 088, 090–091 and 101–109 as prerequisites clear. Open only the next assignments being worked. Keep unfinished simulation inaccessible in default builds. No release, deployment, paid inference or new data acquisition. SEC-101 permits read-only N458SP reference research with no redistribution of member material.
 
-**Chair-flight planning** · [SEC-031–100](docs/product/flight-queue.md) are open as Proposed in issues #34–103. Use the index to match IDs to issues. SEC-012 and SEC-013 retain their existing scopes. Consider SEC-031–033 together for the first paper review. No implementation, instructor sign-off, new dispatch or release. The [experience](docs/product/chair-flight.md) and [verification plan](docs/product/flight-verification.md) describe future behavior only.
+**Tracking** · The starting comparison matched all 110 briefs to GitHub, including 11 completed issues. Use the primary checkout for reservations and [hosted updates](docs/agents/github.md). The direct Python client could not resolve GitHub here. Paginated GitHub CLI data passed the same report. Project 2 still denied access. With board permission, [compare each card](https://github.com/users/shashjar/projects/2/views/1) to its issue, attach missing issues and correct Status, including earlier Inbox imports and closed cards.
+
+**Taxi preview** · SEC-009–011 are complete. Keep this independent exercise disabled in normal builds pending [instructor review](docs/product/taxi.md#release-checks). KSQL taxi remains verbal.
 
 **Cockpit and workload** · [SEC-101–110](docs/product/flight-queue.md#rehearse-in-a-seated-cockpit) are proposed in issues #104–113. The [N458SP reference check](https://github.com/shashjar/sector/issues/104) remains open. A separate Cloud access test opened the public cockpit photo and all 27 PDF links after sign-in. Next, reconcile the [equipment and revision discrepancies](docs/product/cockpit.md#aircraft-reference-and-limits) against applicable sources. The test did not establish current configuration or redistribution rights. Generic cockpit design and the [cruise preparation exercise](docs/product/cockpit.md#stay-ahead-of-the-airplane) can progress independently of aircraft-specific verification.
-
-**Brief updates** · Each of the 89 previously open assignments now links to a relevant example, source or integration check. Retrieve one with `npm run agent -- show SEC-012` using the desired ID. [Coordinated runs](docs/agents/workflow.md#coordinated-runs) use the same briefs. SEC-082 now requires the SEC-105 seated cockpit adapter and a continuous cockpit walkthrough before release review. Existing priorities and approval states are unchanged.
-
-**Planning checks** · The 24 Python tests passed. The queue parser accepted all prerequisites. The issue comparison over paginated GitHub CLI data found one matching issue per brief, including checklists, state, priority, role, area and closure.
-
-**Board check pending.** The project API returned “Resource not accessible by integration” for project 2 and the signed-out browser could not open it. With project access, open [Sector Development](https://github.com/users/shashjar/projects/2/views/1), match SEC-031–110 against the issue index, attach missing issues, set Status to Proposed and read each card back. An automatic import may leave a card in Inbox. Issues #9–11 and #22–24 are closed as completed with the `state:done` label. With project access, [verify each card](docs/agents/github.md#update-one-assignment) and move any remaining cards to Done. Completion does not authorize follow-up proposals.
 
 ## Completed assignments
 

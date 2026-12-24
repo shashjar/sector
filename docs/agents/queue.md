@@ -341,7 +341,7 @@ Own: app/practice/plan/PlanBuilder.tsx app/practice/plan/Worksheet.tsx app/pract
 - [ ] Run plan unit and browser cases with a positive match, an excluded topic and an unrelated draft. Confirm a rebuilt or reopened plan clears answers and that saving, printing and navigation never carry them. Test keyboard and narrow-screen return to the worksheet.
 
 ## SEC-031 Walk through a first chair flight on paper
-P1 | planning | practice | S | low | proposed | -
+P1 | planning | practice | S | low | ready | -
 
 A student wants to rehearse a local lesson before meeting an instructor. Use docs/product/chair-flight.md and compare PracticeRoom, the ATIS self-check and the taxi preview. Produce annotated interaction frames only.
 
@@ -353,7 +353,7 @@ Own: docs/product/flight/experience.md
 - [ ] Walk the frames with text only, keyboard only and at 320 px. Identify unresolved points for pilot review, including visual tasks a text alternative cannot evaluate.
 
 ## SEC-032 Set the limits of instruction and record source rights
-P1 | planning | practice | M | high | proposed | -
+P1 | planning | practice | M | high | ready | -
 
 A realistic panel can make a teaching approximation look authoritative. Define a review register for docs/product/chair-flight.md before writing procedures. Compare the taxi release checks, aircraftProfile.ts and decisions 007, 008 and 011.
 
@@ -365,7 +365,7 @@ Own: docs/product/flight/evidence.md
 - [ ] Audit two sample entries and one missing art license. Require explicit review of figures, scripts, accessibility equivalents and changes. A filled example must never count as instructor sign-off.
 
 ## SEC-033 Agree how one rehearsal records cause and effect
-P1 | planning | practice | M | medium | proposed | -
+P1 | planning | practice | M | medium | ready | -
 
 KSQL steps reset independently. A controller, a moving aircraft and a debrief need the same history. Write a small, language-neutral contract and hand-worked examples for docs/product/chair-flight.md. Leave timeline.ts unchanged.
 

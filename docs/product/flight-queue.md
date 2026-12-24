@@ -2,7 +2,7 @@
 
 [Product proposal](chair-flight.md) · [Verification plan](flight-verification.md) · [Canonical briefs and dependencies](../agents/queue.md) · [Dispatch rules](../agents/workflow.md)
 
-**80 proposals.** Use the headings to find a learner outcome. Select a Sector ID for its full brief or an issue number for GitHub. The order below groups related work. Check the current prerequisites and owner approval in the queue before dispatch.
+**80 assignments.** Use the headings to find a learner outcome. Select a Sector ID for its full brief or an issue number for GitHub. The order below groups related work. Check the current prerequisites and owner approval in the queue before dispatch.
 
 ## Where to begin
 

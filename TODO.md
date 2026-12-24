@@ -9,7 +9,7 @@ Keep ideas here until they have a scope and a way to verify the result. Track as
 3. [Practice taxi clearances and build a traffic picture](#learn-an-airport-and-build-a-traffic-picture)
 4. [Rehearse two-way radio calls and check my readbacks](#listen-and-talk-on-the-radio)
 
-The [chair-flight plan](docs/product/chair-flight.md) connects priorities 3 and 4 to a full lesson. [Find a proposal by milestone](docs/product/flight-queue.md). New items await owner approval.
+The [chair-flight plan](docs/product/chair-flight.md) connects priorities 3 and 4 to a full lesson. [Find a proposal by milestone](docs/product/flight-queue.md). Use the queue for approved steps. New proposals still require owner approval.
 
 ## Inbox
 
@@ -60,7 +60,7 @@ The [local Redis tests](docs/experiments/redis-local.md) passed. SEC-006 covers 
 
 ### Chair-fly a whole lesson
 
-Each outcome should work as a short rehearsal and as part of a continuous flight. The [work index](docs/product/flight-queue.md) links all 80 proposed briefs and issues. The existing exercises remain independent.
+Each outcome should work as a short rehearsal and as part of a continuous flight. The [work index](docs/product/flight-queue.md) links all 80 briefs and issues. The existing exercises remain independent.
 
 - [ ] Ask Ground for taxi in my own words, handle a correction and explain what changed. Try it parked first ([SEC-044](https://github.com/shashjar/sector/issues/47)), then with tuning, ATIS and interruptions ([SEC-067](https://github.com/shashjar/sector/issues/51)).
 - [ ] Inspect the airplane, decide whether to depart, start up, brief and taxi the route from the pilot seat. See the same signs, markings and traffic that inform my decisions ([SEC-068](https://github.com/shashjar/sector/issues/71)).
