@@ -9,6 +9,9 @@ const crossing = "Cross Runway 18 at Alpha, taxi via Alpha, Bravo, hold short of
 const charlie = "Via Alpha, Charlie, hold short of 27 at Charlie, N734KT.";
 const b = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
 
+// A default build deliberately returns 404 here. flight-room.spec.ts
+// verifies that boundary in both builds.
+test.skip(process.env.SECTOR_FLIGHT_PREVIEW !== "1", "Requires the flight preview build");
 test.describe.configure({ timeout: 240_000 });
 
 // The long taxi lasts several minutes. Deliver ordinary animation frames
@@ -273,6 +276,18 @@ test("flies the full Bravo taxi with a run-up interruption and both an entry and
   await capture("bravo");
   await hit("Review taxi");
   await expect(page.getByRole("heading", { name: /stopped short/ })).toBeVisible();
+  await hit("Review one decision");
+  const review = page.getByRole("dialog", { name: "Decision review" });
+  await expect(review.getByRole("slider")).toBeFocused();
+  await review.getByRole("slider").press("End");
+  await expect(review).toContainText("Final groundspeed · 0.00 m/s");
+  await expect(review).not.toContainText("Measured positions");
+  await review.getByRole("textbox").fill("Check the stop before changing frequencies.");
+  await review.getByRole("button", { name: "Show comparison" }).press("Enter");
+  await review.getByText("Measured positions").press("Enter");
+  await expect(review).toContainText("North -69.82 m");
+  await hit("Clear review");
+  await hit("Clear and close");
   await hit("Practice from the 27 hold");
   await expect(taxi).toContainText("27 line · 7.8 m");
   await expect(b(page, "Resume")).toBeEnabled();

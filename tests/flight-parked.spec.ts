@@ -346,6 +346,20 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
         await press("Stop");
         await expect(page.getByText("No ATIS notes saved.")).toBeVisible();
         await expect(page.getByText("No taxi notes saved.")).toBeVisible();
+        await press("Review one decision");
+        const modal = page.getByRole("dialog", { name: "Decision review" });
+        const stoppedAt = await page.getByRole("timer").innerText();
+        // The review is a lazy chunk. Let React finish its fallback timer
+        // even though the session clock must stay stopped.
+        await expect.poll(async () => { await run(350); return modal.isVisible(); }).toBe(true);
+        await expect(page.getByRole("timer", { includeHidden: true })).toHaveText(stoppedAt);
+        await expect(modal.getByRole("region", { name: "Pilot evidence" })).toContainText(revised);
+        await expect(modal).not.toContainText("Ground · G2");
+        await modal.getByRole("textbox").fill("I asked for the new limit before moving.");
+        await press("Show comparison");
+        await expect(modal).toContainText("Ground · G2");
+        await press("Clear review");
+        await press("Clear and close");
         await expect(by("Show comparison")).toHaveCount(0);
         await press("Try again");
         await expect(by("Resume")).toBeEnabled();

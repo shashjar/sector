@@ -833,16 +833,16 @@ Own: app/practice/flight/FlightRoom.tsx app/practice/flight/Finish.tsx lib/pract
 - [ ] Run a full uninterrupted flight and one with an amended taxi and go-around. Compare state at every handoff against a checked trace, including elapsed time, fuel and calls. Demonstrate reset without leaked inputs.
 
 ## SEC-072 Review the moment a call changed a decision
-P2 | feature | debrief | M | medium | ready | SEC-037 SEC-044
+P2 | feature | debrief | M | medium | done | SEC-037 SEC-044
 
 Build a read-only, in-memory event review using the parked exchange and representative later-phase fixtures. Reuse the debrief point-selection vocabulary. Do not infer a pilot action from a GPX point or overwrite KSQL history.
 
 In the [event review](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#learn-from-one-moment), distinguish a fact learned after the flight from a cue that was available when the pilot acted.
 
 Own: lib/practice/flight/review app/practice/flight/review tests/flight-review.spec.ts
-- [ ] Align the learner’s original words, what was audible, controller intent, active revision, control actions, indications and resulting path on one clock. Show uncertainty, missing intervals and assistance explicitly.
-- [ ] Let the learner explain one choice before revealing a comparison, source and question for an instructor. Compare “heard correctly, taxied wrong” with “misheard, stopped safely.” No composite grade.
-- [ ] Test interrupted and completed traces, transcript-only review, keyboard scrubbing, hiding reference layers and clearing. Show that no movement, microphone, replayed permission or new call results from review.
+- [x] Align the learner’s original words, what was audible, controller intent, active revision, control actions, indications and resulting path on one clock. Show uncertainty, missing intervals and assistance explicitly.
+- [x] Let the learner explain one choice before revealing a comparison, source and question for an instructor. Compare “heard correctly, taxied wrong” with “misheard, stopped safely.” No composite grade.
+- [x] Test interrupted and completed traces, transcript-only review, keyboard scrubbing, hiding reference layers and clearing. Show that no movement, microphone, replayed permission or new call results from review.
 
 ## SEC-073 Retry a decision without rewriting the flight
 P2 | feature | practice | M | high | proposed | SEC-036 SEC-037 SEC-072

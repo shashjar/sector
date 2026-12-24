@@ -9,6 +9,7 @@ import {
   briefLimit, noteVersions, observeParked, startParked, type ParkedCommand, type ParkedSeat,
 } from "@/lib/practice/flight/parkedLesson";
 import { Com } from "./Com";
+import { ReviewLink } from "./review/ReviewLink";
 import { clock, type FlightControls, type FlightReview } from "./FlightRoom";
 import { AtisCopy, CallEditor, keepFieldVisible } from "./Ground";
 
@@ -386,9 +387,11 @@ export function RadioRecord({ seat, compare }: { seat: ParkedSeat; compare: bool
   );
 }
 
-function Review({ seat, previous, attemptNumber }: FlightReview<ParkedSeat>) {
+function Review(review: FlightReview<ParkedSeat>) {
+  const { seat, previous, attemptNumber } = review;
   return (
     <div className="space-y-4">
+      <ReviewLink from="ground" attempt={{ seat, attemptNumber, tick: review.tick, history: review.history, truncated: review.truncated }} />
       <Attempt seat={seat} attemptNumber={attemptNumber} />
       {previous.toReversed().map(earlier => (
         <details key={earlier.attemptNumber}>

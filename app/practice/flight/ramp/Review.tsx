@@ -1,5 +1,6 @@
 import { status } from "@/lib/practice/flight/checklists";
 import { compareBrief, planningField, reference, type RampSeat } from "@/lib/practice/flight/rampPhase";
+import { ReviewLink } from "../review/ReviewLink";
 import { clock, type FlightReview } from "../FlightRoom";
 import { RadioRecord } from "../ParkedLesson";
 import { finding, SketchReview } from "../ground-route/Review";
@@ -74,9 +75,11 @@ function Summary({ seat, tick, attemptNumber }: Attempt) {
   );
 }
 
-export function RampReview({ seat, previous, tick, attemptNumber }: FlightReview<RampSeat>) {
+export function RampReview(review: FlightReview<RampSeat>) {
+  const { seat, previous, tick, attemptNumber } = review;
   return (
     <div className="space-y-5">
+      <ReviewLink from="ground" attempt={{ seat, attemptNumber, tick: review.tick, history: review.history, truncated: review.truncated }} />
       <Summary seat={seat} tick={tick} attemptNumber={attemptNumber} />
       {previous.toReversed().map(snapshot => (
         <details key={snapshot.attemptNumber}>

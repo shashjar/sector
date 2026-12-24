@@ -81,6 +81,12 @@ One [test replay](../flight-parked.spec.ts) follows this sequence. The ticks bel
 
 Run `SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- tests/flight-parked.spec.ts --workers=1` against an enabled build. Use synthetic text only. A full record ends the attempt and opens review. Leaving clears the attempts.
 
+## Review one decision
+
+In the enabled build stop **First call**, **Busy channel**, **Left seat** or **Ramp to hold** and choose **Review one decision**. Use the arrow keys to compare a pilot entry with the preceding caption. Explain what you expected, reveal the recorded comparison, then move to another point. The original attempt is read-only. **Clear review** discards the local explanations and returns to the same stopped screen.
+
+The [evidence adapters](../../lib/practice/flight/review/README.md) keep issued revisions separate from received words. Watch for retained fragments, grouped control requests, gaps and omitted movement. First call has no timing or steering assessment. Additional private examples compare a missed turn after a correct readback with a safe stop after an interrupted amendment. Run `npm run test:browser -- tests/flight-review.spec.ts --workers=1` for those examples.
+
 ## Taxi to the hold
 
 Choose **Ramp to hold**. Allow 15–25 minutes to reach 27 in this [fictional trainer](../../lib/practice/flight/rampPhase/README.md). Stop earlier to review any part of the attempt. The lesson uses text and one 50 ms simulation clock.

@@ -8,6 +8,7 @@ import {
 } from "@/lib/practice/flight/firstContact";
 import { seatedLesson } from "./seat/Lesson";
 import { busyLesson } from "./ParkedLesson";
+import { ReviewLink } from "./review/ReviewLink";
 import { clock, FlightRoom, Slot, type FlightControls, type FlightLesson, type FlightReview } from "./FlightRoom";
 
 // Decorative side elevation for the brief. No airport or instrument cues.
@@ -272,11 +273,13 @@ function ReviewRecord({ seat, attemptNumber }: { seat: ContactSeat; attemptNumbe
   );
 }
 
-function Review({ seat, attemptNumber, previous }: FlightReview<ContactSeat>) {
+function Review(review: FlightReview<ContactSeat>) {
+  const { seat, attemptNumber, previous } = review;
   return (
     <div className={layout}>
       <Airplane seat={seat} />
       <div className="min-w-0 space-y-3">
+        <ReviewLink from="contact" attempt={{ seat, attemptNumber, tick: review.tick, history: review.history, truncated: review.truncated }} />
         <ReviewRecord seat={seat} attemptNumber={attemptNumber} />
         {previous.toReversed().map(item => (
           <details key={item.attemptNumber}>
