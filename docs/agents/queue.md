@@ -641,16 +641,16 @@ Own: lib/practice/flight/surface
 - [x] Replay varied frame schedules, pause and reset. Attach Vitest results and matching position and speed traces, documenting unsupported surface conditions.
 
 ## SEC-056 Recognize an amended taxi route and runway incursion
-P2 | feature | taxi | L | high | ready | SEC-011 SEC-036 SEC-040 SEC-042 SEC-055
+P2 | feature | taxi | L | high | done | SEC-011 SEC-036 SEC-040 SEC-042 SEC-055
 
 Build an isolated ground drill around the SEC-009–011 fictional taxi diagram and comparison helpers in `lib/practice/taxi`. Map logical edges to metric field boundaries. Compare the learner’s brief and actual motion separately against active authority. Preserve the existing gated exercise and radio parser.
 
 Pair a correct [drawn brief](https://github.com/shashjar/sector/blob/master/docs/product/taxi.md#comparison-and-examples) with a wrong turn, then swap the error. The review should identify where each discrepancy arose.
 
 Own: lib/practice/flight/ground-route app/practice/flight/ground-route
-- [ ] Keep the existing comparator for its original trace. Add flight-specific holds before 18 and at Charlie. After crossing 18 but before the fork, rebrief an amended Charlie stop. Require fresh instructions to continue or end for review.
-- [ ] Replay a synthetic missed turn, hold, authorized crossing and unauthorized entry. Catch a footprint crossing between ticks, distinguish route error from incursion and withhold judgment for uncertain geometry.
-- [ ] Exercise stop, clarification and retry by keyboard and touch. Attach phone and desktop captures and event traces with first divergence, boundary and clearance revision.
+- [x] Keep the existing comparator for its original trace. Add flight-specific holds before 18 and at Charlie. After crossing 18 but before the fork, rebrief an amended Charlie stop. Require fresh instructions to continue or end for review.
+- [x] Replay a synthetic missed turn, hold, authorized crossing and unauthorized entry. Catch a footprint crossing between ticks, distinguish route error from incursion and withhold judgment for uncertain geometry.
+- [x] Exercise stop, clarification and retry by keyboard and touch. Attach phone and desktop captures and event traces with first divergence, boundary and clearance revision.
 
 ## SEC-057 Decide whether to continue after run-up
 P2 | feature | practice | M | high | ready | SEC-052 SEC-055

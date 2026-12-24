@@ -65,6 +65,10 @@ One [test replay](../flight-parked.spec.ts) follows this sequence. The ticks bel
 
 Run `SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- tests/flight-parked.spec.ts --workers=1` against an enabled build. Use synthetic text only. A full record ends the attempt and opens review. Leaving clears the attempts.
 
+## Change the taxi plan
+
+Run `npm run test:browser -- tests/flight-route.spec.ts`. The [private route study](../../lib/practice/flight/ground-route/README.md) starts with a simulated crew managing the radio and taxi speed. Sketch the clearance and choose the maneuvers. When a transmission breaks up, brake, ask for a repeat and draw again from the next junction. Compare a missed turn with the correct route on paper. On retry, take the correct turn after drawing the wrong route. Compare both to a separate runway entry. A decision pause leaves speed unchanged.
+
 ## Check a radio transfer
 
 The [COM bench](com.tsx) lets you start and finish each call by hand. The [browser test](../flight-com.spec.ts) uses `fixtureTest` for network, URL, media and storage checks around a private mount. It stays separate from the parked West ramp lesson.

@@ -83,12 +83,12 @@ const limit = 96;
 const verify = "Skyhawk 734KT, verify current airport information.";
 const repeat = "Skyhawk 734KT, say again.";
 const noReply = "No reply for N734KT. Check the frequency, station and aircraft identification.";
-const words: Record<Revision, string> = {
+export const groundWords: Readonly<Record<Revision, string>> = Object.freeze({
   G1: "Skyhawk 734KT, Runway 27, taxi via Alpha, Bravo. Cross Runway 18 at Alpha. Hold short of Runway 27.",
   G2: "Skyhawk 734KT, amended taxi instructions, taxi via Alpha, hold short of Runway 18.",
   G3: "Skyhawk 734KT, cross Runway 18 at Alpha, taxi via Alpha, Bravo. Hold short of Runway 27 at Bravo.",
   charlieStop: "Skyhawk 734KT, amended taxi instructions, taxi via Alpha, Charlie. Hold short of Runway 27 at Charlie.",
-};
+});
 
 function report(updateTick?: number) {
   const issues = [{ tick: 0, conditions: { ...weather, notice: "Bird activity near the river." } }];
@@ -157,7 +157,7 @@ function instruct(world: GroundWorld, revision: Revision, pose?: GroundPose) {
   if (ledger === world.ledger) return world;
   // A replacement retires the previous route before either transmission can
   // arrive. No obsolete pending Ground prompt can deliver after this point.
-  return respond({ ...world, ledger, progress: null, progressive: false }, words[revision], revision);
+  return respond({ ...world, ledger, progress: null, progressive: false }, groundWords[revision], revision);
 }
 
 // A loop finishing while the pilot is speaking cannot turn a guess into a
@@ -244,7 +244,7 @@ function receivedPilot(world: GroundWorld, transmission: GroundTransmission): Gr
     }
     if (active) {
       const revision = active.instruction.revision as Revision;
-      return respond(world, words[revision], revision);
+      return respond(world, groundWords[revision], revision);
     }
     return respond(world, !world.requested ? "Skyhawk 734KT, say request."
       : world.located ? verify : "Skyhawk 734KT, say position.");

@@ -135,7 +135,7 @@ const charlie = instructions.find(script => script.revision === "charlieStop")!.
 // The crossing cursor alone cannot tell us whether the turn is still ahead.
 // This fixture models only straight, eastbound travel on Alpha. Allow the
 // 5 s notice, one sampling tick and braking budget in flight/field.md.
-function beforeCharlie(pose?: GroundPose) {
+export function beforeCharlie(pose?: GroundPose) {
   if (!pose || pose.northM !== field.points.clear[1] || pose.headingTrueDeg !== 90) return false;
   const { eastM, speedMps: speed } = pose;
   if (!Number.isFinite(eastM) || !Number.isFinite(speed) || speed < 0 || speed > trainer.surface.taxiMps) return false;
