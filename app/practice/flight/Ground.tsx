@@ -37,6 +37,27 @@ function escape(event: KeyboardEvent, cancel: () => void) {
   }
 }
 
+// Browser zoom and larger text can reflow an open editor without resizing
+// the viewport. Start with the label, but give the focused field priority
+// when the touch keyboard leaves too little room for the entire form.
+export function keepFieldVisible(editor: HTMLFormElement) {
+  function fit() {
+    const active = document.activeElement;
+    if (!active || !editor.contains(active) || !active.matches("input, textarea")) return;
+    editor.scrollIntoView({ block: "nearest" });
+    active.closest("label")?.scrollIntoView({ block: "nearest" });
+    active.scrollIntoView({ block: "nearest" });
+  }
+  fit();
+  const observer = new ResizeObserver(fit);
+  observer.observe(editor);
+  window.visualViewport?.addEventListener("resize", fit);
+  return () => {
+    window.visualViewport?.removeEventListener("resize", fit);
+    observer.disconnect();
+  };
+}
+
 function useEditor(editing: boolean, busy: boolean) {
   const trigger = useRef<HTMLButtonElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -54,16 +75,8 @@ function useEditor(editing: boolean, busy: boolean) {
     }
     restore.current = true;
     const editor = form.current!;
-    function showField() {
-      if (!editor.contains(document.activeElement)) return;
-      editor.scrollIntoView({ block: "nearest" });
-      document.activeElement?.closest("label")?.scrollIntoView({ block: "nearest" });
-      document.activeElement?.scrollIntoView({ block: "nearest" });
-    }
     editor.querySelector<HTMLInputElement | HTMLTextAreaElement>("input,textarea")?.focus();
-    showField();
-    window.visualViewport?.addEventListener("resize", showField);
-    return () => window.visualViewport?.removeEventListener("resize", showField);
+    return keepFieldVisible(editor);
   }, [editing, busy]);
   return { trigger, form };
 }
@@ -213,7 +226,17 @@ export function CallEditor({ seat, editing, edit, cancel, resume, send, submitti
           <textarea id="ground-call" className={input} rows={2} maxLength={MAX_CALL_LENGTH} value={text}
             autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
             onChange={event => setDraft({ after, turn, tick, text: event.target.value })} />
-          {stale && <p className="mt-2 text-sm text-accent-bright">Check and edit your earlier draft before sending.</p>}
+          {stale && (
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
+              <p role="status" className="flex-1 basis-40 text-sm text-accent-bright">Check the latest call and transmitter. Edit or confirm your draft.</p>
+              <button type="button" className={secondary} onClick={() => {
+                // Reattach exactly these words to the current turn. Confirmation
+                // cannot transmit anything or resume the simulation.
+                setDraft({ after, turn, tick, text });
+                form.current?.querySelector("textarea")?.focus();
+              }}>Keep wording</button>
+            </div>
+          )}
           <div className="mt-2 grid gap-2 @min-[15rem]:grid-cols-2">
             <button className={primary} disabled={stale || !text.trim() || submitting}>Send and resume</button>
             <button type="button" className={secondary} onClick={() => { setDraft(null); resume(); }}>Discard and resume</button>

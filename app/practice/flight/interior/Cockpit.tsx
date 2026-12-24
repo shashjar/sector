@@ -208,7 +208,7 @@ export default function Cockpit({ seat, signal, reach }: { seat: SeatSnapshot; s
               </div>
               <div className="flex flex-wrap items-center justify-center gap-1">
                 <button className={key} type="button" aria-expanded={adjusting} onClick={() => adjust(!adjusting)}>Seat</button>
-                <select aria-label="Instrument" value={choice} onChange={e => select(e.target.value as Target["id"])}
+                <select data-inspect aria-label="Instrument" value={choice} onChange={e => select(e.target.value as Target["id"])}
                   className="h-11 max-w-32 min-w-0 rounded-md border border-border-strong bg-bg px-2 text-sm md:max-w-44">
                   {groups.filter(([, items]) => !reach || items !== lowerControls).map(([label, items]) => (
                     <optgroup key={label} label={label}>

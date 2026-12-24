@@ -120,9 +120,9 @@ export function Com({ state, dispatch, editStandby }: Props) {
               <input type="radio" className="accent-[#92e6eb]" name={group} checked={audio.mic === id}
                 onChange={() => dispatch({ kind: "mic", com: id })} /> MIC {id}
             </label>)}
-          {comIds.map(id =>
-            <label key={id} className={selector + " has-disabled:opacity-60"}>
-              <input type="checkbox" className="accent-[#92e6eb]" checked={audio.monitor[id]} disabled={!powered}
+          {powered && comIds.map(id =>
+            <label key={id} className={selector}>
+              <input type="checkbox" className="accent-[#92e6eb]" checked={audio.monitor[id]}
                 onChange={event => dispatch({ kind: "monitor", com: id, on: event.target.checked })} /> MON {id}
             </label>)}
         </div>

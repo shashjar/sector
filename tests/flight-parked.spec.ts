@@ -300,7 +300,7 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
           await press("Continue call");
           await expect(draft).toHaveValue("Ground, N734KT");
           await expect(by("Send and resume")).toBeDisabled();
-          await expect(page.getByText("Check and edit your earlier draft before sending.")).toBeVisible();
+          await expect(page.getByText("Check the latest call and transmitter. Edit or confirm your draft.")).toBeVisible();
           await draft.fill(again);
           await expect(by("Send and resume")).toBeEnabled();
           await press("Discard and resume");

@@ -43,6 +43,8 @@ export type FlightLesson<W, C, D, S> = Readonly<{
   chooser?: ReactNode;
   illustration?: ReactNode;
   instruments?: ComponentType<{ seat: S }>;
+  /** Full-width active seat. Keeps the common clock, pause, exit and review. */
+  workspace?: ComponentType<FlightControls<S, C>>;
   slots: Partial<Record<Station, ComponentType<FlightControls<S, C>>>> & { review?: ComponentType<FlightReview<S>> };
 }>;
 
@@ -206,7 +208,7 @@ const key = "inline-flex min-h-[44px] cursor-pointer items-center justify-center
 const primary = "min-h-[44px] cursor-pointer rounded-md bg-accent-bright px-[16px] py-[8px] text-sm font-semibold text-bg hover:bg-[#ffcd68]";
 const heading = "font-medium tracking-tight text-[#edf3f8]";
 
-class Slot extends Component<{ name: string; children?: ReactNode }> {
+export class Slot extends Component<{ name: string; children?: ReactNode }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
@@ -253,6 +255,7 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
   const { slots, instruments: Instruments } = lesson;
   const { controls, review, run } = attempt ?? {};
   const stopped = !!review;
+  const Workspace = !stopped && controls ? lesson.workspace : undefined;
   const required = !controls ? null : review ? "review" : "radio";
   const absent = [...stations, "review" as const].filter(name => !slots[name] && name !== required);
 
@@ -299,9 +302,9 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
   }
 
   return (
-    <main className="flex h-dvh flex-col wrap-anywhere">
+    <main className="fixed inset-0 flex h-dvh flex-col wrap-anywhere">
       <header className="@container/toolbar shrink-0 border-b border-border bg-surface">
-        <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-[12px] py-[5px] sm:px-6">
+        <div className={"mx-auto flex min-h-14 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-[12px] py-[5px] sm:px-6" + (Workspace ? "" : " max-w-5xl")}>
           <div className="flex w-full flex-wrap items-center justify-between gap-x-3 @min-[31rem]/toolbar:w-auto">
             <Link href="/practice" prefetch={false} aria-label="All practice" title="All practice"
               className="inline-flex min-h-[44px] min-w-[44px] items-center text-xs text-text-dim hover:text-text sm:text-sm"
@@ -339,7 +342,7 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-5xl px-3 py-3 sm:px-6 sm:py-8">
+        <div className={Workspace ? "h-full" : "mx-auto max-w-5xl px-3 py-3 sm:px-6 sm:py-8"}>
           {!controls ? (
             <section className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <div className="min-w-0 flex-[1_1_22rem]">
@@ -353,13 +356,15 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
               {lesson.illustration && <div className="min-w-0 flex-[1_1_21rem]">{lesson.illustration}</div>}
             </section>
           ) : (
-            <section key={run} className="space-y-3 sm:space-y-4">
-              <h1 ref={title} tabIndex={-1} className={heading + " scroll-mt-[12px] text-xl sm:scroll-mt-8 sm:text-2xl"}>{stopped ? "Rehearsal stopped" : lesson.title}</h1>
+            <section key={run} className={Workspace ? "flex h-full flex-col" : "space-y-3 sm:space-y-4"}>
+              <h1 ref={title} tabIndex={-1} className={Workspace ? "sr-only" : heading + " scroll-mt-[12px] text-xl sm:scroll-mt-8 sm:text-2xl"}>{stopped ? "Rehearsal stopped" : lesson.title}</h1>
               {attempt && !review && blocked(attempt.reason) && (
                 <p role="alert">{interruptions[attempt.reason]} Choose Stop to review this attempt, then Restart to begin again.</p>
               )}
-              {Instruments && <Slot name="Instruments"><Instruments seat={controls.seat} /></Slot>}
-              {review ? (
+              {!Workspace && Instruments && <Slot name="Instruments"><Instruments seat={controls.seat} /></Slot>}
+              {Workspace ? (
+                <Slot name="Cockpit"><Workspace {...controls} /></Slot>
+              ) : review ? (
                 <>
                   <Slot name="Review">{slots.review && <slots.review {...review} />}</Slot>
                   {controls.retry ? (
@@ -384,10 +389,10 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
               )}
             </section>
           )}
-          <div className="mt-6 border-t border-border pt-3 text-xs leading-relaxed text-text-dim">
+          {!Workspace && <div className="mt-6 border-t border-border pt-3 text-xs leading-relaxed text-text-dim">
             <p>Fictional field · Instructor review pending · For study only</p>
-            {absent.length > 0 && <p>Unavailable in this preview · {absent.join(", ")}</p>}
-          </div>
+            {!lesson.workspace && absent.length > 0 && <p>Unavailable in this preview · {absent.join(", ")}</p>}
+          </div>}
         </div>
       </div>
       <dialog ref={dialog} aria-labelledby="discard-title" aria-describedby="discard-detail" onCancel={() => setConfirm(null)}

@@ -19,17 +19,20 @@ export const noteVersions = 16;
 
 type Traffic = Transmission & { source: "other" };
 type Signal = GroundTransmission | Traffic;
-type Event = "traffic" | "amend";
+export type ParkedEvent = "traffic" | "amend";
 type Note = Readonly<{ tick: number; text: string }>;
 
-export type ParkedCommand = GroundCommand
-  | { kind: "com"; action: ComControl }
+export type StationCommand = GroundCommand
   | { kind: "note"; after: number; text: string }
   | { kind: "brief"; turn: GroundSeat["turn"]; text: string };
 
-type World = Readonly<{
+export type ParkedCommand = StationCommand | { kind: "com"; action: ComControl };
+
+// The desk exercise owns its own radios. In a seated rehearsal the instrument
+// stack owns them. Pass the current paths at each change, never mirror a COM.
+type World = GroundStation & Readonly<{ com: ComState }>;
+export type GroundStation = Readonly<{
   ground: GroundWorld;
-  com: ComState;
   air: Airtime<Signal>;
   busy: readonly number[];
   // All audible captions for review, bounded by Ground's 96 records plus
@@ -44,27 +47,26 @@ function understood(ground: GroundWorld, revision: "G1" | "G2") {
   return row.status === "received" && row.instruction.revision === revision && row.acknowledged;
 }
 
-export function observeParked(world: World) {
-  const { ground, com, air, busy, captions, brief } = world;
+export function observeStation(world: GroundStation, com: ComState) {
+  const { ground, air, busy, captions, brief } = world;
   // A controller's pending reply on an unmonitored frequency is private.
   // A pilot can still choose to transmit on a busy channel.
   const { turn, position, journal, copies, notice, ended, reportId } = observeGround(ground);
   const seat = { turn, position, journal, copies, notice, ended, reportId, busy: !!ground.pending.pilot };
   return {
+    // Keep the radio occupied until the slot finishes. Losing the selected
+    // transmitter ends this call even if power returns before its last word.
+    interrupted: air.pending.some(slot => slot.transmission === ground.pending.pilot && slot.unkeyed),
     ground: seat, com, busy, captions, notes: world.notes, playback: { history: air.history },
     canBrief: understood(ground, "G2") && !seat.busy && !brief, brief,
   } as const;
 }
+export function observeParked(world: World) {
+  return observeStation(world, world.com);
+}
 export type ParkedSeat = ReturnType<typeof observeParked>;
 
-function pilot(world: World, command: ParkedCommand, tick: number): World {
-  if (command?.kind === "com") {
-    const action = command.action;
-    if (!action || !["mic", "volume", "standby", "tune", "transfer", "monitor"].includes(action.kind)) return world;
-    const com = changeCom(world.com, action);
-    return com === world.com ? world : { ...world, com };
-  }
-
+function pilot(world: GroundStation, command: StationCommand, tick: number, com: ComState): GroundStation {
   if (command?.kind === "note") {
     const { text, after } = command;
     if (after !== world.notes.length || after >= noteVersions || typeof text !== "string"
@@ -74,7 +76,7 @@ function pilot(world: World, command: ParkedCommand, tick: number): World {
 
   if (command?.kind === "brief") {
     const { text, turn } = command;
-    if (turn !== world.ground.turn || !observeParked(world).canBrief || typeof text !== "string"
+    if (turn !== world.ground.turn || !observeStation(world, com).canBrief || typeof text !== "string"
       || !text.trim() || text.length > briefLimit) return world;
     return { ...world, brief: { tick, text } };
   }
@@ -83,7 +85,7 @@ function pilot(world: World, command: ParkedCommand, tick: number): World {
   // a claimed channel, an asserted receipt or a position supplied by the UI.
   if (command?.kind !== "call" && command?.kind !== "copy") return world;
   const ground = changeGround(world.ground, command.kind === "copy" ? command : {
-    kind: "call", turn: command.turn, text: command.text, channelKHz: routeCom(world.com).transmit?.channelKHz ?? null,
+    kind: "call", turn: command.turn, text: command.text, channelKHz: routeCom(com).transmit?.channelKHz ?? null,
   }, tick);
   return ground === world.ground ? world : { ...world, ground };
 }
@@ -102,19 +104,21 @@ function connect(air: Airtime<Signal>, ground: GroundWorld, com: ComState) {
   return air;
 }
 
-const advance: Model<World, ParkedCommand, Event>["change"] = (world, action, tick) => {
+type Transition = Model<GroundStation, StationCommand, ParkedEvent>["change"];
+type RadioAction = Parameters<Transition>[1];
+
+function advance(world: GroundStation, action: RadioAction, tick: number, com: ComState): ReturnType<Transition> {
   if (world.brief || observeGround(world.ground).ended) return { world };
   if (action.source === "pilot") {
-    const next = pilot(world, action.command, tick);
+    const next = pilot(world, action.command, tick, com);
     if (next === world) return { world };
     const kind = action.command.kind;
     return {
       world: next,
-      evidence: [{ source: "pilot", kind, entity: "own", data: { channelKHz: routeCom(next.com).transmit?.channelKHz ?? null } }],
+      evidence: [{ source: "pilot", kind, entity: "own", data: { channelKHz: routeCom(com).transmit?.channelKHz ?? null } }],
     };
   }
 
-  const { com } = world;
   let { air, ground } = world;
   if (action.source === "model") {
     if (action.event === "traffic") {
@@ -170,20 +174,41 @@ const advance: Model<World, ParkedCommand, Event>["change"] = (world, action, ti
 
 // Discard every outstanding slot at the terminal boundary, even when the
 // last record was a pilot command just before the radio step.
-const change: typeof advance = (world, action, tick, draw) => {
-  const result = advance(world, action, tick, draw);
+export function changeStation(world: GroundStation, action: RadioAction, tick: number, com: ComState) {
+  const result = advance(world, action, tick, com);
   const next = result.world;
   if (next === world || (!next.brief && !observeGround(next.ground).ended)) return result;
   return {
     ...result, suspend: !next.brief,
     world: { ...next, busy: [], air: { ...next.air, pending: [] } },
   };
-};
+}
+
+export function startStation(): GroundStation {
+  return { ground: startGround(), air: startAirtime<Signal>(), busy: [], captions: [], notes: [], brief: null };
+}
+
+function desk(world: World, action: RadioAction, tick: number) {
+  const result = changeStation(world, action, tick, world.com);
+  return { ...result, world: result.world === world ? world : { ...result.world, com: world.com } };
+}
 
 export function startParked(run: string) {
-  return createSession<World, ParkedCommand, Event>(run, {
-    ...parked, content: "busy", world: {
-      com: startCom(), ground: startGround(), air: startAirtime<Signal>(), busy: [], captions: [], notes: [], brief: null,
-    }, change,
+  return createSession<World, ParkedCommand, ParkedEvent>(run, {
+    ...parked, content: "busy", world: { ...startStation(), com: startCom() },
+    change(world, action, tick) {
+      if (action.source !== "pilot") return desk(world, action, tick);
+      const command = action.command;
+      if (command?.kind !== "com") return desk(world, { source: "pilot", command }, tick);
+      const a = command.action;
+      if (world.brief || observeGround(world.ground).ended || !a
+        || !["mic", "volume", "standby", "tune", "transfer", "monitor"].includes(a.kind)) return { world };
+      const com = changeCom(world.com, a);
+      if (com === world.com) return { world };
+      return {
+        world: { ...world, com },
+        evidence: [{ source: "pilot", kind: "com", entity: "own", data: { channelKHz: routeCom(com).transmit?.channelKHz ?? null } }],
+      };
+    },
   });
 }

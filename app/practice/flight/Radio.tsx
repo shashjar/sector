@@ -6,6 +6,7 @@ import { MAX_CALL_LENGTH, parseCall } from "@/lib/practice/flight/calls";
 import {
   observeContact, startContact, type ContactCommand, type ContactEvent, type ContactSeat, type ContactWorld,
 } from "@/lib/practice/flight/firstContact";
+import { seatedLesson } from "./seat/Lesson";
 import { busyLesson } from "./ParkedLesson";
 import { clock, FlightRoom, type FlightControls, type FlightLesson, type FlightReview } from "./FlightRoom";
 
@@ -300,6 +301,7 @@ const west: FlightLesson<ContactWorld, ContactCommand, ContactEvent, ContactSeat
 const options = [
   { id: "west", name: "First call" },
   { id: "busy", name: "Busy channel" },
+  { id: "seat", name: "Left seat" },
 ] as const;
 
 export function Rehearsal() {
@@ -315,6 +317,7 @@ export function Rehearsal() {
     </fieldset>
   );
   const entry = { chooser, illustration: <Skyhawk /> };
+  if (choice === "seat") return <FlightRoom lesson={{ ...seatedLesson, ...entry }} />;
   return choice === "busy" ? <FlightRoom lesson={{ ...busyLesson, ...entry }} />
     : <FlightRoom lesson={{ ...west, ...entry }} />;
 }

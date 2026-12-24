@@ -77,8 +77,10 @@ test.describe("small phone", () => {
     await tap("Toggle power");
     await expect(page.getByText("COM 1 and 2 off No transmit or receive")).toBeVisible();
     await expect(standby).toHaveCount(0);
+    await expect(stack.getByRole("checkbox")).toHaveCount(0);
     await tap("Toggle power");
     await expect(standby).toHaveValue("119.850");
+    await expect(stack.getByRole("checkbox", { name: "MON 2" })).toBeChecked();
     await expect(page.getByLabel("COM 2 routing")).toHaveText("RX");
     for (const size of ["100%", "200%"]) {
       await page.addStyleTag({ content: "html { font-size: " + size + "; }" });

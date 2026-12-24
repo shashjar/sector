@@ -10,7 +10,7 @@ import {
 } from "@/lib/practice/flight/parkedLesson";
 import { Com } from "./Com";
 import { clock, type FlightControls, type FlightReview } from "./FlightRoom";
-import { AtisCopy, CallEditor } from "./Ground";
+import { AtisCopy, CallEditor, keepFieldVisible } from "./Ground";
 
 type Controls = FlightControls<ParkedSeat, ParkedCommand>;
 const key = "min-h-[44px] cursor-pointer rounded-md px-3 py-2 text-sm font-medium disabled:cursor-default disabled:opacity-60";
@@ -34,7 +34,7 @@ function Received({ seat, service }: { seat: ParkedSeat; service: "ground" | "at
         <h2 className="font-medium text-[#edf3f8]">{name}</h2>
         <span className="font-mono text-sm text-[#b9f4f2]">{mhz(channelKHz)}</span>
         <span className={"ml-auto text-xs " + (busy ? "text-accent-bright" : "text-text-dim")}>
-          {busy ? "Busy" : monitoring ? "Listening" : "Not monitored"}
+          {!seat.com.powered ? "Radio off" : busy ? "Busy" : monitoring ? "Listening" : "Not monitored"}
         </span>
       </div>
       <div className="mt-2" role="log" aria-label={name + " caption"}>
@@ -45,7 +45,8 @@ function Received({ seat, service }: { seat: ParkedSeat; service: "ground" | "at
           </div>
         ) : (
           <p className="mb-3 text-sm text-text-dim">
-            {service === "ground" ? "Call for taxi with your position and the information code."
+            {!seat.com.powered ? (service === "ground" ? "Ground cannot hear a call without radio power." : "Check the battery and avionics switches.")
+              : service === "ground" ? "Call for taxi with your position and the information code."
               : monitoring ? "Wait for a complete report. ATIS repeats every 12 seconds."
               : "Monitor 124.600 MHz to hear the airport report. Keep Ground on your transmitter."}
           </p>
@@ -84,15 +85,7 @@ function Draft({ children, cancel, discard, commit, label, valid }: {
     field.focus();
     if (field instanceof HTMLInputElement) field.select();
     else field.setSelectionRange(field.value.length, field.value.length);
-    function fit() {
-      if (document.activeElement !== field) return;
-      current.scrollIntoView({ block: "nearest" });
-      field.closest("label")?.scrollIntoView({ block: "nearest" });
-      field.scrollIntoView({ block: "nearest" });
-    }
-    fit();
-    window.visualViewport?.addEventListener("resize", fit);
-    return () => window.visualViewport?.removeEventListener("resize", fit);
+    return keepFieldVisible(current);
   }, []);
   return (
     <form ref={form} className="rounded-md bg-surface p-3" autoComplete="off"
@@ -113,13 +106,16 @@ function Draft({ children, cancel, discard, commit, label, valid }: {
   );
 }
 
-function ParkedRadio(controls: Controls) {
+export function ParkedRadio(controls: Controls & { stand?: { brake: boolean } }) {
   const { seat, editing, edit, submitting, resume, send, review, cancel } = controls;
   const { ground, com, canBrief } = seat;
   const [editor, setEditor] = useState<Editor>("call");
   const [expanded, expand] = useState(false);
   const [brief, write] = useState("");
   const [standby, tune] = useState<{ radio: typeof com.radio[1]; text: string } | null>(null);
+  // A powered-down stack forgets unfinished tuning. Calls and written
+  // notes stay with the pilot even when both receivers are dark.
+  if (!com.powered && standby) tune(null);
   const [scratch, jot] = useState<{ after: number; text: string } | null>(null);
   const lastNote = seat.notes.at(-1);
   const notation = scratch?.after === seat.notes.length ? scratch.text : lastNote?.text ?? "";
@@ -133,11 +129,11 @@ function ParkedRadio(controls: Controls) {
   // Editors temporarily replace their triggers. Restore the newly mounted
   // button, never the detached node that opened the draft.
   const restore = useRef(false);
-  const tx = routeCom(com).transmit!;
-  const transmitter = "COM " + tx.com + " · TX " + mhz(tx.channelKHz);
+  const tx = routeCom(com).transmit;
+  const transmitter = tx ? "COM " + tx.com + " · TX " + mhz(tx.channelKHz) : "No transmitter · Check radio power";
   const contacted = ground.journal.some(line => line.source === "pilot");
   const noCopy = !ground.reportId && !ground.copies.length;
-  const needRadio = noCopy && !routeCom(com).receive.some(path => path.channelKHz === services.atis.channelKHz);
+  const needRadio = com.powered && noCopy && !routeCom(com).receive.some(path => path.channelKHz === services.atis.channelKHz);
   const after = seat.brief || ground.ended;
   useLayoutEffect(() => {
     if (!expanded) return;
@@ -171,10 +167,12 @@ function ParkedRadio(controls: Controls) {
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div>
           <p className="font-medium text-[#edf3f8]">Skyhawk N734KT · West ramp</p>
-          <p className="text-sm text-text-dim">Parking brake set · Text only</p>
+          <p className="text-sm text-text-dim">{controls.stand
+            ? "Fixed stand · Brake " + (controls.stand.brake ? "set" : "released")
+            : "Parking brake set · Text only"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-mono text-sm text-[#b9f4f2]">{transmitter}</span>
+          <span className={"font-mono text-sm text-[#b9f4f2]" + (controls.stand && !expanded ? " hidden @min-[43rem]:inline" : "")}>{transmitter}</span>
           <button ref={radios} className={(needRadio && !expanded ? primary : secondary) + " scroll-my-[6px]"}
             disabled={editing} aria-expanded={expanded} aria-controls="parked-radios"
             onClick={() => expand(!expanded)}>{expanded ? "Hide radios" : "Tune radios"}</button>
@@ -193,8 +191,14 @@ function ParkedRadio(controls: Controls) {
           </Draft>
         ) : (
           <fieldset className="min-w-0" disabled={editing}>
-            <p className="mb-2 text-xs text-text-dim">Frequencies in MHz · Changing a setting resumes the clock.</p>
-            <Com state={com} dispatch={action => send({ kind: "com", action })}
+            <div className="mb-2 text-xs text-text-dim">
+              <h2 className="inline font-medium text-text">Frequencies in MHz</h2> · Changing a setting resumes the clock.
+            </div>
+            <Com state={com} dispatch={action => {
+              const command = { kind: "com", action } as const;
+              if (controls.input) controls.input.enqueue(command);
+              else send(command);
+            }}
               editStandby={id => {
                 const radio = com.radio[id];
                 if (standby?.radio !== radio) tune({ radio, text: radio.standby });
@@ -212,7 +216,11 @@ function ParkedRadio(controls: Controls) {
         </section>
         <section className="min-w-0 overflow-clip rounded-lg border border-border-strong bg-surface" aria-label="Ground exchange">
           <Received seat={seat} service="ground" />
-          {ground.busy && <p role="status" className="px-3 pb-3 text-sm text-accent-bright">Transmitting…</p>}
+          {ground.busy && (
+            <p role="status" className="px-3 pb-3 text-sm text-accent-bright">
+              {seat.interrupted ? "Transmission interrupted. Wait before calling again." : "Transmitting…"}
+            </p>
+          )}
           <CallEditor {...props("call")} transmitter={transmitter} secondaryAction={canBrief || needRadio} tick={controls.tick} />
           {!editing && !canBrief && contacted && (
             <p className="px-3 pb-3 text-xs text-text-dim">Stay parked. If unsure, ask Ground to repeat the instruction.</p>

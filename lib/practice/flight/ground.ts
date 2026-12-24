@@ -363,7 +363,7 @@ function apply(world: GroundWorld, event: GroundEvent, tick: number): GroundWorl
       const { channelKHz, text } = event;
       if (event.turn !== world.turn || world.pending.pilot || typeof text !== "string"
         || !text.trim() || text.length > MAX_CALL_LENGTH) return world;
-      if (channelKHz === null) return { ...now, notice: "No transmission. Check radio power." };
+      if (channelKHz === null) return { ...now, notice: "Last call not sent. The radio had no power." };
       if (!Number.isInteger(channelKHz) || parseChannel(mhz(channelKHz)) !== channelKHz) return world;
       const line = { id: world.serial + 1, tick, source: "pilot" as const, text, channelKHz };
       return transmit({ ...now, turn, notice: null, journal: [...world.journal, line] },

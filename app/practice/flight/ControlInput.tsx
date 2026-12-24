@@ -21,7 +21,9 @@ type Projection = Readonly<{
   sameTarget?: (event: PointerEvent) => boolean;
 }>;
 type Pointer = Projection & { target: HTMLElement; origin: Origin; last?: Actuation };
-const editing = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role=textbox], [role=combobox]';
+// Native radio selectors, monitor switches and volume are panel controls.
+// They handle their own keys. A text-entry field still suspends the clock.
+const editing = 'input:not([type=radio],[type=checkbox],[type=range]), textarea, select:not([data-inspect]), [contenteditable]:not([contenteditable="false"]), [role=textbox], [role=combobox]';
 const modal = 'dialog[open], [aria-modal=true]:not(dialog, [hidden])';
 
 function attach(host: () => Host) {
