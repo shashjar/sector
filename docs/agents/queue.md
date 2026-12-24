@@ -593,16 +593,16 @@ Own: lib/practice/flight/systems
 - [x] Replay the same inputs after reset and across pause. Attach focused Vitest results and a timestamped state trace identifying omitted systems.
 
 ## SEC-052 Resume an interrupted cockpit flow
-P2 | feature | practice | M | medium | ready | SEC-035 SEC-040
+P2 | feature | practice | M | medium | done | SEC-035 SEC-040
 
 Extend the interruption idea in `lib/practice/flows.ts` with a reusable checklist and recall component for the fictional trainer. Accept snapshots and authored items, distinguishing observed settings from learner confirmations. Keep personal sheets, storage and the flight shell separate.
 
 After an [interrupted check](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#cases-that-catch-convincing-mistakes), distinguish “I already looked” from “the setting has changed since I looked.”
 
 Own: lib/practice/flight/checklists app/practice/flight/checklists
-- [ ] Run a synthetic before-start flow from memory, then reveal the checklist. Show omitted items and distinguish self-reported observations from verified switch positions.
-- [ ] Interrupt midway, change a checked setting and resume. Preserve the last position, flag stale checks and require rechecking without marking unrelated items complete.
-- [ ] Test repeat, backtrack and restart with keyboard and touch. Attach focused test output and phone and desktop captures showing interruption and recovery.
+- [x] Run a synthetic before-start flow from memory, then reveal the checklist. Show omitted items and distinguish self-reported observations from verified switch positions.
+- [x] Interrupt midway, change a checked setting and resume. Preserve the last position, flag stale checks and require rechecking without marking unrelated items complete.
+- [x] Test repeat, backtrack and restart with keyboard and touch. Attach focused test output and phone and desktop captures showing interruption and recovery.
 
 ## SEC-053 Operate the cockpit while scanning outside
 P2 | feature | practice | L | medium | done | SEC-038 SEC-051

@@ -73,6 +73,10 @@ The [COM bench](com.tsx) lets you start and finish each call by hand. The [brows
 
 Capture `routeCom` at the start of a transmission. The host verifies the run and turn, coverage, overlap and delivery before passing words to the handoff model. Only fully received words belong in the transcript. See [COM routing](../../lib/practice/flight/com.ts) and [flight timing](../../docs/product/flight/contracts.md).
 
+## Resume a check
+
+[Use the kneeboard](../../lib/practice/flight/checklists/README.md#reproduce-an-interruption) in the [isolated cockpit](checklists.tsx). Start with the brake set. Recall your checks before revealing the reference. Verify a switch, set the sheet aside and move that switch away and back. Resume on the same item. The original verification has lapsed, even though the switch looks right again. The disputed start item stays out of this exercise.
+
 ## Inspect the field
 
 Run `npm run test:browser -- tests/flight-outside.spec.ts --workers=1` against a current build. The [private entry](outside.tsx) supplies poses, weather and a review toggle. Use the arrows to look, Shift and arrows to lean, Page Up / Page Down to move forward or back, and Home to recenter. Try **Fork** and glance left before magnifying. At **Stop**, look 10° down to inspect the solid and dashed lines. A cue too small to resolve cannot count toward recognition. Compare to the [sight lines](../../docs/product/flight/flight-deck.md#rays-to-test-from-the-seat).
