@@ -205,16 +205,16 @@ Own: docs/experiments/latency.md
 - [ ] Reconcile one synthetic timeline by hand. Propose a bounded measurement that records no audio or identifiers.
 
 ## SEC-019 Audit browser coverage
-P2 | quality | tooling | S | low | ready | -
+P2 | quality | tooling | S | low | done | -
 
 Compare the PR workflow with the Playwright inventory and recent changes. Evaluate `scripts/verify.py` offline, including the radio and listening selection changes from `0845bf4`. Keep workflow permissions and live services unchanged.
 
 Compare [automatic selection](https://github.com/shashjar/sector/blob/master/docs/testing.md) with an explicit run for a preview-only route. Flag cases where a default 404 can hide untested behavior.
 
 Own: docs/experiments/browser-coverage.md
-- [ ] List baseline, affected and extended suites. Identify unmatched files and shared components with broad impact.
-- [ ] Use Playwright list mode to verify selection for an exercise, route, map, audio and direct spec edit.
-- [ ] Document missing regressions and runtime tradeoffs. Recommend one measurable improvement or explain why coverage is sufficient.
+- [x] List baseline, affected and extended suites. Identify unmatched files and shared components with broad impact.
+- [x] Use Playwright list mode to verify selection for an exercise, route, map, audio and direct spec edit.
+- [x] Document missing regressions and runtime tradeoffs. Recommend one measurable improvement or explain why coverage is sufficient.
 
 ## SEC-020 Probe interrupted listening
 P2 | quality | audio | M | low | done | -
