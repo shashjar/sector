@@ -115,6 +115,14 @@ function update(ledger: ClearanceLedger, row: RecordEntry, patch: Partial<Record
   return ledger.map(entry => entry === row ? { ...entry, ...patch } : entry);
 }
 
+// A terminal rehearsal boundary is neither an ATC cancellation nor another
+// instruction. Keep every historical detail, including independent holds.
+const ended = "attempt-ended";
+export function closeMovement(ledger: ClearanceLedger): ClearanceLedger {
+  const active = ledger.find(row => !row.retiredBy && row.instruction.scope === "movement");
+  return active ? update(ledger, active, { retiredBy: ended }) : ledger;
+}
+
 export type GroundPose = Readonly<{
   eastM: number;
   northM: number;
@@ -142,6 +150,7 @@ function beforeCharlie(pose?: GroundPose) {
 export function issue(ledger: ClearanceLedger, candidate: Instruction, pose?: GroundPose): ClearanceLedger {
   const instruction = scripts.find(script => sameRef(script, candidate));
   if (!instruction || candidate.source !== "controller" || instruction.scope !== candidate.scope
+    || (instruction.scope === "movement" && ledger.some(row => row.retiredBy === ended))
     || instruction.replaces !== candidate.replaces || !Array.isArray(candidate.actions)
     || instruction.actions.length !== candidate.actions.length
     || instruction.actions.some((action, i) => !candidate.actions[i] || !sameAction(action, candidate.actions[i]))

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  G1, G2, acknowledge, checkAction, clearances, consume, deliver, issue, readClearance,
+  G1, G2, acknowledge, checkAction, clearances, closeMovement, consume, deliver, issue, readClearance,
   type ClearanceAction, type ClearanceLedger, type Instruction,
 } from "./clearances";
 import { checkpoint, createSession, fork, parked as fixture, step, type Model } from "./session";
@@ -24,6 +24,21 @@ function accepted(ledger: ClearanceLedger, instruction: Instruction) {
 
 const parked = accepted([], G1);
 const west = consume(parked, G1, taxi);
+
+it("retires movement at the end of an attempt while retaining its evidence and independent restriction", () => {
+  const before = accepted(west, holdCharlie);
+  const closed = closeMovement(before);
+  expect(closed[0]).toEqual({ ...before[0], retiredBy: "attempt-ended" });
+  expect(closed[1]).toBe(before[1]);
+  expect(closeMovement(closed)).toBe(closed);
+  expect(readClearance(closed)).toEqual({ status: "none" });
+  expect(checkAction(closed, holdCharlie, holdCharlie.actions[0])).toBe("restricted");
+  expect(checkAction(before, G1, cross)).toBe("available");
+  expect(checkAction(closed, G1, cross)).toBe("not-issued");
+  for (const instruction of [G1, G2, G3, cancelG1, lineUp, takeoff, land]) {
+    expect(accepted(closed, instruction)).toBe(closed);
+  }
+});
 
 describe("conflicting restrictions", () => {
   it("does not revive a disputed crossing when a separate hold is released", () => {

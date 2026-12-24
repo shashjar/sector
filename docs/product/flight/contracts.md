@@ -121,3 +121,22 @@ The [clock and receiver tests](../../../lib/practice/flight/airtime.test.ts) use
 | | 0.10 s | After tuning back, a late failure for the old request cannot end its replacement. |
 
 Use one fake player per running interval. Abort on pause, branch or exit. At most two requests can be active. The last 64 captions remain readable even if the player fails. The exercise has no microphone, speech synthesis or live feed.
+
+### A change before the crossing
+
+This [Ground exercise](../../../lib/practice/flight/ground.test.ts) uses fictional weather and a narrow set of typed reports. The examples below use the receiver clock above, with a deliberately blocked first amendment. Times mark the pilot’s send or the end of reception. Position changes are separate model inputs, with no simulated taxi duration.
+
+| Time | Pilot or receiver | What remains true |
+| --- | --- | --- |
+| 9.20 s | “Alder Bend information Alfa. 1800Z. Wind calm. Altimeter 29.92. Runway 27 in use. Bird activity near the river.” | Pilot saves A, 1800, calm, **2991**, 27, birds near river. Keep the mistake. |
+| 60.05 s | “Alder Bend Ground, Skyhawk 734KT, West ramp, request taxi with Alpha.” | The report has changed. |
+| 68.05 s | “Skyhawk 734KT, verify current airport information.” | No taxi instruction yet. |
+| 79.25 s | After the new broadcast, “N734KT, information Bravo.” | The bird notice now concerns the departure end of 27. The older notes are still the pilot’s. |
+| 90.05 s | “Skyhawk 734KT, Runway 27, taxi via Alpha, Bravo. Cross Runway 18 at Alpha. Hold short of Runway 27.” | After a complete readback the first step is Alpha. The crossing is later. |
+| 103.65 s | “Transmission blocked” | G1 is retired. The pilot cannot infer the change. |
+| 112.05 s | After “Ground, N734KT, say again.” the reply is “Skyhawk 734KT, amended taxi instructions, taxi via Alpha, hold short of Runway 18.” | A readback of the original crossing prompts “Skyhawk 734KT, verify revised hold short instruction.” |
+| 126.25 s | Ground has received “Alpha, hold short of 18, N734KT.” | Stay short of 18. Only G3 and a new readback can restore a crossing. |
+
+In a different run the crossing was already complete. The amended call was “Skyhawk 734KT, amended taxi instructions, taxi via Alpha, Charlie. Hold short of Runway 27 at Charlie.” A progressive request claiming West ramp triggered a position check. “N734KT, clear of 18 on Alpha” got only the next segment of Alpha. At the verified turn, “Ground, N734KT, Alpha at Charlie, request progressive taxi” got “Skyhawk 734KT, turn left on Charlie.” Neither call granted runway entry.
+
+On the 96th record, stop the attempt and discard outstanding transmissions. The ledger retires the route with a distinct end marker, keeping the last readback and any independent hold for review. A later callback cannot reopen the crossing. The moving exercise must still check live position, stopping room and occupancy.

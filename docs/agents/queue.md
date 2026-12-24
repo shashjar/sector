@@ -521,16 +521,16 @@ Own: lib/practice/flight/com.ts lib/practice/flight/com.test.ts app/practice/fli
 - [x] Run focused Vitest and avionics regressions. Demonstrate stale replies dropped on retune. Capture keyboard and touch use of the isolated controls at desktop and 320 px.
 
 ## SEC-046 Carry ATIS into an amended Ground exchange
-P1 | feature | radio | L | high | ready | SEC-036 SEC-039 SEC-044 SEC-045
+P1 | feature | radio | L | high | done | SEC-036 SEC-039 SEC-044 SEC-045
 
 A student at West ramp requests taxi and needs help after a change. Adapt `lib/practice/atis.ts` to the fictional field’s weather and route. Use local scenario events only. Leave standalone taxi practice unchanged.
 
 Keep the [before-18 and Charlie amendments](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#the-continuous-flight) at distinct positions so the pilot never receives a turn that is already behind them.
 
 Own: lib/practice/flight/ground.ts lib/practice/flight/ground.test.ts app/practice/flight/Ground.tsx
-- [ ] Preserve the learner’s copy of code, time, wind, altimeter, runway and notice. Carry it into first contact. An updated broadcast prompts a new exchange without silently fixing their words.
-- [ ] Amend the route to hold short of 18. Reject the superseded crossing. A later continuation must issue a fresh crossing explicitly. Test a separate change to stop on Charlie after crossing 18. A progressive taxi request yields one step at the reported location without adding runway authority. Handle uncertain position explicitly.
-- [ ] Run focused Vitest and ATIS regressions. Provide before-and-after transcripts, resulting restrictions and desktop and phone captures of the isolated copy and clarification flow.
+- [x] Preserve the learner’s copy of code, time, wind, altimeter, runway and notice. Carry it into first contact. An updated broadcast prompts a new exchange without silently fixing their words.
+- [x] Amend the route to hold short of 18. Reject the superseded crossing. A later continuation must issue a fresh crossing explicitly. Test a separate change to stop on Charlie after crossing 18. A progressive taxi request yields one step at the reported location without adding runway authority. Handle uncertain position explicitly.
+- [x] Run focused Vitest and ATIS regressions. Provide before-and-after transcripts, resulting restrictions and desktop and phone captures of the isolated copy and clarification flow.
 
 ## SEC-047 Rehearse Tower’s departure sequence
 P2 | feature | radio | M | high | proposed | SEC-036 SEC-043 SEC-045
