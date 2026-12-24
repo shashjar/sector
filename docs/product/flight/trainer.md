@@ -47,7 +47,7 @@ Keep [COM and code rules](../../../lib/practice/avionics.ts). Monitor the select
 
 ## Trace power and indications
 
-For SEC-051 use these **bench conditions**, independent of any checklist. Sample controls at the start of a tick. Account for that interval once, then publish transitions and indications. A suspended tick spends no fuel or charge.
+The [SEC-051 systems reducer](../../../lib/practice/flight/systems/README.md) uses these **bench conditions**, independent of any checklist. Sample controls at the start of a tick. Account for that interval once, then publish transitions and indications. A suspended tick spends no fuel or charge.
 
 1. **Electrical.** Closing the battery switch connects the main bus to an 8 Ah battery with charge remaining or a healthy selected alternator driven by a running engine. Opening it isolates both. Model 24 V on battery, 28 V generating. On battery draw 4 A plus 6 A for the avionics bus, 4 A during flap travel and 90 A while cranking. A generating alternator covers demand and adds 2 A up to capacity. Integrate amperes × seconds / 3600. Loss of main power stops the flap motor in place and drops the switched avionics bus. The switch itself stays put.
 2. **Engine.** A fresh START held with battery power cranks a stopped engine at 240 rpm. Require 20 consecutive powered ticks with fuel available, valve open and mixture at run. Release, power loss or interruption resets the count. After 60 cranking ticks without a start, disengage until released. On success cut the starter automatically. A running engine needs fuel, mixture and ignition in RUN or START. It is independent of the bus. Losing a requirement stops it, closes drive and requires a fresh start. Never auto-restart when a condition returns.

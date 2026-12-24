@@ -581,16 +581,16 @@ Own: lib/practice/flight/neighbors.ts lib/practice/flight/neighbors.test.ts
 - [ ] Run focused Vitest. Provide a synchronized position and caption table before and after a pause. Replay identical inputs twice and compare event order and final positions.
 
 ## SEC-051 Start and shut down the fictional trainer
-P2 | feature | practice | M | high | ready | SEC-035 SEC-037
+P2 | feature | practice | M | high | done | SEC-035 SEC-037
 
 The start prompt in `lib/practice/lesson.ts` cannot show why an engine failed to start. Build a pure systems reducer for one fictional trainer using the approved specification and simulation ticks. Export cold and running fixtures plus power and fault outputs. Leave instructions, motion and panels to consumers.
 
 Use the [aircraft-to-panel example](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#can-two-teams-work-on-different-halves) to distinguish a failed start from a running engine with an unavailable indication.
 
 Own: lib/practice/flight/systems
-- [ ] Test synthetic battery, bus, starter, ignition, fuel and mixture changes from cold through cranking, running and shutdown. Verify idle output and fuel use against the specification.
-- [ ] Exercise missing power, fuel starvation and starter release. Prove recovery requires the modeled conditions and electrical loss affects only dependent systems.
-- [ ] Replay the same inputs after reset and across pause. Attach focused Vitest results and a timestamped state trace identifying omitted systems.
+- [x] Test synthetic battery, bus, starter, ignition, fuel and mixture changes from cold through cranking, running and shutdown. Verify idle output and fuel use against the specification.
+- [x] Exercise missing power, fuel starvation and starter release. Prove recovery requires the modeled conditions and electrical loss affects only dependent systems.
+- [x] Replay the same inputs after reset and across pause. Attach focused Vitest results and a timestamped state trace identifying omitted systems.
 
 ## SEC-052 Resume an interrupted cockpit flow
 P2 | feature | practice | M | medium | proposed | SEC-035 SEC-040
