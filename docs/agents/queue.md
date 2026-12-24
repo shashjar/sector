@@ -761,16 +761,16 @@ Own: app/practice/flight/trafficView lib/practice/flight/trafficView tests/fligh
 - [ ] Compare two observer positions against hand-computed views. Provide timed captures of the traffic call, sighting opportunity and runway conflict. Verify current and last-reported positions remain distinct in review.
 
 ## SEC-066 Brief the flight and decide whether to start
-P2 | feature | plan | M | high | ready | SEC-036 SEC-052
+P2 | feature | plan | M | high | done | SEC-036 SEC-052
 
 Prepare a fictional daylight lesson at West ramp. Draw on plan.ts, minimums.ts, walkaround.ts and briefing.ts without opening personal records. Starting the engine should be a decision.
 
 For [a landing lesson](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane), have the learner name an objective, a preparation opportunity and a reason they might defer it before starting.
 
 Own: app/practice/flight/preflight lib/practice/flight/preflight tests/flight-preflight.spec.ts
-- [ ] Brief objective, route out and back, training limits, occupants, fuel assumptions, weather, constraints, alternates and a reason to stop. Offer a short familiarization and a full review from the same scenario.
-- [ ] Include a walkaround discrepancy, a distracting passenger and a changed notice. Inspect the clue, consult an applicable source, defer, cancel or revise the plan. Preserve unknowns and the learner’s reasoning.
-- [ ] Demonstrate normal, canceled and unresolved starts with a synthetic state trace and keyboard and phone captures. No real dispatch, computed performance assurance or writes to saved plans.
+- [x] Brief objective, route out and back, training limits, occupants, fuel assumptions, weather, constraints, alternates and a reason to stop. Offer a short familiarization and a full review from the same scenario.
+- [x] Include a walkaround discrepancy, a distracting passenger and a changed notice. Inspect the clue, consult an applicable source, defer, cancel or revise the plan. Preserve unknowns and the learner’s reasoning.
+- [x] Demonstrate normal, canceled and unresolved starts with a synthetic state trace and keyboard and phone captures. No real dispatch, computed performance assurance or writes to saved plans.
 
 ## SEC-067 Complete a parked radio lesson on a busy channel
 P1 | feature | radio | M | medium | done | SEC-036 SEC-046 SEC-049

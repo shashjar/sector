@@ -79,6 +79,10 @@ The [COM bench](com.tsx) lets you start and finish each call by hand. The [brows
 
 Capture `routeCom` at the start of a transmission. The host verifies the run and turn, coverage, overlap and delivery before passing words to the handoff model. Only fully received words belong in the transcript. See [COM routing](../../lib/practice/flight/com.ts) and [flight timing](../../docs/product/flight/contracts.md).
 
+## Decide whether to start
+
+Run `npm run test:browser -- tests/flight-preflight.spec.ts` for the [private West ramp cases](../../lib/practice/flight/preflight/README.md). Brief the landing, including when to set a task aside. On Flight A, inspect the wheel, resolve the passenger interruption and try using the file for N743KT while retaining the original plan. Check the registration, revisit the changed notice and revise the decision. Flight B keeps an unresolved wheel query even after a missed mark. Cancel or postpone either flight. Opening the cold cockpit starts neither the engine nor the simulation clock.
+
 ## Resume a check
 
 [Use the kneeboard](../../lib/practice/flight/checklists/README.md#reproduce-an-interruption) in the [isolated cockpit](checklists.tsx). Start with the brake set. Recall your checks before revealing the reference. Verify a switch, set the sheet aside and move that switch away and back. Resume on the same item. The original verification has lapsed, even though the switch looks right again. The disputed start item stays out of this exercise.
