@@ -773,7 +773,7 @@ Own: app/practice/flight/preflight lib/practice/flight/preflight tests/flight-pr
 - [ ] Demonstrate normal, canceled and unresolved starts with a synthetic state trace and keyboard and phone captures. No real dispatch, computed performance assurance or writes to saved plans.
 
 ## SEC-067 Complete a parked radio lesson on a busy channel
-P1 | feature | radio | M | medium | proposed | SEC-036 SEC-046 SEC-049
+P1 | feature | radio | M | medium | ready | SEC-036 SEC-046 SEC-049
 
 Connect the fixed Ground exchange to COM, ATIS and timed captions in the review shell. Own the Radio adapter after SEC-044. Provide an early, repeatable lesson without engine, voice or graphics dependencies.
 
