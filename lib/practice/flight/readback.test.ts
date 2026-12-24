@@ -149,6 +149,47 @@ describe("Alder Bend Ground, N734KT, 121.700", () => {
     if (outcome === "repeat") expect(reply(hold, result.progress).outcome).toBe("matched");
   });
 
+  it.each(["Stand by", "Say again", "Repeat", "Confirm"])(
+    "reopens a disputed crossing even when the call starts with %s", cue => {
+      const first = reply(partial);
+      const disputed = reply(cue + ", cross 19 at Charlie, N734KT", first.progress);
+      expect(disputed.outcome).toBe("clarify");
+      expect(disputed.attempt.fields).toContainEqual(expect.objectContaining({ field: "cross", status: "conflicting" }));
+      const missing = reply(hold, disputed.progress);
+      expect(missing.ledger).toBe(ledger);
+      expect(missing.prompt).toMatch(/crossing/);
+      expect(reply("Cross 18 at Alpha, N734KT", missing.progress).outcome).toBe("matched");
+    },
+  );
+
+  it("keeps a simple pause or another pilot's turn separate from our own disputed details", () => {
+    const first = reply(partial);
+    for (const text of ["Ground, stand by, N734KT", "Standby, N734KT", "Stand by, cross 19 at Charlie, N743KT"]) {
+      const other = reply(text, first.progress);
+      expect(other.outcome).toBe(text.includes("743KT") ? "other" : "standby");
+      expect(reply(hold, other.progress).outcome).toBe("matched");
+    }
+    const uncertain = reply("Stand by, cross 19 at Charlie, KT", first.progress);
+    expect(reply(hold, uncertain.progress).ledger).toBe(ledger);
+  });
+
+  it.each(["Stand by, say again", "Stand by?", "Verify, repeat", "Correction, stand by"])(
+    "keeps ambiguous control words open for clarification · %s", request => {
+      expect(reply(request + ", N734KT").outcome).toBe("clarify");
+    },
+  );
+
+  it("does not settle an amended stop after disputing the route during a pause", () => {
+    const amended = deliver(issue(ledger, G2), G2, "received");
+    const current = { ...address, revision: "G2" };
+    const first = compareReadback(amended, { ...current, text: "Alpha, N734KT" });
+    const disputed = compareReadback(amended, { ...current, text: "Stand by, Bravo N734KT" }, first.progress);
+    expect(disputed.outcome).toBe("clarify");
+    const missing = compareReadback(amended, { ...current, text: "Hold short of 18, N734KT" }, disputed.progress);
+    expect(missing.ledger).toBe(amended);
+    expect(missing.prompt).toMatch(/taxi route/);
+  });
+
   it.each(["Unable to cross, N734KT", "Cancel, N734KT", "Negative, N734KT"])(
     "does not silently reuse a route after %s", text => {
       const interrupted = reply(text, reply(partial).progress);

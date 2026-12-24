@@ -18,6 +18,8 @@
 
 **Flight preview** · Set `SECTOR_FLIGHT_PREVIEW=1` for a [local review](tests/flight-fixture/README.md). Open `/practice/flight` directly. Use **Your call** to pause for text. **Stop** reviews a partial exchange. **Try again** keeps the previous attempts in memory. **Restart** discards them. The default build returns 404. A production-configured local check caught a request for the analytics script. The preview now omits it across route changes. No deployment.
 
+**Readback repair** · “Stand by, cross 19 on Charlie” could leave the earlier crossing of 18 credited. [The browser case](tests/flight-radio.spec.ts) now requires the pilot to settle both the disputed crossing and the missed hold. A plain pause and a different identified pilot stay separate. Checked 1,200 mixed requests, 431 flight tests and five browser conversations.
+
 **Taxi preview** · SEC-009–011 are complete. Keep this independent exercise disabled in normal builds pending [instructor review](docs/product/taxi.md#release-checks). KSQL taxi remains verbal.
 
 **Cockpit and workload** · Continue the [seated cockpit and preparation exercises](docs/product/flight-queue.md#rehearse-in-a-seated-cockpit) with an original generic trainer. The [N458SP review](docs/product/flight/n458sp-sources.md) matched historical equipment and identified conflicting documents. [SEC-101](https://github.com/shashjar/sector/issues/104) remains open pending current controlled records and qualified review. No member assets are included.

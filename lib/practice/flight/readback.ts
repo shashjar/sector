@@ -139,10 +139,15 @@ function ordered(call: ParsedCall) {
   return !bravo || !/\bthen\b/i.test(call.text.slice(bravo.end, terms[crossing].start));
 }
 
-function asksForRepeat(call: ParsedCall) {
-  return call.intent === "clarification" && !call.issues.length
-    && call.fields.every(field => field.kind === "aircraft" || field.kind === "station")
-    && /\b(say\s+again|repeat)\b/i.test(call.text);
+// Only a standalone request can bypass comparison. With a disputed action
+// ("stand by, cross 19"), retain the words and reopen that detail instead.
+export function radioRequest(call: ParsedCall) {
+  if (call.issues.length || call.fields.some(f => f.kind !== "aircraft" && f.kind !== "station")) return null;
+  const request = call.fields.reduceRight((text, field) =>
+    text.slice(0, field.start) + " " + text.slice(field.end), call.text).replace(/[,.;!]/g, " ").trim();
+  if (call.intent === "standby" && /^stand\s*by$/i.test(request)) return "standby";
+  if (call.intent === "clarification" && /^(say\s+again|repeat)\s*\??$/i.test(request)) return "repeat";
+  return null;
 }
 
 /** Model boundary. Keep attempts in the host's bounded turn history. Supply
@@ -166,9 +171,10 @@ export function compareReadback(
   if (call.station && call.station !== turn.station && call.station !== "Ground") return result("other");
 
   const heard = readClearance(ledger);
+  const request = radioRequest(call);
   // A missed change can prompt a fresh request on this channel. It cannot
   // expose the revision, compare a guess or restore any earlier credit.
-  if (heard.status === "clarify" && call.aircraft === receipt.instruction.aircraft && asksForRepeat(call)) {
+  if (heard.status === "clarify" && call.aircraft === receipt.instruction.aircraft && request === "repeat") {
     return result("repeat");
   }
   if (heard.status !== "received" || heard.instruction.revision !== turn.revision
@@ -180,15 +186,17 @@ export function compareReadback(
     return result("other");
   }
   if (!call.aircraft) {
+    // A distinct aircraft cannot dispute our readback. An unidentified
+    // pilot submitting a new action needs to establish the details again.
+    if (call.fields.some(f => required(f.kind)) || call.issues.some(i => required(i.kind))) progress = null;
     const spans = call.fields.filter(f => f.kind === "aircraft");
     const uncertain = spans.length || call.issues.some(issue => issue.kind === "aircraft");
     fields = [{ field: "aircraft", status: uncertain ? "uncertain" : "missing", spans }];
     return result("clarify", "Say full aircraft identification.");
   }
-  if (asksForRepeat(call)) return result("repeat");
+  if (request) return result(request);
   // A later fragment cannot settle an instruction the pilot has just declined.
   if (call.intent === "unable" || call.issues.some(issue => issue.reason === "negated")) progress = null;
-  if (call.intent === "standby") return result("standby");
   if (call.intent === "unable") return result("unable", "Skyhawk 734KT, say intentions.");
 
   const expected = groundDetails(heard.instruction);

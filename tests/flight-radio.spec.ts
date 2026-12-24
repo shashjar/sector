@@ -127,6 +127,21 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
     await clean();
   });
 
+  test("a disputed crossing during standby cannot be repaired by the hold alone", async ({ page, baseURL }) => {
+    const { call, clean, button, exact } = await enter(page, baseURL!);
+    await call(direct);
+    await call(partial);
+    await expect(exact(ask)).toBeVisible();
+    await call("Stand by, cross 19 on Charlie, N734KT.");
+    await expect(exact("Skyhawk 734KT, say again.")).toBeVisible();
+    await call(repair);
+    await expect(exact("Skyhawk 734KT, read back crossing and location.")).toBeVisible();
+    await expect(button("Your call")).toBeEnabled();
+    await call("Cross 18 on Alpha, Skyhawk 734KT.");
+    await expect(exact("Matches this script · Still parked")).toBeVisible();
+    await clean();
+  });
+
   test("blur before commit preserves a draft without sending it on resume", async ({ page, baseURL }) => {
     const { press, button, field, log, clean } = await enter(page, baseURL!);
     await press("Your call");
