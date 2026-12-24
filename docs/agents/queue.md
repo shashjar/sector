@@ -13,16 +13,16 @@ Own: docs/experiments/airport-sources.md
 - [x] Recommend one bounded pilot or explain why none qualifies. Verify links and reproduce the selection rationale independently.
 
 ## SEC-002 Prepare a blinded listening review
-P1 | research | speech | S | low | ready | -
+P1 | research | speech | S | low | done | -
 
 A second human needs to assess the provisional labels in `scripts/speech/radio.ts` without seeing model output. Design a local worksheet. Do not contact reviewers or relabel the dataset.
 
 For the [next airport comparison](https://github.com/shashjar/sector/blob/master/docs/experiments/airport-sources.md), let reviewers agree on an action while leaving the speaker’s identity disputed.
 
 Own: docs/experiments/listening-review.md
-- [ ] Separate the blank reviewer form from the adjudication key. Distinguish unintelligible, absent, identifiable and missing-candidate cases.
-- [ ] Define disagreement handling and report denominators for links, runway sides and controller actions.
-- [ ] Walk through two synthetic disagreements. Show that disputed fields can be omitted independently and never claim human review occurred.
+- [x] Separate the blank reviewer form from the adjudication key. Distinguish unintelligible, absent, identifiable and missing-candidate cases.
+- [x] Define disagreement handling and report denominators for links, runway sides and controller actions.
+- [x] Walk through two synthetic disagreements. Show that disputed fields can be omitted independently and never claim human review occurred.
 
 ## SEC-003 Define the speech migration decision
 P1 | research | speech | M | low | ready | -
