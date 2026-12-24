@@ -54,7 +54,7 @@ export function AircraftPanel({
     <section
       ref={sheet}
       aria-label="Aircraft details"
-      className={`absolute bottom-3 left-3 z-10 max-h-[calc(100%-4.25rem)] w-80 max-w-[calc(100%-1.5rem)] overscroll-contain overflow-y-auto rounded border border-border-strong bg-surface/95 shadow-lg backdrop-blur-sm ${following ? "@max-[520px]:max-h-[42%]" : ""}`}
+      className="absolute bottom-3 left-3 z-10 max-h-[calc(100%-4.25rem)] w-80 max-w-[calc(100%-1.5rem)] overscroll-contain overflow-y-auto rounded border border-border-strong bg-surface/95 shadow-lg backdrop-blur-sm @max-[520px]:max-h-[min(42%,calc(50%-0.75rem-20px))]"
     >
       <header className="sticky top-0 flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
         <h2 className="truncate font-mono text-base text-accent-bright">

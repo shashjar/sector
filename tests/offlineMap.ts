@@ -69,14 +69,19 @@ export const test = base.extend<{ offlineMap: OfflineMap }>({
 // The contact count and directory load can precede map picking. Move the
 // pointer until the map advertises an interactive hit, then click once.
 // A retrying click can toggle a valid selection back off or trigger zoom.
-export async function selectMapTarget(page: Page, x: number, y: number) {
+export async function hoverMapTarget(page: Page, x: number, y: number) {
   const canvas = page.locator(".maplibregl-canvas");
   let offset = 0;
   await expect.poll(async () => {
     await page.mouse.move(x, y + offset);
     offset = 1 - offset;
-    return canvas.evaluate(element => (element as HTMLCanvasElement).style.cursor);
+    return canvas.evaluate((element, point) =>
+      document.elementFromPoint(point.x, point.y) === element ? element.style.cursor : "covered", { x, y });
   }, { message: "Wait for the map marker to be selectable" }).toBe("pointer");
+}
+
+export async function selectMapTarget(page: Page, x: number, y: number) {
+  await hoverMapTarget(page, x, y);
   await page.mouse.click(x, y);
 }
 

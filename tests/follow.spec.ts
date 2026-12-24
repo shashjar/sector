@@ -1,8 +1,9 @@
-import { expect, selectMapTarget, test } from "./offlineMap";
+import type { Page } from "@playwright/test";
+import { expect, hoverMapTarget, selectMapTarget, test } from "./offlineMap";
 import { normalizeAircraft } from "../lib/adsb";
 import { DEFAULT_CENTER } from "../lib/constants";
 
-test("follow moves with the selected aircraft, keeps zoom and releases the camera on a drag", async ({ page }) => {
+async function openMap(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (msg) => { if (msg.text().includes("[scope]")) errors.push(msg.text()); });
@@ -21,12 +22,17 @@ test("follow moves with the selected aircraft, keeps zoom and releases the camer
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const display = page.getByRole("button", { name: /Aircraft display/ });
+  await expect(display.getByText("1 contact", { exact: true })).toBeVisible();
+  return { aircraft, display, errors };
+}
+
+test("follow moves with the selected aircraft, keeps zoom and releases the camera on a drag", async ({ page }) => {
+  const { aircraft, display, errors } = await openMap(page);
   const trails = page.getByRole("checkbox", { name: /Aircraft trails/ });
   await display.click();
   await expect(trails).not.toBeChecked();
   await trails.click();
   await page.keyboard.press("Escape");
-  await expect(page.getByText("1 contact", { exact: true })).toBeVisible();
   const bounds = (await page.locator(".maplibregl-canvas").boundingBox())!;
   const x = bounds.x + bounds.width / 2;
   const y = bounds.y + bounds.height / 2;
@@ -52,5 +58,65 @@ test("follow moves with the selected aircraft, keeps zoom and releases the camer
   await expect(trails).toBeChecked();
   await trails.click();
   await expect(trails).not.toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test("phone details leave the aircraft in view before, during and after Follow", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  const { display, errors } = await openMap(page);
+  const map = (await page.locator(".maplibregl-canvas").boundingBox())!;
+  const x = map.x + map.width / 2;
+  const y = map.y + map.height / 2;
+  await selectMapTarget(page, x, y);
+  const panel = page.getByRole("region", { name: "Aircraft details" });
+  const summary = panel.getByText("Last reported position", { exact: true });
+  const follow = panel.getByRole("button", { name: "Follow aircraft" });
+  await expect(follow).toHaveAttribute("aria-pressed", "false");
+  const toolbar = (await display.boundingBox())!;
+  const top = toolbar.y + toolbar.height;
+
+  async function checkTarget(px: number, py: number) {
+    // Include the 13px selection ring and its 2px stroke in the clear area.
+    expect(py - 15).toBeGreaterThan(top);
+    expect(py + 15).toBeLessThan((await panel.boundingBox())!.y);
+    await hoverMapTarget(page, px, py);
+  }
+
+  // A map tap moves the aircraft a quarter width right. Follow centers it
+  // vertically in the open area. The disclosure must leave both views alone.
+  await checkTarget(x + map.width / 4, y);
+  await summary.click();
+  const explanation = panel.getByText(/may have moved/);
+  await expect(explanation).toBeInViewport({ ratio: 1 });
+  await checkTarget(x + map.width / 4, y);
+  await follow.click();
+  await expect(follow).toHaveAttribute("aria-pressed", "true");
+  const followedY = (top + (await panel.boundingBox())!.y) / 2;
+  await checkTarget(x, followedY);
+  await summary.press("Enter");
+  await expect(explanation).toBeHidden();
+  await checkTarget(x, followedY);
+  await follow.click();
+  await expect(follow).toHaveAttribute("aria-pressed", "false");
+  await summary.click();
+  const history = panel.getByText(/No recent clips/);
+  await history.scrollIntoViewIfNeeded();
+  await expect(history).toBeInViewport({ ratio: 1 });
+  await expect(follow).toBeInViewport({ ratio: 1 });
+  await checkTarget(x, followedY);
+  expect(errors).toEqual([]);
+});
+
+test("a short phone still leaves the selection ring clear of the sheet", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 420 });
+  const { errors } = await openMap(page);
+  const map = (await page.locator(".maplibregl-canvas").boundingBox())!;
+  const y = map.y + map.height / 2;
+  await selectMapTarget(page, map.x + map.width / 2, y);
+  const panel = page.getByRole("region", { name: "Aircraft details" });
+  const follow = panel.getByRole("button", { name: "Follow aircraft" });
+  await expect(follow).toBeInViewport({ ratio: 1 });
+  expect(y + 15).toBeLessThan((await panel.boundingBox())!.y);
+  await hoverMapTarget(page, map.x + map.width * 0.75, y);
   expect(errors).toEqual([]);
 });
