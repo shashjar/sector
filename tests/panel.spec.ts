@@ -51,6 +51,132 @@ test.afterEach(({ page }) => {
   expect(forbidden.get(page)).toEqual([]);
 });
 
+test.describe("large-text cockpit controls", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 640 }, reducedMotion: "reduce" });
+
+  test.beforeEach(async ({ page }) => {
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+    });
+    expect(await page.evaluate(() => window.innerWidth)).toBe(320);
+  });
+
+  test("study all six controls on a tablet and zoom without losing the center", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await button(page, "Try example").tap();
+    const picture = board(page);
+    await expect(picture).toBeInViewport({ ratio: 0.99 });
+    const fit = (await picture.boundingBox())!;
+    expect(fit.width).toBeGreaterThan(600);
+    expect(fit.width / fit.height).toBeCloseTo(2);
+    for (const [x, y, name] of [
+      [400, 174, "Horizon display"], [654, 174, "Right dial"], [916, 157, "Radio screen"],
+      [450, 414, "Blue switch"], [974, 414, "Right radio knob"], [146, 174, "Left dial"],
+    ] as const) {
+      await picture.tap({ position: { x: fit.width * x / 1080, y: fit.height * y / 540 } });
+      await expect(page.getByRole("heading", { level: 2, name: new RegExp(name) })).toBeInViewport();
+    }
+    await picture.focus();
+    for (let i = 0; i < 2; i++) await page.keyboard.press("Shift+ArrowRight");
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Shift+ArrowUp");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: /Right dial/ })).toBeInViewport();
+    await expect(picture).toBeFocused();
+
+    const center = () => picture.evaluate(photo => {
+      const image = photo.getBoundingClientRect();
+      const frame = photo.parentElement!.getBoundingClientRect();
+      return {
+        x: (frame.x + frame.width / 2 - image.x) / image.width,
+        y: (frame.y + frame.height / 2 - image.y) / image.height,
+      };
+    });
+    for (const [control, factor] of [["Zoom in", 2], ["Zoom in", 4], ["Zoom out", 2], ["Fit photo", 1]] as const) {
+      if (factor === 4) {
+        await picture.evaluate(el => el.parentElement!.scrollBy(-100, 36));
+        expect((await center()).x).toBeLessThan(0.45);
+      }
+      const before = factor === 1 ? { x: 0.5, y: 0.5 } : await center();
+      await button(page, control).tap();
+      await expect(button(page, "Fit photo")).toHaveText(factor === 1 ? "Fit" : factor + "×");
+      await expect(button(page, "Fit photo")).toBeInViewport({ ratio: 0.99 });
+      const after = await center();
+      expect(Math.abs(after.x - before.x) * fit.width * factor).toBeLessThan(2);
+      expect(Math.abs(after.y - before.y) * fit.height * factor).toBeLessThan(2);
+      expect((await picture.boundingBox())!.width).toBeCloseTo(fit.width * factor, 0);
+    }
+  });
+
+  test("keep each hidden-label prompt with the photo on a narrow or short phone", async ({ page }) => {
+    await button(page, "Try example").tap();
+    await expect(button(page, "Practice")).toBeInViewport({ ratio: 0.99 });
+    await page.getByRole("button", { name: /Right radio knob/ }).press("Enter");
+    await expect(page.getByRole("heading", { name: /Right radio knob/ })).toBeInViewport();
+    await expect(page.locator(":focus")).toBeInViewport({ ratio: 0.99 });
+    await button(page, "Practice with labels hidden").tap();
+    const picture = board(page);
+    const target = page.getByRole("heading", { level: 2 });
+    const reveal = async (width: number) => {
+      await expect(target).toBeInViewport({ ratio: 0.99 });
+      await expect(picture).toBeInViewport({ ratio: 0.99 });
+      expect((await picture.boundingBox())!.width).toBeGreaterThan(width / 2);
+      await expect(picture).toHaveText("");
+      await expect(page.getByRole("region", { name: "Panel markers" })).toHaveCount(0);
+      await expect(page.getByText(/Amber ring/)).toHaveCount(0);
+      expect(await page.getByRole("main").evaluate(el => el.clientWidth === el.scrollWidth)).toBe(true);
+      const name = await target.innerText();
+      await button(page, "Zoom in").tap();
+      await expect(button(page, "Fit photo")).toHaveText("2×");
+      await expect(button(page, "Fit photo")).toBeInViewport({ ratio: 0.99 });
+      await expect(target).toHaveText(name);
+      await expect(picture).toHaveText("");
+      await button(page, "Fit photo").tap();
+      await button(page, "Reveal target").tap();
+      await expect(page.getByText("Target revealed")).toBeInViewport();
+      await expect(button(page, "Next target")).toBeInViewport({ ratio: 0.99 });
+      await expect(picture).toBeInViewport({ ratio: 0.99 });
+      return name;
+    };
+    const first = await reveal(320);
+    await page.setViewportSize({ width: 568, height: 300 });
+    await button(page, "Next target").tap();
+    await expect(target).not.toHaveText(first);
+    await reveal(568);
+  });
+
+  test("edit by keyboard and save from a short phone viewport without sideways scrolling", async ({ page }) => {
+    await photo(page);
+    await board(page).press("Enter");
+    await label(page).tap();
+    await page.setViewportSize({ width: 320, height: 380 });
+    await page.keyboard.type("Test gauge");
+    await expect(label(page)).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press("Tab");
+    await expect(button(page, "small")).toBeFocused();
+    await page.keyboard.press("Space");
+    expect(await page.getByRole("main").evaluate(el => el.clientWidth === el.scrollWidth)).toBe(true);
+    await button(page, "Add marker").press("Enter");
+    await button(page, "Study").press("Enter");
+    await expect(board(page)).toBeFocused();
+    await expect(page.getByRole("heading", { name: /Test gauge/ })).toBeInViewport();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await button(page, "Save on device").tap();
+    await expect(page.getByLabel("Panel name")).toBeFocused();
+    await page.setViewportSize({ width: 320, height: 380 });
+    await page.keyboard.type("Test panel");
+    await expect(page.getByLabel("Panel name")).toBeInViewport({ ratio: 0.99 });
+    expect(await page.getByRole("dialog").evaluate(el => el.clientWidth === el.scrollWidth)).toBe(true);
+    await button(page, "Save panel").tap();
+    await expect(page.getByText(/Saved in this browser/)).toBeVisible();
+    await button(page, "Practice").press("Enter");
+    await board(page).press("Enter");
+    await expect(page.getByText("Found it")).toBeInViewport();
+    await button(page, "See results").press("Enter");
+    await expect(page.getByText("Found 1 of 1")).toBeInViewport();
+  });
+});
+
 test("reject a false photo, edit and study two markers, then practice with missed-only review", async ({ page }) => {
   await page.locator('input[type="file"]').setInputFiles({
     name: "fake.png", mimeType: "image/png", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" />'),

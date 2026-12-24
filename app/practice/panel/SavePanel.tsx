@@ -36,10 +36,10 @@ export function SavePanel({ panel, disabled, saved }: {
         {existing ? "Save changes" : "Save on device"}
       </button>
       <dialog ref={dialog} aria-label="Save panel" onCancel={event => { if (busy) event.preventDefault(); }}
-        className="m-auto w-[25rem] max-w-[calc(100vw-1.5rem)] rounded-xl border border-border-strong bg-surface p-5 text-text shadow-2xl backdrop:bg-black/60">
+        className="m-auto max-h-[calc(100dvh-20px)] w-[25rem] max-w-[calc(100vw-20px)] overflow-y-auto rounded-xl border border-border-strong bg-surface p-[12px] text-text shadow-2xl transition-none backdrop:bg-black/60 @lg:p-5">
         <form onSubmit={event => { event.preventDefault(); void save(); }}>
           <h2 className="text-xl font-medium">{existing ? "Update saved panel?" : "Save on this device"}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-text-dim">
+          <p className="mt-2 text-sm leading-relaxed wrap-anywhere text-text-dim">
             {existing ? `Replace the saved markers for “${panel.name}”. ` : "Keep a resized photo and your markers in this browser. "}
             Anyone using this browser profile can open them. Remove them from All panels or clear site data.
           </p>
@@ -51,7 +51,7 @@ export function SavePanel({ panel, disabled, saved }: {
             </label>
           )}
           {error && <p role="alert" className="mt-3 text-sm text-accent-bright">{error}</p>}
-          <div className="mt-6 flex justify-end gap-2">
+          <div className="mt-6 flex flex-wrap justify-end gap-2 @max-[18rem]:flex-col">
             <button type="button" disabled={busy} className={secondary} onClick={() => dialog.current?.close()}>Cancel</button>
             <button type="submit" disabled={busy || !name.trim()} className={primary}>Save panel</button>
           </div>

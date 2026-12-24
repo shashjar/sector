@@ -21,16 +21,18 @@ export function MarkerForm({ draft, markers, change, cancel, commit }: {
   const duplicate = markers.some((item, i) => i !== index && item.label.toUpperCase() === label.toUpperCase());
 
   useEffect(() => {
-    if (window.matchMedia("(pointer:fine)").matches) input.current?.focus({ preventScroll: true });
-    if (window.innerHeight >= 580 && window.innerWidth < 640) {
-      // Leave the photo in view above the form even when editing a marker
-      // selected from the bottom of a long list.
-      input.current?.form?.scrollIntoView({ block: "end" });
-    } else input.current?.scrollIntoView({ block: "nearest" });
+    const control = input.current;
+    if (!control) return;
+    if (window.matchMedia("(pointer:fine)").matches || document.activeElement?.matches(":focus-visible")) {
+      control.focus({ preventScroll: true });
+    }
+    const form = control.form;
+    if (form && form.clientHeight <= window.innerHeight) form.scrollIntoView({ block: "nearest" });
+    else control.scrollIntoView({ block: "center" });
   }, []);
 
   return (
-    <form className="min-w-0 rounded-xl border border-border-strong bg-surface p-4"
+    <form className="min-w-0 rounded-xl border border-border-strong bg-surface p-[12px] @2xl:p-4"
       onSubmit={event => {
         event.preventDefault();
         if (duplicate || !label) return;
@@ -48,7 +50,7 @@ export function MarkerForm({ draft, markers, change, cancel, commit }: {
       </label>
       {duplicate && <p role="alert" className="mt-2 text-xs text-accent-bright">Give each marker a distinct name.</p>}
       <p className="mt-4 text-sm">Target size</p>
-      <div role="group" aria-label="Target size" className="mt-1 flex rounded-lg border border-border-strong bg-bg p-0.5">
+      <div role="group" aria-label="Target size" className="@container mt-1 flex rounded-lg border border-border-strong bg-bg p-[2px]">
         {(["small", "medium", "large"] as const).map(size => (
           <button type="button" key={size} aria-pressed={size === marker.size}
             className={`${modeButton} capitalize`} onClick={() => change({ index, marker: { ...marker, size } })}>

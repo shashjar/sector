@@ -1,4 +1,4 @@
 export const primary = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent-bright px-4 py-2 text-sm font-semibold text-[#161207] hover:bg-[#ffcd68] disabled:cursor-not-allowed disabled:bg-border-strong disabled:text-text";
 export const secondary = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border-strong px-3 py-2 text-sm text-text hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50";
-export const field = "mt-1.5 block h-11 w-full min-w-0 rounded-lg border border-border-strong bg-bg px-3 text-base text-text sm:text-sm";
-export const modeButton = "min-h-10 flex-1 cursor-pointer rounded-md px-2 text-sm text-text-dim hover:text-text aria-pressed:bg-surface-2 aria-pressed:text-accent-bright disabled:cursor-not-allowed disabled:opacity-50";
+export const field = "mt-1.5 block h-11 w-full min-w-0 scroll-m-[8px] rounded-lg border border-border-strong bg-bg px-3 text-base text-text sm:text-sm";
+export const modeButton = "min-h-[44px] flex-1 cursor-pointer rounded-md px-[8px] py-[4px] text-sm @max-[12rem]:flex-auto @max-[12rem]:px-[4px] @max-[12rem]:text-xs text-text-dim hover:text-text aria-pressed:bg-surface-2 aria-pressed:text-accent-bright disabled:cursor-not-allowed disabled:opacity-50";

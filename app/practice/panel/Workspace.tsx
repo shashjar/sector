@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CENTER, hit, MAX_MARKERS, type Marker, type Point } from "@/lib/practice/panel";
 import type { Panel } from "@/lib/practice/panelStore";
 import { MarkerForm, type Draft } from "./MarkerForm";
@@ -16,10 +16,47 @@ export function Workspace({ initial, close }: { initial: Panel; close: () => voi
   const [changed, setChanged] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [index, setIndex] = useState(0);
+  const workspace = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLButtonElement>(null);
-  const unsaved = changed || !!draft;
+  const focusPhoto = useRef(false);
+  const editing = !!draft;
+  const unsaved = changed || editing;
   const studying = mode === "Study";
   const full = markers.length >= MAX_MARKERS;
+
+  useLayoutEffect(() => {
+    const area = stage.current;
+    const image = board.current;
+    if (editing || !area || !image) return;
+    // A different study marker remounts the photo at Fit. Keep its name with
+    // it when returning from the list, without scrolling away a visible header.
+    if (area.getBoundingClientRect().top < 0 || image.getBoundingClientRect().bottom > window.innerHeight) {
+      area.scrollIntoView({ block: "start" });
+      const active = document.activeElement;
+      if (active?.matches("button:focus-visible")) {
+        const box = active.getBoundingClientRect();
+        if (box.top < 0 || box.bottom > window.innerHeight) focusPhoto.current = true;
+      }
+    }
+    if (focusPhoto.current) image.focus({ preventScroll: true });
+    focusPhoto.current = false;
+  }, [editing, index, mode]);
+
+  useEffect(() => {
+    const revealField = () => {
+      const active = document.activeElement;
+      if (active instanceof HTMLInputElement && workspace.current?.contains(active)) {
+        active.scrollIntoView({ block: "nearest" });
+      }
+    };
+    window.addEventListener("resize", revealField);
+    window.visualViewport?.addEventListener("resize", revealField);
+    return () => {
+      window.removeEventListener("resize", revealField);
+      window.visualViewport?.removeEventListener("resize", revealField);
+    };
+  }, []);
 
   useEffect(() => {
     if (!unsaved) return;
@@ -35,8 +72,8 @@ export function Workspace({ initial, close }: { initial: Panel; close: () => voi
       setIndex(Math.max(0, Math.min(next.length - 1, active)));
       setChanged(true);
     }
+    focusPhoto.current = true;
     setDraft(null);
-    board.current?.focus();
   }
 
   function pick(point: Point) {
@@ -46,7 +83,10 @@ export function Workspace({ initial, close }: { initial: Panel; close: () => voi
     }
     const found = markers.findIndex(marker => hit(point, marker, photo));
     if (studying) {
-      if (found >= 0) setIndex(found);
+      if (found >= 0 && found !== index) {
+        focusPhoto.current = board.current === document.activeElement;
+        setIndex(found);
+      }
     } else if (found >= 0) {
       setDraft({ index: found, marker: markers[found] });
     } else if (!full) {
@@ -55,30 +95,34 @@ export function Workspace({ initial, close }: { initial: Panel; close: () => voi
   }
 
   function modeChange(next: Mode) {
+    if (mode === next) {
+      board.current?.focus();
+      return;
+    }
+    focusPhoto.current = next !== "Practice";
     setMode(next);
-    if (next !== "Practice") requestAnimationFrame(() => board.current?.focus({ preventScroll: true }));
   }
 
   return (
-    <main className="h-dvh overflow-y-auto bg-bg text-text"
+    <main ref={workspace} className="@container-size relative h-dvh overflow-y-auto bg-bg text-text transition-none"
       onKeyDown={event => { if (event.key === "Escape" && draft) finishEdit(); }}>
-      <header className="flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 sm:px-6">
-        <button type="button" className="min-h-10 px-1 text-sm text-text-dim hover:text-text" onClick={() => {
+      <header className="flex min-h-[64px] flex-wrap items-center justify-between gap-[8px] border-b border-border bg-surface px-[12px] py-[8px] @2xl:px-6">
+        <button type="button" className="min-h-[44px] px-1 text-sm text-text-dim hover:text-text" onClick={() => {
           if (!unsaved || confirm("Discard unsaved changes to this panel?")) close();
         }}>← All panels</button>
         <SavePanel panel={panel} disabled={!!draft || (!!panel.name && !changed)}
           saved={name => { setPanel({ ...panel, name }); setChanged(false); }} />
       </header>
-      <div className="mx-auto w-full max-w-[76rem] px-3 pt-4 pb-10 sm:px-6 sm:pt-6">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto w-full max-w-[76rem] px-[12px] pt-[16px] pb-10 @2xl:px-6 @2xl:pt-6">
+        <div className="mb-[16px] flex flex-wrap items-center justify-between gap-[12px] @2xl:mb-5">
           <div className="min-w-0 flex-1 basis-48">
-            <h1 className="text-xl font-medium tracking-tight wrap-anywhere text-[#edf3f8] sm:text-2xl">{panel.name || "Cockpit panel"}</h1>
+            <h1 className="text-xl font-medium tracking-tight wrap-anywhere text-[#edf3f8] @2xl:text-2xl">{panel.name || "Cockpit panel"}</h1>
             <p className="mt-1 text-xs text-text-dim" role="status">
               {unsaved ? "Unsaved changes" : panel.name ? "Saved in this browser" : "This tab only"}
               <span className="mx-2">·</span>{markers.length} marker{markers.length === 1 ? "" : "s"}
             </p>
           </div>
-          <div className="flex w-full gap-0.5 rounded-lg border border-border-strong bg-surface p-0.5 sm:w-72" role="group" aria-label="Panel mode">
+          <div className="@container flex w-full gap-[2px] rounded-lg border border-border-strong bg-surface p-[2px] @lg:w-72" role="group" aria-label="Panel mode">
             {(["Edit", "Study", "Practice"] as const).map(tab => (
               <button key={tab} className={modeButton} aria-pressed={mode === tab}
                 disabled={!!draft || (tab !== "Edit" && !markers.length)} onClick={() => modeChange(tab)}>{tab}</button>
@@ -88,9 +132,9 @@ export function Workspace({ initial, close }: { initial: Panel; close: () => voi
         {mode === "Practice" ? (
           <Recall photo={photo} markers={markers} study={() => modeChange("Study")} />
         ) : (
-          <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[minmax(0,1fr)_15rem] md:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className="min-w-0">
-              <h2 className="mb-3 text-base font-medium wrap-anywhere">
+          <div className="grid grid-cols-1 items-start gap-4 @2xl:grid-cols-[minmax(0,1fr)_15rem] @3xl:grid-cols-[minmax(0,1fr)_18rem] @5xl:gap-6 @5xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <div ref={stage} className="min-w-0 scroll-mt-[8px]">
+              <h2 className="mb-[12px] text-base font-medium wrap-anywhere" aria-live="polite">
                 {studying ? <><span className="mr-2 text-accent-bright">{index + 1} / {markers.length}</span>{markers[index].label}</>
                   : draft ? "Position the amber circle" : "Select a control or instrument on the photo"}
               </h2>
@@ -100,12 +144,12 @@ export function Workspace({ initial, close }: { initial: Panel; close: () => voi
             {draft ? (
               <MarkerForm draft={draft} markers={markers} change={setDraft} cancel={() => finishEdit()} commit={finishEdit} />
             ) : (
-              <section aria-label="Panel markers" className="min-w-0 rounded-xl border border-border bg-surface p-3 sm:p-4">
+              <section aria-label="Panel markers" className="min-w-0 rounded-xl border border-border bg-surface p-[12px] @2xl:p-4">
                 {studying ? (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2 @max-[18rem]:grid-cols-1">
                     <button className={secondary} disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</button>
                     <button className={secondary} disabled={index === markers.length - 1} onClick={() => setIndex(index + 1)}>Next</button>
-                    <button className={`${primary} col-span-2`} onClick={() => modeChange("Practice")}>Practice with labels hidden</button>
+                    <button className={`${primary} col-span-full`} onClick={() => modeChange("Practice")}>Practice with labels hidden</button>
                   </div>
                 ) : (
                   <>

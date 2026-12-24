@@ -47,3 +47,9 @@ The KSQL drill now adapts to available width and height in the learner’s text 
 | 320 × 380 note area height | 64 px | 295 px |
 
 [Drill](../../tests/drill.spec.ts), [practice](../../tests/practice.spec.ts) and [timeline](../../tests/timeline.spec.ts) cover a focused response through zero, compare and retry, eight sketch directions, the instructor question and a private note. Check that all eight directions are at least 44 px square, the stroke follows the button and focus returns to the same row. These checks resize the viewport to approximate a keyboard. A physical phone, input method and assistive technology still need review.
+
+## After the panel changes
+
+The photo now uses the available width when the marker list cannot fit beside it. At 200% text the 768 × 1024 study photo grew from 62 × 31 to 742 × 371 px. The 320 px phone shows 294 × 147 px. At 2× and 4×, zoom holds the same point near the center within the scroll limits. Turning off transitions on the image also fixed a reduced-motion case where zoom used the previous image size.
+
+In [the panel checks](../../tests/panel.spec.ts), rotate between attempts, try each marker with labels hidden and edit with the keyboard while the viewport shrinks. Confirm that hiding the answer leaves the target name and photo visible, and that the highlight agrees with the chosen point after zooming back to Fit. These are emulated Chromium views with a synthetic photo. Verify native keyboard, screen reader and pinch gestures on real devices.
