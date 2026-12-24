@@ -785,7 +785,7 @@ Own: app/practice/flight/Radio.tsx app/practice/flight/ParkedLesson.tsx tests/fl
 - [x] Run both text exchanges and interruption paths at 320 px and desktop. Verify exit clears state, no external requests and a repeatable second attempt. Provide captures and the turn log.
 
 ## SEC-068 Move from cold start to the departure hold
-P2 | feature | taxi | L | high | proposed | SEC-053 SEC-054 SEC-056 SEC-057 SEC-066 SEC-067
+P2 | feature | taxi | L | high | ready | SEC-053 SEC-054 SEC-056 SEC-057 SEC-066 SEC-067
 
 Compose the reviewed trainer, ground view, radio and flow components in a single gate-to-hold rehearsal. Keep the parked drill available. Use starter and engine indications in the ground panel without requiring airborne instruments.
 
