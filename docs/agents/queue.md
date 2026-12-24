@@ -653,7 +653,7 @@ Own: lib/practice/flight/ground-route app/practice/flight/ground-route
 - [ ] Exercise stop, clarification and retry by keyboard and touch. Attach phone and desktop captures and event traces with first divergence, boundary and clearance revision.
 
 ## SEC-057 Decide whether to continue after run-up
-P2 | feature | practice | M | high | proposed | SEC-052 SEC-055
+P2 | feature | practice | M | high | ready | SEC-052 SEC-055
 
 Turn the interrupted run-up in `lib/practice/lesson.ts` into one standalone decision drill at the fictional holding area. Consume system outputs, ground state and checklist checkpoints. Use only the trainer’s specified checks and limits. Departure authorization and runway acceleration belong elsewhere.
 
@@ -761,7 +761,7 @@ Own: app/practice/flight/trafficView lib/practice/flight/trafficView tests/fligh
 - [ ] Compare two observer positions against hand-computed views. Provide timed captures of the traffic call, sighting opportunity and runway conflict. Verify current and last-reported positions remain distinct in review.
 
 ## SEC-066 Brief the flight and decide whether to start
-P2 | feature | plan | M | high | proposed | SEC-036 SEC-052
+P2 | feature | plan | M | high | ready | SEC-036 SEC-052
 
 Prepare a fictional daylight lesson at West ramp. Draw on plan.ts, minimums.ts, walkaround.ts and briefing.ts without opening personal records. Starting the engine should be a decision.
 
