@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./offlineMap";
 
 import { normalizeObservation } from "../lib/metar";
 

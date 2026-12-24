@@ -61,6 +61,8 @@ class BrowserSelection(unittest.TestCase):
             selection([clock], SPECS - {"flight-room"})
 
     def test_shared_surfaces(self):
+        self.assertEqual(selection(["tests/offlineMap.ts"], SPECS),
+                         BASELINE | {"airport", "map", "map-link", "map-recovery"})
         for path, expected in {
             "app/page.tsx": {"map-view", "first-listen"},
             "components/scope/trails.ts": {"traffic-display", "traffic-status"},

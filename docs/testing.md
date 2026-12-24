@@ -28,6 +28,12 @@ SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- --list 'flight-.*\.spec\.ts$'
 
 For execution, start with the same unset flags. Run `npm run agent:verify` on the flight diff for the direct 404 and private mount. Then run `SECTOR_FLIGHT_PREVIEW=1 npm run agent:verify` for a fresh build and matching tests. Only this second build should open `/practice/flight` directly. Neither build should link to it from Practice. The taxi switch stays independent.
 
+### Offline map checks
+
+Use [the offline map fixture](../tests/offlineMap.ts) for local map workflows. It requires a loopback server. Intercept the expected service requests on `page` before navigation. It blocks service workers, outside sockets and any unhandled traffic. The raster is a synthetic single-color tile. Keep tests of normal motion and chart layers separate from rapid airport data checks.
+
+Run `npm run test:browser -- tests/airport.spec.ts tests/map.spec.ts tests/map-link.spec.ts tests/map-recovery.spec.ts --workers=1`. The [delayed start](../tests/airport.spec.ts) holds both the airport directory and tiles, releases only the directory and verifies KSQL weather and search before completing the tile request. It does not depend on which request started first.
+
 ## Pick checks by risk
 
 | Area | Look for |

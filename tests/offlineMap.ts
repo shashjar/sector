@@ -1,0 +1,69 @@
+import { expect, test as base } from "@playwright/test";
+import { BASEMAPS } from "../lib/basemaps";
+
+// A synthetic black 256 × 256, 1-bit grayscale PNG.
+const tile = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEAAQAAAAB0CZXLAAAAH0lEQVR4nO3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAvg0hAAAB8Wch7gAAAABJRU5ErkJggg==",
+  "base64",
+);
+const templates = new Set(Object.values(BASEMAPS).map(layer => layer.tiles));
+
+type OfflineMap = {
+  holdTiles(): { firstRequest: Promise<void>; release: () => void };
+};
+
+// Page mocks take precedence, including deliberate tile failures. Keep this
+// context guard installed until teardown so even late requests stay local.
+export const test = base.extend<{ offlineMap: OfflineMap }>({
+  serviceWorkers: "block",
+  offlineMap: [async ({ context, baseURL }, run) => {
+    const local = baseURL && URL.parse(baseURL);
+    if (!local || local.protocol !== "http:" || local.username || local.password
+      || !["localhost", "127.0.0.1", "[::1]"].includes(local.hostname)) {
+      throw new Error("Map tests require a local server.");
+    }
+    let blocked = 0;
+    const tiles = Promise.withResolvers<void>();
+    const first = Promise.withResolvers<void>();
+    let hold = false;
+    await context.routeWebSocket("**/*", socket => {
+      blocked++;
+      return socket.close();
+    });
+    await context.route("**/*", async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (request.method() === "GET" && url.origin === local.origin && !url.username && !url.password) {
+        const path = url.pathname;
+        if (path === "/api/transcribe") return route.fulfill({ json: { configured: false } });
+        if (/^\/(?:_next\/static|data|fonts|worklets)\//.test(path)
+          || ["/", "/practice", "/practice/ksql", "/favicon.ico", "/icon.png"].includes(path)) {
+          return route.continue();
+        }
+      }
+      const template = url.href.replace(/\/\d+\/\d+\/\d+$/, "/{z}/{y}/{x}");
+      if (request.method() === "GET" && template !== url.href && templates.has(template)) {
+        if (hold) {
+          first.resolve();
+          await tiles.promise;
+        }
+        return route.fulfill({ body: tile, contentType: "image/png", headers: { "Access-Control-Allow-Origin": "*" } });
+      }
+      blocked++;
+      return route.abort();
+    });
+    try {
+      await run({
+        holdTiles() {
+          hold = true;
+          return { firstRequest: first.promise, release: tiles.resolve };
+        },
+      });
+    } finally {
+      tiles.resolve();
+      expect(blocked, "Unmocked requests in offline map test").toBe(0);
+    }
+  }, { auto: true }],
+});
+
+export { expect };

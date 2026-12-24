@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./offlineMap";
 
 import { normalizeObservation } from "../lib/metar";
 
@@ -18,7 +18,8 @@ test("changing layers and zooming keeps the weather source and airport data inta
     }));
     return route.fulfill({ json: { observations } });
   });
-  await page.goto("/");
+  // Weather starts once the directory and map are ready to poll.
+  await Promise.all([page.waitForResponse("**/api/wx?*"), page.goto("/")]);
   const weather = page.getByRole("button", { name: /^Weather report for/ });
   await expect(weather).toContainText("KSQL");
   await expect(page.getByRole("radio", { name: "Aeronautical" })).toBeChecked();
@@ -44,7 +45,8 @@ test("source credits follow the map and stay clear of the scale on phones", asyn
   await page.route("**/api/traffic?*", (route) =>
     route.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
   await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations: [] } }));
-  await page.goto("/");
+  // The first traffic poll signals that MapLibre has attached the viewport.
+  await Promise.all([page.waitForResponse("**/api/traffic?*"), page.goto("/")]);
   const source = page.getByRole("link", { name: "Powered by Esri" });
   const scale = page.locator(".maplibregl-ctrl-scale");
   await expect(scale).toBeVisible();
@@ -57,8 +59,10 @@ test("source credits follow the map and stay clear of the scale on phones", asyn
     expect(bounds.x + bounds.width).toBeLessThan((await source.boundingBox())!.x);
     await page.getByRole("button", { name: "Map data credits" }).click();
     const credits = page.getByRole("region", { name: "Map data credits" });
-    await expect(credits).toContainText(credit);
-    await expect(credits.getByRole("link", { name: "ODbL 1.0" })).toBeVisible();
+    await Promise.all([
+      expect(credits).toContainText(credit),
+      expect(credits.getByRole("link", { name: "ODbL 1.0" })).toBeVisible(),
+    ]);
     await page.keyboard.press("Escape");
   }
 });
