@@ -37,16 +37,16 @@ Own: docs/experiments/speech-migration.md
 - [x] Trace one historical wrong-side example through the rule. Include rollback and replay-only fallback if no candidate qualifies.
 
 ## SEC-004 Classify missing aircraft links
-P1 | research | speech | M | low | ready | -
+P1 | research | speech | M | low | done | -
 
 Check whether missing identifiers, missing candidates or conservative matching explain the three lost links in `scripts/speech/follow-up.md`. Use existing local artifacts only. Leave confidence thresholds unchanged.
 
 Use the [same-transcript comparison](https://github.com/shashjar/sector/blob/master/scripts/speech/follow-up.md#same-speech-different-matcher) to locate the first stage at which the correct aircraft becomes unavailable or uncertain.
 
 Own: docs/experiments/link-loss.md
-- [ ] Account for rows 16006, 16008 and 180021 separately. Distinguish observed evidence from unknown causes. If cached records are unavailable, specify the missing inputs and checkpoint.
-- [ ] Report incorrect links, abstentions and exclusions separately. Include the denominator for each group.
-- [ ] Run `node scripts/speech/score.mts` as a synthetic control and explain its limits. Record a reproducible analysis without raw speech or private paths.
+- [x] Account for rows 16006, 16008 and 180021 separately. Distinguish observed evidence from unknown causes. If cached records are unavailable, specify the missing inputs and checkpoint.
+- [x] Report incorrect links, abstentions and exclusions separately. Include the denominator for each group.
+- [x] Run `node scripts/speech/score.mts` as a synthetic control and explain its limits. Record a reproducible analysis without raw speech or private paths.
 
 ## SEC-005 Verify shared traffic behavior locally
 P1 | quality | traffic | S | low | done | -
