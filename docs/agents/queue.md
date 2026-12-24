@@ -653,16 +653,16 @@ Own: lib/practice/flight/ground-route app/practice/flight/ground-route
 - [x] Exercise stop, clarification and retry by keyboard and touch. Attach phone and desktop captures and event traces with first divergence, boundary and clearance revision.
 
 ## SEC-057 Decide whether to continue after run-up
-P2 | feature | practice | M | high | ready | SEC-052 SEC-055
+P2 | feature | practice | M | high | done | SEC-052 SEC-055
 
 Turn the interrupted run-up in `lib/practice/lesson.ts` into one standalone decision drill at the fictional holding area. Consume system outputs, ground state and checklist checkpoints. Use only the trainer’s specified checks and limits. Departure authorization and runway acceleration belong elsewhere.
 
 During the [run-up interruption](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#cases-that-catch-convincing-mistakes), let the airplane creep while a check is open. The student needs a chance to notice the motion.
 
 Own: lib/practice/flight/runup app/practice/flight/runup
-- [ ] In a synthetic normal run, verify brake hold, control checks, engine indications and configuration from actions. Flag any required observation that cannot be verified automatically.
-- [ ] Interrupt a check and inject an out-of-limit indication or creeping motion. Let the learner pause or discontinue, then compare the decision to the relevant evidence.
-- [ ] Confirm stale or incomplete checks never produce a clean result. Attach repeatable tests, normal and aborted event traces and a phone retry capture.
+- [x] In a synthetic normal run, verify brake hold, control checks, engine indications and configuration from actions. Flag any required observation that cannot be verified automatically.
+- [x] Interrupt a check and inject an out-of-limit indication or creeping motion. Let the learner pause or discontinue, then compare the decision to the relevant evidence.
+- [x] Confirm stale or incomplete checks never produce a clean result. Attach repeatable tests, normal and aborted event traces and a phone retry capture.
 
 ## SEC-058 Model coupled flight and wind within explicit limits
 P2 | feature | maneuvers | L | high | done | SEC-035 SEC-037 SEC-039
