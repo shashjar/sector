@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { notesLimit, planKey } from "../lib/practice/plan";
+import { notesLimit, planKey, sectionKeys, sections } from "../lib/practice/plan";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const field = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
@@ -106,4 +106,67 @@ test("an unreadable saved collection leaves new drafts and stored data intact", 
   await expect(page.getByRole("status")).toContainText("Cannot read");
   await expect(field(page, "Objectives")).toHaveValue("My draft");
   expect(await stored(page)).toBe("broken");
+});
+
+test("a saved plan without source notes reopens all fields and prints without inferred origins", async ({ page }) => {
+  const older = {
+    id: "retained", savedAt: 1, notes: "",
+    fields: {
+      title: "Bridge lesson", objectives: "Plan the sequence", prerequisites: "Instructor briefing",
+      maneuvers: "Go-arounds", mistakes: "Late decision", reading: "Handout", standards: "Agree in the briefing",
+    },
+  };
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(({ key, raw }) => {
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, raw);
+  }, { key: planKey, raw: JSON.stringify([older]) });
+  const requests = await planner(page);
+  await button(page, "Saved plans (1)").click();
+  await page.getByRole("dialog").getByRole("button", { name: /Bridge lesson/ }).click();
+  for (const key of sectionKeys) await expect(field(page, sections[key])).toHaveValue(older.fields[key]);
+  await expect(page.getByText(/No original notes saved/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(/Edited|Study suggestion|Note line/i)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Study matches" })).toHaveCount(0);
+  await expect(button(page, "Saved")).toBeDisabled();
+  await button(page, "Edit notes").click();
+  await expect(button(page, "Rebuild draft")).toBeDisabled();
+  await button(page, "Back to draft").click();
+  await field(page, "Objectives").fill("Discuss the latest sequence");
+  expect(JSON.parse((await stored(page))!)).toEqual([older]);
+  await page.emulateMedia({ media: "print" });
+  const paper = page.getByRole("article");
+  await expect(paper).toBeVisible();
+  await expect(paper).toContainText("No original notes saved");
+  await expect(paper).toContainText("Discuss the latest sequence");
+  await expect(paper).not.toContainText("Study suggestion");
+  await page.emulateMedia({ media: "screen" });
+  await button(page, "Save version").click();
+  await expect(button(page, "Saved plans (2)")).toBeVisible();
+  const [current, previous] = JSON.parse((await stored(page))!);
+  expect(previous).toEqual(older);
+  expect(current).toMatchObject({ notes: "", fields: { ...older.fields, objectives: "Discuss the latest sequence" } });
+  expect(current.id).not.toBe(previous.id);
+  expect(requests).toEqual([]);
+});
+
+test("opening another plan closes the old source and clears the selected note line", async ({ page }) => {
+  await planner(page);
+  for (const title of ["Bridge", "Quarry"]) {
+    await field(page, "Instructor notes or syllabus").fill(title + " go-arounds");
+    await button(page, "Build draft").click();
+    await field(page, "Lesson title").fill(title);
+    await button(page, "Save version").click();
+    await expect(button(page, "Saved")).toBeDisabled();
+    if (title === "Bridge") await button(page, "New").click();
+  }
+  await button(page, "Note line 1").click();
+  const notes = page.getByRole("region", { name: "Original notes" });
+  await expect(notes.getByRole("listitem")).toBeFocused();
+  await button(page, "Saved plans (2)").click();
+  await page.getByRole("dialog").getByRole("button", { name: /Bridge/ }).click();
+  await expect(field(page, "Lesson title")).toHaveValue("Bridge");
+  await expect(notes.getByText("Bridge go-arounds")).toBeHidden();
+  await notes.getByText("Original notes").click();
+  await expect(notes.getByRole("listitem")).toContainText("Bridge go-arounds");
+  await expect(notes.getByRole("listitem")).not.toHaveClass(/bg-accent-wash/);
 });

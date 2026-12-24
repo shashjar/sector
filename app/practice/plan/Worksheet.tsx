@@ -15,11 +15,15 @@ const prompts: PlanFields = {
   standards: "Add the criteria you agree on with your instructor.",
 };
 
+const hasNotes = (draft: Draft) => draft.source.some(line => line.trim());
+const missing = "No original notes saved. Review the plan with your instructor.";
+
 export function Worksheet({ draft, fields, change }: {
   draft: Draft;
   fields: PlanFields;
   change: (fields: PlanFields) => void;
 }) {
+  const sourced = hasNotes(draft);
   const original = useRef<HTMLDetailsElement>(null);
   const [highlight, setHighlight] = useState<number[]>([]);
 
@@ -39,7 +43,7 @@ export function Worksheet({ draft, fields, change }: {
       <div key={key} className="min-w-0">
         <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
           <label htmlFor={"plan-" + key} className="text-sm font-medium text-[#edf3f8]">{sections[key]}</label>
-          {edited ? <span className="text-xs text-text-dim">Edited</span>
+          {!sourced ? null : edited ? <span className="text-xs text-text-dim">Edited</span>
             : lines.length ? (
               <button className="text-xs text-text-dim underline underline-offset-4 hover:text-text" onClick={() => showLines(lines)}>
                 {lines.length === 1 ? "Note line " + lines[0] : lines.length + " note lines"}
@@ -56,6 +60,7 @@ export function Worksheet({ draft, fields, change }: {
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
+      {!sourced && <p className="col-span-full text-sm text-accent-bright">{missing}</p>}
       {draft.held.length > 0 && (
         <p className="col-span-full text-sm leading-relaxed">
           <button onClick={() => showLines(draft.held)} className="text-accent-bright underline underline-offset-4">
@@ -68,7 +73,7 @@ export function Worksheet({ draft, fields, change }: {
         {sectionKeys.map(field)}
       </section>
       <aside className="grid min-w-0 gap-5 text-sm leading-relaxed">
-        <section aria-label="Original notes" className="rounded-xl border border-border-strong bg-surface px-4 py-3">
+        {sourced && <section aria-label="Original notes" className="rounded-xl border border-border-strong bg-surface px-4 py-3">
           <details ref={original}>
             <summary className="cursor-pointer font-medium">Original notes</summary>
             <ol className="mt-2 max-h-60 overflow-y-auto">
@@ -81,8 +86,8 @@ export function Worksheet({ draft, fields, change }: {
               ))}
             </ol>
           </details>
-        </section>
-        <section aria-label="Study matches">
+        </section>}
+        {sourced && <section aria-label="Study matches">
           <h2 className="font-medium text-[#edf3f8]">Study matches</h2>
           <p className="mt-1 text-xs leading-relaxed text-text-dim">
             {draft.topics.length
@@ -102,7 +107,7 @@ export function Worksheet({ draft, fields, change }: {
               </div>
             </div>
           ))}
-        </section>
+        </section>}
         <section className="border-t border-border pt-4 text-xs leading-relaxed text-text-dim">
           <h2 className="mb-2 text-sm font-medium text-text">FAA study references</h2>
           {Object.values(publications).map((pub) => (
@@ -116,15 +121,17 @@ export function Worksheet({ draft, fields, change }: {
 }
 
 export function PrintedPlan({ fields, draft }: { fields: PlanFields; draft: Draft }) {
+  const sourced = hasNotes(draft);
   return (
     <article className={styles.paper}>
       <p>SECTOR · Lesson draft for instructor review</p>
       <h1>{fields.title.trim() || "Untitled lesson"}</h1>
       <small>Study only. This draft grants no endorsement or flight authorization.</small>
+      {!sourced && <small>{missing}</small>}
       {draft.held.length > 0 && <small>Some source notes need clarification. Check them with your instructor.</small>}
       {sectionKeys.filter((key) => key !== "title").map((key) => (
         <section key={key}>
-          <h2>{sections[key]}{fields[key] && fields[key] === draft.fields[key] && !draft.origins[key].length && " · Study suggestion"}</h2>
+          <h2>{sections[key]}{sourced && fields[key] && fields[key] === draft.fields[key] && !draft.origins[key].length && " · Study suggestion"}</h2>
           <p>{fields[key].trim() || "Discuss with instructor"}</p>
           {key === "standards" && <small>{standardsReminder(fields.standards)}</small>}
         </section>

@@ -23,13 +23,15 @@ export function PlanBuilder() {
   const router = useRouter();
   const store = usePracticeItems(planKey, parsePlans);
   const [input, setInput] = useState("");
+  const [edition, setEdition] = useState(0);
   const [work, setWork] = useState<Work | null>(null);
   const [editing, setEditing] = useState(true);
   const [action, setAction] = useState<Action | null>(null);
   const library = useRef<HTMLDialogElement>(null);
   const pane = useRef<HTMLDivElement>(null);
-  const notes = !editing && work?.notes;
-  const draft = useMemo(() => notes ? draftPlan(notes) : null, [notes]);
+  // Saved versions can have complete edits but no source text.
+  const notes = editing ? undefined : work?.notes;
+  const draft = useMemo(() => notes === undefined ? null : draftPlan(notes), [notes]);
   const saved = work && store.entries.some((entry) =>
     entry.notes === work.notes && sectionKeys.every((key) => entry.fields[key] === work.fields[key]));
   const dirty = (work && !saved) || (editing && input !== (work?.notes ?? ""));
@@ -42,6 +44,8 @@ export function PlanBuilder() {
   }
 
   function replace(plan: SavedPlan | null) {
+    // Reset the source disclosure and selected lines when opening a version.
+    setEdition(current => current + 1);
     setWork(plan);
     setInput(plan?.notes ?? "");
     setEditing(!plan);
@@ -126,7 +130,7 @@ export function PlanBuilder() {
                 <button className={secondary} onClick={() => { setEditing(true); top(); }}>Edit notes</button>
               </div>
               <p className="mt-1 mb-4 text-sm leading-relaxed text-text-dim">Edit each section with your instructor. This draft grants no endorsement or flight authorization.</p>
-              <Worksheet draft={draft} fields={work.fields} change={(fields) => setWork({ ...work, fields })} />
+              <Worksheet key={edition} draft={draft} fields={work.fields} change={(fields) => setWork({ ...work, fields })} />
             </div>
           )}
         </div>

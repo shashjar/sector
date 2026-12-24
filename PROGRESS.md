@@ -22,6 +22,8 @@
 
 **Readback replay** · [Compare the opposite turn words](docs/experiments/readback-cases.md#compare-the-original-turn-words) after revealing a likely pair. Both original clips remain available. Ambiguous turns stay unmarked. Checked 720 opposing directions and 5,040 controls through the actual verifier and pair finder. Passed 260 focused tests, four selector checks and five keyboard and touch browser cases. No scoring or live requests.
 
+**Lesson planner** · [Older records without original notes](docs/experiments/practice-storage.md#reproductions-and-fixes-to-test) retain all seven fields. The screen and print view disclose the missing source. Opening another plan resets selected source lines. Reproduced both failures and repeated 16 unit and five browser checks, lint, types and gated build. No schema change.
+
 **Selected aircraft** · At 320 × 600 the details sheet covered the entire selection. The phone height cap now preserves a 29 px gap below the ring before Follow and at least 20 px from center to sheet on shorter maps. [Hover after selection, disclosure, Follow and release](tests/follow.spec.ts). No camera changes. 29 focused unit checks, lint, types and gated build passed. Seven of eight browser checks passed together. The shorter case timed out acquiring synthetic traffic, then all three Follow cases passed unchanged.
 
 **Offline maps** · [A delayed directory and a held tile](tests/airport.spec.ts) now check that search and KSQL weather recover before the first map image arrives. Eleven airport, layer, link and recovery cases passed in focused Chromium runs. [The fixture](tests/offlineMap.ts) fails on unmocked requests. The two rapid data sweeps disable motion and omit unrelated chart geometry.
