@@ -617,7 +617,7 @@ Own: app/practice/flight/cockpit
 - [ ] Check visible focus, readable values and unobstructed essential controls on desktop and narrow portrait and landscape phones. Supply interaction results and screenshots.
 
 ## SEC-054 Recognize the fictional field from the pilot seat
-P2 | feature | practice | L | medium | proposed | SEC-036 SEC-039 SEC-040
+P2 | feature | practice | L | medium | ready | SEC-036 SEC-039 SEC-040
 
 The landmark exercise in `TODO.md` needs a view that changes with aircraft pose. Render original field geometry, horizon, terrain, runway markings, signs and distinct landmarks from supplied snapshots. Provide pilot eye position, left and right look and recenter. Exclude external imagery, traffic logic and motion updates.
 
