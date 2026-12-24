@@ -713,16 +713,16 @@ Own: lib/practice/flight/pilotage app/practice/flight/pilotage
 - [ ] Test lateral and vertical limits of a fictional airspace shelf and a missed checkpoint. Attach boundary tests and phone and desktop before-and-after captures with a diversion decision.
 
 ## SEC-062 Fly a straight climb and anticipate level-off
-P2 | feature | maneuvers | M | high | ready | SEC-040 SEC-058
+P2 | feature | maneuvers | M | high | done | SEC-040 SEC-058
 
 Make the straight climb card in `lib/practice/maneuvers.ts` an isolated airwork lesson. Begin in stable flight away from the traffic pattern. Use the existing source prompts and fictional trainer targets, with learner-controlled entry and recovery. Defer other maneuvers and course progression.
 
 For [level-off review](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#learn-from-one-moment), contrast two climbs ending at the same altitude with different airspeed trends. A final reading hides the difference.
 
 Own: lib/practice/flight/airwork app/practice/flight/airwork
-- [ ] Brief clearing, outside reference, instrument cross-checks, intended altitude and discontinuation cues before entry. Distinguish self-reported observations from measured state.
-- [ ] Run synthetic steady and excessive-pitch climbs. Capture the learner’s response to declining airspeed before showing the comparison and let them discontinue and retry.
-- [ ] Compare early and delayed level-off with speed, heading and altitude trends through recovery. Attach repeatable traces and a phone review capture without issuing proficiency grades.
+- [x] Brief clearing, outside reference, instrument cross-checks, intended altitude and discontinuation cues before entry. Distinguish self-reported observations from measured state.
+- [x] Run synthetic steady and excessive-pitch climbs. Capture the learner’s response to declining airspeed before showing the comparison and let them discontinue and retry.
+- [x] Compare early and delayed level-off with speed, heading and altitude trends through recovery. Attach repeatable traces and a phone review capture without issuing proficiency grades.
 
 ## SEC-063 Fly the pattern and choose landing or go-around
 P2 | feature | maneuvers | L | high | ready | SEC-040 SEC-042 SEC-058
