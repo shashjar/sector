@@ -569,7 +569,7 @@ Own: lib/practice/flight/airtime.ts lib/practice/flight/airtime.test.ts
 - [x] Run fake-clock Vitest. Share a timed trace covering overlap, retry, pause, retune and exit. Demonstrate no stale callback, double delivery or lingering queue after cleanup.
 
 ## SEC-050 Connect neighboring traffic calls to the scene
-P2 | feature | traffic | M | medium | proposed | SEC-036 SEC-049
+P2 | feature | traffic | M | medium | ready | SEC-036 SEC-049
 
 A student hears similar identifiers while watching an aircraft turn final. Keep reports distinct from current positions as in `lib/practice/traffic.ts`. Supply deterministic fictional tracks and calls. Exclude rendering, collision detection and live traffic.
 
@@ -701,7 +701,7 @@ Own: lib/practice/flight/takeoff app/practice/flight/takeoff
 - [ ] Inject poor acceleration before liftoff. Compare rejection and continuation with runway remaining, including an overrun case. Attach deterministic traces and decision captures without claiming real performance margins.
 
 ## SEC-061 Navigate a leg by landmarks and elapsed time
-P2 | feature | navlog | L | high | proposed | SEC-040 SEC-058
+P2 | feature | navlog | L | high | ready | SEC-040 SEC-058
 
 Connect the hidden-ownship request in `TODO.md` to one fictional leg using `lib/practice/navlog.ts` and `lib/practice/route.ts`. Provide a standalone chart, checkpoint estimate and after-attempt comparison using supplied flight traces. Exclude live charts, actual airspace guidance and full itinerary planning.
 
