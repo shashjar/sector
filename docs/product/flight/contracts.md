@@ -103,3 +103,21 @@ For a small independent replay, start with an empty ledger. At each state try ea
 - **After 18**, the separate `charlieStop` branch requires the consumed crossing on G1 and a physical straight-ahead pose. Check [the trigger and stopping budget](field.md#check-the-stopping-room) before issuing it. At 4 m/s a nose reaching the turn tangent at x = 280 leaves no margin. This branch gives the remaining Alpha segment, the turn at Charlie and the hold there. It cannot restore a crossing or continue to Bravo.
 
 The second change is a replacement route. `holdCharlie` remains a separate restriction. The controller must still check live position on a delayed delivery or repeat. Acknowledging the right words alone cannot establish that the airplane is on the assigned segment.
+
+### What reached the receiver
+
+[Air time](../../../lib/practice/flight/airtime.ts) runs on the 50 ms lesson clock. Each transmission occupies steps from its start through the step before its end. A new call at that end is clear. Overlap on the same channel removes every word touched, including a clipped callsign or runway number. Keep the original transmission in the controller. Use only the caption and interruption notice in the seat. A repeat request is a fresh pilot turn. Reading an old caption has no effect on the controller.
+
+The [clock and receiver tests](../../../lib/practice/flight/airtime.test.ts) use deliberately short transmissions to expose the order of events. These are three separate exercises.
+
+| Exercise | Simulated time | Observation |
+| --- | --- | --- |
+| Withdrawal before a line | 29.95 s | The nose is 10 cm short. G1 has one unused crossing. |
+| | 30.00 s | First retire G1, then resolve the collision. Only “Transmission blocked” arrives. Suspend at the line. The same result holds for a cancellation. |
+| | 30.05 and 30.10 s | With motion stopped in a separate radio check, request a repeat and hear transmission 2. It still needs a readback. |
+| Typing pause | 0.05 s | Pause and abort the fake player. After a minute of wall time the lesson is still at 0.05 s. Ignore late completion. |
+| | 0.15 s | After resume, play the new caption once. Exit leaves zero requests. |
+| Two receivers | 0.05 s | Retune away from 121.700. Cancel only that path. Keep 124.600. |
+| | 0.10 s | After tuning back, a late failure for the old request cannot end its replacement. |
+
+Use one fake player per running interval. Abort on pause, branch or exit. At most two requests can be active. The last 64 captions remain readable even if the player fails. The exercise has no microphone, speech synthesis or live feed.

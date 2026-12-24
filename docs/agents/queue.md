@@ -557,16 +557,16 @@ Own: lib/practice/flight/arrivalRadio.ts lib/practice/flight/arrivalRadio.test.t
 - [ ] Run focused Vitest. Provide both transcripts and resulting states. Verify premature runway-clear reports and replayed landing calls cannot skip a step.
 
 ## SEC-049 Hear a busy frequency without losing the thread
-P1 | feature | audio | M | medium | ready | SEC-045
+P1 | feature | audio | M | medium | done | SEC-045
 
 A student presses simulated push-to-talk over another pilot. Follow the interruption safeguards in `components/practice/usePracticeVoice.ts`. Schedule synthetic transmissions, captions and playback requests on the lesson clock. Use a fake player only. Defer speech synthesis and microphone input.
 
 For an [overlap at the boundary](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#cases-that-catch-convincing-mistakes), compare what the station sent with the caption the pilot actually received, including on replay.
 
 Own: lib/practice/flight/airtime.ts lib/practice/flight/airtime.test.ts
-- [ ] Track channel, sender, start and end for each transmission. Test simultaneous calls, exact boundaries and independent frequencies. A blocked exchange cannot disclose unheard words, confirm understanding or issue a new permission.
-- [ ] Expose an interruption notice and a repeat request. Bound pending playback. Test a cancellation blocked at a runway boundary and stale replies after a typing pause. Keep captions usable when playback fails. Replaying a caption cannot advance the controller.
-- [ ] Run fake-clock Vitest. Share a timed trace covering overlap, retry, pause, retune and exit. Demonstrate no stale callback, double delivery or lingering queue after cleanup.
+- [x] Track channel, sender, start and end for each transmission. Test simultaneous calls, exact boundaries and independent frequencies. A blocked exchange cannot disclose unheard words, confirm understanding or issue a new permission.
+- [x] Expose an interruption notice and a repeat request. Bound pending playback. Test a cancellation blocked at a runway boundary and stale replies after a typing pause. Keep captions usable when playback fails. Replaying a caption cannot advance the controller.
+- [x] Run fake-clock Vitest. Share a timed trace covering overlap, retry, pause, retune and exit. Demonstrate no stale callback, double delivery or lingering queue after cleanup.
 
 ## SEC-050 Connect neighboring traffic calls to the scene
 P2 | feature | traffic | M | medium | proposed | SEC-036 SEC-049
