@@ -11,6 +11,8 @@ SEC-062 is a private FlightRoom lesson. Only the [isolated mount](../../../../te
 
 ## Timing and boundaries
 
+The [seated view](../../../../app/practice/flight/airwork/View.tsx) announces **Loading cockpit view** until the renderer has presented the selected direction. A glance left must never announce an earlier forward horizon. With the browser clock paused, the [airwork checks](../../../../tests/flight-airwork.spec.ts) advance one frame at a time while a draw is pending. They still check the actual horizon, input release on graphics loss and the forward sketch after fallback.
+
 Each 50 ms step advances systems, air dynamics and indications once. `Flight` is a single committed physical sample with tick, air, systems, weather, indications and controls. This exercise always uses its own prepared entrance. A future continuous departure would have to reach the area through modeled flight, check the new host's entry conditions and continue at the next tick without restoring fuel or reinitializing instruments.
 
 The windscreen and simplified forward sketch use physical attitude. N on the sketch is true north. The instruments, scan, decision moments and comparison traces use the same lagged indications. The chart records at 2 Hz plus exact marked readings and the last supported reading. Event times in the review identify the panel visible immediately before the command was applied. The journal identifies the committed step. A speed drop of at least 1.5 kt over four seconds while the indicated climb rate is positive flags a moment for reflection. The first subsequent control change is recorded separately. This descriptive threshold is neither a flight limit nor a diagnosis.

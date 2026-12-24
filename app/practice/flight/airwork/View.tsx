@@ -6,7 +6,7 @@ import {
   cabinPoint, forward, setCabinCamera, setCamera, viewport, type Look,
 } from "@/lib/practice/flight/projection";
 import { installCabin, type DeckFrame } from "../interior/assembly";
-import { mountSeat } from "../outside/renderer";
+import { mountSeat, type SeatReading } from "../outside/renderer";
 import { key, type Controls } from "./common";
 
 const center = { ...forward, downDeg: 17 };
@@ -64,11 +64,11 @@ export function Horizon({ pose }: Pick<SeatSnapshot, "pose">) {
 function Cabin({ seat, look, lost }: { seat: SeatSnapshot; look: Look; lost: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<ReturnType<typeof mountSeat<DeckFrame>> | null>(null);
+  const [reading, setReading] = useState<SeatReading | null>(null);
   useEffect(() => {
-    const display = canvas.current!;
-    const scene = mountSeat<DeckFrame>(display, state => {
-      if (!state.visible) lost();
-      else display.setAttribute("aria-label", state.text);
+    const scene = mountSeat<DeckFrame>(canvas.current!, next => {
+      if (!next.visible) lost();
+      else setReading(prev => prev?.look === next.look && prev.text === next.text ? prev : next);
     }, installCabin);
     renderer.current = scene;
     return () => { renderer.current = null; scene.dispose(); };
@@ -76,7 +76,9 @@ function Cabin({ seat, look, lost }: { seat: SeatSnapshot; look: Look; lost: () 
   useEffect(() => {
     renderer.current?.show({ ...seat, look });
   }, [seat, look]);
-  return <canvas ref={canvas} className="block h-full w-full" role="img" />;
+  // A previous glance can finish drawing after a new direction is selected.
+  const label = reading?.look === look ? reading.text : "Loading cockpit view";
+  return <canvas ref={canvas} className="block h-full w-full" role="img" aria-label={label} />;
 }
 
 export function Outside({ controls }: { controls: Controls }) {

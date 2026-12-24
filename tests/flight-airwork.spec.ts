@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { fixtureTest as test } from "./flight-fixture/isolation";
 import { mountFlight } from "./flight-fixture/mount";
+import { waitForControls } from "./flight-fixture/seat/ready";
 
 // The private mount builds the 3D seat from source in each browser context.
 test.setTimeout(90_000);
@@ -33,20 +34,25 @@ async function fits(page: Page, width: number) {
     [main, ...main.querySelectorAll("main > div")].every(e => e.scrollWidth <= e.clientWidth + 1))).toBe(true);
 }
 
+async function presentedHorizon(page: Page) {
+  await waitForControls(page, 'canvas[role="img"]');
+  await expect(page.getByRole("img", { name: /horizon/i })).toBeVisible();
+}
+
 test("the seated view scans either side, loses graphics safely and preserves held input boundaries", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 832 });
   await mount(page);
   await capture(page, "brief");
   await press(page, "Enter simulation");
-  await page.clock.runFor(128);
-  await expect(page.locator("canvas")).toBeVisible();
-  await expect(page.getByRole("img", { name: /horizon/i })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Loading cockpit view" })).toBeVisible();
+  await presentedHorizon(page);
   await expect(slider(page, "Throttle")).toHaveAttribute("aria-disabled", "true");
   await capture(page, "seat");
   for (const look of ["Left", "Right", "Ahead"]) {
     await press(page, look);
-    await page.clock.runFor(64);
     await expect(button(page, look)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("img", { name: "Loading cockpit view" })).toBeVisible();
+    await presentedHorizon(page);
   }
   await press(page, "Resume");
   await button(page, "Pull nose up").focus();
@@ -59,6 +65,7 @@ test("the seated view scans either side, loses graphics safely and preserves hel
     (canvas as HTMLCanvasElement).getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
   await page.clock.runFor(128);
   await expect(page.getByText(/3D view lost/)).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Forward horizon/ })).toBeVisible();
   await expect(button(page, "Resume")).toBeVisible();
   await expect(button(page, "Pull nose up")).toHaveAttribute("aria-pressed", "false");
   await page.keyboard.up("ArrowDown");
@@ -161,7 +168,7 @@ test.describe("phone", () => {
     await fits(page, 320);
     const tap = (name: string) => button(page, name).tap();
     await tap("Enter simulation");
-    await page.clock.runFor(96);
+    await presentedHorizon(page);
     await capture(page, "phone-seat");
     await expect(page.locator("canvas")).toBeInViewport({ ratio: 1 });
     await tap("Sketch");
@@ -203,7 +210,7 @@ test.describe("phone", () => {
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     await fits(page, 320);
     await tap("Try again");
-    await page.clock.runFor(128);
+    await presentedHorizon(page);
     await expect(page.locator("canvas")).toBeInViewport({ ratio: 1 });
     await capture(page, "phone-large");
     await fits(page, 320);
@@ -215,7 +222,7 @@ test.describe("phone", () => {
     await page.setViewportSize({ width: 568, height: 320 });
     await mount(page);
     await button(page, "Enter simulation").tap();
-    await page.clock.runFor(128);
+    await presentedHorizon(page);
     await button(page, "Resume").tap();
     await capture(page, "landscape");
     await fits(page, 568);

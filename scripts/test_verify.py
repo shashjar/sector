@@ -21,6 +21,7 @@ class BrowserSelection(unittest.TestCase):
             "app/practice/flight/GroundLesson.tsx": {"flight-ground", "flight-ramp"},
             "app/practice/flight/reach/ReachDeck.tsx": {"flight-reach", "flight-seat", "flight-ramp"},
             "tests/flight-fixture/mount.ts": {"flight-held", "flight-input", "flight-outside"},
+            "tests/flight-fixture/seat/ready.ts": {"flight-reach", "flight-stack", "flight-airwork"},
             "tests/flight-fixture/Editor.tsx": {"flight-room"},
             "lib/practice/flight/projection/index.ts": {"flight-outside", "flight-interior", "flight-visibility"},
         }.items():

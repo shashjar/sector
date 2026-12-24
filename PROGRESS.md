@@ -54,6 +54,8 @@
 
 **Graphics and recovery** · [Slow-frame measurements](docs/experiments/flight-performance.md) reproduced desktop cruise pauses and high input-to-picture delay on software graphics. A delayed frame now explains how to keep the same aircraft in **Text steps**. Context loss interrupts a held brake even behind Radio. A paused inspection requests full quality. Physical-device checks remain open.
 
+**Reading the horizon** · The [climb view](lib/practice/flight/airwork/README.md) used to announce only the selected direction. It now says “Loading cockpit view” until that view arrives, then describes the horizon in the displayed picture. The browser check waits for presentation and repeats the check after a glance.
+
 **Instructor walkthrough fixes** · [First call](tests/flight-fixture/README.md#fly-the-short-radio-exercise) preserves the actual received prompt with each reply in review, including reopened details after unfamiliar wording. A Ground interruption [leads the diagram](tests/flight-fixture/README.md#taxi-to-the-hold). The stopped review distinguishes a frozen 4 m/s from a physical stop and preserves the incursion warning. At Bravo the transfer introduces traffic and switches from the gap to the line to the seat’s distance from the centerline.
 
 **Choosing a lesson** · The [lesson menu checks](tests/flight-fixture/README.md#choose-a-lesson) cover all eight choices, an interrupted download, changing focus while waiting and 200% text at 320 px. A failed required cockpit or radio stops the session and keeps the last committed tick for review. An unavailable optional coach leaves the flight running.

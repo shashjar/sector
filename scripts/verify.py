@@ -72,7 +72,7 @@ FLIGHT_EDGES = {
     "departureradio": "takeoff outbound inbound",
     "arrivalradio": "pattern parking inbound",
     "reach": "seat ramp",
-    "seat": "reach stack",
+    "seat": "reach stack airwork",
     "ground-route": "route ramp",
     "projection outside interior": "outside interior visibility seat ramp inbound",
     "trafficview neighbors": "visibility",
