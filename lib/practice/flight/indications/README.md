@@ -17,6 +17,25 @@ DAM (−14816, −11112) to QUARRY (−5556, −7408) in [field meters](../../..
 
 NAV requires the matching usable fixture signal on 111.500 MHz. GPS requires an explicitly activated DAM → QUARRY leg. Position steps through draft slots then loaded legs. Fix selects a local waypoint. Add, Load, Activate and selecting the CDI source are independent. Changing the loaded route invalidates the old leg. Editing the draft leaves the active leg intact.
 
+### Read the navigator during cruise
+
+In the gated **Arrival prep** lesson, enter the first flight, resume, open **Radios → Route** and add DAM. Increase Fix once and add QUARRY. **Load** copies the draft. **Activate** selects the loaded leg. With NAV selected there is no usable signal here. Choose **Source** to select GPS. Editing a new draft changes neither the active destination nor the CDI.
+
+**BRG** is the magnetic bearing from the current position to QUARRY. It can change as the airplane moves. It does not prescribe a heading to fly or account for wind. Distance is the horizontal range to that fix in nautical miles. The deviation needle still refers to the DAM → QUARRY line. A full-scale needle can mean a larger deviation. The adjacent TX/RX line shows the selected transmitter and available listening paths. A route selection cannot tune a radio or confirm reception.
+
+| Fictional sample | Horizontal range | BRG | CDI |
+| --- | --- | --- | --- |
+| DAM, before moving | 5.39 NM | 065°M | Centered |
+| 20 s north of DAM at 45 m/s in calm air | 5.22 NM | 070°M | 45% right |
+| 40 s on the same track | 5.10 NM | 075°M | 90% right |
+| 0.5 NM north of the leg midpoint | 2.55 NM | 076°M | 46% right |
+
+Use the difference in field meters from the airplane to the fix. Divide its length by 1852 and subtract the field's 3° east variation from the true clockwise angle. Wrap before formatting. Positive ranges under 0.01 NM show `<0.01 NM`. At or beyond the perpendicular through QUARRY, both values disappear.
+
+**END** records passage from inside the activated leg through that perpendicular, even with NAV selected or power interrupted. This concerns the same physical course wherever the pair occurs in the route. Changing from leg 1 to leg 3 of DAM → QUARRY → DAM → QUARRY, editing or reloading cannot clear it. To use the course again, select a loaded DAM → QUARRY leg and press **Activate** anew within the interval, with avionics ready. A valid NAV signal remains independent.
+
+Starting outside the segment or crossing with no matching leg activated does not establish passage. There is no automatic sequencing, turn cue, approach mode or clearance. The [flight test](../../../../tests/flight-preparation.spec.ts) checks the same digits on the moving cockpit, keyboard and touch views.
+
 ## Reproduce
 
 Run `npm test -- lib/practice/flight/indications` and `npm run test:browser -- tests/flight-instruments.spec.ts`. The [isolated mount](../../../../tests/flight-fixture/instruments.tsx) exercises keyboard and 320 px touch against the same stack and 3D panel. The first turn advances five seconds with a frozen heading. Read the panel before opening review. One fine COM 2 step, transfer and MON 2 select 124.600 MHz without moving TX from 122.450. No broadcast is inferred.

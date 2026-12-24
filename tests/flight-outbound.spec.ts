@@ -110,7 +110,7 @@ test("a deliberate cancellation discards the supplied taxi replay before any sea
   await page.goto("/practice/flight");
   await page.getByRole("radio", { name: "Local flight" }).press("Space");
   await expect(page.getByRole("radio", { name: "Bravo example" })).toBeChecked();
-  const advance = await manualFrames(page);
+  const advance = await manualFrames(page, false);
   await button(page, "Enter simulation").press("Enter");
   await expect(button(page, "Cancel preparation")).toBeFocused();
   await advance(500);

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { mhz, specialCode } from "@/lib/practice/avionics";
 import { routeCom } from "@/lib/practice/flight/com";
-import { readInstrument, type StackId } from "@/lib/practice/flight/interior/panel";
+import { gpsFix, navigationStatus, needleText, type StackId } from "@/lib/practice/flight/interior/panel";
 import { positionLabel, type FrequencyId } from "@/lib/practice/flight/stack";
 import { label } from "../../avionics/styles";
 import { key, pair, Push, Rotary, row } from "./Keys";
@@ -22,6 +22,7 @@ function Routing({ binding }: Bound) {
     <span className="font-mono text-xs text-[#a8f4fb]">
       {transmit ? "TX selected " + transmit.com + " · " + mhz(transmit.channelKHz) : "No TX path"}
       {" · RX " + (listen || "none")}
+      {binding.panel.com.audio.volume === 0 && " · Muted"}
     </span>
   );
 }
@@ -89,33 +90,49 @@ function Route({ binding }: Bound) {
   const lit = p.com.powered;
   const position = lit && s ? positionLabel(s, p.draft.length) : "—";
   const active = p.leg === null ? "None" : p.loaded.slice(p.leg, p.leg + 2).join(" → ");
+  const fix = gpsFix(p);
   const hint = lit && s && (s.leg === null ? s.loadIssue :
     !s.supported ? "Only DAM → QUARRY can be activated." : null);
   return (
     <>
       <div className={band}>
-        <div className={screen} role="status">
-          {lit ? <>
-            <p>Draft · {p.draft.join(" → ") || "Empty"}</p>
-            <p>Loaded · {p.loaded.join(" → ") || "Empty"}</p>
-            <p>Active · {active}</p>
-            <p className={p.deviation === null ? "text-accent-bright" : ""}>
-              CDI · {p.deviation === null ? p.source + " · Flagged · No guidance" : readInstrument("cdi", p)}
-            </p>
-          </> : "Dark"}
+        <div className={screen}>
+          <div role="status">
+            {lit ? <>
+              <p>Draft · {p.draft.join(" → ") || "Empty"}</p>
+              <p>Loaded · {p.loaded.join(" → ") || "Empty"}</p>
+              <p>{p.gpsPassed ? "Ended" : "Active"} · {active}
+                {p.leg !== null && p.loaded.length > 2 && " · Leg " + (p.leg + 1)}
+              </p>
+            </> : "Dark"}
+          </div>
+          {fix && <p className="text-base font-semibold text-[#beffaf]" aria-live="off">
+            <span className="sr-only">To {fix.to} </span>{fix.distance} · <span className="inline-block" aria-hidden="true">BRG {fix.bearing}M</span>
+            <span className="sr-only">Bearing {fix.bearing} magnetic</span>
+          </p>}
+          {lit && <p className={p.deviation === null ? "text-accent-bright" : ""}>
+            <span role="status">{navigationStatus(p)}</span>
+            {p.deviation !== null && <span aria-live="off"> · {needleText(p.deviation)}</span>}
+          </p>}
+          {lit && <p className="border-t border-border" role="status"><Routing binding={binding} /></p>}
         </div>
         <div className={pair}>
           <Rotary binding={binding} id="navigator-outer" name="Position" unit="route position" value={position} />
           <Rotary binding={binding} id="navigator-inner" name="Fix" unit="route fix" value={lit && s ? s.fix : "—"} />
         </div>
       </div>
-      <div className={row}>
+      {/* Retire an unfinished Space or pointer press when display power
+          changes. Its release must never reach a newly ready navigator. */}
+      <div className={row} key={lit ? "ready" : "dark"}>
         {([["add", "Add"], ["del", "Delete"], ["load", "Load"], ["act", "Activate"],
           ["src", "Source"], ["cxl", "Cancel"]] as const).map(([id, name]) => (
           <Push key={id} id={`navigator-${id}`} binding={binding} name={name} />
         ))}
       </div>
-      {lit && <p role="status" className={note}>{hint || "Position selects an insertion point or a loaded leg. Source selects NAV or GPS."}</p>}
+      {lit && <p role="status" className={note}>{hint || (fix
+        ? "BRG is the magnetic bearing to the fix. The CDI follows the loaded course."
+        : p.gpsPassed ? "To use GPS again, select DAM → QUARRY and press Activate within the leg."
+          : "Position selects an insertion point or a loaded leg. Source selects NAV or GPS.")}</p>}
     </>
   );
 }
@@ -149,15 +166,17 @@ function Code({ binding }: Bound) {
 
 export function StackDock({ binding, unit, select, tools }: Props) {
   const { active, paint, panel } = binding;
+  // Keep routing beside the live bearing in a short, scrollable viewport.
+  const inlineRoute = unit === "navigator" && panel.com.powered;
   return (
     <section aria-label="Radio stack" className="@container min-w-0 space-y-1 border-y border-border bg-surface p-1 text-sm [overflow-wrap:anywhere]">
       <div className={row + " justify-evenly! [&_[aria-label=Inspection]]:flex-wrap"}>
         {tools}
-        <div className={row} role="status">
+        {(!active || !inlineRoute) && <div className={row} role="status">
           {!active && <span className="text-accent-bright">Paused</span>}
-          {panel.com.powered ? <Routing binding={binding} /> :
-            <span className="text-accent-bright">Avionics {paint.avionics} · Displays dark</span>}
-        </div>
+          {!panel.com.powered && <span className="text-accent-bright">Avionics {paint.avionics} · Displays dark</span>}
+          {panel.com.powered && !inlineRoute && <Routing binding={binding} />}
+        </div>}
       </div>
       <div role="group" aria-label="Choose a radio unit" className={row}>
         {(Object.keys(titles) as StackId[]).map(id => (

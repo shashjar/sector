@@ -1,6 +1,6 @@
 import { mhz, type Radio } from "@/lib/practice/avionics";
 import { routeCom } from "@/lib/practice/flight/com";
-import type { PanelReading } from "@/lib/practice/flight/interior/panel";
+import { gpsFix, type PanelReading } from "@/lib/practice/flight/interior/panel";
 import { positionLabel, type StackReading } from "@/lib/practice/flight/stack";
 import { type Ink, ivory, label, rad, stroke, yellow } from "./hardware";
 
@@ -140,10 +140,10 @@ export function navigatorPanel(ctx: Ink, p: PanelReading, selector?: StackReadin
   navigatorKeys.forEach((name, i) => label(ctx, name, -60 + 24 * i, 25, 2.7));
   inset(ctx, -22, -15, 102, 48);
   if (!p.com.powered) return;
+  const active = p.leg !== null ? p.loaded.slice(p.leg, p.leg + 2).join(" → ") : "NONE";
   const info = [
     ["DRAFT", p.draft.join("  ") || "EMPTY"],
     ["LOADED", p.loaded.join("  ") || "EMPTY"],
-    ["LEG", p.leg === null ? "NONE" : String(p.leg + 1)],
   ];
   for (const [i, row] of info.entries()) {
     const y = -32 + i * (selector ? 8.3 : 10.1);
@@ -151,15 +151,26 @@ export function navigatorPanel(ctx: Ink, p: PanelReading, selector?: StackReadin
     label(ctx, row[1], -10, y, 4.1, "#c1ffd7", 63);
   }
   if (selector) {
-    label(ctx, "FIX", -58, -7.2, 3.5, "#7aa69a");
-    label(ctx, selector.fix, -28, -7.2, 4.1, standby, 28);
-    label(ctx, positionLabel(selector, p.draft.length).toUpperCase(), 9, -7.2, 4.1, standby, 27);
+    label(ctx, "FIX", -58, -15.4, 3.5, "#7aa69a");
+    label(ctx, selector.fix, -28, -15.4, 4.1, standby, 28);
+    label(ctx, positionLabel(selector, p.draft.length).toUpperCase(), 9, -15.4, 4.1, standby, 27);
   }
+  // Keep the green active destination next to its values, even while the
+  // amber selector points at a different draft fix or loaded leg.
+  const activeY = selector ? -7.2 : -11.8;
+  const leg = p.leg === null ? "ACT" : (p.gpsPassed ? "END " : "ACT ") + (p.leg + 1);
+  label(ctx, leg, -58, activeY, 3.5, p.gpsPassed ? standby : "#7aa69a");
+  label(ctx, active, -10, activeY, 4.1, p.gpsPassed ? standby : live, 63);
   const y = selector ? 2.6 : 0.7;
   stroke(ctx, [[-69, y - 5], [25, y - 5]], 0.5, "#456b68");
-  label(ctx, "CDI", -58, y, 3.5, "#7aa69a");
-  label(ctx, p.source, -33, y, 4.2, live);
-  if (p.deviation === null) label(ctx, "FLAG", 10, y, 3.65, standby);
+  label(ctx, "CDI", -64, y, 3.3, "#8dbab0");
+  label(ctx, p.source, -51, y, 4.2, live);
+  const fix = gpsFix(p);
+  if (fix) {
+    label(ctx, fix.distance, -23, y, 4.6, live, 31);
+    label(ctx, "BRG", -1.6, y, 3.3, "#8dbab0");
+    label(ctx, fix.bearing + "M", 16, y, 4.6, live, 19);
+  } else if (p.deviation === null) label(ctx, p.source === "GPS" && p.gpsPassed ? "LEG END    FLAG" : "FLAG", 0, y, 3.65, standby);
 }
 
 export function transponderPanel(ctx: Ink, p: PanelReading) {

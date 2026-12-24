@@ -82,6 +82,80 @@ async function compare(page: Page, name: string) {
   }
 }
 
+async function flyLeg(page: Page, baseURL: string, touch: boolean) {
+  const p = await enter(page, baseURL, "cruise", touch);
+  await p.act("Resume");
+  await p.hit("Radios");
+  await p.hit("Route");
+  const dock = page.getByRole("region", { name: "Radio stack" });
+  const clean = () => expect(dock).not.toContainText(/NM|BRG|Bearing|°M/);
+  await p.act("Add");
+  await p.act("Increase route fix");
+  await p.act("Add");
+  await p.act("Load");
+  await expect(dock).toContainText("Loaded · DAM → QUARRY");
+  await expect(dock).toContainText("Active · None");
+  await clean();
+  await p.act("Activate");
+  await expect(dock).toContainText("Active · DAM → QUARRY");
+  await expect(dock).toContainText("CDI · NAV · Flagged");
+  await clean();
+  await p.act("Source");
+  await expect(dock).toContainText(/5\.38 NM.*BRG 065°M/);
+  await p.until(400);
+  await expect(dock).toContainText(/5\.22 NM.*BRG 070°M/);
+  await expect(dock).toContainText("45% right");
+  // Reading the continuous values is opt-in. Only source and validity
+  // transitions, changes to the route and hardware actions are announced.
+  const announcements = dock.getByRole("status");
+  const previous = await announcements.allTextContents();
+  await p.until(800);
+  await expect(dock).toContainText(/5\.10 NM.*BRG 075°M/);
+  await expect(dock).toContainText("90% right");
+  expect(await announcements.allTextContents()).toEqual(previous);
+  await expect(dock).toContainText("TX selected 1 · 122.450");
+  return { p, dock, noFix: clean };
+}
+
+test("the GPS leg moves with the airplane and a draft cannot replace guidance", async ({ page, baseURL }) => {
+  const { p, dock, noFix } = await flyLeg(page, baseURL!, false);
+  await capture(page, "quarry");
+  await page.getByRole("region", { name: "Trainer A cockpit" }).locator("canvas").first().scrollIntoViewIfNeeded();
+  await p.advance(0);
+  await capture(page, "quarry-seated");
+  await p.hit("Pause");
+  await p.advance(3000);
+  await expect(p.timer).toHaveText("00:40");
+  await p.hit("Text view");
+  const panel = page.getByRole("region", { name: "Text panel" });
+  await expect(panel).toContainText("5.10 NM to QUARRY · Bearing 075° magnetic");
+  await panel.getByText(/5\.10 NM to QUARRY/).scrollIntoViewIfNeeded();
+  await capture(page, "quarry-text");
+  await p.hit("Resume");
+  await p.act("Increase route position");
+  await p.act("Increase route fix");
+  await p.act("Add");
+  await expect(dock).toContainText("Draft · BRIDGE → DAM → QUARRY");
+  await expect(dock).toContainText("Loaded · DAM → QUARRY");
+  await expect(dock).toContainText("Active · DAM → QUARRY");
+  await expect(dock).toContainText("BRG 075°M");
+  await p.act("Load");
+  await expect(dock).toContainText("Active · None");
+  await expect(dock).toContainText("Flagged");
+  await noFix();
+  await expect(panel).not.toContainText(/NM to QUARRY|Bearing/);
+  await p.act("Increase route position");
+  await p.act("Activate");
+  await expect(panel).toContainText("Active leg 2 · DAM → QUARRY");
+  await p.until(920);
+  await expect(panel).toContainText("5.08 NM to QUARRY · Bearing 077° magnetic");
+  await expect(dock).toContainText("100% right");
+  await p.act("Source");
+  await noFix();
+  await expect(dock).toContainText("CDI · NAV · Flagged");
+  await p.clean();
+});
+
 test("keyboard · plan early, hold a real turn, handle traffic, read back and call", async ({ page, baseURL }) => {
   const p = await enter(page, baseURL!, "cruise");
   await p.setup();
@@ -172,6 +246,27 @@ test("an interrupted copy survives the new runway and the later identifier", asy
 
 test.describe("phone", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 600 }, reducedMotion: "reduce" });
+  test("touch · cross-check the live GPS leg in a narrow cockpit", async ({ page, baseURL }) => {
+    const { p, dock, noFix } = await flyLeg(page, baseURL!, true);
+    expect(await page.evaluate(() => window.innerWidth)).toBe(320);
+    const fix = dock.getByText("BRG 075°M", { exact: true });
+    const routing = dock.getByText(/TX selected 1 · 122\.450 · RX 1/);
+    await fix.evaluate(node => node.scrollIntoView({ block: "center" }));
+    await expect(fix).toBeInViewport({ ratio: .99 });
+    await expect(routing).toBeInViewport({ ratio: .99 });
+    await capture(page, "quarry-phone");
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    await fix.scrollIntoViewIfNeeded();
+    await expect(fix).toBeInViewport();
+    expect(await dock.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(320);
+    await capture(page, "quarry-enlarged");
+    await routing.scrollIntoViewIfNeeded();
+    await expect(routing).toBeInViewport({ ratio: .95 });
+    await p.act("Source");
+    await noFix();
+    await p.clean();
+  });
+
   test("dark graphics, one receiver and a short viewport keep the pilot in control", async ({ page, baseURL }) => {
     await page.addInitScript(() => {
       const proto = HTMLCanvasElement.prototype;

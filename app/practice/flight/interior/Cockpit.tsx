@@ -1,13 +1,13 @@
 "use client";
 
-import { useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useEffectEvent, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { detailText, inspection, lowerControls, parts, returning, type Lens, type Target } from "@/lib/practice/flight/interior/inspection";
-import { instrumentLayout, stackLayout, type StackId } from "@/lib/practice/flight/interior/panel";
+import { instrumentLayout, navigationStatus, stackLayout, type StackId } from "@/lib/practice/flight/interior/panel";
 import { isStack } from "@/lib/practice/flight/stack";
 import type { SeatSnapshot } from "@/lib/practice/flight/interior/seat";
 import { scan, viewport, type Look } from "@/lib/practice/flight/projection";
 import { direction, EyePosition, useGaze } from "../outside/controls";
-import { mountSeat, type SeatReading } from "../outside/renderer";
+import { mountSeat, sameLens, type SeatReading } from "../outside/renderer";
 import { installCabin, instrumentAt, type DeckFrame } from "./assembly";
 import type { Targets } from "@/lib/practice/flight/trafficView";
 import { mountTraffic } from "../trafficView/layer";
@@ -17,7 +17,7 @@ import { TextPanel } from "./TextPanel";
 import { ReachDock, useSurface, type Place, type Reach } from "../reach/surface";
 import { StackDock, TextStack } from "../stack/StackDock";
 
-type Inspection = { part: Target; previous: Lens; fromCanvas: boolean };
+type Inspection = { part: Target; previous: Lens; fromCanvas: boolean; upright?: Lens };
 const targets = [...parts, ...lowerControls];
 const groups = [["Flight and engine", instrumentLayout], ["Radio and navigation", stackLayout],
   ["Lower controls", lowerControls]] as const;
@@ -47,6 +47,9 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
   seat: SeatSnapshot; signal?: AbortSignal; reach?: Reach; traffic?: Targets; initialLook?: Look;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const cockpit = useRef<HTMLElement>(null);
+  const alternateButton = useRef<HTMLButtonElement>(null);
+  const priorOwner = useRef<Element | null>(null);
   const renderer = useRef<ReturnType<typeof attach> | null>(null);
   const inspectButton = useRef<HTMLButtonElement>(null), returnButton = useRef<HTMLButtonElement>(null);
   const sliders = useRef<HTMLDivElement>(null);
@@ -66,10 +69,37 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
   const stack = reach?.stack;
   const unit = stack && detail && isStack(detail.part.id) ? detail.part.id : undefined;
 
+  // Capture before React replaces the focused controls. On graphics loss
+  // the pilot may be using the radio or writing a note outside the cockpit.
+  function rememberFocus() {
+    const owner = document.activeElement;
+    priorOwner.current = cockpit.current?.contains(owner) ? owner : null;
+  }
+  function presentText(enabled: boolean) {
+    rememberFocus();
+    setText(enabled);
+  }
+  useLayoutEffect(() => {
+    const owner = priorOwner.current;
+    priorOwner.current = null;
+    const active = document.activeElement;
+    if (!owner || document.hidden || (active !== owner && active !== document.body)) return;
+    // The normal Text view toggle stays mounted. Leave it or another
+    // surviving control in place, even if the canvas has been replaced.
+    if (owner.isConnected && !owner.closest('[hidden],[aria-hidden="true"]')) return;
+    (alternate ? alternateButton.current : canvas.current)?.focus();
+  }, [alternate, unavailable, text]);
+
   const withTraffic = !!traffic;
+  const ready = useEffectEvent(() => {
+    if (!animation.current && !reach?.look) reach?.settled();
+  });
   useEffect(() => {
-    const scene = attach(canvas.current!, next => {
-      setReading(last => last?.text === next.text && last.visible === next.visible ? last : next);
+    const node = canvas.current!;
+    const scene = attach(node, next => {
+      if (!next.visible) rememberFocus();
+      setReading(last => last?.text === next.text && last.visible === next.visible && sameLens(last, next) ? last : next);
+      if (node.ariaBusy === "false") ready();
     }, withTraffic);
     renderer.current = scene;
     return () => {
@@ -81,6 +111,7 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
   const activeStudy = alternate ? null : study;
   const visible = useMemo<Lens & { magnification?: number }>(() => activeStudy ?? (glance
     ? { look: { ...lens.look, yawDeg: glance * 75, downDeg: 0 } } : lens), [activeStudy, glance, lens]);
+  const description = reading && sameLens(visible, reading) ? reading.text : "Updating view…";
   const sight = useContext(Sight);
   useImperativeHandle(sight, () => () => {
     const scene = renderer.current;
@@ -103,14 +134,18 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
       return current.focalPx === next.focalPx ? current : next;
     });
   }, [detail, unit]);
+  const pausedInspection = !signal && !!detail;
   useEffect(() => {
-    renderer.current?.show({ ...seat, ...visible, stack: paint, textOnly: alternate }, traffic);
-  }, [seat, visible, attempt, paint, alternate, traffic]);
+    renderer.current?.show({ ...seat, ...visible, stack: paint, textOnly: alternate, pausedInspection }, traffic);
+  }, [seat, visible, attempt, paint, alternate, traffic, pausedInspection]);
 
   function stopMoving() {
     if (animation.current) cancelAnimationFrame(animation.current.frame);
     animation.current = null;
   }
+  // A pilot can move their head while paused. Resuming mid-movement must
+  // not strand the eye between two positions when the input signal changes.
+  useEffect(() => stopMoving, []);
   useEffect(() => {
     function finish() {
       if (animation.current) setLens(animation.current.target);
@@ -121,7 +156,6 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
     return () => {
       signal?.removeEventListener("abort", finish);
       window.removeEventListener("blur", finish);
-      stopMoving();
     };
   }, [signal]);
   useEffect(() => {
@@ -159,20 +193,20 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
       ? viewport(surface.clientWidth, surface.clientHeight) : undefined;
     setLens(inspection(part, previous.look.eyeM, fit));
   }
-  function fit() {
+  function frame(fit: boolean) {
     const surface = canvas.current;
-    if (detail && surface?.clientWidth && surface?.clientHeight) {
-      setLens(inspection(detail.part, lens.look.eyeM, viewport(surface.clientWidth, surface.clientHeight)));
-    }
+    if (!detail || !surface || captured()) return;
+    const eye = (animation.current?.target ?? lens).look.eyeM;
+    stopMoving();
+    const size = fit && surface.clientWidth && surface.clientHeight
+      ? viewport(surface.clientWidth, surface.clientHeight) : undefined;
+    setLens(inspection(detail.part, eye, size));
   }
-  function restore() {
+  function moveTo(target: Lens) {
     const surface = canvas.current;
-    if (!detail || !surface) return;
-    focusAfter.current = detail.fromCanvas ? "view" : "inspect";
-    inspect(null);
-    reach?.close();
-    const target = detail.previous;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !surface.clientWidth || !surface.clientHeight) {
+    stopMoving();
+    if (target === lens || matchMedia("(prefers-reduced-motion: reduce)").matches
+      || !surface?.clientWidth || !surface.clientHeight) {
       setLens(target);
       return;
     }
@@ -184,6 +218,27 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
       animation.current = t < 1 ? { frame: requestAnimationFrame(settle), target } : null;
     }
     animation.current = { frame: requestAnimationFrame(settle), target };
+  }
+  function restore() {
+    if (!detail || captured()) return;
+    focusAfter.current = detail.fromCanvas ? "view" : "inspect";
+    inspect(null);
+    reach?.close();
+    moveTo(detail.previous);
+  }
+  function lean() {
+    const node = canvas.current;
+    if (!detail || !("leanEyeM" in detail.part) || !node?.clientWidth || !node.clientHeight || captured()) return;
+    reach?.clearNotice();
+    // Keep the exact eye, pan and zoom from before leaning, independently
+    // of the wider view to which Return takes the pilot.
+    if (detail.upright) {
+      inspect({ ...detail, upright: undefined });
+      moveTo(detail.upright);
+    } else {
+      inspect({ ...detail, upright: animation.current?.target ?? lens });
+      moveTo(inspection(detail.part, detail.part.leanEyeM, viewport(node.clientWidth, node.clientHeight)));
+    }
   }
 
   const { look } = lens;
@@ -204,7 +259,7 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
     setLook: look => focus({ ...activeStudy, look }),
     recenter: () => outside(null),
   } : { look, setLook, recenter, tap }, signal, visible.focalPx, visible.magnification);
-  const surface = useSurface(gaze, activeStudy ? undefined : reach, (x, y) => {
+  const { captured, ...surface } = useSurface(gaze, activeStudy ? undefined : reach, (x, y) => {
     if (glance || animation.current || !renderer.current) return "waiting";
     return renderer.current.surface(x, y);
   }, signal, unit);
@@ -213,42 +268,60 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
     const canvasNode = canvas.current;
     const size = canvasNode?.clientWidth && canvasNode.clientHeight
       ? viewport(canvasNode.clientWidth, canvasNode.clientHeight) : undefined;
+    const current = detail?.upright ?? animation.current?.target ?? lens;
     stopMoving();
     focusAfter.current = "view";
-    inspect({ part, previous: detail?.previous ?? lens, fromCanvas: true });
-    setLens(inspection(part, look.eyeM, size));
+    inspect({ part, previous: detail?.previous ?? current, fromCanvas: true });
+    setLens(inspection(part, current.look.eyeM, size));
     canvasNode?.scrollIntoView({ block: "start" });
   }
+  const canLean = detail && "leanEyeM" in detail.part;
+  // Block camera moves during a grip. Text view remains an explicit way
+  // to abandon a radio press, even with a key cap still under the pointer.
   const tools = detail && (
-    <div role="group" aria-label="Inspection" className="flex items-center justify-center">
-      <button type="button" ref={returnButton} className={primary} onClick={restore}>← Return</button>
-      <button type="button" className={key} onClick={fit}>Fit</button>
-      <button type="button" className={key} onClick={() => setLens(inspection(detail.part, look.eyeM))}>Detail</button>
-      {unit && <button type="button" className={key} onClick={() => setText(true)}>Text view</button>}
+    <div role="group" aria-label="Inspection"
+      className={"flex min-w-0 flex-wrap items-center justify-center [&>button]:min-h-[44px]"
+        + (canLean ? " max-sm:[&>button]:px-[3px]" : "")}
+      onPointerDownCapture={event => { if (!unit && captured()) event.preventDefault(); }}>
+      <button type="button" ref={returnButton} className={primary} onClick={restore}>
+        <span className={canLean ? "max-sm:sr-only" : undefined}>← </span>Return
+      </button>
+      <button type="button" className={key} onClick={() => frame(true)}>Fit</button>
+      <button type="button" className={key} onClick={() => frame(false)}>Detail</button>
+      {canLean && (
+        <button type="button" className={key + " min-w-16 text-accent-bright sm:min-w-20"}
+          onClick={lean}>{detail.upright ? "Sit back" : "Lean"}</button>
+      )}
+      {unit && <button type="button" className={key} onClick={() => presentText(true)}>Text view</button>}
     </div>
   );
   const reaching = !!(reach && detail && "rows" in detail.part);
+  const checkingNav = detail?.part.id === "navigator" || detail?.part.id === "cdi";
   return (
-    <section aria-label="Trainer A cockpit" className="bg-bg text-text"
+    <section ref={cockpit} aria-label="Trainer A cockpit" className="bg-bg text-text"
       onKeyDown={event => {
+        if (event.key === "Enter" && event.repeat && event.target instanceof HTMLButtonElement) event.preventDefault();
         if (event.key !== "Escape" || event.defaultPrevented) return;
         if (activeStudy) outside(null);
         else if (detail) restore();
       }}>
       <div hidden={alternate && !withTraffic} aria-hidden={alternate || undefined}
-        className={alternate ? "invisible h-0 overflow-hidden" : "focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent"}>
+        className={alternate ? "invisible h-0 overflow-hidden" : "relative focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent"}>
         <canvas key={attempt} ref={canvas} tabIndex={alternate ? -1 : 0} aria-label="Look around the cockpit" aria-describedby={instructions + " " + orientation}
-          className={"block w-full min-w-0 touch-none outline-none " + (unit ? "h-[clamp(136px,45dvh,75vw)]" : reach
+          className={"peer block w-full min-w-0 touch-none outline-none " + (unit ? "h-[clamp(136px,45dvh,75vw)]" : reach
             ? "h-[clamp(136px,calc(100dvh-16rem),145vw)] max-sm:h-[clamp(136px,calc(100dvh-18rem),145vw)]"
             : "h-[clamp(180px,calc(100dvh-7rem),68vw)] max-md:h-[clamp(180px,calc(100dvh-12rem),150vw)]")}
           {...surface} />
+        <span aria-hidden="true" className="pointer-events-none invisible absolute right-2 bottom-2 rounded bg-bg/90 px-2 py-1 text-xs text-text peer-aria-busy:visible peer-aria-busy:transition-[visibility] peer-aria-busy:delay-500 peer-aria-busy:duration-0">
+          {reading ? "Updating view…" : "Loading cockpit…"}
+        </span>
       </div>
       {unavailable && (
         <div className="flex flex-wrap items-center justify-center gap-2 border-b border-border p-2 text-sm">
-          <p role="status">3D view unavailable. Your current readings are below.</p>
-          <button type="button" className={primary} onClick={() => {
+          <p role="status">3D view unavailable. Your current readings are below. {reading.issue}</p>
+          <button type="button" ref={alternateButton} className={primary} onClick={() => {
             setReading(null);
-            setText(false);
+            presentText(false);
             retry(n => n + 1);
           }}>Retry 3D</button>
         </div>
@@ -256,7 +329,8 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
       {!alternate && detail && !reaching && !unit && (
         <div className="flex min-h-16 flex-wrap items-center justify-center gap-2 border-y border-border bg-surface p-2">
           {tools}
-          <p className="min-w-0 max-w-xl wrap-anywhere px-2 text-sm tabular-nums" aria-live="polite">
+          {checkingNav && <span className="sr-only" role="status">{navigationStatus(seat.indications)}</span>}
+          <p className="min-w-0 max-w-xl wrap-anywhere px-2 text-sm tabular-nums" aria-live={checkingNav ? "off" : "polite"}>
             <strong>{detail.part.label}</strong> · {detailText(detail.part, seat)}
           </p>
         </div>
@@ -291,12 +365,14 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
               </div>
             </>
           )}
-          <button type="button" className={key} onClick={() => setText(!text)}>{text ? "Seated view" : "Text view"}</button>
+          <button type="button" ref={alternateButton} className={key} onClick={() => presentText(!text)}>
+            {text ? "Seated view" : "Text view"}
+          </button>
         </div>
       )}
       {alternate ? <>
         {withTraffic && <section aria-label="Outside description" className="space-y-2 border-b border-border p-3 text-sm">
-          <p>{direction(visible.look)} {reading?.text}</p>
+          <p>{direction(visible.look)} {description}</p>
           <div role="group" aria-label="Glance" className="flex flex-wrap gap-1">
             {glances.map(([title, yawDeg, downDeg]) => (
               <button key={title} className={key} type="button" aria-pressed={look.yawDeg === yawDeg && look.downDeg === downDeg}
@@ -316,11 +392,12 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
           )}
           <details className="border-b border-border px-3 pb-1 text-sm text-text-dim">
             <summary className="min-h-11 cursor-pointer content-center">View description and controls</summary>
-            <p id={orientation} className="pb-2 text-text">{direction(visible.look)} {reading?.text}</p>
+            <p id={orientation} className="pb-2 text-text">{direction(visible.look)} {description}</p>
             <p id={instructions} className="pb-2">
               {activeStudy ? "Magnification is a study aid. Escape restores the previous view. " : "Tap an instrument to inspect it. "}
               Drag open space or use the arrow keys to look around. Shift with arrows moves your head.
               Page Up and Page Down move you forward and back. Home recenters. Escape returns from inspection.
+              {canLean && " Lean to see around an obstruction. Sit back restores your view."}
               {reach && !activeStudy && " Touch a control or choose a group below the view. Choose Gestures to see how each control moves."}
             </p>
           </details>

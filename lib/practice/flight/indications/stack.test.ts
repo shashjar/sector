@@ -3,6 +3,7 @@ import { mhz } from "../../avionics";
 import { receiveCom, routeCom, startCom } from "../com";
 import { calm } from "../dynamics/bench";
 import { field, type Point } from "../fixtures/localLesson";
+import { gpsFix, readInstrument } from "../interior/panel";
 import { runningSystems, stepSystems } from "../systems";
 import {
   changeInstruments, instrumentSeat, parseNav, stackControls, startIndications, stepIndications,
@@ -26,6 +27,142 @@ const start = startIndications(at(), startCom("cruise"));
 const swap = press("nav-transfer"), toggle = press("navigator-src");
 const add = press("navigator-add"), load = press("navigator-load"), activate = press("navigator-act");
 const next = turn("navigator-inner"), cursor = turn("navigator-outer");
+
+describe("the active simulated GPS leg", () => {
+  const active = apply(start, add, next, add, load, activate, toggle);
+  const move = (from: Indications, point: Point, power = systems) =>
+    stepIndications(from, { ...at(point), systems: power, tick: from.tick + 1 });
+  const blank = { gpsDistanceNm: null, gpsBearingMagDeg: null };
+
+  it("separates magnetic bearing to the fix from the signed course error", () => {
+    // QUARRY is 5 NM east and 2 NM north of DAM. Compare to independently
+    // computed right triangles, shifting each axis at the midpoint.
+    const [x, y] = mid;
+    for (const [point, range, bearing, needle] of [
+      [dam, 5.38516481, 65.19859051, 0],
+      [mid, 2.69258240, 65.19859051, 0],
+      [[x, y + 926], 2.54950976, 75.69006753, .46423835],
+      [[x, y - 926], 2.91547595, 56.03624347, -.46423835],
+      [[x + 926, y], 2.23606798, 60.43494882, -.18569534],
+      [[x - 926, y], 3.16227766, 68.56505118, .18569534],
+      [[quarry[0] + 370.4, quarry[1] - 2778], 1.51327460, 349.40535663, -1],
+    ] as const) {
+      const p = read(move(active, point));
+      expect(p.gpsDistanceNm).toBeCloseTo(range, 6);
+      expect(p.gpsBearingMagDeg).toBeCloseTo(bearing, 6);
+      expect(p.deviation).toBeCloseTo(needle, 6);
+    }
+    expect(gpsFix(read(move(active, [quarry[0] - 92.6, quarry[1] - 1852])))).toEqual({
+      to: "QUARRY", bearing: "000°", distance: "1.00 NM",
+    });
+    expect(gpsFix(read(move(active, [quarry[0] - 5, quarry[1] - 2])))).toEqual({
+      to: "QUARRY", bearing: "065°", distance: "<0.01 NM",
+    });
+  });
+
+  it("never borrows guidance from an uncommitted draft, signal, or previous leg", () => {
+    const loaded = apply(start, toggle, add, next, add, load);
+    expect(read(loaded)).toMatchObject({ ...blank, leg: null, deviation: null });
+    const editing = apply(active, cursor, next, add);
+    expect(gpsFix(read(editing))).toEqual(gpsFix(read(active)));
+    const changed = apply(editing, load);
+    expect(read(changed)).toMatchObject({ ...blank, leg: null, deviation: null });
+    expect(read(apply(changed, activate))).toMatchObject({ ...blank, leg: null });
+    expect(read(apply(changed, cursor, activate))).toMatchObject({ leg: 1, deviation: 0 });
+    const tuned = apply(active, swap, toggle);
+    expect(read(tuned)).toMatchObject({ ...blank, source: "NAV", leg: 0, deviation: 0 });
+    expect(read(apply(tuned, swap))).toMatchObject({ ...blank, deviation: null });
+    expect(read(move(active, [dam[0] - 1, dam[1]]))).toMatchObject({ ...blank, deviation: null, gpsPassed: false });
+    const reentered = move(move(active, [dam[0] - 1, dam[1]]), dam);
+    expect(gpsFix(read(reentered))?.distance).toBe("5.39 NM");
+    // Loading a different route has already removed the old activation.
+    // A selector pointing at this leg is not itself authority to fly it.
+    const inactive = move(apply(changed, cursor), quarry);
+    const entering = move(apply(inactive, activate), mid);
+    expect(read(entering)).toMatchObject({ gpsPassed: false, leg: 1, deviation: 0 });
+  });
+
+  it("latches only actual passage and requires a new in-range activation, even across source changes", () => {
+    const end = move(active, quarry);
+    expect(read(end)).toMatchObject({ ...blank, deviation: null, gpsPassed: true, leg: 0 });
+    // Neither an out-of-range key press nor reloading identical data
+    // revives an ended leg on the return. A valid NAV signal stays separate.
+    const returning = move(apply(end, activate, load, swap, toggle), mid);
+    expect(read(returning)).toMatchObject({ ...blank, source: "NAV", deviation: 0, gpsPassed: true });
+    const back = apply(returning, toggle);
+    expect(read(back)).toMatchObject({ ...blank, deviation: null, gpsPassed: true });
+    expect(read(apply(back, activate))).toMatchObject({ deviation: 0, gpsPassed: false });
+    const away = move(apply(active, toggle), [quarry[0] + 1, quarry[1]]);
+    expect(read(apply(move(away, mid), toggle))).toMatchObject({ ...blank, gpsPassed: true });
+    const earlier = move(move(start, quarry), mid);
+    expect(read(apply(earlier, add, next, add, load, activate, toggle))).toMatchObject({ gpsPassed: false, deviation: 0 });
+    const parked = apply(startIndications(at([0, 0])), add, next, add, load, activate, toggle);
+    expect(read(move(parked, mid))).toMatchObject({ gpsPassed: false, deviation: 0 });
+  });
+
+  it("cannot rearm the same physical course by activating a repeated leg beyond QUARRY", () => {
+    const repeat = apply(start, add, next, add, next, next, add, next, add, load, activate, toggle);
+    expect(read(repeat)).toMatchObject({ loaded: ["DAM", "QUARRY", "DAM", "QUARRY"], leg: 0, deviation: 0 });
+    const ended = move(repeat, [quarry[0] + 1, quarry[1]]);
+    const third = apply(ended, cursor, cursor, activate);
+    expect(read(third)).toMatchObject({ leg: 2, ...blank, gpsPassed: true, deviation: null });
+    const returned = move(third, mid);
+    expect(read(returned)).toMatchObject({ leg: 2, ...blank, gpsPassed: true, deviation: null });
+    // The unsupported return leg cannot reactivate the third leg by proxy.
+    const previous = turn("navigator-outer", -1);
+    const rejected = apply(returned, previous, activate);
+    expect(read(rejected)).toMatchObject({ leg: 2, ...blank, gpsPassed: true, deviation: null });
+    const first = apply(rejected, previous, activate);
+    expect(read(first)).toMatchObject({ leg: 0, gpsPassed: false, deviation: 0 });
+    expect(gpsFix(read(first))?.distance).toBe("2.69 NM");
+  });
+
+  it("retains passage across a different load, loss of power, NAV selection and an early ACT", () => {
+    const ended = move(active, quarry);
+    const reload = apply(ended, cursor, next, add, load);
+    expect(read(reload)).toMatchObject({ loaded: ["BRIDGE", "DAM", "QUARRY"], leg: null, ...blank });
+    const off = stepSystems(systems, { avionics: false }).state;
+    let paused = move(apply(reload, swap, toggle), mid, off);
+    expect(read(paused)).toMatchObject({ leg: null, ...blank, gpsPassed: false });
+    for (let i = 0; i < 20; i++) paused = move(apply(paused, activate), [dam[0] - 1, dam[1]]);
+    const early = apply(paused, turn("navigator-outer", -1), activate);
+    const returning = move(early, dam);
+    expect(read(returning)).toMatchObject({ leg: 1, ...blank, source: "NAV", deviation: 0 });
+    const gps = apply(returning, toggle);
+    expect(read(gps)).toMatchObject({ ...blank, gpsPassed: true, deviation: null });
+    expect(gpsFix(read(apply(gps, activate)))?.distance).toBe("5.39 NM");
+  });
+
+  it("cannot queue an activation through a power interruption", () => {
+    const off = stepSystems(systems, { avionics: false }).state;
+    let s = move(move(active, quarry), mid, off);
+    for (let i = 0; i < 20; i++) {
+      expect(changeInstruments(s, activate)).toBe(s);
+      s = move(s, mid);
+    }
+    expect(read(s)).toMatchObject({ leg: 0, ...blank, gpsPassed: true, deviation: null });
+    // Power reset the cursor to the draft. ACT there cannot rearm either.
+    expect(changeInstruments(s, activate)).toBe(s);
+    const confirmed = apply(s, turn("navigator-outer", -1), activate);
+    expect(gpsFix(read(confirmed))?.distance).toBe("2.69 NM");
+  });
+
+  it("suppresses dark and starting data and cannot restore stale values on recovery", () => {
+    const off = stepSystems(systems, { avionics: false }).state;
+    for (const point of [dam, quarry]) {
+      let s = move(active, point, off);
+      for (let i = 0; i < 20; i++) {
+        const seat = instrumentSeat(s);
+        expect(seat.avionics).toBe(i === 0 ? "off" : "starting");
+        expect(seat.readings).toMatchObject({ ...blank, gpsPassed: false, leg: null, deviation: null });
+        expect(readInstrument("navigator", { ...read(active), com: seat.readings.com, altitudeFtMsl: 0 })).toBe("Dark");
+        s = move(s, mid);
+      }
+      if (point === quarry) expect(read(s)).toMatchObject({ ...blank, gpsPassed: true });
+      else expect(gpsFix(read(s))?.distance).toBe("2.69 NM");
+    }
+  });
+});
 
 describe("independent controls and display power", () => {
   it("retains the same dark display references across otherwise unchanged ticks", () => {

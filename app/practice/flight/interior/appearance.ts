@@ -1,5 +1,6 @@
 // The picture can stay in place between committed ticks. A seat is immutable.
 // Compare against the last frame drawn, never the preceding physics step.
+import { comIds } from "@/lib/practice/avionics";
 import type { PanelReading } from "@/lib/practice/flight/interior/panel";
 import type { StackPaint } from "@/lib/practice/flight/stack";
 import type { DeckFrame } from "./assembly";
@@ -37,6 +38,40 @@ function sameStackHardware(a?: StackPaint, b?: StackPaint) {
 
 export function sameHardware(a: DeckFrame, b: DeckFrame) {
   return sameControls(a.controls, b.controls) && sameStackHardware(a.stack, b.stack);
+}
+
+// The active channels and TX, MON and RX lamps change discretely.
+// Standby edits and ordinary volume movement still draw at normal cadence.
+function sameRouting(a: PanelReading["com"], b: PanelReading["com"]) {
+  if (a === b || (!a.powered && !b.powered)) return true;
+  if (a.powered !== b.powered || a.audio.mic !== b.audio.mic
+    || (a.audio.volume === 0) !== (b.audio.volume === 0)) return false;
+  for (const id of comIds) {
+    if (a.radio[id].active !== b.radio[id].active || a.available[id] !== b.available[id]
+      || a.audio.monitor[id] !== b.audio.monitor[id]) return false;
+  }
+  return true;
+}
+
+const flagged = [
+  "airspeedKt", "pitchDeg", "bankDeg", "headingMagDeg", "turnRateDegPerSec", "ball",
+  "fuelL", "flapsDeg", "volts", "deviation",
+] as const;
+
+// A pending image can trail moving needles. Discard it when an
+// instrument loses power or guidance. Compare the selected leg
+// independently of draft edits and selector movement.
+export function sameValidity(a: DeckFrame, b: DeckFrame) {
+  if (a.stack?.avionics !== b.stack?.avionics) return false;
+  const x = a.indications, y = b.indications;
+  if (x === y) return true;
+  for (const key of flagged) if ((x[key] === null) !== (y[key] === null)) return false;
+  const leg = x.leg;
+  return sameRouting(x.com, y.com) && x.nav.active === y.nav.active
+    && x.alternatorWarning === y.alternatorWarning
+    && (Math.abs(x.verticalFpm) > 2000) === (Math.abs(y.verticalFpm) > 2000)
+    && x.source === y.source && x.gpsPassed === y.gpsPassed && leg === y.leg
+    && (leg === null || (x.loaded[leg] === y.loaded[leg] && x.loaded[leg + 1] === y.loaded[leg + 1]));
 }
 
 export function samePicture(a: DeckFrame, b: DeckFrame) {

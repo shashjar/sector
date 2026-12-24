@@ -13,12 +13,15 @@ async function run() {
   const renderer = mountSeat<DeckFrame>(canvas, result => { if (result.visible) draws++; }, installCabin);
   const ready = { ...sample("Ready"), look: scan };
   const frame = () => new Promise(requestAnimationFrame);
+  // A picture can span several animation frames. Require a real completed
+  // draw, including after a resize, even on a software graphics driver.
+  const waitForDraw = async (after: number) => {
+    while (draws === after) await frame();
+    return draws;
+  };
   try {
     renderer.show(ready);
-    await frame();
-    await frame();
-    await frame();
-    const initial = draws;
+    const initial = await waitForDraw(0);
     for (let tick = 1; tick <= 20; tick++) {
       renderer.show({ ...ready, tick, controls: { ...ready.controls },
         indications: { ...ready.indications, fuelL: ready.indications.fuelL! - tick * 0.1 / 1200 } });
@@ -26,11 +29,9 @@ async function run() {
     }
     const idle = draws;
     renderer.show({ ...ready, controls: { ...ready.controls, throttle: 0.4 } });
-    await frame();
-    const moved = draws;
+    const moved = await waitForDraw(idle);
     canvas.style.width = "306px";
-    for (let i = 0; i < 5 && draws === moved; i++) await frame();
-    return { initial, idle, moved, resized: draws };
+    return { initial, idle, moved, resized: await waitForDraw(moved) };
   } finally {
     renderer.dispose();
   }

@@ -6,21 +6,23 @@ import { controlReadings, type SeatSnapshot } from "./seat";
 export const parts = [...instrumentLayout, ...stackLayout];
 export type Part = typeof parts[number];
 
-// Bounds in body axes include the full travel of each group. Inspection
-// changes the lens only. It does not make an obscured control operable.
+// Body bounds include the full travel of each group. The three optional
+// eye positions are the sight line checks in flight-deck.md. They are
+// independent of the control states. The nearest solid still wins.
 export const lowerControls = [
   { id: "wheel", label: "Yoke", center: [0.33, -0.28, 1.08], half: [0.083, 0.18, 0.18],
     rows: ["Yoke", "Transmit button"] },
   { id: "pedals", label: "Pedals", center: [0.55, -0.28, 0.66], half: [0.08, 0.164, 0.07],
-    rows: ["Rudder", "Toe brakes"] },
+    rows: ["Rudder", "Toe brakes"], leanEyeM: [0.09, -0.28, 1.70] },
   { id: "switches", label: "Switches and ignition", center: [0.525, -0.38, 0.99], half: [0.042, 0.149, 0.051],
-    rows: ["Switches", "Ignition"] },
+    rows: ["Switches", "Ignition"], leanEyeM: [0.06, -0.15, 1.64] },
   { id: "levers", label: "Engine, brake and flaps", center: [0.49, -0.03, 0.984], half: [0.06, 0.19, 0.053],
     rows: ["Parking brake", "Throttle", "Mixture", "Flap selector"] },
   { id: "pedestal", label: "Trim and fuel", center: [0.215, 0.04, 0.785], half: [0.091, 0.083, 0.099],
-    rows: ["Trim", "Fuel valve"] },
+    rows: ["Trim", "Fuel valve"], leanEyeM: [0.05, -0.15, 1.655] },
 ] as const satisfies readonly {
-  id: string; label: string; center: Body; half: Body; rows: readonly ReturnType<typeof controlReadings>[number][0][];
+  id: string; label: string; center: Body; half: Body; leanEyeM?: Body;
+  rows: readonly ReturnType<typeof controlReadings>[number][0][];
 }[];
 export type Target = Part | typeof lowerControls[number];
 

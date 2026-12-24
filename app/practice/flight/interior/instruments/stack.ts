@@ -77,7 +77,9 @@ export function createUnit(id: StackId, center: number, height: number) {
       if (id === "com1" || id === "com2") state.push(readInstrument("audio", p));
       if (id === "navigator") {
         const s = stack?.selector;
-        state.push(String(p.deviation === null), s ? s.fix + "/" + s.before + "/" + s.leg : "");
+        // readInstrument includes rounded range, bearing and the CDI flag.
+        // Movement of the physical needle alone never repaints this glass.
+        if (s && p.com.powered) state.push(s.fix + "/" + s.before + "/" + s.leg);
       }
       const key = state.join("/");
       if (key === previous) return;

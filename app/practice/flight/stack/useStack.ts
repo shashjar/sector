@@ -20,7 +20,7 @@ export type StackBinding = Readonly<{
   active: boolean;
   selected: ControlId | null;
   waiting: boolean;
-  wait: () => void;
+  wait: (value: boolean) => void;
   start: (event: ReactPointerEvent<Surface>, hit: StackContact, again: Recheck) => void;
   cancel: () => void;
   command: (action: InstrumentCommand) => void;
@@ -81,7 +81,8 @@ export function useStack(
     if (!send(action)) return;
     if (action.kind === "turn" || action.kind === "press") select(action.id);
     if (action.kind === "press" && !input?.signal.aborted) {
-      // A quick tap or an accessible activation still gets one painted frame.
+      // Request the same brief travel for a tap or accessible activation.
+      // A slow renderer can discard the pulse after the key is released.
       depress(action.id);
       pulse.current = requestAnimationFrame(() => {
         pulse.current = requestAnimationFrame(cancel);
@@ -142,7 +143,7 @@ export function useStack(
   return {
     paint: { positions: reading.positions, selector: reading.selector, avionics: reading.avionics, pressed },
     panel, selected, active: !!input && !input.signal.aborted, cancel, start, command,
-    waiting, wait: () => { if (!owner.current) warn(true); },
+    waiting, wait: value => { if (!owner.current) warn(value); },
     edit: edit ? id => { cancel(); edit(id); } : undefined,
   };
 }

@@ -2,9 +2,9 @@ import { startCom, type ComState } from "../com";
 import type { Point } from "../fixtures/localLesson";
 import { onAirspeedScale, type PanelReading } from "../interior/panel";
 import { readGauges, startupTicks, type FrozenGauge, type GaugeFrame, type Gauges } from "./gauges";
-import { deviation, type NavSignal } from "./guidance";
+import { guidance, segment, type NavSignal } from "./guidance";
 import {
-  changeStack, powerStack, selection, stackPositions, startStack, type InstrumentCommand, type Stack,
+  changeStack, localLeg, powerStack, selection, stackPositions, startStack, type InstrumentCommand, type Stack,
 } from "./stack";
 
 export { calibration, channels, type FrozenGauge } from "./gauges";
@@ -21,6 +21,7 @@ export type Indications = Readonly<{
   gauges: Gauges;
   stack: Stack;
   positionM: Point;
+  quarryPassed: boolean;
   signal: NavSignal | null;
 }>;
 const powered = (on: boolean, previous: number) => on ? Math.min(startupTicks, previous + 1) : 0;
@@ -40,8 +41,14 @@ function observe(frame: InstrumentFrame, stack: Stack, frozen: readonly FrozenGa
     || (systems.avionicsPowered && !systems.mainPowered)) throw new RangeError("Invalid instrument frame");
   const mainTicks = powered(systems.mainPowered, previous?.mainTicks ?? startupTicks);
   const avionicsTicks = powered(systems.avionicsPowered, previous?.avionicsTicks ?? startupTicks);
+  // Passage belongs to the one physical course, even if the same pair
+  // appears in several slots. A draft, a loaded route or a starting
+  // position beyond the fix alone cannot establish passage.
+  const quarryPassed = !!previous && (previous.quarryPassed || (
+    localLeg(stack.gps, stack.leg) && segment(previous.positionM) === "within" && segment(positionM) === "past"
+  ));
   return {
-    tick, mainTicks, avionicsTicks, positionM, signal: frame.navSignal ? { ...frame.navSignal } : null,
+    tick, mainTicks, avionicsTicks, positionM, quarryPassed, signal: frame.navSignal ? { ...frame.navSignal } : null,
     volts: systems.busV || null, warning: systems.mainPowered && systems.alternatorWarning === true,
     stack: powerStack(stack, avionicsTicks === startupTicks),
     gauges: readGauges(frame, mainTicks === startupTicks, frozen, previous?.gauges),
@@ -61,7 +68,10 @@ export function stepIndications(s: Indications, frame: InstrumentFrame, frozen: 
 
 export function changeInstruments(s: Indications, command: InstrumentCommand): Indications {
   const stack = changeStack(s.stack, command);
-  return stack === s.stack ? s : { ...s, stack };
+  // Unsupported, dark or draft-only ACT presses leave the stack unchanged.
+  if (stack === s.stack) return s;
+  const reactivate = command.kind === "press" && command.id === "navigator-act" && segment(s.positionM) === "within";
+  return { ...s, stack, quarryPassed: s.quarryPassed && !reactivate };
 }
 
 type Readings = Omit<PanelReading, "altitudeFtMsl"> & Readonly<{ altitudeFtMsl: number | null }>;
@@ -82,6 +92,7 @@ function required(value: number | null) {
 export function instrumentSeat(s: Indications): InstrumentSeat {
   const { stack, gauges: g } = s;
   const { com, nav, xpdr, source, leg, gps } = stack;
+  const gpsPassed = com.powered && s.quarryPassed && localLeg(gps, leg);
   return {
     main: status(s.mainTicks), avionics: status(s.avionicsTicks), positions: stackPositions(stack),
     pitotAvailable: g.airspeedKt.value !== null, selector: com.powered ? selection(stack) : null,
@@ -92,7 +103,7 @@ export function instrumentSeat(s: Indications): InstrumentSeat {
       compassMagDeg: required(g.compassMagDeg.value), turnRateDegPerSec: g.turnRateDegPerSec.value,
       ball: g.ball.value, rpm: required(g.rpm.value), oilPsi: required(g.oilPsi.value),
       fuelL: g.fuelL.value, flapsDeg: g.flapsDeg.value, volts: s.volts, alternatorWarning: s.warning,
-      com, nav, xpdr, source, deviation: deviation(stack, s.positionM, s.signal),
+      com, nav, xpdr, source, gpsPassed, ...guidance(stack, s.positionM, s.signal, gpsPassed),
       draft: com.powered ? gps.draft : darkRoute, loaded: com.powered ? gps.loaded : darkRoute, leg: com.powered ? leg : null,
     },
   };

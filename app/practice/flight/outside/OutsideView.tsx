@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { forward, type Look, type Pose } from "@/lib/practice/flight/projection";
 import type { Weather } from "@/lib/practice/flight/weather";
 import { direction, LookControls, useGaze } from "./controls";
-import { mountSeat, type SeatReading } from "./renderer";
+import { mountSeat, sameLens, type SeatReading } from "./renderer";
 
 type Snapshot = Readonly<{ pose: Pose; weather: Weather; review?: boolean }>;
 
@@ -15,10 +15,11 @@ export default function OutsideView({ pose, weather, review, signal }: Snapshot 
   const scene = useRef<ReturnType<typeof mountSeat> | null>(null);
   const [look, setLook] = useState<Look>(forward);
   const [zoom, magnify] = useState(false);
-  const [reading, setReading] = useState<SeatReading>({ text: "Preparing the view…", visible: false, review: false });
+  const [reading, setReading] = useState<SeatReading>({ look, magnification: 1, text: "Preparing the view…", visible: false, review: false });
   // Scanning again after review cannot reveal the previous frame's labels,
   // even for a single React render before the next animation frame.
-  const text = reading.review === !!review ? reading.text : "Updating view…";
+  const magnification = zoom ? 4 : 1;
+  const text = reading.review === !!review && sameLens(reading, { look, magnification }) ? reading.text : "Updating view…";
   const instructions = useId(), description = useId();
   function recenter() { setLook(forward); magnify(false); }
   const controls = { look, setLook, recenter };
@@ -26,14 +27,14 @@ export default function OutsideView({ pose, weather, review, signal }: Snapshot 
 
   useEffect(() => {
     const mounted = mountSeat(canvas.current!, reading => setReading(previous =>
-      previous.text === reading.text && previous.visible === reading.visible && previous.review === reading.review
+      previous.text === reading.text && previous.visible === reading.visible && previous.review === reading.review && sameLens(previous, reading)
         ? previous : reading));
     scene.current = mounted;
     return () => { mounted.dispose(); scene.current = null; };
   }, []);
   useEffect(() => {
-    scene.current?.show({ pose, look, magnification: zoom ? 4 : 1, weather, review });
-  }, [pose, look, zoom, weather, review]);
+    scene.current?.show({ pose, look, magnification, weather, review });
+  }, [pose, look, magnification, weather, review]);
 
   return (
     <section aria-label="Outside view" className="bg-bg text-text">

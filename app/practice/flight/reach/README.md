@@ -6,6 +6,8 @@
 
 Choose a group under the windshield to look closer. Fit frames all its travel. Detail magnifies from the same eye. The detents and strokes come from the [flight deck](../../../../docs/product/flight/flight-deck.md). Gestures starts off. Return restores the previous view. Move the eye with Seat, Shift and arrows, or Page Up and Page Down. Only the first solid under the cursor can move. A yoke shaft may hide the key even at full magnification.
 
+In **Switches**, **Pedals** or **Floor**, release your grip and choose **Lean** to change the sight line. Part of the key can still be hidden. Use the named control if the visible part is hard to reach. **Sit back** restores the exact angle and zoom you had before leaning. **Return** or Escape leaves inspection.
+
 | Reach | Input | Confirmation |
 | --- | --- | --- |
 | Electrical | Press and release on the same upper or lower face | Rocker angle and switch setting. Bus or display readiness is separate. |

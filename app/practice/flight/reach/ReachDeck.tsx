@@ -120,7 +120,7 @@ export function ReachDeck({ seat, settings, input, stack, initialLook, controlsB
   const reading = useId();
   const radios = useStack(stack, seat.indications, input);
   const [selected, select] = useState<Selection | null>(null);
-  const [message, setMessage] = useState<{ signal?: AbortSignal; text: string } | null>(null);
+  const [message, setMessage] = useState<{ signal?: AbortSignal; text: string; untilPaint?: boolean } | null>(null);
   const explain = (text: string) => setMessage(text ? { signal: input?.signal, text } : null);
   const notice = message?.signal === input?.signal ? message?.text : null;
   const [help, hints] = useState(false);
@@ -152,8 +152,15 @@ export function ReachDeck({ seat, settings, input, stack, initialLook, controlsB
     look: settings.look,
     stack: radios,
     close() { select(null); explain(""); },
+    clearNotice() { setMessage(null); },
+    settled() {
+      if (message?.untilPaint) setMessage(null);
+      if (radios?.waiting) radios.wait(false);
+    },
     start(event, hit, again) {
-      if (hit === "waiting") return explain("View changing. Try again when steady.");
+      if (hit === "waiting") return setMessage({
+        signal: input?.signal, text: "View changing. Try again when steady.", untilPaint: true,
+      });
       if (hit.control !== "fixed") {
         if (!canReach(hit.control)) return explain("This setting is fixed during this part of the flight.");
         choose(hit.control);

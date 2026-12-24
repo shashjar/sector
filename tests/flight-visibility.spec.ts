@@ -15,6 +15,13 @@ async function hidden(page: Page) {
   expect(await main.ariaSnapshot()).not.toMatch(denied);
 }
 
+async function mountSeat(page: Page) {
+  await mountFlight(page, fixture);
+  // First draw can compile shaders for up to six visible seconds.
+  // Require the actual 3D picture. A fallback must still fail this test.
+  await expect(page.locator("canvas")).toHaveCSS("opacity", "1", { timeout: 15_000 });
+}
+
 async function ready(page: Page) {
   await expect(view(page)).not.toContainText(/Updating view|Preparing view/);
   await expect(view(page)).not.toContainText("measurement unavailable");
@@ -22,10 +29,8 @@ async function ready(page: Page) {
 
 test("compare a call, sighting and late exit without revealing any unseen aircraft", async ({ page }) => {
   await page.setViewportSize({ width: 1380, height: 980 });
-  await mountFlight(page, fixture);
+  await mountSeat(page);
   const press = async (name: string) => button(page, name).press("Enter");
-  const canvas = page.locator("canvas");
-  await expect(canvas).toHaveCSS("opacity", "1");
   await expect(view(page)).toContainText("winged silhouette");
   await expect(page.getByText(/Skyhawk 347KT, crossing/)).toBeVisible();
   await hidden(page);
@@ -93,7 +98,7 @@ async function fits(page: Page) {
 
 test("a larger view cannot turn an earlier guess into a matching sighting", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
-  await mountFlight(page, fixture);
+  await mountSeat(page);
   const press = async (name: string) => button(page, name).press("Enter");
   for (const name of ["Downwind", "195.35 s", "Left", "16×"]) await press(name);
   await expect(view(page)).toContainText("indistinct mark");
@@ -115,7 +120,7 @@ test("a larger view cannot turn an earlier guess into a matching sighting", asyn
 
 test("a head adjustment changes the sightline, including after WebGL loss", async ({ page }) => {
   await page.setViewportSize({ width: 1380, height: 980 });
-  await mountFlight(page, fixture);
+  await mountSeat(page);
   const canvas = page.locator("canvas");
   await expect(view(page)).toContainText("winged silhouette");
   for (const name of ["Overflight", "278.85 s", "Low", "32×", "Seat"]) await button(page, name).press("Enter");
@@ -141,7 +146,7 @@ test.describe("phone", () => {
   test.use({ viewport: { width: 320, height: 680 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
 
   test("track a shape through a cockpit obstruction with accessible touch controls", async ({ page }) => {
-    await mountFlight(page, fixture);
+    await mountSeat(page);
     const tap = (name: string) => button(page, name).tap();
     await expect(view(page)).toContainText("winged silhouette");
     await fits(page);

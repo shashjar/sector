@@ -1,6 +1,7 @@
 import { Mesh, PerspectiveCamera, Scene, Vector2, WebGLRenderer } from "three";
 import { setCabinCamera, setCamera, viewport, type Look, type Pose, type Viewport } from "@/lib/practice/flight/projection";
 import { sightLimit, type Weather } from "@/lib/practice/flight/weather";
+import { presentation } from "./presentation";
 import { describe, firstSurface } from "./describe";
 import { createShell } from "./shell";
 import { createOutside } from "./world";
@@ -14,8 +15,36 @@ export type SeatFrame = Readonly<{
   focalPx?: number;
   /** Measure the view and occlusions without drawing a hidden canvas. */
   textOnly?: boolean;
+  /** Keep still instrument details sharp even on a slow renderer. */
+  pausedInspection?: boolean;
 }>;
-export type SeatReading = { text: string; visible: boolean; review: boolean };
+type SeatLens = Pick<SeatFrame, "look" | "focalPx" | "magnification">;
+export type SeatReading = SeatLens & { text: string; visible: boolean; review: boolean; issue?: string };
+
+// Report only the failed stage. Driver messages may contain graphics
+// configuration, shader source or other details unrelated to the lesson.
+const faults = {
+  browser: "WebGL 2 could not start.",
+  setup: "The scene could not be prepared.",
+  shader: "A graphics shader failed.",
+  allocation: "The graphics buffer could not be created.",
+  draw: "The scene could not be drawn.",
+  timeout: "The graphics driver took too long.",
+  sync: "The graphics driver did not confirm the image.",
+  display: "The image could not be displayed.",
+  context: "The browser lost its graphics context.",
+};
+type Fault = keyof typeof faults;
+export function sameLens(a: SeatLens, b: SeatLens) {
+  return a.look === b.look && a.focalPx === b.focalPx && a.magnification === b.magnification;
+}
+// A named view may recreate an identical look. Value equality can discard
+// a superseded draw, but never authorize a pick or a traffic observation.
+function sameView(a: SeatLens, b: SeatLens) {
+  return sameLens(a, b) || (a.focalPx === b.focalPx && a.magnification === b.magnification
+    && a.look.yawDeg === b.look.yawDeg && a.look.downDeg === b.look.downDeg
+    && a.look.eyeM.every((value, i) => value === b.look.eyeM[i]));
+}
 export type SeatOptics = Readonly<{
   camera: PerspectiveCamera; cabin: PerspectiveCamera; area: Viewport;
   interior: Scene; outside: ReturnType<typeof createOutside>;
@@ -27,7 +56,8 @@ export type SeatLayer<T> = { update(frame: T, optics: SeatOptics): void; dispose
 type Interior<T> = {
   update: (frame: T) => void;
   dispose: () => void;
-  sameHardware?: (next: T) => boolean;
+  sameHardware?: (a: T, b: T) => boolean;
+  sameValidity?: (a: T, b: T) => boolean;
   samePicture?: (next: T) => boolean;
 };
 
@@ -35,7 +65,7 @@ type Interior<T> = {
 // lens when resetting depth for nearby hardware, even during inspection.
 export function mountSeat<T extends SeatFrame = SeatFrame>(
   canvas: HTMLCanvasElement,
-  update: (reading: SeatReading) => void,
+  update: (reading: SeatReading, frame: T) => void,
   install?: (scene: Scene) => Interior<T>,
   layer?: SeatLayer<T>,
 ) {
@@ -44,16 +74,26 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
   const interior = new Scene().add(shell);
   let renderer: WebGLRenderer | undefined, outside: ReturnType<typeof createOutside> | undefined;
   let instruments: Interior<T> | undefined;
+  let display: ReturnType<typeof presentation> | undefined;
   let disabled = true, disposed = false, prepared = false;
+  let issue: string | undefined;
+  function disable(reason: Fault) {
+    disabled = true;
+    issue ??= faults[renderer?.getContext().isContextLost() ? "context" : reason];
+  }
   try {
-    const context = canvas.getContext("webgl2", { antialias: true, alpha: false });
+    const context = canvas.getContext("webgl2", { antialias: false, alpha: false });
     if (context) {
       renderer = new WebGLRenderer({ canvas, context });
       renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio));
       renderer.setClearColor(0x070a0e);
       renderer.autoClear = false;
-      renderer.debug.onShaderError = () => { throw new Error("Field shader unavailable"); };
-    }
+      display = presentation(renderer, context);
+      renderer.debug.onShaderError = () => {
+        disable("shader");
+        throw new Error("Field shader unavailable");
+      };
+    } else disable("browser");
     if (context || layer) {
       outside = createOutside();
       instruments = install?.(interior);
@@ -68,18 +108,35 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
     }
   } catch {
     // A missing drawing surface or failed driver still permits text steps.
-    disabled = true;
+    disable("setup");
   }
 
   let pending: number | undefined;
   let snapshot: T | undefined;
   let drawn: Viewport | undefined;
-  let lens: SeatFrame | undefined;
+  let lens: T | undefined, preparedFrame: T | undefined;
+  let inFlight = false, dirty = false, generation = 0;
+  function aligned(frame: T) {
+    return frame === preparedFrame || (preparedFrame && sameLens(frame, preparedFrame)
+      && instruments?.sameHardware?.(frame, preparedFrame));
+  }
+  // Camera and hardware readiness is independent of needle movement,
+  // command eligibility and whether this tick has a traffic observation.
+  function controlsAligned() {
+    return lens && snapshot && aligned(lens) && aligned(snapshot);
+  }
+  function syncBusy() {
+    if (!install) return;
+    const busy = disabled || !snapshot || snapshot.textOnly ? null : controlsAligned() ? "false" : "true";
+    if (canvas.ariaBusy !== busy) canvas.ariaBusy = busy;
+  }
   function render() {
     pending = undefined;
+    dirty = false;
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!snapshot || !w || !h) return;
-    const { pose, look, weather, review } = snapshot;
+    if (!snapshot || !w || !h || document.hidden) return;
+    const current = preparedFrame = snapshot;
+    const { pose, look, weather, review, focalPx, magnification } = current;
     const area = viewport(w, h);
     area.focal = snapshot.focalPx ?? area.focal * (snapshot.magnification ?? 1);
     setCamera(camera, pose, look, area);
@@ -94,17 +151,16 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
         interior.updateMatrixWorld();
         layer.update(snapshot, { camera, cabin, area, interior, outside });
       } catch {
-        disabled = true;
+        disable("setup");
       }
     }
-    if (snapshot.textOnly) drawn = lens = undefined;
-    if (visible && !snapshot.textOnly && !disabled && renderer && outside) {
+    const submitted = display;
+    const draw = visible && !current.textOnly && !disabled;
+    if (draw && renderer && submitted && outside) {
+      let stage: Fault = "allocation";
       try {
-        const ratio = renderer.getPixelRatio();
-        if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
-          renderer.setSize(w, h, false);
-        }
-        renderer.setViewport(area.left, area.top, area.width, area.height);
+        submitted.begin(w, h, area, current.pausedInspection);
+        stage = "draw";
         renderer.clear();
         if (daylight) {
           if (!layer) outside.update(weather);
@@ -113,34 +169,83 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
         }
         if (!layer) instruments?.update(snapshot);
         renderer.render(interior, cabin);
-        drawn = area;
-        lens = snapshot;
       } catch {
-        disabled = true;
+        disable(stage);
       }
     }
     const text = daylight ? describe(weather, area, camera, cabin, interior, !!review)
       : reason === "unsupported" ? "This view requires daylight." : "No outside view in these conditions.";
-    update({ text: (disabled ? "3D view unavailable. " : "") + text, visible: visible && !disabled, review: !!review });
+    const reading = { look, focalPx, magnification, text: (disabled ? "3D view unavailable. " : "") + text,
+      visible: visible && !disabled, review: !!review, issue };
+    if (!draw || !submitted || disabled) {
+      drawn = lens = undefined;
+      syncBusy();
+      update(reading, current);
+      return;
+    }
+    const version = generation;
+    inFlight = true;
+    try {
+      submitted.submit(() => {
+        if (disposed || disabled) return;
+        inFlight = false;
+        // Discard a glance or control excursion already reversed on the
+        // displayed picture. A sustained pan or yoke movement still draws.
+        const hardware = instruments?.sameHardware;
+        const returned = snapshot && lens && sameView(lens, snapshot)
+          && (!sameView(current, snapshot) || (hardware && !hardware(current, snapshot) && hardware(lens, snapshot)));
+        // Even the first draw can lose power or guidance before its fence
+        // signals. Discard it and queue the latest sample as usual.
+        const expired = snapshot && instruments?.sameValidity?.(current, snapshot) === false;
+        if (!returned && !expired && !document.hidden && generation === version
+          && canvas.clientWidth === w && canvas.clientHeight === h) {
+          try {
+            submitted.present(w, h);
+          } catch {
+            lost("display");
+            return;
+          }
+          drawn = area;
+          lens = current;
+          syncBusy();
+          update(reading, current);
+        } else dirty = true;
+        if (dirty) schedule();
+      }, lost);
+    } catch {
+      lost("sync");
+    }
   }
 
   function schedule() {
-    if (!disposed && pending === undefined) pending = requestAnimationFrame(render);
+    dirty = true;
+    if (!disposed && !inFlight && pending === undefined && !document.hidden) pending = requestAnimationFrame(render);
   }
-  function lost() {
-    disabled = true;
+  function invalidate() {
+    generation++;
+    drawn = lens = undefined;
+    syncBusy();
     schedule();
   }
-  const observer = new ResizeObserver(schedule);
+  function lost(reason: Fault) {
+    disable(reason);
+    inFlight = false;
+    display?.cancel();
+    invalidate();
+  }
+  const observer = new ResizeObserver(invalidate);
   observer.observe(canvas);
-  canvas.addEventListener("webglcontextlost", lost);
+  // A background tab can finish an old fence, or suspend polling entirely.
+  // Keep the one outstanding draw bounded. Resume with a fresh picture.
+  document.addEventListener("visibilitychange", invalidate);
+  const contextLost = () => lost("context");
+  canvas.addEventListener("webglcontextlost", contextLost);
   function surface(clientX: number, clientY: number) {
-    if (!drawn || disabled || snapshot?.textOnly || !instruments) return "waiting" as const;
-    // A pending needle refresh alone cannot move a switch under the pilot's
-    // hand. A changed lens, moving hardware or a resize invalidates the pick.
-    if (pending !== undefined && (!snapshot || lens?.look !== snapshot.look
-      || lens.focalPx !== snapshot.focalPx || lens.magnification !== snapshot.magnification
-      || !instruments.sameHardware?.(snapshot))) return "waiting" as const;
+    if (!drawn || !lens || !snapshot || disabled || snapshot.textOnly || !instruments || document.hidden || !canvas.isConnected
+      || renderer?.getContext().isContextLost()) return "waiting" as const;
+    // The displayed frame, prepared hardware and newest input must all
+    // agree. Needles can be in motion without relocating a switch.
+    if (!controlsAligned()) return "waiting" as const;
     const rect = canvas.getBoundingClientRect();
     if (canvas.clientWidth !== drawn.width + 2 * drawn.left || canvas.clientHeight !== drawn.height + 2 * drawn.top) {
       return "waiting" as const;
@@ -158,11 +263,16 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
       snapshot = frame;
       // Keep the latest snapshot even when idle. A resize still draws it,
       // and a pending update that changes back must not show an older pose.
-      if (layer || modeChanged || !instruments?.samePicture?.(frame)) schedule();
+      if (modeChanged) invalidate();
+      else {
+        syncBusy();
+        if (layer || !instruments?.samePicture?.(frame)) schedule();
+      }
     },
     surface,
     displaying(frame: T) {
-      return !disposed && !disabled && !frame.textOnly && frame === lens && !renderer?.getContext().isContextLost();
+      return !disposed && !disabled && !document.hidden && canvas.isConnected
+        && !frame.textOnly && frame === lens && !renderer?.getContext().isContextLost();
     },
     pick(clientX: number, clientY: number) {
       const found = surface(clientX, clientY);
@@ -172,15 +282,18 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
       if (disposed) return;
       disabled = disposed = true;
       snapshot = undefined;
-      lens = undefined;
+      lens = preparedFrame = undefined;
+      syncBusy();
       if (pending !== undefined) cancelAnimationFrame(pending);
-      canvas.removeEventListener("webglcontextlost", lost);
+      document.removeEventListener("visibilitychange", invalidate);
+      canvas.removeEventListener("webglcontextlost", contextLost);
       observer.disconnect();
       shell.geometry.dispose();
       shell.material.dispose();
       layer?.dispose();
       instruments?.dispose();
       outside?.dispose();
+      display?.dispose();
       renderer?.dispose();
       // React can run a fresh effect against the same mounted canvas.
       if (renderer && !canvas.isConnected && !renderer.getContext().isContextLost()) renderer.forceContextLoss();

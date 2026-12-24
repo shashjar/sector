@@ -15,6 +15,8 @@ export type Reach = {
   look: number;
   stack?: StackBinding;
   close: () => void;
+  clearNotice: () => void;
+  settled: () => void;
   start: (event: CanvasEvent, hit: Contact | "waiting", again: (x: number, y: number) => Contact | null) => void;
   dock: (view: Focus, tools?: ReactNode) => ReactNode;
   fallback: ReactNode;
@@ -56,16 +58,19 @@ export function useSurface(
     head.current = null;
     gaze.onPointerCancel();
   }
-  if (!reach) return gaze;
+  function captured() {
+    return head.current !== null || hands.current.size > 0;
+  }
   return {
     ...gaze,
+    captured,
     onPointerDown(event: CanvasEvent) {
       if (head.current !== null || event.button !== 0 || event.defaultPrevented || event.metaKey
         || event.ctrlKey || event.altKey || signal?.aborted) return;
-      const hit = contactAt(event.clientX, event.clientY);
-      if (hit) {
+      const hit = reach && contactAt(event.clientX, event.clientY);
+      if (reach && hit) {
         if (unit && hit === "waiting") {
-          reach.stack?.wait();
+          reach.stack?.wait(true);
         } else if (hit !== "waiting" && "kind" in hit) {
           reach.stack?.start(event, hit, (x, y) => {
             const current = contactAt(x, y);
@@ -94,7 +99,7 @@ export function useSurface(
     onPointerCancel: release,
     onLostPointerCapture: release,
     onBlur() {
-      reach.stack?.cancel();
+      reach?.stack?.cancel();
       head.current = null;
       gaze.onBlur();
     },

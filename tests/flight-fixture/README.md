@@ -153,6 +153,8 @@ The [browser checks](../flight-complete.spec.ts) exercise the seated return and 
 
 ## Prepare the arrival in cruise
 
+To check the navigator independently, enter the first **Arrival prep** flight and resume. In **Radios → Route** add DAM, increase Fix once and add QUARRY. Load, activate and select GPS with **Source**. At 40 simulated seconds the airplane going north remains 5.10 NM from the quarry, bearing 075°M. Cross-check the 90% right deviation against [the authored leg](../../lib/practice/flight/indications/README.md#read-the-navigator-during-cruise). Bearing to the fix and deviation from the course answer different questions. Loading another draft, passing the endpoint or operating a dark unit must never invent active guidance.
+
 Choose **Arrival prep**. Start level over the dam with a tentative plan for Runway 27. Look up the channels under **Field**. Keep flying and decide when you can spare attention for the report. The cockpit, radios and written notes share the same clock. Typing pauses it. The last complete line you received and the words you wrote can differ.
 
 1. In the two-receiver setup, keep MIC 1 on the working channel (122.450 MHz). Set 119.850 on COM 1 standby. Raise COM 2 standby one fine step to 124.600, transfer and select MON 2. Reception begins 11 seconds into this fixture. A line already in progress may be incomplete.
@@ -248,6 +250,8 @@ All meshes, scale markings, placards and synthetic examples are authored in this
 
 ### Reach for a control
 
+In Switches, Pedals or Floor, try **Lean** with both hands clear. Inspect the same part from the shifted eye point, then **Sit back**. Check that the original camera distance, seat offsets and detail return. A moving picture cannot accept a press aimed at the old position. Escape, changing the seat or a pause during the move must leave a defined view. If a part is still blocked, use its named control. Compare the [physical inspection cases](../flight-reach.spec.ts).
+
 The [stationary bench](reach.tsx) connects the same seated view to [physical gestures and keyboard controls](../../app/practice/flight/reach/README.md). Run `npm run test:browser -- tests/flight-reach.spec.ts --workers=1` with a local build.
 
 1. Choose **Cold**, enter and resume. Inspect **Switches**. Try pressing the upper face of a rocker, then its neighbor. Compare the selected position and bus state separately.
@@ -263,6 +267,10 @@ Run `npm run test:browser -- tests/flight-instruments.spec.ts` for the [instrume
 On a fresh mount, open **NAV** and transfer 111.500 MHz. Compare the needle before and after selecting GPS. Add DAM and QUARRY to the draft. Check the difference between **Load** and **Activate**. The [bench notes](../../lib/practice/flight/indications/README.md) explain the synthetic signal, single course and power limits. The needle supplies no real guidance.
 
 ### Measurement limits
+
+**Seated presentation.** The [renderer](../../app/practice/flight/outside/renderer.ts) submits the scene offscreen and polls a fence without blocking. It offers one completed picture at a time. After a slow draw it can reduce multisampling while preserving the image size. Paused inspections retain full detail. A late frame with a different camera or physical control position cannot authorize a reach. The graphics timeout allows six visible seconds for first use and 2.5 s thereafter, independently of the 250 ms flight-clock pause. Losing the display still leaves a text view. Check [slow and failed draws](../../app/practice/flight/outside/presentation.test.ts), [stale picks](../../app/practice/flight/outside/renderer.test.ts) and [traffic visibility](../flight-visibility.spec.ts) together.
+
+**Earlier synchronous baseline.** The measurements below predate the separate presentation pass. They do not describe present-day display latency.
 
 Alternate **Approach** and **Bank** for four warmups then 20 samples per size at pixel ratio 1. Count draw calls and triangles in the shared outside and cabin passes. Time the rendering callback, then run separately with a one-pixel WebGL readback at the end of each draw. The latter forces completion and stalls the pipeline. Values vary with system load.
 

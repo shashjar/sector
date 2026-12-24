@@ -2,6 +2,7 @@
 // Centers are at the opening, before recess or projection toward the pilot.
 import { comIds, freshPanel, mhz, type Radio, type Transponder } from "../../avionics";
 import { changeCom, routeCom, startCom, type ComState } from "../com";
+import { localLeg } from "../indications/stack";
 
 export const panelY = (u: number) => (u - 1.10) * Math.sqrt(1.04);
 
@@ -62,6 +63,9 @@ export type PanelReading = Readonly<{
   xpdr: Readonly<Transponder>;
   source: "GPS" | "NAV";
   deviation: number | null; // −1 left … +1 right, null flags invalid guidance
+  gpsDistanceNm: number | null;
+  gpsBearingMagDeg: number | null;
+  gpsPassed: boolean;
   draft: readonly string[];
   loaded: readonly string[];
   leg: number | null;
@@ -90,6 +94,7 @@ export function panelSample(preset: "cold" | "ready" | "cruise" | "approach"): P
     // Selector position only. There is no encoder or surveillance service here.
     xpdr: parked ? freshPanel().xpdr : { ...freshPanel().xpdr, mode: "ALT" },
     source: "NAV", deviation: null, draft: [], loaded: [], leg: null,
+    gpsDistanceNm: null, gpsBearingMagDeg: null, gpsPassed: false,
   };
 }
 
@@ -107,6 +112,31 @@ const side = (value: number) => value < 0 ? "left" : "right";
 const line = ({ active, standby }: Readonly<Radio>) =>
   mhz(active) + " active, " + standby + " standby MHz";
 
+// Share the actual digits across glass, text and dock. The course remains
+// valid to the end plane, so never round a positive distance to zero.
+export function gpsFix(p: Pick<PanelReading, "com" | "source" | "gpsPassed" | "loaded" | "leg" | "deviation"
+  | "gpsDistanceNm" | "gpsBearingMagDeg">) {
+  const { gpsDistanceNm: nm, gpsBearingMagDeg: bearing, leg } = p;
+  if (!p.com.powered || p.source !== "GPS" || p.gpsPassed || leg === null || !localLeg(p, leg)
+    || p.deviation === null || nm === null || !(nm > 0 && Number.isFinite(nm))
+    || bearing === null || !(bearing >= 0 && bearing < 360)) return null;
+  return {
+    to: p.loaded[leg + 1], distance: (nm < 0.01 ? "<0.01" : nm.toFixed(2)) + " NM",
+    bearing: String(Math.round(bearing) % 360).padStart(3, "0") + "°",
+  };
+}
+
+/** Announce transitions separately from constantly changing numbers. */
+export function navigationStatus(p: PanelReading) {
+  if (!p.com.powered) return "CDI · Dark";
+  return "CDI · " + p.source + (p.deviation === null ? " · Flagged · No guidance" : " · Valid");
+}
+
+export function needleText(value: number) {
+  if (!value) return "centered";
+  return (Math.round(100 * Math.abs(value)) || "<1") + "% " + side(value);
+}
+
 export function readInstrument(id: InstrumentId | StackId, p: PanelReading): string {
   switch (id) {
     case "airspeed": return onAirspeedScale(p.airspeedKt) ? reading(p.airspeedKt, "kt") : "Off scale";
@@ -122,8 +152,8 @@ export function readInstrument(id: InstrumentId | StackId, p: PanelReading): str
     case "heading": return azimuth(p.headingMagDeg);
     case "vertical": return Math.abs(p.verticalFpm) > 2000 ? "Off scale" : reading(p.verticalFpm, "ft/min");
     case "compass": return azimuth(p.compassMagDeg);
-    case "cdi": return !p.com.powered ? "Flagged · no guidance" : p.source + " · " + (p.deviation === null
-      ? "invalid" : p.deviation === 0 ? "centered" : Math.round(100 * Math.abs(p.deviation)) + "% " + side(p.deviation));
+    case "cdi": return !p.com.powered ? "Flagged · no guidance" : p.source + " · " +
+      (p.deviation === null ? "invalid" : needleText(p.deviation));
     case "rpm": return reading(p.rpm, "rpm");
     case "oil": return reading(p.oilPsi, "psi");
     case "fuel": return reading(p.fuelL, "L");
@@ -140,10 +170,17 @@ export function readInstrument(id: InstrumentId | StackId, p: PanelReading): str
     }
     case "com1": return !p.com.powered ? "Dark" : "COM 1 " + line(p.com.radio[1]) + " · NAV " + line(p.nav);
     case "com2": return !p.com.powered ? "Dark" : line(p.com.radio[2]);
-    case "navigator": return !p.com.powered ? "Dark" : [
-      p.source, "Draft " + (p.draft.join(" → ") || "empty"), "Loaded " + (p.loaded.join(" → ") || "empty"),
-      p.leg === null ? "No active leg" : "Leg " + (p.leg + 1),
-    ].join(" · ");
+    case "navigator": {
+      if (!p.com.powered) return "Dark";
+      const fix = gpsFix(p);
+      return [
+        navigationStatus(p),
+        p.leg === null ? "No active leg" : (p.gpsPassed ? "Ended" : "Active") + " leg " + (p.leg + 1)
+          + " · " + p.loaded.slice(p.leg, p.leg + 2).join(" → "),
+        ...(fix ? [fix.distance + " to " + fix.to, "Bearing " + fix.bearing + " magnetic"] : []),
+        "Draft " + (p.draft.join(" → ") || "empty"), "Loaded " + (p.loaded.join(" → ") || "empty"),
+      ].join(" · ");
+    }
     case "transponder": return p.xpdr.mode + " · " + (!p.com.powered ? "Dark"
       : p.xpdr.code + (p.xpdr.pending ? " · entry " + p.xpdr.pending : ""));
   }

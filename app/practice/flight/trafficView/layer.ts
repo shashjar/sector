@@ -66,12 +66,13 @@ export function trafficLayer(record: (frame: TrafficFrame, scan: Scan | null, pi
 // previous camera's observations into a frame still waiting for the renderer.
 export function mountTraffic(canvas: HTMLCanvasElement, read: (frame: TrafficFrame, next: TrafficReading) => void) {
   let sample: Scan | null = null;
-  let drawn: TrafficFrame | undefined, pending: TrafficFrame | undefined;
+  let measured: TrafficFrame | undefined, drawn: TrafficFrame | undefined, pending: TrafficFrame | undefined;
   let width = 0, height = 0;
   let points: readonly Vector2[] = [];
   const layer = trafficLayer((frame, next, pixels) => {
     points = pixels;
-    drawn = frame;
+    measured = frame;
+    drawn = undefined;
     sample = next;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
@@ -79,8 +80,11 @@ export function mountTraffic(canvas: HTMLCanvasElement, read: (frame: TrafficFra
   function evidence(frame: TrafficFrame) {
     return pending === frame && drawn === frame && width === canvas.clientWidth && height === canvas.clientHeight ? sample : null;
   }
-  const seat = mountSeat<TrafficFrame>(canvas, next => {
-    if (pending) read(pending, { ...next, cues: visualCues(evidence(pending)) });
+  const seat = mountSeat<TrafficFrame>(canvas, (next, frame) => {
+    // Measuring a new view can precede presentation. Pair the observation
+    // with the picture actually shown, never a newer request in the queue.
+    drawn = frame === measured ? frame : undefined;
+    read(frame, { ...next, cues: drawn ? visualCues(sample) : null });
   }, installCabin, layer);
   return {
     ...seat,
@@ -97,7 +101,7 @@ export function mountTraffic(canvas: HTMLCanvasElement, read: (frame: TrafficFra
       return reading?.pair.some(item => item.limit === "shape") && inView(canvas, points) ? reading : null;
     },
     dispose() {
-      pending = drawn = undefined;
+      pending = drawn = measured = undefined;
       sample = null;
       seat.dispose();
     },

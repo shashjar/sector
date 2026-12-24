@@ -123,6 +123,39 @@ describe("the stack as seen from the left seat", () => {
     expect(seen.sort()).toEqual(Object.keys(stackControls).sort());
   });
 
+  it("repaints the navigator only when its displayed digits or state change", () => {
+    const { labels, units } = build();
+    const { update } = units.find(u => u.part.id === "navigator")!;
+    const route = ["DAM", "QUARRY"];
+    const sample = {
+      ...p, source: "GPS" as const, loaded: route, draft: route, leg: 0, deviation: 0,
+      gpsDistanceNm: 2.69258, gpsBearingMagDeg: 65.19859,
+    };
+    update(sample, paint);
+    expect(labels).toEqual(expect.arrayContaining(["DAM → QUARRY", "2.69 NM", "BRG", "065°M"]));
+    labels.length = 0;
+    update({ ...sample, gpsDistanceNm: 2.691, gpsBearingMagDeg: 65.1, deviation: .02 }, paint);
+    expect(labels).toEqual([]);
+    const nearer = { ...sample, gpsDistanceNm: 2.682 };
+    update(nearer, paint);
+    expect(labels).toContain("2.68 NM");
+    labels.length = 0;
+    update({ ...nearer, gpsBearingMagDeg: 64.4 }, paint);
+    expect(labels).toContain("064°M");
+    labels.length = 0;
+    update({ ...sample, gpsPassed: true, deviation: null, gpsBearingMagDeg: null, gpsDistanceNm: null }, paint);
+    expect(labels).toContain("END 1");
+    expect(labels).toContain("LEG END    FLAG");
+    expect(labels).not.toContain("BRG");
+    labels.length = 0;
+    update({ ...sample, gpsPassed: true, source: "NAV" }, paint);
+    expect(labels).toEqual(expect.arrayContaining(["END 1", "NAV"]));
+    expect(labels.join(" ")).not.toMatch(/ACT 1|FLAG|BRG/);
+    labels.length = 0;
+    update({ ...sample, com: panelSample("cold").com }, paint);
+    expect(labels.join(" ")).not.toMatch(/DAM|QUARRY|BRG|GPS|NM|°M/);
+  });
+
   it("updates a fix and flag even with unchanged route text and no change to the selection lamps", () => {
     const { labels, units } = build();
     const { update } = units.find(u => u.part.id === "navigator")!;

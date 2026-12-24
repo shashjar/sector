@@ -25,7 +25,8 @@ afterAll(() => {
 
 const lean: Body = [0.06, -0.15, 1.64];
 const pedals: Body = [0.09, -0.28, 1.70];
-function pick(id: Hardware, where: Local, eye = scan.eyeM, controls = ready, phone = false) {
+function pick(id: Hardware, where: Local, eye = scan.eyeM, controls = ready, phone = false,
+  frame?: typeof lowerControls[number]) {
   hardware.update(controls);
   scene.updateMatrixWorld(true);
   const area = phone ? viewport(296, 408) : viewport(960, 600);
@@ -33,11 +34,13 @@ function pick(id: Hardware, where: Local, eye = scan.eyeM, controls = ready, pho
   const part = hardware.group.children.flatMap(item => [item, ...item.children])
     .find(item => item.userData.control === id)!;
   const target = part.localToWorld(new Vector3(...where));
-  const lens = inspection(lowerControls[2], eye, area);
+  const lens = inspection(frame ?? lowerControls[2], eye, area);
+  if (frame) area.focal = lens.focalPx;
   setCabinCamera(camera, lens.look, area);
-  // Aim a ray directly at the real solid to test occlusion independently
-  // of its reachability in a particular crop.
+  // Unframed checks aim a ray directly at the real solid. A named
+  // inspection must also put that ray inside the presented image.
   const ndc = target.project(camera);
+  if (frame) expect(Math.max(Math.abs(ndc.x), Math.abs(ndc.y), Math.abs(ndc.z))).toBeLessThan(1);
   const hit = firstSurface(camera, scene, new Vector2(ndc.x, ndc.y));
   if (!hit) throw new Error("Missing solid " + id);
   return contact(hit, camera, area, { x: 33, y: 85 })!;
@@ -50,6 +53,33 @@ function drag(hit: Contact, c = ready, canStart = true) {
 }
 
 describe("Reaching the first visible surface", () => {
+  it.each([false, true])("leans around hardware without removing it, phone %s", phone => {
+    const [, feet, switches, , floor] = lowerControls;
+    const cold = sample("Cold").controls;
+    expect(switches.leanEyeM).toEqual(lean);
+    expect(feet.leanEyeM).toEqual(pedals);
+    expect(floor.leanEyeM).toEqual([0.05, -0.15, 1.655]);
+    const key = (y: number, eye: Body) => pick("ignition", [0, y, 0.028], eye, cold, phone, switches);
+    expect(key(-0.008, scan.eyeM).control).toBe("fixed");
+    expect(key(-0.008, switches.leanEyeM).control).toBe("ignition");
+    // The shaft still masks the far end of the angled key.
+    expect(key(0.011, switches.leanEyeM).control).toBe("fixed");
+    for (const id of ["leftPedal", "rightPedal"] as const) {
+      expect(pick(id, [0, 0, 0.01], scan.eyeM, cold, phone, feet).control).toBe("yoke");
+      for (const y of [0, 0.04]) {
+        expect(pick(id, [0, y, 0.01], feet.leanEyeM, cold, phone, feet).control).toBe(id);
+      }
+    }
+    // At full push the ray meets the bar 73 mm left and 73 mm below
+    // its pivot. Turning the wheel left 45° masks the pedal again.
+    const moved = { ...cold, pitch: -1, roll: -0.5 };
+    expect(pick("leftPedal", [0, 0, 0.01], feet.leanEyeM, moved, phone, feet).control).toBe("yoke");
+    const valve = (eye: Body, fuelValve: boolean) =>
+      pick("fuelValve", [0, 0.009, -0.015], eye, { ...cold, fuelValve }, phone, floor);
+    expect(valve(scan.eyeM, false).control).toBe("trim");
+    for (const open of [false, true]) expect(valve(floor.leanEyeM, open).control).toBe("fuelValve");
+  });
+
   it("blocks the ignition center behind the shaft, but permits a lean", () => {
     const hidden = pick("ignition", [0, 0, 0]);
     expect(hidden.control).toBe("fixed");

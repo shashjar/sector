@@ -81,9 +81,29 @@ describe("Trainer A seated panel", () => {
     expect(readInstrument("com2", approach)).toBe("119.850 active, 124.600 standby MHz");
   });
 
+  it("reads the visible fix while excluding stale values on a dark or unsupported source", () => {
+    const gps = {
+      ...approach, source: "GPS" as const, leg: 0, loaded: ["DAM", "QUARRY"], draft: ["BRIDGE"],
+      gpsDistanceNm: 2.54951, gpsBearingMagDeg: 75.69, deviation: .46424,
+    };
+    expect(readInstrument("navigator", gps)).toBe(
+      "CDI · GPS · Valid · Active leg 1 · DAM → QUARRY · 2.55 NM to QUARRY · Bearing 076° magnetic · Draft BRIDGE · Loaded DAM → QUARRY");
+    expect(readInstrument("cdi", gps)).toBe("GPS · 46% right");
+    const ended = { ...gps, gpsPassed: true, deviation: null };
+    expect(readInstrument("navigator", ended)).toContain("No guidance · Ended leg 1 · DAM → QUARRY");
+    expect(readInstrument("navigator", { ...ended, source: "NAV", deviation: 0 }))
+      .toContain("CDI · NAV · Valid · Ended leg 1 · DAM → QUARRY");
+    for (const change of [
+      { source: "NAV" as const }, { loaded: ["DAM", "BRIDGE"] }, { leg: null },
+      { gpsPassed: true, deviation: null }, { deviation: null }, { gpsDistanceNm: 0 },
+      { gpsDistanceNm: Infinity }, { gpsBearingMagDeg: NaN }, { com: panelSample("cold").com },
+    ]) expect(readInstrument("navigator", { ...gps, ...change })).not.toMatch(/NM|Bearing/);
+  });
+
   it("displays only supplied navigation, pending digits and committed code", () => {
     const route = { ...approach, draft: ["A", "C"], loaded: ["A", "B"], leg: 0, source: "GPS" as const };
-    expect(readInstrument("navigator", route)).toBe("GPS · Draft A → C · Loaded A → B · Leg 1");
+    expect(readInstrument("navigator", route)).toBe(
+      "CDI · GPS · Flagged · No guidance · Active leg 1 · A → B · Draft A → C · Loaded A → B");
     expect(readInstrument("cdi", route)).toBe("GPS · invalid");
     expect(readInstrument("cdi", { ...route, deviation: -0.25 })).toBe("GPS · 25% left");
     expect(readInstrument("cdi", { ...route, deviation: 0 })).toBe("GPS · centered");

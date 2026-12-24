@@ -1,0 +1,158 @@
+import { Group } from "three";
+import { afterEach, expect, it, vi } from "vitest";
+import { changeCom } from "@/lib/practice/flight/com";
+import { scan } from "@/lib/practice/flight/projection";
+import type { PanelReading } from "@/lib/practice/flight/interior/panel";
+import { sample } from "@/tests/flight-fixture/interior/bench";
+import { installCabin, type DeckFrame } from "../interior/assembly";
+import { mountSeat } from "./renderer";
+
+// Keep the real seat scheduler and cabin comparisons. No DOM or GPU is
+// required to delay a completed draw until the next display opportunity.
+vi.mock("three", async importOriginal => ({
+  ...await importOriginal<typeof import("three")>(),
+  WebGLRenderer: class {
+    debug = {};
+    getContext() { return { isContextLost: () => false }; }
+    setPixelRatio() {}
+    setClearColor() {}
+    clear() {}
+    clearDepth() {}
+    render() {}
+    dispose() {}
+  },
+}));
+function part() { return { group: new Group(), panel: new Group(), update() {}, dispose() {} }; }
+vi.mock("../interior/enclosure", () => ({ createEnclosure: part }));
+vi.mock("../interior/hardware", () => ({ createHardware: part }));
+vi.mock("../interior/instruments", () => ({ createInstruments: part }));
+vi.mock("./world", () => ({ createOutside: part }));
+const present = vi.hoisted(() => vi.fn());
+vi.mock("./presentation", () => ({
+  presentation: () => ({
+    begin() {}, submit(done: () => void) { requestAnimationFrame(done); }, present, dispose() {},
+  }),
+}));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  present.mockClear();
+});
+
+function seat() {
+  const queue: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => queue.push(fn));
+  vi.stubGlobal("cancelAnimationFrame", () => queue.shift());
+  vi.stubGlobal("window", { devicePixelRatio: 1 });
+  vi.stubGlobal("document", new EventTarget());
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  const canvas = Object.assign(new EventTarget(), {
+    isConnected: true, clientWidth: 360, clientHeight: 240, getContext: () => ({}),
+  }) as unknown as HTMLCanvasElement;
+  const shown: DeckFrame[] = [];
+  const renderer = mountSeat<DeckFrame>(canvas, (reading, frame) => {
+    expect(reading.visible, reading.issue).toBe(true);
+    shown.push(frame);
+  }, installCabin);
+  const step = () => {
+    expect(queue).toHaveLength(1);
+    queue.shift()!(0);
+  };
+  return { renderer, queue, shown, step };
+}
+
+const cruise = sample("Cruise");
+const valid: PanelReading = {
+  ...cruise.indications, source: "GPS", loaded: ["DAM", "QUARRY"], leg: 0, deviation: 0,
+};
+const frame = (tick: number, patch: Partial<PanelReading> = {}): DeckFrame => ({
+  ...cruise, tick, look: scan, indications: { ...valid, ...patch },
+});
+
+it("discards pending guidance that expired before the first image and recovers at idle", () => {
+  const { renderer, queue, shown, step } = seat();
+  try {
+    const pending = frame(1), flagged = frame(2, { deviation: null });
+    renderer.show(pending);
+    step();
+    renderer.show(flagged);
+    step();
+    expect(present).not.toHaveBeenCalled();
+    expect(shown).toEqual([]);
+    expect(renderer.displaying(pending)).toBe(false);
+    step();
+    step();
+    expect(shown).toEqual([flagged]);
+    expect(renderer.displaying(flagged)).toBe(true);
+    renderer.show({ ...flagged, tick: 3 });
+    expect(queue).toHaveLength(0);
+  } finally {
+    renderer.dispose();
+  }
+});
+
+it("skips a submitted picture when power, a flag, radio routing, source or active leg changes", () => {
+  const { renderer, shown, step } = seat();
+  try {
+    let tick = 0;
+    renderer.show(frame(tick++));
+    step();
+    step();
+    const changes: Partial<PanelReading>[] = [
+      { com: changeCom(valid.com, { kind: "power", powered: false }) },
+      { com: changeCom(valid.com, { kind: "transfer", com: 1 }) },
+      { com: changeCom(valid.com, { kind: "mic", com: 2 }) },
+      { com: changeCom(valid.com, { kind: "monitor", com: 2, on: true }) },
+      { com: changeCom(valid.com, { kind: "receiver", com: 1, available: false }) },
+      { com: changeCom(valid.com, { kind: "volume", volume: 0 }) },
+      { nav: { active: 111500, standby: "113.200" } },
+      { volts: null }, { alternatorWarning: true },
+      { headingMagDeg: null }, { airspeedKt: null }, { verticalFpm: -2001 },
+      { source: "NAV" }, { gpsPassed: true }, { leg: null }, { loaded: ["BRIDGE", "QUARRY"] },
+      { loaded: ["DAM", "QUARRY", "DAM", "QUARRY"], leg: 2 },
+    ];
+    for (const change of changes) {
+      const pending = frame(tick++, { headingMagDeg: 90 });
+      renderer.show(pending);
+      step();
+      const latest = frame(tick++, change);
+      renderer.show(latest);
+      step();
+      expect(renderer.displaying(pending), JSON.stringify(change)).toBe(false);
+      step();
+      step();
+      expect(shown.at(-1)).toBe(latest);
+    }
+    expect(present).toHaveBeenCalledTimes(1 + changes.length);
+  } finally {
+    renderer.dispose();
+  }
+});
+
+it("still presents moving needles, volume and standby tuning with a newer flight sample queued", () => {
+  const { renderer, queue, step } = seat();
+  try {
+    let pending = frame(0);
+    renderer.show(pending);
+    for (let tick = 1; tick <= 10; tick++) {
+      step();
+      const tuning = changeCom(pending.indications.com, { kind: "tune", com: 1, dial: "kHz", direction: 1 });
+      const newer = frame(tick, {
+        headingMagDeg: tick, verticalFpm: -200 * tick, deviation: tick / 10,
+        gpsDistanceNm: 6 - tick * 0.01, gpsBearingMagDeg: 65 + tick,
+        loaded: [...valid.loaded], rpm: 1700 + tick,
+        com: changeCom(tuning, { kind: "volume", volume: 50 + tick }),
+      });
+      renderer.show(newer);
+      step();
+      expect(renderer.displaying(pending)).toBe(true);
+      pending = newer;
+    }
+    step();
+    step();
+    expect(renderer.displaying(pending)).toBe(true);
+    expect(queue).toHaveLength(0);
+  } finally {
+    renderer.dispose();
+  }
+});

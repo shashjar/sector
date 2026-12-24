@@ -5,6 +5,7 @@ import { panelY, stackLayout, type StackId } from "../lib/practice/flight/interi
 import { scan, setCabinCamera, viewport } from "../lib/practice/flight/projection";
 import { fixtureTest as test } from "./flight-fixture/isolation";
 import { mountFlight } from "./flight-fixture/mount";
+import { waitForControls } from "./flight-fixture/seat/ready";
 
 test.describe.configure({ timeout: 120_000 });
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
@@ -30,6 +31,7 @@ async function mount(p: Page) {
 // Project points from flight-deck.md. Never query control centers from the
 // meshes or trigger a substitute button when testing a physical target.
 async function project(p: Page, id: StackId) {
+  await waitForControls(p);
   const rect = (await p.locator("canvas").boundingBox())!;
   const part = stackLayout.find(unit => unit.id === id)!;
   const area = viewport(Math.round(rect.width), Math.round(rect.height));
@@ -55,12 +57,31 @@ async function rotate(p: Page, at: Awaited<ReturnType<typeof project>>, ring: "i
     return at(52 + Math.sin(rad) * r, y + Math.cos(rad) * r, inner ? 28.45 : 16.45);
   };
   const from = point(-90), to = point(-90 + degrees);
+  await waitForControls(p);
   await p.mouse.move(from.x, from.y);
   await p.mouse.down();
   await p.mouse.move(to.x, to.y, { steps: 3 });
   await p.mouse.up();
   await step(p);
 }
+
+test("keeps keyboard focus in the cockpit when changing COM 1 presentation", async ({ page }) => {
+  await mount(page);
+  await press(page, "Radios");
+  await button(page, "Text view").focus();
+  await page.keyboard.down("Enter");
+  await step(page);
+  await expect(button(page, "Seated view")).toBeFocused();
+  // A held key must not activate the replacement button on repeat.
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(button(page, "Seated view")).toBeFocused();
+  await expect(stack(page).getByLabel("COM 1 active MHz")).toBeVisible();
+  await press(page, "Seated view");
+  await waitForControls(page);
+  await expect(page.getByLabel("Look around the cockpit")).toBeFocused();
+  await expect(stack(page).getByLabel("COM 1 active MHz")).toBeVisible();
+});
 
 test("two concentric knobs, canceled key travel and a working radio while monitoring weather", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 832 });
@@ -85,6 +106,7 @@ test("two concentric knobs, canceled key travel and a working radio while monito
   await expect(radio).toContainText("124.600");
   await expect(page.getByLabel("COM 2 active MHz")).toHaveText("119.850");
   const key = at(17, 0, 5.25);
+  await waitForControls(page);
   await page.mouse.move(key.x, key.y);
   await page.mouse.down();
   await step(page);
@@ -95,6 +117,7 @@ test("two concentric knobs, canceled key travel and a working radio while monito
   await step(page);
   await expect(button(page, "Transfer COM 2")).toHaveAttribute("data-held", "false");
   await expect(page.getByLabel("COM 2 active MHz")).toHaveText("119.850");
+  await waitForControls(page);
   await page.mouse.click(key.x, key.y);
   await step(page);
   await expect(page.getByLabel("COM 2 active MHz")).toHaveText("124.600");
@@ -206,6 +229,43 @@ test("keyboard corrections, actual NAV channel spacing and a loaded route withou
   await press(page, "Seated view");
   await expect(radio).toContainText("Active · DAM → QUARRY");
   await expect(radio).toContainText("CDI · NAV · Flagged · No guidance");
+});
+
+test("ACT ignores a dark press, drops a hold through boot and accepts one fresh press", async ({ page }) => {
+  await mount(page);
+  for (const key of ["Radios", "Route", "Add", "Increase route fix", "Add", "Load"]) await press(page, key);
+  const radio = stack(page);
+  await expect(radio).toContainText("Loaded · DAM → QUARRY");
+  for (const state of ["Off", "On"]) {
+    for (const key of ["← Return", "Switches", "Avionics", state, "Radios", "Route"]) await press(page, key);
+    if (state === "Off") {
+      await press(page, "Activate");
+      await expect(radio).toContainText("Displays dark");
+      await expect(radio).not.toContainText("QUARRY");
+    }
+  }
+  await expect(radio).toContainText("Avionics starting");
+  await button(page, "Activate").focus();
+  await page.keyboard.down("Space");
+  await step(page, 1100);
+  await expect(radio).toContainText("Loaded · DAM → QUARRY");
+  await page.keyboard.up("Space");
+  await step(page);
+  await expect(radio).toContainText("Active · None");
+  await press(page, "Decrease route position");
+  await button(page, "Activate").focus();
+  await page.keyboard.down("Enter");
+  await step(page);
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await step(page);
+  await expect(radio).toContainText("Active · DAM → QUARRY");
+  await press(page, "Stop");
+  const history = page.getByRole("region", { name: "Stack history" });
+  const actions = history.getByRole("listitem").filter({ hasText: "Activate leg" });
+  await expect(actions).toHaveCount(2);
+  await expect(actions.first()).toContainText("No change");
+  await expect(actions.last()).toContainText("Active leg 1");
 });
 
 test("independent selectors, pending code and a cold avionics restart", async ({ page }) => {
@@ -368,8 +428,8 @@ test.describe("Touch and text controls in a narrow cockpit", () => {
     await tap("Fit");
     await tap("Increase COM 2 inner kHz");
     await expect(button(page, "Edit COM 2 standby MHz, 124.600")).toBeEnabled();
-    await capture(page, "phone");
     const key = (await project(page, "com2"))(17, 0, 5.25);
+    await capture(page, "phone");
     const transfer = button(page, "Transfer COM 2");
     const active = page.getByLabel("COM 2 active MHz");
     await touch("touchStart", key);
@@ -380,6 +440,7 @@ test.describe("Touch and text controls in a narrow cockpit", () => {
     await step(page);
     await expect(transfer).toHaveAttribute("data-held", "false");
     await expect(active).toHaveText("119.850");
+    await waitForControls(page);
     await page.touchscreen.tap(key.x, key.y);
     await step(page);
     await expect(active).toHaveText("124.600");
@@ -423,9 +484,9 @@ test.describe("Opening in landscape", () => {
   test("initial fit after selecting Radios", async ({ page }) => {
     await mount(page);
     await press(page, "Radios");
+    const nav = (await project(page, "com1"))(17, -18 * Math.sqrt(1.04), 5.25);
     await capture(page, "initial-landscape");
     expect((await page.locator("header").boundingBox())?.y).toBe(0);
-    const nav = (await project(page, "com1"))(17, -18 * Math.sqrt(1.04), 5.25);
     await page.touchscreen.tap(nav.x, nav.y);
     await step(page);
     await expect(page.getByLabel("NAV active MHz")).toHaveText("111.500");
@@ -433,6 +494,7 @@ test.describe("Opening in landscape", () => {
     const key = await project(page, "transponder");
     for (const d of [4, 1, 2, 3]) {
       const point = key(-66 + d * 19, -17 * Math.sqrt(1.04), 5.25);
+      await waitForControls(page);
       await page.touchscreen.tap(point.x, point.y);
       await step(page);
     }

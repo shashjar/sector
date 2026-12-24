@@ -4,6 +4,7 @@ import { mountFlight } from "./flight-fixture/mount";
 
 const entry = "tests/flight-fixture/interior.tsx";
 const view = (page: Page) => page.locator("canvas");
+const ready = (page: Page) => expect(view(page)).toHaveAttribute("aria-busy", "false", { timeout: 15_000 });
 const description = (page: Page) => page.locator("details p").first();
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const indication = (page: Page) => page.locator('p[aria-live="polite"]');
@@ -15,6 +16,7 @@ test.describe.configure({ timeout: 60_000 });
 test("reads the same fixed gauges in bank, keeps the current pose and restores gaze and focus", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 832 });
   await mountFlight(page, entry);
+  await ready(page);
   await expect(description(page)).toContainText("is level");
   await expect(view(page)).toHaveCSS("height", "720px");
   await view(page).click({ position: { x: 640, y: 380 } });
@@ -27,6 +29,7 @@ test("reads the same fixed gauges in bank, keeps the current pose and restores g
   await expect(view(page)).toBeFocused();
   await expect(description(page)).toContainText("rises to the right");
   await expect(description(page)).toContainText("Ahead, 26° down");
+  await ready(page);
   await view(page).click({ position: { x: 640, y: 380 } });
   await expect(indication(page)).toContainText("20.0° right bank");
   await back.click();
@@ -51,6 +54,7 @@ test("a drag returning to its starting pixel never inspects and an opaque grip s
   await page.setViewportSize({ width: 1280, height: 832 });
   await mountFlight(page, entry);
   await expect(description(page)).toContainText("Ahead, 26° down");
+  await ready(page);
   const box = (await view(page).boundingBox())!;
   await page.mouse.move(box.x + 640, box.y + 380);
   await page.mouse.down();
@@ -59,6 +63,7 @@ test("a drag returning to its starting pixel never inspects and an opaque grip s
   await page.mouse.move(box.x + 640, box.y + 380);
   await page.mouse.up();
   await expect(description(page)).toContainText("Ahead, 26° down");
+  await ready(page);
   await view(page).click({ position: { x: 509, y: 682 } });
   await expect(button(page, "← Return")).toHaveCount(0);
   await view(page).click({ position: { x: 871, y: 395 } });
@@ -98,6 +103,7 @@ test.describe("small screen", () => {
   test("inspects by touch, rotates, survives graphics loss and retries on the same instrument", async ({ page }) => {
     await mountFlight(page, entry);
     await expect(description(page)).toContainText("Ahead, 26° down");
+    await ready(page);
     await expect(view(page)).toHaveCSS("height", "480px");
     await view(page).tap({ position: { x: 275, y: 257 } });
     await expect(indication(page)).toContainText("121.700 active");
@@ -114,6 +120,7 @@ test.describe("small screen", () => {
       canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext();
     });
     await expect(page.getByRole("status")).toContainText("3D view unavailable");
+    await expect(page.getByRole("status")).toContainText("lost its graphics context");
     await expect(textPanel(page)).toContainText("121.700 active");
     await condition(page, "Cruise");
     await expect(textPanel(page)).toContainText("122.450 active");
@@ -142,6 +149,7 @@ test.describe("small screen", () => {
     await mountFlight(page, entry);
     await page.addStyleTag({ content: "html {font-size:200%}" });
     await expect(page.getByRole("status")).toContainText("3D view unavailable");
+    await expect(page.getByRole("status")).toContainText("WebGL 2 could not start");
     await condition(page, "Cold");
     await expect(textPanel(page)).toContainText("Indication unavailable");
     await expect(textPanel(page)).toContainText("Battery off");
@@ -151,6 +159,18 @@ test.describe("small screen", () => {
     await expect(textPanel(page)).toContainText("122.450 active");
     await expect(textPanel(page)).toContainText("Battery on");
     expect(await page.locator("main").evaluate(main => main.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+
+  test("a rejected framebuffer explains the fallback without losing the panel", async ({ page }) => {
+    await page.addInitScript(() => {
+      WebGL2RenderingContext.prototype.checkFramebufferStatus = function () {
+        return this.FRAMEBUFFER_INCOMPLETE_ATTACHMENT;
+      };
+    });
+    await mountFlight(page, entry);
+    await expect(page.getByRole("status")).toContainText("The graphics buffer could not be created.");
+    await expect(textPanel(page)).toContainText("121.700 active");
+    await expect(view(page)).not.toHaveAttribute("aria-busy", "true");
   });
 });
 
@@ -179,4 +199,24 @@ test("the settled ramp skips redundant 3D draws and still responds to control tr
   expect(idle).toBe(initial);
   expect(moved).toBe(idle + 1);
   expect(resized).toBeGreaterThan(moved);
+});
+
+test("released glances, controls and hidden draws never replace a restored view", async ({ page }) => {
+  await mountFlight(page, "tests/flight-fixture/interior/glance.ts");
+  const root = page.locator("#fixture");
+  await expect(root).toContainText("released", { timeout: 30_000 });
+  expect(JSON.parse(await root.innerText())).toEqual({
+    first: false, during: true, after: 1, restored: 1, moving: true, returned: 1, resize: true,
+    hidden: true, resuming: true, resumed: 1, released: true,
+  });
+});
+
+test("a moving yoke and traffic require the right picture before a pick or sighting", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await mountFlight(page, "tests/flight-fixture/interior/assisted.ts");
+  const root = page.locator("#fixture");
+  await expect(root).toContainText("recovered", { timeout: 30_000 });
+  expect(JSON.parse(await root.innerText())).toEqual({
+    initial: true, blocked: true, catchingUp: true, recovered: true, steady: true, shown: [375, 376, 380, 381],
+  });
 });

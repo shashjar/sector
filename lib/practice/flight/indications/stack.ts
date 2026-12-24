@@ -76,8 +76,8 @@ export function parseNav(value: string) {
   return n >= 108000 && n <= 117950 && n % 50 === 0 ? n : null;
 }
 
-export function localLeg(gps: GPS, i: number | null) {
-  return i !== null && gps.loaded[i] === "DAM" && gps.loaded[i + 1] === "QUARRY";
+export function localLeg(gps: { loaded: readonly string[] }, i: number | null) {
+  return i !== null && Number.isInteger(i) && i >= 0 && gps.loaded[i] === "DAM" && gps.loaded[i + 1] === "QUARRY";
 }
 
 // The outer selector visits every draft insertion point, then every loaded leg.

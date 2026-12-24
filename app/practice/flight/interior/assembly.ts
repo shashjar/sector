@@ -3,7 +3,7 @@ import { parts } from "@/lib/practice/flight/interior/inspection";
 import type { SeatSnapshot } from "@/lib/practice/flight/interior/seat";
 import type { StackPaint } from "@/lib/practice/flight/stack";
 import type { SeatFrame } from "../outside/renderer";
-import { sameHardware, samePicture } from "./appearance";
+import { sameHardware, samePicture, sameValidity } from "./appearance";
 import { createEnclosure } from "./enclosure";
 import { createHardware } from "./hardware";
 import { createInstruments } from "./instruments";
@@ -21,9 +21,8 @@ export function installCabin(scene: Scene) {
   light.position.set(-0.8, 1, 0.45);
   scene.add(interior.group, controls.group, ambient, light);
   return {
-    sameHardware(next: DeckFrame) {
-      return !!previous && sameHardware(previous, next);
-    },
+    sameHardware,
+    sameValidity,
     samePicture(next: DeckFrame) {
       return !!previous && samePicture(previous, next);
     },
