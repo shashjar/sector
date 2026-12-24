@@ -36,6 +36,18 @@ export type ParsedCall = {
   issues: CallIssue[];
 };
 
+// A repeated address cannot earn credit, but two explicit Tower calls
+// still exclude Ground. Missing, clipped or mixed addresses prove nothing.
+export function otherGroundAddress(call: ParsedCall, station: string, aircraft: string): "station" | "aircraft" | null {
+  function excludes(kind: "station" | "aircraft", ...ours: string[]) {
+    if (call.issues.some(issue => issue.kind === kind && issue.reason !== "conflict")) return false;
+    const fields = call.fields.filter(f => f.kind === kind && !f.superseded);
+    return fields.length > 0 && fields.every(f => !ours.includes(f.value));
+  }
+  if (excludes("station", station, "Ground")) return "station";
+  return excludes("aircraft", aircraft) ? "aircraft" : null;
+}
+
 // Fold only the spelling alphabet and spoken digits. Punctuation, including
 // questions and decimal points, stays meaningful until a rule consumes it.
 const alphabet = new Map<string, string>([["ALPHA", "A"], ["JULIET", "J"], ["XRAY", "X"]]);
@@ -156,7 +168,7 @@ function family(kind: Kind) {
 
 // A missing side cannot distinguish two parallel runways. Preserve the
 // reported digits in the fields, but compare the number independent of padding.
-function mayBeSameRunway(a: string, b: string) {
+export function mayBeSameRunway(a: string, b: string) {
   const left = a.replace(/^\d+/, "");
   const right = b.replace(/^\d+/, "");
   return parseInt(a, 10) === parseInt(b, 10) && (!left || !right || left === right);

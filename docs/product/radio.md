@@ -83,9 +83,13 @@ Only the three-digit, two-letter fictional registrations are in scope. A success
 | Runway 27 via Alpha, cross 18 on Alpha, Bravo, Skyhawk 734KT. | “Skyhawk 734KT, read back hold short instruction.” The missing stop stays visible in the first attempt. |
 | Hold short of Runway 27, Skyhawk 734KT. | The second attempt supplies the missing action and runway. Record acknowledgment of G1. No new instruction. |
 
-Try the same instruction twice more from the beginning.
+Try the same instruction again from the beginning. Each example is independent.
 
 - **Self-correction.** “Runway 27 via Alpha, cross 18 on Alpha, Bravo, hold short 26, correction 27, N734KT.” Preserve the 26 and 27 in the record, compare only the corrected stop and acknowledge G1.
 - **Uncertain wording.** Repeat the first line of the table. After the prompt try “We’ll stay this side, N734KT.” Ground answers “Skyhawk 734KT, say again.” Leave the stop unresolved. The script cannot tell what the pilot intended.
+- **Refusal.** After the first line, send “Ground, unable.” Ground asks for full identification. The script now needs a fresh readback. Giving just the hold and callsign leaves the departure runway, route and crossing unresolved. The comparison shows the intervening call separately. An explicit call from another aircraft leaves the original exchange alone.
+- **Opposite action.** After the first line, send “Correction, hold short of Runway 18 at Alpha, Skyhawk 734KT.” Now say the second line. The stop at 27 is clear, but the action at 18 is in doubt. In this script, “Cross 18 on Alpha, Skyhawk 734KT” resolves the dispute. The airplane stays parked.
+
+At Alder Bend, Runways 18 and 36 share one strip. The same holds for 09 and 27. A stop at either end puts a prior crossing of the same strip in doubt. The reverse also applies. If the new action names an unrecognizable runway, the script asks again. Only the issued designator satisfies the readback. These checks use [the fictional field](flight/field.md) and apply to the amended stops too.
 
 The comparison accepts the crossing between Alpha and Bravo or a list of the two taxiways followed by the crossing. Saying “Bravo **then** cross 18” puts the turn before the crossing and prompts a route check. A change to the issued instruction invalidates earlier progress. The session must also reject late drafts from a previous turn or retry.

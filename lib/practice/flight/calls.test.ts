@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCall, type ParsedCall } from "./calls";
+import { otherGroundAddress, parseCall, type ParsedCall } from "./calls";
 import { readbacks } from "../readback";
 
 const request = "Alder Bend Ground, Skyhawk 734KT, request taxi.";
@@ -13,6 +13,21 @@ function actions(call: ParsedCall) {
 }
 
 describe("Alder Bend, West ramp", () => {
+  it.each([
+    ["Tower, Tower, unable", "station"],
+    ["Alder Bend Tower, Birch Ground, unable N734KT", "station"],
+    ["Ground, unable N743KT, N743KT", "aircraft"],
+    ["Ground, unable N743KT, N347KT", "aircraft"],
+    ["Alder Bend Ground, Ground, unable N734KT", null],
+    ["Tower, Ground, unable N734KT", null],
+    ["Ground, unable N734KT, N743KT", null],
+    ["Ground, unable N743KT, KT", null],
+    ["Unable", null],
+  ])("only excludes Ground on an unambiguous other address · %s", (text, expected) => {
+    const call = parseCall(text);
+    expect(otherGroundAddress(call, "Alder Bend Ground", "N734KT")).toBe(expected);
+  });
+
   it("separates an omitted position from a later report without using the expected answer", () => {
     expect(parseCall(request)).toMatchObject({
       text: request, source: "pilot", intent: "request", speaker: "N734KT",

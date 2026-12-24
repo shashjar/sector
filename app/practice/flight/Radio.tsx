@@ -208,9 +208,14 @@ function Radio({ seat, editing, edit, cancel, resume, send, review, retry, runni
 type Reply = ReturnType<typeof contactReadbacks>[number];
 const detailNames = {
   runway: "the departure runway", taxiway: "the taxi route",
-  cross: "the crossing and its location", holdShort: "the hold short instruction",
+  cross: "where to cross", holdShort: "the hold short instruction",
 };
 const detailList = new Intl.ListFormat("en");
+
+function describeDetails(fields: Reply["reopened"]) {
+  if (fields.length === 1 && fields[0] === "cross") return "the crossing and its location";
+  return detailList.format(fields.map(field => detailNames[field]));
+}
 
 function replyNote({ outcome, fields, open, reopened }: Reply) {
   if (!open) return "You stopped before the reply arrived.";
@@ -221,9 +226,9 @@ function replyNote({ outcome, fields, open, reopened }: Reply) {
   if (outcome === "matched") return holdOnly
     ? "The script combined this hold with the other details from earlier replies."
     : "This resolved the remaining details in the script. The airplane stayed parked.";
-  const remaining = detailList.format(open.filter(field => !reopened.includes(field)).map(field => detailNames[field]));
+  const remaining = describeDetails(open.filter(field => !reopened.includes(field)));
   const check = [
-    reopened.length ? `Check ${detailList.format(reopened.map(field => detailNames[field]))} again.` : "",
+    reopened.length ? `Check ${describeDetails(reopened)} again.` : "",
     remaining && `The script still needs ${remaining}.`,
   ].filter(Boolean).join(" ");
   if (outcome === "clarify") return `The script couldn’t interpret this wording. ${check}`;
@@ -273,6 +278,13 @@ function Comparison({ seat }: { seat: ContactSeat }) {
                     </p>
                   )}
                   <p className="pt-1 text-text-dim">{replyNote(reply)}</p>
+                  {reply.interruptedBy && (
+                    <div className="mt-3 border-t border-border pt-2">
+                      <p className="text-xs text-text-dim">Intervening call · {clock(reply.interruptedBy.tick)}</p>
+                      <p className="whitespace-pre-wrap">{reply.interruptedBy.text}</p>
+                      <p className="text-text-dim">After this call the script needed a fresh readback.</p>
+                    </div>
+                  )}
                 </li>
               ))}
             </ol>

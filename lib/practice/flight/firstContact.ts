@@ -168,25 +168,36 @@ export function observeContact(world: ContactWorld): ContactSeat {
   return world.seat;
 }
 
+type ComparedReply = Stamp & Pick<Attempt, "outcome"> & {
+  text: string;
+  fields: Attempt["attempt"]["fields"];
+  ground: Message | undefined;
+  open: Details | undefined;
+  reopened: Details;
+  interruptedBy?: Pick<Message, "tick" | "text">;
+};
+
 /** Stopped comparison only. The journal is bounded to 24 pairs. A repeat,
  * standby, unidentified call or another aircraft cannot unlock an example. */
 export function contactReadbacks(seat: ContactSeat) {
   let prior = details;
-  let attempted = false;
-  return seat.attempts.flatMap(({ turn, tick, outcome, attempt }) => {
+  const replies: ComparedReply[] = [];
+  for (const { turn, tick, outcome, attempt } of seat.attempts) {
     const ground = seat.journal.find(line => line.turn === turn && line.source === "ground" && line.tick > tick);
     const open = outcome === "matched" ? [] : ground?.unsettled;
     const reopened = open?.filter(field => !prior.includes(field)) ?? [];
     if (open) prior = open;
-    // An unidentified conflicting action can reopen earlier details, even
-    // though it is not itself an identifiable readback for comparison.
     const { call, fields } = attempt;
-    if (!["matched", "repair", "clarify"].includes(outcome) || call.aircraft !== seat.callsign) return [];
     const detail = call.fields.some(f => !f.superseded && details.some(field => field === f.kind));
-    // Keep unfamiliar follow-ups after a real attempt, even when none of
-    // their words can safely count toward a repair.
-    if (!detail && !(attempted && outcome === "clarify" && call.issues.length)) return [];
-    attempted = true;
-    return [{ turn, tick, text: call.text, outcome, fields, ground, open, reopened }];
-  });
+    const previous = replies.at(-1);
+    const followUp = previous && outcome === "clarify" && call.issues.length > 0;
+    if (call.aircraft === seat.callsign && ["matched", "repair", "clarify"].includes(outcome) && (detail || followUp)) {
+      replies.push({ turn, tick, text: call.text, outcome, fields, ground, open, reopened });
+    } else if (previous && reopened.length && open?.length === details.length) {
+      // Ground has now replied to an intervening call that withdrew all
+      // progress. Explain the break without counting it as a pilot readback.
+      previous.interruptedBy = { tick, text: call.text };
+    }
+  }
+  return replies;
 }

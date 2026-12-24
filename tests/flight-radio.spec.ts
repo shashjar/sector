@@ -198,6 +198,60 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
     await clean();
   });
 
+  test("an unidentified refusal prevents a hold alone from completing the original exchange", async ({ page, baseURL }, info) => {
+    const { call, button, press, exact, clean } = await enter(page, baseURL!);
+    await call(direct);
+    await call(partial);
+    await expect(exact(ask)).toBeVisible();
+    await call("Ground, unable.");
+    await expect(exact("Say full aircraft identification.")).toBeVisible();
+    await call(repair);
+    await expect(button("Review")).toHaveCount(0);
+    await expect(exact("Skyhawk 734KT, verify departure runway.")).toBeVisible();
+    await call(full);
+    await press("Review");
+    await press("Show comparison");
+    const replies = page.getByRole("list", { name: "Your readbacks" }).getByRole("listitem");
+    await expect(replies).toHaveCount(3);
+    await expect(replies.first()).toContainText("Ground, unable.");
+    await expect(replies.first()).toContainText("After this call the script needed a fresh readback.");
+    await expect(replies.nth(1)).not.toContainText("Ground, unable.");
+    await expect(replies.nth(1)).toContainText("the departure runway, the taxi route, and where to cross");
+    await expect(replies.last()).toContainText("resolved the remaining details");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await replies.first().getByText("Intervening call", { exact: false }).evaluate(el => el.scrollIntoView({ block: "center" }));
+    await expect(replies.nth(1)).toBeInViewport({ ratio: 0.99 });
+    await page.screenshot({ path: info.outputPath("fresh-readback.png") });
+    await page.setViewportSize({ width: 320, height: 600 });
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    expect(await replies.evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1))).toBe(true);
+    await clean();
+  });
+
+  test("changing the crossing to a stop requires a fresh crossing after fixing the hold", async ({ page, baseURL }, info) => {
+    const { call, button, press, exact, clean } = await enter(page, baseURL!);
+    await call(direct);
+    await call(partial);
+    await expect(exact(ask)).toBeVisible();
+    const disputed = "Correction, hold short of Runway 18 at Alpha, Skyhawk 734KT.";
+    await call(disputed);
+    await call(repair);
+    await expect(button("Review")).toHaveCount(0);
+    await expect(exact("Skyhawk 734KT, read back crossing and location.")).toBeVisible();
+    await call("Cross 18 on Alpha, Skyhawk 734KT.");
+    await press("Review");
+    await press("Show comparison");
+    const replies = page.getByRole("list", { name: "Your readbacks" }).getByRole("listitem");
+    await expect(replies.nth(1)).toContainText(disputed);
+    await expect(replies.nth(1)).toContainText("Check the crossing and its location again.");
+    await expect(replies.nth(2)).toContainText("The script still needs the crossing and its location.");
+    await expect(replies.nth(2)).not.toContainText("taxi route");
+    await expect(replies.nth(3)).toContainText("resolved the remaining details");
+    await replies.nth(2).evaluate(el => el.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: info.outputPath("opposite-action.png") });
+    await clean();
+  });
+
   test("an incorrect crossing reopens only that detail and keeps both requests for repair", async ({ page, baseURL }) => {
     const { call, clean, button, press, exact } = await enter(page, baseURL!);
     const crossing = "Skyhawk 734KT, read back crossing and location.";

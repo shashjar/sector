@@ -4,7 +4,7 @@
 import { spellOut } from "../../phonetics";
 import type { Field } from "../atis";
 import { mhz, parseChannel } from "../avionics";
-import { MAX_CALL_LENGTH, parseCall } from "./calls";
+import { MAX_CALL_LENGTH, otherGroundAddress, parseCall } from "./calls";
 import {
   checkAction, clearances, closeMovement, consume, deliver, issue, readClearance,
   type ClearanceLedger, type GroundPose,
@@ -240,13 +240,13 @@ function receivedPilot(world: GroundWorld, transmission: GroundTransmission): Gr
     return { ...world, notice: "A call overlapped or changed. Check what you heard and ask again." };
   }
   const call = parseCall(text);
-  const addressed = call.station === services.ground.station || call.station === "Ground"
-    || (!call.station && world.lastGround > 0);
-  if (!addressed || call.issues.some(i => i.kind === "station")
-    || (call.aircraft && call.aircraft !== start.callsign)) return { ...world, notice: noReply };
+  if (otherGroundAddress(call, services.ground.station, start.callsign)
+    || (!call.station && !world.lastGround)) return { ...world, notice: noReply };
   const active = world.ledger.find(entry => !entry.retiredBy && entry.instruction.scope === "movement");
-  if (!call.aircraft && !active) return { ...world, notice: noReply };
-  const request = call.aircraft ? radioRequest(call) : null;
+  // An unclear address can dispute an open readback, never start another exchange.
+  const unclear = !call.aircraft || call.issues.some(issue => issue.kind === "station");
+  if (unclear && (active?.delivery !== "received" || active.acknowledged)) return { ...world, notice: noReply };
+  const request = unclear ? null : radioRequest(call);
   if (request === "standby") return { ...world, notice: "Standing by. Make your next call when ready." };
   if (request === "repeat") {
     if (active?.acknowledged) {
@@ -272,7 +272,7 @@ function receivedPilot(world: GroundWorld, transmission: GroundTransmission): Gr
     return respond({ ...world, reported: current ? world.weather.revision : null }, current ? "Skyhawk 734KT, roger." : verify);
   }
 
-  if (/\bprogressive\b/i.test(text) || world.progressive) {
+  if (!unclear && (/\bprogressive\b/i.test(text) || world.progressive)) {
     // A request does not settle an unconfirmed route or preserve partial
     // credit across a conflicting action. Leave the next readback usable.
     if (!active.acknowledged) return respond({ ...world, progress: null }, "Skyhawk 734KT, verify taxi instructions.");

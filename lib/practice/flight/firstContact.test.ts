@@ -83,10 +83,37 @@ describe("the parked fixture at West ramp", () => {
   it("doesn’t attribute an earlier unidentified dispute to the next pilot reply", () => {
     const ending = [direct, partial, "Cross 19 on Charlie.", repair].reduce(exchange, startContact("R"));
     expect(contactReadbacks(seat(ending))).toMatchObject([
-      { text: partial, open: ["holdShort"], reopened: [] },
+      { text: partial, open: ["holdShort"], reopened: [], interruptedBy: { tick: 41, text: "Cross 19 on Charlie." } },
       { text: repair, open: ["runway", "taxiway", "cross"], reopened: [] },
     ]);
   });
+
+  it("explains a withdrawn readback only once Ground has replied to the intervening call", () => {
+    const first = [direct, partial].reduce(exchange, startContact("R"));
+    const pending = advance(queue(first, "Ground, unable."), 19);
+    const before = contactReadbacks(seat(pending));
+    expect(before).toHaveLength(1);
+    expect(before[0].interruptedBy).toBeUndefined();
+    const heard = advance(pending, 1);
+    const settled = [repeat, "Ground, unable.", full].reduce(exchange, heard);
+    const after = contactReadbacks(seat(settled));
+    expect(after).toHaveLength(2);
+    expect(after[0].interruptedBy).toEqual({ tick: 41, text: "Ground, unable." });
+    expect(after[1].interruptedBy).toBeUndefined();
+    expect(before[0].interruptedBy).toBeUndefined();
+    expect(contactReadbacks(seat(heard))).toEqual(after.slice(0, 1));
+    const noAttempt = [direct, "Ground, unable."].reduce(exchange, startContact("R"));
+    expect(contactReadbacks(seat(noAttempt))).toEqual([]);
+  });
+
+  it.each(["Ground, Skyhawk 743KT, unable.", "Tower, Tower, unable.", "Ground, unable N743KT, N743KT."])(
+    "keeps a repeat or a refusal from elsewhere separate · %s", text => {
+      const turns = [direct, partial, text, repeat, repair].reduce(exchange, startContact("R"));
+      const replies = contactReadbacks(seat(turns));
+      expect(replies.map(r => r.outcome)).toEqual(["repair", "matched"]);
+      expect(replies.every(r => !r.interruptedBy)).toBe(true);
+    },
+  );
 
   it("requires a fresh crossing after an explicit contradiction, even once the hold is repaired", () => {
     const wrong = "Cross 19 on Alpha, Skyhawk 734KT.";
@@ -102,6 +129,33 @@ describe("the parked fixture at West ramp", () => {
       { text: repair, outcome: "repair", open: ["cross"], reopened: [] },
       { text: right, outcome: "matched", open: [] },
     ]);
+  });
+
+  it("requests identification after an unidentified refusal and needs the route again", () => {
+    const first = [direct, partial].reduce(exchange, startContact("R"));
+    const disputed = exchange(first, "Ground, unable.");
+    expect(last(disputed)).toBe("Say full aircraft identification.");
+    const held = exchange(disputed, repair);
+    expect(last(held)).toBe("Skyhawk 734KT, verify departure runway.");
+    expect(held.world!.ledger).toBe(first.world!.ledger);
+    expect(seat(held).phase).toBe("readback");
+    const settled = exchange(held, partial);
+    expect(seat(settled).phase).toBe("matched");
+    expect(settled.world!.ledger).toMatchObject([{ acknowledged: true, next: 0 }]);
+  });
+
+  it("reopens the crossing when a later call asks to stop on its near side", () => {
+    const stop = "Correction, hold short of Runway 18 at Alpha, Skyhawk 734KT.";
+    const held = [direct, partial, stop, repair].reduce(exchange, startContact("R"));
+    expect(held.world!.ledger[0].acknowledged).toBe(false);
+    expect(last(held)).toBe("Skyhawk 734KT, read back crossing and location.");
+    expect(contactReadbacks(seat(held)).slice(1)).toMatchObject([
+      { text: stop, open: ["cross", "holdShort"], reopened: ["cross"] },
+      { text: repair, open: ["cross"] },
+    ]);
+    const settled = exchange(held, "Cross Runway 18 at Alpha, Skyhawk 734KT.");
+    expect(seat(settled).phase).toBe("matched");
+    expect(settled.world!.ledger).toMatchObject([{ acknowledged: true, next: 0 }]);
   });
 
   it("keeps the four learner turns, missing hold and repair on the same G1", () => {

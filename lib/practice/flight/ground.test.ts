@@ -217,6 +217,40 @@ describe("delivery and a changed stop", () => {
     expect(observeGround(repaired).matched).toBe(true);
   });
 
+  it("ignores explicit other addresses but reopens a disputed readback under uncertain identification", () => {
+    const partial = finish(call(g1, "Runway 27 via Alpha, cross 18 at Alpha, Bravo, N734KT."), "ground");
+    const hold = "Hold short of 27, N734KT.";
+    for (const text of ["Tower, Tower, unable", "Ground, unable N743KT, N743KT"]) {
+      const other = call(partial, text);
+      expect(other.pending.ground).toBeNull();
+      expect(other.progress).toBe(partial.progress);
+      expect(observeGround(call(other, hold)).matched).toBe(true);
+    }
+    for (const text of [
+      "Alder Bend Ground, Ground, unable N734KT",
+      "Ground, Tower, cross 19 on Alpha, N734KT",
+      "Ground, unable N734KT, N743KT",
+    ]) {
+      const disputed = finish(call(partial, text), "ground");
+      const repaired = call(disputed, hold);
+      expect(repaired.ledger).toBe(partial.ledger);
+      expect(observeGround(repaired).matched).toBe(false);
+      expect(observeGround(call(finish(repaired, "ground"), original)).matched).toBe(true);
+    }
+  });
+
+  it("never treats a mixed address as a valid request, readback, report or repeat", () => {
+    const blocked = finish(next(ready, amendment), "ground", { status: "blocked" });
+    for (const prefix of ["Tower, Ground, ", "Ground, Ground, ", "N743KT, "]) {
+      expect(call(copied, prefix + request).ledger).toEqual([]);
+      expect(call(g1, prefix + original).ledger).toBe(g1.ledger);
+      expect(call(ready, prefix + "N734KT, West ramp, request progressive taxi.").pending.ground).toBeNull();
+      expect(call(ready, prefix + "N734KT, information Alfa.").pending.ground).toBeNull();
+      expect(call(blocked, prefix + "N734KT, say again.").pending.ground).toBeNull();
+      expect(call(g1, prefix + "N734KT, stand by.").notice ?? "").not.toMatch(/Standing by/);
+    }
+  });
+
   it("drops old, duplicate and post-fork callbacks, preserves one repeat of a heard instruction", () => {
     const stale: GroundEvent = { kind: "delivery", transmission: issued.pending.ground!, receipt: received };
     expect(next(g1, stale)).toBe(g1);

@@ -190,13 +190,82 @@ describe("Alder Bend Ground, N734KT, 121.700", () => {
     expect(missing.prompt).toMatch(/taxi route/);
   });
 
-  it.each(["Unable to cross, N734KT", "Cancel, N734KT", "Negative, N734KT"])(
+  it.each([
+    "Unable to cross, N734KT", "Cancel, N734KT", "Negative, N734KT",
+    "Ground, unable", "Negative", "Cancel taxi", "We can't do that", "Unable, KT", "Disregard, N734KT, N743KT",
+  ])(
     "does not silently reuse a route after %s", text => {
       const interrupted = reply(text, reply(partial).progress);
       expect(interrupted.progress).toBeNull();
+      expect(interrupted.ledger).toBe(ledger);
       expect(reply(hold, interrupted.progress).ledger).toBe(ledger);
     },
   );
+
+  it.each([
+    ["Tower, unable, N734KT", "other"], ["Ground, cancel taxi, N743KT", "other"],
+    ["Tower, Tower, unable", "other"], ["Ground, unable N743KT, N743KT", "other"],
+    ["Say again, N734KT", "repeat"], ["Ground, say again", "clarify"],
+  ])("keeps the learner's own details through %s", (text, outcome) => {
+    const first = reply(partial);
+    const next = reply(text, first.progress);
+    expect(next.outcome).toBe(outcome);
+    expect(next.progress).toBe(first.progress);
+    expect(next.ledger).toBe(ledger);
+    expect(reply(hold, next.progress).outcome).toBe("matched");
+  });
+
+  it.each(["27", "27 left", "09", "9 right"])("reopens a stop after a proposed crossing of %s, retaining the taxi route", runway => {
+    const first = reply("Runway 27 via Alpha Bravo, hold short 27, N734KT");
+    const dispute = reply("Correction, cross " + runway + " on Bravo, N734KT", first.progress);
+    const crossing = reply("Cross 18 on Alpha, N734KT", dispute.progress);
+    expect(crossing.ledger).toBe(ledger);
+    expect(crossing.prompt).toMatch(/hold short/);
+    expect(reply(hold, crossing.progress).outcome).toBe("matched");
+  });
+
+  it("uses only active actions to dispute a crossing, including an unassigned side", () => {
+    const first = reply(partial);
+    const dispute = reply("Hold short of 18R, N734KT", first.progress);
+    expect(reply(hold, dispute.progress).ledger).toBe(ledger);
+    const corrected = reply("Hold short 18, correction 27, N734KT", first.progress);
+    expect(corrected.outcome).toBe("matched");
+    const unrelated = reply("Hold short 26, N734KT", first.progress);
+    expect(reply(hold, unrelated.progress).outcome).toBe("matched");
+  });
+
+  it("disputes an action on the same pavement without accepting the reciprocal as a readback", () => {
+    const dispute = reply("Hold short 36 at Alpha, N734KT", reply(partial).progress);
+    const next = reply(hold, dispute.progress);
+    expect(next.ledger).toBe(ledger);
+    expect(next.prompt).toMatch(/crossing and location/);
+    expect(reply("Cross 36 at Alpha, N734KT", next.progress).ledger).toBe(ledger);
+    expect(reply("Cross 18 at Alpha, N734KT", next.progress).outcome).toBe("matched");
+    expect(reply(complete.replace("of runway 27", "of runway 09")).ledger).toBe(ledger);
+  });
+
+  it.each(["one eight Romeo", "18 Lima", "eighteen"])(
+    "keeps the crossing in doubt when the runway in a new hold cannot be identified · %s", runway => {
+      const disputed = reply("Hold short runway " + runway + ", N734KT", reply(partial).progress);
+      expect(disputed.outcome).toBe("clarify");
+      expect(disputed.attempt.call.issues).toContainEqual(expect.objectContaining({ kind: "holdShort" }));
+      const next = reply(hold, disputed.progress);
+      expect(next.ledger).toBe(ledger);
+      expect(next.prompt).toMatch(/crossing and location/);
+      expect(reply("Cross 18 on Alpha, N734KT", next.progress).outcome).toBe("matched");
+    },
+  );
+
+  it("rechecks a stop after an unrecognized crossing without guessing the runway", () => {
+    const prior = reply("Runway 27 via Alpha Bravo, hold short 27, N734KT");
+    const disputed = reply("Cross runway two seven Lima, N734KT", prior.progress);
+    expect(disputed.outcome).toBe("clarify");
+    expect(disputed.attempt.call.issues).toContainEqual(expect.objectContaining({ kind: "cross" }));
+    const next = reply("Cross 18 on Alpha, N734KT", disputed.progress);
+    expect(next.ledger).toBe(ledger);
+    expect(next.prompt).toMatch(/hold short/);
+    expect(reply(hold, next.progress).outcome).toBe("matched");
+  });
 });
 
 describe("credit belongs to one received turn", () => {
@@ -317,6 +386,33 @@ describe("the West stop and the Charlie fork are separate branches", () => {
   const clear = consume(west, G1, G1.actions[1]);
   const changed = issue(clear, charlieStop, { eastM: 100, northM: -260, headingTrueDeg: 90, speedMps: 4 });
   const charlie = deliver(changed, charlieStop, "received");
+
+  it.each(["named", "reciprocal"])("disputes only received restrictions on the active revision · %s end", end => {
+    for (const [pending, script, number, reciprocal, route] of [
+      [issue(west, G2), G2, "18", "36", "Alpha"],
+      [changed, charlieStop, "27", "09", "Alpha Charlie"],
+    ] as const) {
+      const stop = { ...script, text: "Hold short " + number + ", N734KT" };
+      const cross = { ...script, text: "Cross " + (end === "named" ? number : reciprocal) + ", N734KT" };
+      const unheard = deliver(pending, script, "partial");
+      expect(compareReadback(unheard, cross)).toMatchObject({ outcome: "withheld", prompt: null, progress: null });
+      const current = deliver(pending, script, "received");
+      const first = compareReadback(current, stop);
+      const disputed = compareReadback(current, cross, first.progress);
+      const routeOnly = compareReadback(current, { ...script, text: route + ", N734KT" }, disputed.progress);
+      expect(routeOnly.ledger).toBe(current);
+      expect(routeOnly.prompt).toMatch(/hold short/);
+      expect(compareReadback(current, stop, routeOnly.progress).outcome).toBe("matched");
+    }
+    const cross = { ...G3, text: "Cross 18 at Alpha, N734KT" };
+    const first = compareReadback(continuation, cross);
+    const text = end === "named" ? "Hold short 18, N734KT" : "Hold short 36, N734KT";
+    const changedStop = compareReadback(continuation, { ...G3, text }, first.progress);
+    const corrected = compareReadback(continuation, { ...G3, text: "Alpha Bravo, hold short 27, N734KT" }, changedStop.progress);
+    expect(corrected.ledger).toBe(continuation);
+    expect(corrected.prompt).toMatch(/crossing/);
+    expect(compareReadback(continuation, cross, corrected.progress).outcome).toBe("matched");
+  });
 
   it("requires the new crossing on Alpha and a distinct stop on Bravo", () => {
     const incomplete = compareReadback(continuation, { ...G3, text: "Via Alpha Bravo, hold short of 27 at Bravo, N734KT" });

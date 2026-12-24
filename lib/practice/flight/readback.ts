@@ -1,7 +1,8 @@
 // Fictional, typed turns only. See docs/product/radio.md and
 // docs/experiments/readback-cases.md. This script still needs instructor review.
-import { parseCall, type CallField, type ParsedCall } from "./calls";
+import { mayBeSameRunway, otherGroundAddress, parseCall, type CallField, type ParsedCall } from "./calls";
 import { acknowledge, clearances, G1, G2, readClearance, type ClearanceLedger, type Instruction } from "./clearances";
+import { field as alderBend } from "./fixtures/localLesson";
 
 type Kind = CallField["kind"];
 type Detail = Omit<CallField, "start" | "end" | "superseded">;
@@ -151,6 +152,17 @@ export function radioRequest(call: ParsedCall) {
   return null;
 }
 
+// At Alder Bend 18 and 36 share pavement. Either end can put a prior
+// action in doubt. Only the originally assigned end can satisfy it.
+function disputesAction(call: ParsedCall, opposite: "cross" | "holdShort", runway: string) {
+  // The parser recognized the action but couldn't establish which runway.
+  if (call.issues.some(i => i.kind === opposite && i.reason === "unrecognized")) return true;
+  const strip = Object.values(alderBend.strips).find(s => s.ends.some(end => end.runway === runway));
+  return call.fields.some(f => !f.superseded && f.kind === opposite && (strip
+    ? strip.ends.some(end => mayBeSameRunway(end.runway, f.value))
+    : mayBeSameRunway(runway, f.value)));
+}
+
 /** Model boundary. Keep attempts in the host's bounded turn history. Supply
  * actual transmit routing and the revision open at submission. The session
  * rejects stale run, branch and turn tickets, including a pre-repeat draft. */
@@ -169,7 +181,8 @@ export function compareReadback(
     || receipt.instruction.station !== turn.station || receipt.instruction.channelKHz !== turn.channelKHz) {
     return result("withheld");
   }
-  if (call.station && call.station !== turn.station && call.station !== "Ground") return result("other");
+  const other = otherGroundAddress(call, turn.station, receipt.instruction.aircraft);
+  if (other === "station") return result("other");
 
   const heard = readClearance(ledger);
   const request = radioRequest(call);
@@ -182,10 +195,12 @@ export function compareReadback(
     || (turn.transmission ?? 1) !== receipt.transmission
     || ![G1, G2, clearances.G3, clearances.charlieStop].some(s => s.revision === turn.revision)) return result("withheld");
 
-  if (call.aircraft && call.aircraft !== heard.instruction.aircraft) {
+  if (other === "aircraft") {
     fields = [{ field: "aircraft", status: "conflicting", spans: call.fields.filter(f => f.kind === "aircraft") }];
     return result("other");
   }
+  // A refusal puts the route in doubt even when identification needs repair.
+  if (call.intent === "unable" || call.issues.some(issue => issue.reason === "negated")) progress = null;
   if (!call.aircraft) {
     // A distinct aircraft cannot dispute our readback. An unidentified
     // pilot submitting a new action needs to establish the details again.
@@ -196,8 +211,6 @@ export function compareReadback(
     return result("clarify", "Say full aircraft identification.");
   }
   if (request) return result(request);
-  // A later fragment cannot settle an instruction the pilot has just declined.
-  if (call.intent === "unable" || call.issues.some(issue => issue.reason === "negated")) progress = null;
   if (call.intent === "unable") return result("unable", "Skyhawk 734KT, say intentions.");
 
   const expected = groundDetails(heard.instruction);
@@ -211,6 +224,13 @@ export function compareReadback(
     if (!required(field)) continue;
     if (!unexpected && !uncertain && status === "equivalent") confirmed.add(field);
     else if (spans.length || status === "uncertain") confirmed.delete(field);
+  }
+  // The parser checks for opposite actions in one call. Across calls,
+  // "hold short 18" also disputes a previously confirmed "cross 18".
+  for (const { kind, value } of expected) {
+    if (kind !== "cross" && kind !== "holdShort") continue;
+    const opposite = kind === "cross" ? "holdShort" : "cross";
+    if (disputesAction(call, opposite, value)) confirmed.delete(kind);
   }
   progress = confirmed.size ? { receipt, confirmed: [...confirmed] } : null;
   if (uncertain) return result("clarify", "Skyhawk 734KT, say again.");
