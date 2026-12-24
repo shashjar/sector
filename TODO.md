@@ -64,7 +64,8 @@ The [local Redis tests](docs/experiments/redis-local.md) passed. SEC-006 covers 
 
 Each outcome should work as a short rehearsal and as part of a continuous flight. The [work index](docs/product/flight-queue.md) links all 80 briefs and issues. The existing exercises remain independent.
 
-- [ ] Ask Ground for taxi in my own words, handle a correction and explain what changed. Try it parked first ([SEC-044](https://github.com/shashjar/sector/issues/47)), then with tuning, ATIS and interruptions ([SEC-067](https://github.com/shashjar/sector/issues/51)).
+- [x] [Call Ground from West ramp](https://github.com/shashjar/sector/issues/47), repair a missed hold and compare attempts in the local parked preview.
+- [ ] Recheck the stop after an amendment, interrupted transmission or missed call on the wrong radio ([SEC-067](https://github.com/shashjar/sector/issues/51)).
 - [ ] Inspect the airplane, decide whether to depart, start up, brief and taxi the route from the pilot seat. See the same signs, markings and traffic that inform my decisions ([SEC-068](https://github.com/shashjar/sector/issues/71)).
 - [ ] Work Tower, depart or reject, navigate by outside references and fly a lesson while still managing the airplane and radio ([SEC-069](https://github.com/shashjar/sector/issues/72)).
 - [ ] Call inbound, fly a revised pattern entry, follow traffic, go around or land, exit, taxi back and secure the same airplane ([SEC-070](https://github.com/shashjar/sector/issues/73), [SEC-071](https://github.com/shashjar/sector/issues/74)).

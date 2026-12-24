@@ -1,18 +1,26 @@
 import { Component, Suspense, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import { exit, frame, pause, resume, stepMs, submit, type JournalEntry, type Session } from "@/lib/practice/flight/session";
+import { checkpoint, exit, fork, frame, pause, resume, stepMs, submit, type JournalEntry, type Session } from "@/lib/practice/flight/session";
 
-type Observation<S> = Readonly<{ seat: S; tick: number; signal: AbortSignal }>;
+type Snapshot<S> = Readonly<{ seat: S; tick: number; attemptNumber: number }>;
+type Observation<S> = Snapshot<S> & Readonly<{ signal: AbortSignal }>;
 export type FlightControls<S, C> = Observation<S> & Readonly<{
   running: boolean;
   editing: boolean;
+  submitting: boolean;
   edit: () => void;
   cancel: () => void;
   resume: () => void;
   send: (command: C) => boolean;
+  review: () => void;
+  retry?: () => void;
 }>;
-export type FlightReview<S> = Observation<S> & Readonly<{ history: readonly JournalEntry[]; truncated: number }>;
+export type FlightReview<S> = Observation<S> & Readonly<{
+  history: readonly JournalEntry[];
+  truncated: number;
+  previous: readonly Snapshot<S>[];
+}>;
 const stations = ["view", "panel", "radio", "coach", "voice"] as const;
 type Station = (typeof stations)[number];
 
@@ -23,6 +31,7 @@ export type FlightLesson<W, C, D, S> = Readonly<{
   briefing: string;
   start: (id: string) => Session<W, C, D>;
   observe: (world: W) => S;
+  retryFromEntry?: boolean;
   illustration?: ReactNode;
   instruments?: ComponentType<{ seat: S }>;
   slots: Partial<Record<Station, ComponentType<FlightControls<S, C>>>> & { review?: ComponentType<FlightReview<S>> };
@@ -34,13 +43,14 @@ type Attempt<S, C> = {
   reason: Session<unknown>["reason"];
   review: FlightReview<S> | null;
   pause: () => void;
-  stop: () => void;
 };
 
 // One synchronous owner per explicit entry. React can batch renders without
 // replaying a command or allowing a stale callback to use a later ticket.
 function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Attempt<S, C>) => void) {
   let session = lesson.start(crypto.randomUUID());
+  const entry = lesson.retryFromEntry && checkpoint(session);
+  let previous: readonly Snapshot<S>[] = [];
   const lifetime = new AbortController();
   let turn = new AbortController();
   let animation: number | undefined;
@@ -74,11 +84,12 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
     session = next;
     if (session.world === null) return;
     const { signal } = turn;
-    const observation = { seat: lesson.observe(session.world), tick: session.tick, signal };
+    const snapshot = { seat: lesson.observe(session.world), tick: session.tick, attemptNumber: session.branch + 1 };
+    const observation = { ...snapshot, signal };
     const available = () => !signal.aborted && !document.hidden && !stopped;
     const canAct = () => available() && !blocked(session.reason);
     const controls: FlightControls<S, C> = {
-      ...observation, running: session.status === "running", editing,
+      ...observation, running: session.status === "running", editing, submitting: !!session.commands.length,
       edit() {
         if (!canAct() || editing) return;
         editing = true;
@@ -103,16 +114,28 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
         publish(result.session);
         return true;
       },
-    };
-    render({
-      run: session.run, reason: session.reason, controls,
-      review: stopped ? { ...observation, history: session.history, truncated: session.truncated } : null,
-      pause: () => { if (!signal.aborted) interrupt("manual"); },
-      stop() {
+      review() {
         if (!available()) return;
         stopped = true;
         interrupt("manual");
       },
+      retry: entry ? () => {
+        if (signal.aborted || document.hidden || session.world === null) return;
+        const next = fork(pause(session), entry);
+        if (!next) return;
+        // Capture only the last committed pilot view. No commands, drafts,
+        // callbacks or undelivered events can follow a learner into a retry.
+        previous = [...previous.slice(-4), {
+          seat: lesson.observe(session.world), tick: session.tick, attemptNumber: session.branch + 1,
+        }];
+        editing = stopped = false;
+        publish(next);
+      } : undefined,
+    };
+    render({
+      run: session.run + "/" + session.branch, reason: session.reason, controls,
+      review: stopped ? { ...observation, history: session.history, truncated: session.truncated, previous } : null,
+      pause: () => { if (!signal.aborted) interrupt("manual"); },
     });
     schedule();
   }
@@ -126,6 +149,7 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
   return () => {
     lifetime.abort();
     turn.abort();
+    previous = [];
     if (animation !== undefined) cancelAnimationFrame(animation);
     session = exit(session);
   };
@@ -145,7 +169,7 @@ class Slot extends Component<{ name: string; children?: ReactNode }> {
   }
 }
 
-function clock(tick: number) {
+export function clock(tick: number) {
   const seconds = Math.floor(tick * stepMs / 1000);
   return [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
 }
@@ -209,7 +233,9 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
   }, [confirm]);
 
   useLayoutEffect(() => {
-    if (run) title.current?.focus();
+    if (!run) return;
+    title.current?.focus({ preventScroll: true });
+    title.current?.scrollIntoView({ block: "start" });
   }, [run, stopped]);
 
   function request(action: "leave" | "restart") {
@@ -221,9 +247,11 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
     <main className="flex h-dvh flex-col wrap-anywhere">
       <header className="shrink-0 border-b border-border bg-surface">
         <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-[12px] py-[5px] sm:px-6">
-          <Link href="/practice" prefetch={false} className="inline-flex min-h-[44px] items-center text-xs text-text-dim hover:text-text sm:text-sm"
-            onNavigate={event => { if (attempt) { event.preventDefault(); request("leave"); } }}>← All practice</Link>
-          <span className="rounded border border-accent/40 bg-accent-wash px-2 py-1 font-mono text-[0.65rem] tracking-wider text-accent-bright uppercase">Simulation</span>
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-3 sm:w-auto">
+            <Link href="/practice" prefetch={false} className="inline-flex min-h-[44px] items-center text-xs text-text-dim hover:text-text sm:text-sm"
+              onNavigate={event => { if (attempt) { event.preventDefault(); request("leave"); } }}>← All practice</Link>
+            <span className="rounded border border-accent/40 bg-accent-wash px-2 py-1 font-mono text-[0.65rem] tracking-wider text-accent-bright uppercase">Simulation</span>
+          </div>
           {attempt && controls ? (
             <>
               <div className="flex flex-wrap items-center gap-x-2 text-xs text-text-dim sm:ml-auto">
@@ -235,7 +263,7 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
                   <>
                     <button className={key + " disabled:cursor-auto disabled:opacity-60"} disabled={controls.editing || blocked(attempt.reason)}
                       onClick={controls.running ? attempt.pause : controls.resume}>{controls.running ? "Pause" : "Resume"}</button>
-                    <button className={key} onClick={attempt.stop}>Stop</button>
+                    <button className={key} onClick={controls.review}>Stop</button>
                   </>
                 )}
               </div>
@@ -244,7 +272,7 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-5xl px-3 py-5 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-5xl px-3 py-3 sm:px-6 sm:py-8">
           {!controls ? (
             <section className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <div className="min-w-0 flex-[1_1_22rem]">
@@ -257,8 +285,8 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
               {lesson.illustration && <div className="min-w-0 flex-[1_1_21rem]">{lesson.illustration}</div>}
             </section>
           ) : (
-            <section key={run} className="space-y-4">
-              <h1 ref={title} tabIndex={-1} className={heading + " text-xl sm:text-2xl"}>{stopped ? "Rehearsal stopped" : lesson.title}</h1>
+            <section key={run} className="space-y-3 sm:space-y-4">
+              <h1 ref={title} tabIndex={-1} className={heading + " scroll-mt-[12px] text-xl sm:scroll-mt-8 sm:text-2xl"}>{stopped ? "Rehearsal stopped" : lesson.title}</h1>
               {attempt && !review && blocked(attempt.reason) && (
                 <p role="alert">{interruptions[attempt.reason]} Choose Stop to review this attempt, then Restart to begin again.</p>
               )}
@@ -266,7 +294,12 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
               {review ? (
                 <>
                   <Slot name="Review">{slots.review && <slots.review {...review} />}</Slot>
-                  <p className="text-sm text-text-dim">Restart for a fresh attempt or return to practice.</p>
+                  {controls.retry ? (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <button className={primary} onClick={controls.retry}>Try again</button>
+                      <p className="text-sm text-text-dim">Keep the last five attempts here. Restart clears them.</p>
+                    </div>
+                  ) : <p className="text-sm text-text-dim">Restart for a fresh attempt or return to practice.</p>}
                 </>
               ) : (
                 <>

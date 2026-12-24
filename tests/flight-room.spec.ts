@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { simulatedReceiver } from "./clips";
+import { isolated } from "./flight-fixture/isolation";
 import { mountFlight } from "./flight-fixture/mount";
 
 const preview = process.env.SECTOR_FLIGHT_PREVIEW === "1";
@@ -7,40 +8,6 @@ const path = "/practice/flight";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const practice = (page: Page) => page.getByRole("link", { name: /All practice/ });
 const enter = (page: Page) => button(page, "Enter simulation");
-
-async function isolated(page: Page, baseURL: string) {
-  const failures: string[] = [];
-  page.on("pageerror", error => failures.push(error.message));
-  page.on("framenavigated", frame => {
-    if (frame === page.mainFrame() && /[?#]/.test(frame.url())) failures.push("Unexpected URL state");
-  });
-  await page.route("**/*", route => {
-    const { origin, pathname } = new URL(route.request().url());
-    if (origin === new URL(baseURL).origin && route.request().method() === "GET"
-      && (pathname.startsWith("/_next/") || ["/practice", path, "/favicon.ico", "/icon.png"].includes(pathname))) {
-      return route.continue();
-    }
-    failures.push(pathname);
-    return route.abort();
-  });
-  await page.addInitScript(() => {
-    function forbidden(): never {
-      document.documentElement.dataset.privateOperation = "yes";
-      throw new Error("Unexpected media or storage access");
-    }
-    Storage.prototype.setItem = forbidden;
-    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = forbidden;
-    if (window.MediaRecorder) window.MediaRecorder = new Proxy(MediaRecorder, { construct: forbidden });
-    if (window.AudioContext) window.AudioContext = new Proxy(AudioContext, { construct: forbidden });
-  });
-  return async () => {
-    expect(failures).toEqual([]);
-    expect(await page.evaluate(() => [
-      document.documentElement.dataset.privateOperation, localStorage.length, sessionStorage.length,
-      location.search, location.hash,
-    ])).toEqual([undefined, 0, 0, "", ""]);
-  };
-}
 
 test("only the flight review build can enter, with no link in Practice", async ({ page }) => {
   await page.goto("/practice");
@@ -56,10 +23,10 @@ if (preview) {
     await page.goto(path);
     await expect(page.getByText(/stops live listening/)).toBeVisible();
     await enter(page).press("Enter");
-    await expect(page.getByRole("heading", { name: "Alder Bend" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Alder Bend", exact: true })).toBeFocused();
     await expect(page.getByRole("timer")).toHaveText("00:00");
     for (const cue of ["N734KT", "West ramp", "Parking brake set", "121.700 MHz", "Alder Bend Ground"]) {
-      await expect(page.getByText(cue, { exact: true })).toBeVisible();
+      await expect(page.getByText(cue, { exact: true }).and(page.locator("p, h2"))).toBeVisible();
     }
     await button(page, "Resume").press("Space");
     await button(page, "Pause").press("Enter");
@@ -71,7 +38,7 @@ if (preview) {
     await expect(button(page, "Restart")).toBeFocused();
     await button(page, "Restart").press("Enter");
     await button(page, "Start again").press("Space");
-    await expect(page.getByRole("heading", { name: "Alder Bend" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Alder Bend", exact: true })).toBeFocused();
     await expect(page.getByRole("timer")).toHaveText("00:00");
     await expect(button(page, "Resume")).toBeEnabled();
     await practice(page).press("Enter");

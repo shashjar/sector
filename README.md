@@ -55,13 +55,15 @@ For a self-check with a receiver, open **Listen first**, write what you heard, r
 
 The [fictional taxi route](docs/product/taxi.md#run-a-local-review) is available for instructor review with `SECTOR_TAXI_PREVIEW=1 npm run dev`. Under **Skills & review**, choose **Taxi route**. Trace one segment at a time, mark a stop and compare with the script. Leaving clears the attempt. Normal builds omit the exercise.
 
+For the [parked Ground rehearsal](tests/flight-fixture/README.md#fly-the-short-radio-exercise), run `SECTOR_FLIGHT_PREVIEW=1 npm run dev` and open `/practice/flight` directly. Ask for taxi, clarify your position and try a readback without the hold. Then repair the call and try again. This separate review build uses typed fictional calls, keeps attempts in memory and leaves the airplane parked. The normal build returns 404. The lesson still needs instructor review.
+
 ## Developing Sector
 
 The [roadmap](ROADMAP.md) explains priorities. The [backlog](TODO.md) maps user needs to assignments. For a specific task, match the SEC ID in [GitHub issues](https://github.com/shashjar/sector/issues) to the [queue](docs/agents/queue.md). Run `npm run agent -- show SEC-012` with the relevant ID for its brief, context and checks.
 
 Read the [working agreements](AGENTS.md) and [current handoff](PROGRESS.md) before [dispatch](docs/agents/workflow.md). See [development](docs/development.md) for setup and [verification](docs/testing.md) for checks.
 
-The [chair-flight proposal](docs/product/chair-flight.md) and [milestone index](docs/product/flight-queue.md) describe future two-way ATC and full-flight rehearsal. The [cockpit and lesson example](docs/product/cockpit.md) shows how a student could practice preparing for arrival during cruise. These are planning documents.
+The [chair-flight plan](docs/product/chair-flight.md) and [milestone index](docs/product/flight-queue.md) take the parked exchange through a full flight. The [cockpit and lesson example](docs/product/cockpit.md) shows how a student could practice preparing for arrival during cruise. The [handoff](PROGRESS.md) distinguishes what works today from later stages.
 
 ## Running it
 

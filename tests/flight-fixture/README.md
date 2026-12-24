@@ -21,3 +21,19 @@ SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- tests/flight-room.spec.ts --work
 The [example entry](example.tsx) renders a sample lesson in `#fixture`. Its [editor](Editor.tsx) loads independently of a deliberately missing coach. A component test can also render just one adapter. Supply a local test entry path to [mountFlight](mount.ts) in Playwright, as in [the room test](../flight-room.spec.ts).
 
 The helper bundles the test entry in memory with the Vite installation used by Vitest. Playwright intercepts one request for the existing Practice page in this tab, retains its styles and fonts, and substitutes an empty document before injecting the bundle. No fixture is served by Next. Exercise real route navigation separately. Keep test inputs synthetic and block service requests.
+
+## Fly the short radio exercise
+
+Enter the paused West ramp session, choose **Your call**, type a taxi request and choose **Send and resume**. Leave out the position. After Ground asks, supply it with the full aircraft identifier. Read back the runway, route and crossing first. Supply the missing stop when prompted. Use the [exact turns](../../docs/product/radio.md#the-same-student-two-openings) to reproduce this test. The airplane stays parked.
+
+**Stop** reviews the calls sent so far. The worked request and readback have separate gates. Repeating an identifier or asking for a repeat does not reveal the readback. Select **Try again** to return to the same paused start. Include the position this time. Stop again to compare the two conversations. The clock restarts, while the earlier words remain in the review for this session only.
+
+A lesson that sets `retryFromEntry` asks the host to make one entry checkpoint. Retry forks from that checkpoint and remounts each slot. Only the last five prior pilot projections are kept in `review.previous`. Closed attempts have no command channel. A new run clears them. An adapter can check `submitting` before offering a second call and use `review()` at the end of an exchange to invoke the same stop as the header.
+
+Run both room and radio checks against the enabled build.
+
+```sh
+SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- tests/flight-room.spec.ts tests/flight-radio.spec.ts --workers=1
+```
+
+The 320 px test shortens the viewport with a draft open to approximate a touch keyboard. Recheck input methods, announcements and keyboard obstruction on physical devices before release.

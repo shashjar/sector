@@ -1,0 +1,39 @@
+import { expect, type Page } from "@playwright/test";
+
+export async function isolated(page: Page, baseURL: string) {
+  const failures: string[] = [];
+  page.on("pageerror", error => failures.push(error.message));
+  page.on("framenavigated", frame => {
+    if (frame === page.mainFrame() && /[?#]/.test(frame.url())) failures.push("Unexpected URL state");
+  });
+  await page.route("**/*", route => {
+    const { origin, pathname } = new URL(route.request().url());
+    if (origin === new URL(baseURL).origin && route.request().method() === "GET"
+      && (pathname.startsWith("/_next/") || ["/practice", "/practice/flight", "/favicon.ico", "/icon.png"].includes(pathname))) {
+      return route.continue();
+    }
+    failures.push(pathname);
+    return route.abort();
+  });
+  await page.addInitScript(() => {
+    function forbidden(): never {
+      document.documentElement.dataset.privateOperation = "yes";
+      throw new Error("Unexpected media or storage access");
+    }
+    Storage.prototype.setItem = forbidden;
+    IDBFactory.prototype.open = forbidden;
+    navigator.sendBeacon = forbidden;
+    if (window.speechSynthesis) window.speechSynthesis.speak = forbidden;
+    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = forbidden;
+    if (window.MediaRecorder) window.MediaRecorder = new Proxy(MediaRecorder, { construct: forbidden });
+    if (window.AudioContext) window.AudioContext = new Proxy(AudioContext, { construct: forbidden });
+  });
+  return async () => {
+    expect(failures).toEqual([]);
+    await expect(page.locator('script[src*="analytics"], script[src*="insights"]')).toHaveCount(0);
+    expect(await page.evaluate(() => [
+      document.documentElement.dataset.privateOperation, localStorage.length, sessionStorage.length,
+      location.search, location.hash,
+    ])).toEqual([undefined, 0, 0, "", ""]);
+  };
+}

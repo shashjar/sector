@@ -21,7 +21,7 @@ Use the [walkthrough](flight/experience.md), [evidence register](flight/evidence
 
 ## Make the first Ground call
 
-Start with the learner journey, evidence rules and a paper contract. Once agreed, the parked shell and language work can advance separately. SEC-044 joins them. An aircraft model, speech engine and full airfield are unnecessary for this demonstration.
+Start with the learner journey, evidence rules and a paper contract. Once agreed, the parked shell and language work can advance separately. [Run the parked rehearsal](../../tests/flight-fixture/README.md#fly-the-short-radio-exercise) for the SEC-044 integration. The next radio exercise adds changes to the route and frequency while the aircraft remains parked.
 
 | Brief | Outcome | Issue |
 | --- | --- | --- |

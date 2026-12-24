@@ -1,8 +1,12 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
 import { mhz } from "@/lib/practice/avionics";
-import { type parked, parkedSession } from "@/lib/practice/flight/session";
-import { FlightRoom, type FlightLesson } from "./FlightRoom";
+import { MAX_CALL_LENGTH, parseCall } from "@/lib/practice/flight/calls";
+import {
+  observeContact, startContact, type ContactCommand, type ContactEvent, type ContactSeat, type ContactWorld,
+} from "@/lib/practice/flight/firstContact";
+import { clock, FlightRoom, type FlightControls, type FlightLesson, type FlightReview } from "./FlightRoom";
 
 // Decorative side elevation for the brief. No airport or instrument cues.
 function Skyhawk() {
@@ -33,40 +37,264 @@ function Skyhawk() {
   );
 }
 
-type Parked = typeof parked.world;
-type Seat = Pick<Parked, "callsign" | "position" | "station" | "transmitter" | "channelKHz" | "parkingBrake">;
+type Controls = FlightControls<ContactSeat, ContactCommand>;
+const primary = "min-h-[44px] rounded-md bg-accent-bright px-3 py-2 text-sm font-semibold text-bg cursor-pointer hover:bg-[#ffcd68] disabled:cursor-default disabled:opacity-60";
+const secondary = "min-h-[44px] rounded-md border border-border-strong px-3 py-2 text-sm font-medium cursor-pointer hover:bg-surface-2";
+const layout = "grid gap-3 md:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)] md:items-start md:gap-5";
 
-function Instruments({ seat }: { seat: Seat }) {
+function Airplane({ seat }: { seat: ContactSeat }) {
   return (
-    <div className="flex flex-wrap gap-x-8 gap-y-4 rounded-lg border border-border-strong bg-surface p-4">
-      <div>
-        <p className="label">Skyhawk</p>
-        <p className="mt-1 font-mono text-lg text-[#edf3f8]">{seat.callsign}</p>
+    <aside aria-label="Your airplane" className="overflow-hidden rounded-lg border border-border bg-surface">
+      <div className="hidden border-b border-border bg-linear-to-b from-surface to-bg p-3 md:block"><Skyhawk /></div>
+      <div className="flex flex-wrap justify-between gap-2 px-3 py-2 md:gap-4 md:p-4">
+        <div>
+          <p className="label">Skyhawk</p>
+          <p className="mt-1 font-mono text-base text-[#edf3f8]">{seat.callsign}</p>
+        </div>
+        <div>
+          <p className="label">Position</p>
+          <p className="mt-1">{seat.position}</p>
+          <p className="text-xs text-text-dim">{seat.parkingBrake && "Parking brake set"}</p>
+        </div>
       </div>
+    </aside>
+  );
+}
+
+function Receiver({ seat, attemptNumber, channel }: { seat: ContactSeat; attemptNumber: number; channel: string }) {
+  return (
+    <div className="top-0 z-10 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-t-lg border-b border-border-strong bg-surface-2 px-[12px] py-[8px] @min-[17rem]:sticky sm:px-5 sm:py-3">
       <div>
-        <p className="label">Position</p>
-        <p className="mt-1 text-lg">{seat.position}</p>
-        <p className="text-xs text-text-dim">{seat.parkingBrake && "Parking brake set"}</p>
+        <h2 className="text-sm font-semibold text-[#edf3f8] sm:text-base">{seat.station}</h2>
+        <p className="text-xs text-text-dim">Try {attemptNumber} · {channel}</p>
       </div>
-      <div className="sm:ml-auto">
-        <p className="label">COM {seat.transmitter} · TX selected</p>
-        <p className="mt-1 font-mono text-lg text-[#b9f4f2]">{mhz(seat.channelKHz)} <span className="text-xs">MHz</span></p>
-        <p className="text-xs text-text-dim">{seat.station}</p>
+      <div className="font-mono">
+        <p className="text-sm text-[#b9f4f2] sm:text-lg">{mhz(seat.channelKHz)} <span className="text-xs">MHz</span></p>
+        <p className="text-xs text-text-dim">COM {seat.transmitter} · <abbr title="Transmit selected" className="no-underline">TX</abbr></p>
       </div>
     </div>
   );
 }
 
-// SEC-044 registers the local Ground model and radio here. No lesson lookup by URL.
-const west: FlightLesson<Parked, never, never, Seat> = {
+function RecordLine({ line }: { line: ContactSeat["journal"][number] }) {
+  const ground = line.source === "ground";
+  return (
+    <div className="flex flex-col items-baseline gap-2 border-b border-border py-3 last:border-0 @min-[17rem]:flex-row sm:gap-4">
+      <div className="flex shrink-0 items-baseline gap-x-2 text-xs @min-[17rem]:block @min-[17rem]:w-[3.5em]">
+        <p className={ground ? "font-medium text-[#b9f4f2]" : "font-medium text-text-dim"}>{ground ? "Ground" : "You"}</p>
+        <p className="mt-1 font-mono text-text-faint">{clock(line.tick)}</p>
+      </div>
+      <p className={"min-w-0 whitespace-pre-wrap " + (ground ? "font-medium text-[#edf3f8]" : "text-sm")}>{line.text}</p>
+    </div>
+  );
+}
+
+// This is the one live region for received words. Keep the full conversation
+// accessible when a long attempt no longer fits above the editor.
+function Exchange({ seat }: { seat: ContactSeat }) {
+  const log = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [seat.journal.length]);
+  return (
+    <div ref={log} role="log" aria-label="Radio calls" tabIndex={seat.journal.length ? 0 : -1}
+      className="max-h-[max(9rem,28dvh)] overflow-y-auto px-[12px] sm:max-h-[max(10rem,43dvh)] sm:px-5">
+      {!seat.journal.length && (
+        <div className="py-4 sm:py-8">
+          <p className="text-lg font-medium tracking-tight text-[#edf3f8] sm:text-xl">Ask Ground for taxi.</p>
+          <p className="mt-1 text-sm text-text-dim">Use your own words. Opening a draft pauses the clock.</p>
+        </div>
+      )}
+      {seat.journal.map(line => <RecordLine key={line.turn + line.source} line={line} />)}
+    </div>
+  );
+}
+
+function Radio({ seat, editing, edit, cancel, resume, send, review, retry, running, submitting, attemptNumber }: Controls) {
+  // An interruption between submitting and the first simulation step can
+  // cancel a call. Retain the draft until the seat confirms a new turn.
+  const [draft, setDraft] = useState({ turn: 0, text: "" });
+  const text = draft.turn === seat.turn ? draft.text : "";
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  const action = useRef<HTMLButtonElement>(null);
+  const station = useRef<HTMLElement>(null);
+  const restore = useRef(false);
+  const waiting = submitting || seat.pending;
+  const done = seat.phase === "matched" || seat.phase === "ended";
+  const channel = submitting ? "Sending" : seat.pending ? (running ? "Listening" : "Call pending") : "Channel idle";
+  useLayoutEffect(() => {
+    if (!editing && restore.current && !waiting) {
+      restore.current = false;
+      if (document.activeElement === document.body) {
+        station.current?.scrollIntoView({ block: "nearest" });
+        action.current?.focus();
+      }
+    }
+  }, [editing, waiting]);
+  useLayoutEffect(() => {
+    if (!editing) return;
+    restore.current = true;
+    const field = textarea.current!;
+    function showDraft() {
+      // A touch keyboard can resize only the visual viewport. Keep the
+      // send and cancel actions together when they fit, else favor the text.
+      const form = field.form!;
+      const height = window.visualViewport?.height ?? window.innerHeight;
+      const header = document.querySelector("header")?.offsetHeight ?? 0;
+      if (form.offsetHeight <= height - header) form.scrollIntoView({ block: "nearest" });
+      else field.scrollIntoView({ block: "center" });
+    }
+    field.focus({ preventScroll: true });
+    showDraft();
+    window.visualViewport?.addEventListener("resize", showDraft);
+    return () => window.visualViewport?.removeEventListener("resize", showDraft);
+  }, [editing]);
+  return (
+    <div className={layout}>
+      <Airplane seat={seat} />
+      <section ref={station} aria-label="Ground radio" className="@container min-w-0 scroll-my-3 rounded-lg border border-border-strong bg-surface">
+        <Receiver seat={seat} attemptNumber={attemptNumber} channel={channel} />
+        <Exchange seat={seat} />
+        {seat.notice && <p role="status" className="px-3 pb-3 text-sm text-accent-bright sm:px-5">{seat.notice}</p>}
+        <div className="border-t border-border px-[12px] py-[8px] sm:px-5 sm:py-4">
+          {done ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {seat.phase === "matched" && <p role="status" className="mr-auto text-sm font-medium text-[#b9f4f2]">Matches this script · Still parked</p>}
+              <button ref={action} className={primary} onClick={review}>Review</button>
+              {retry && <button className={secondary} onClick={retry}>Try again</button>}
+            </div>
+          ) : editing ? (
+            <form autoComplete="off" className="scroll-mb-[10px]" onSubmit={event => {
+              event.preventDefault();
+              if (text.trim()) send({ kind: "call", text, turn: seat.turn });
+            }} onKeyDown={event => {
+              if (event.key === "Escape" && !event.nativeEvent.isComposing) cancel();
+            }}>
+              <div className="flex flex-wrap items-center justify-between gap-x-2">
+                <label htmlFor="draft" className="text-sm font-medium">Your call</label>
+                <button type="button" onClick={cancel} className="min-h-[44px] min-w-[44px] cursor-pointer text-sm hover:underline">Cancel</button>
+              </div>
+              <textarea ref={textarea} id="draft" rows={2} autoComplete="off" autoCorrect="off" autoCapitalize="off"
+                spellCheck={false} maxLength={MAX_CALL_LENGTH} value={text}
+                onChange={event => setDraft({ text: event.target.value, turn: seat.turn })}
+                className="block w-full rounded-md border border-border-strong bg-bg p-2 text-base text-[#edf3f8] sm:min-h-24" />
+              {text.length > MAX_CALL_LENGTH - 100 && <p className="text-xs text-text-dim">{MAX_CALL_LENGTH - text.length} characters left</p>}
+              <div className="mt-[8px] flex flex-wrap gap-[8px]">
+                <button type="submit" disabled={!text.trim()} className={primary + " max-sm:flex-[1_1_7rem] max-sm:px-[6px] max-sm:py-[4px]"}>Send and resume</button>
+                <button type="button" className={secondary + " max-sm:flex-[1_1_7rem] max-sm:px-[6px] max-sm:py-[4px]"} onClick={() => {
+                  setDraft({ turn: seat.turn, text: "" });
+                  resume();
+                }}>Discard and resume</button>
+              </div>
+            </form>
+          ) : (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              {text && !submitting && <p className="w-full whitespace-pre-wrap text-sm text-text-dim">Unsent draft · {text}</p>}
+              <button ref={action} disabled={waiting} className={primary} onClick={edit}>Your call</button>
+              <p className="text-xs text-text-dim">{waiting
+                ? running ? "Listening…" : "Resume to keep listening."
+                : "Text only · You have the radio"}</p>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Comparison({ seat }: { seat: ContactSeat }) {
+  const [open, setOpen] = useState(false);
+  const first = seat.journal.find(line => {
+    if (line.source !== "pilot") return false;
+    const call = parseCall(line.text);
+    return call.aircraft === seat.callsign && call.intent === "request";
+  });
+  if (!first) return null;
+  // Asking for a repeat or giving only an identifier isn't an attempt to
+  // read back the instruction. Keep the worked readback out of that review.
+  const replies = seat.attempts.filter(({ outcome, attempt }) =>
+    ["matched", "repair", "clarify"].includes(outcome) && attempt.call.aircraft === seat.callsign
+    && attempt.call.fields.some(f => !f.superseded && ["runway", "taxiway", "cross", "holdShort"].includes(f.kind)));
+  return (
+    <div className="space-y-2 border-t border-border py-4">
+      <p className="font-medium text-[#edf3f8]">{replies.length
+        ? "Which words changed where you’d stop?" : "What did Ground know about your position?"}</p>
+      <button className={secondary} aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? "Hide comparison" : "Show comparison"}
+      </button>
+      {open && (
+        <div className="space-y-3 pt-2 text-sm leading-relaxed">
+          <p className="label">Your taxi request</p>
+          <p className="whitespace-pre-wrap">{first.text}</p>
+          <p className="label">One way to say it</p>
+          <p>“Alder Bend Ground, Skyhawk 734KT, West ramp, request taxi.”</p>
+          <p className="text-text-dim">Compare the station, aircraft, position and request with your call.</p>
+          {!!replies.length && (
+            <>
+              <p>“Runway 27 via Alpha, cross 18 on Alpha, Bravo, hold short of Runway 27, Skyhawk 734KT.”</p>
+              <p className="text-text-dim">The crossing is for 18 at Alpha. The stop is before 27. Naming a runway alone leaves the stop out.</p>
+              {replies.map(({ turn, attempt, outcome }, index) => (
+                <div key={turn} className="border-l-2 border-border-strong pl-3">
+                  <p className="mb-1 text-xs text-text-dim">Your reply {index + 1}</p>
+                  <p className="whitespace-pre-wrap">{attempt.call.text}</p>
+                  <p className="mt-1 text-text-dim">{outcome === "matched" ? "This resolved the remaining details in the script."
+                    : outcome === "clarify" ? "The script couldn’t interpret this reply. Keep the original words for your instructor."
+                    : index === 0 && attempt.fields.every(field => field.status === "equivalent" ||
+                      (field.field === "holdShort" && field.status === "missing"))
+                      ? "The script heard no complete hold in this reply."
+                      : "Compare your words with the received instruction."}</p>
+                </div>
+              ))}
+            </>
+          )}
+          <p>Ask an instructor what would help you notice a changed limit while looking outside.</p>
+          <p className="text-xs text-text-dim">Fictional dialogue · FAA AIM, Change 3, July 9, 2026, §§ 4-2, 4-3-18 and 4-4-7. No clearance or flight credit.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReviewRecord({ seat, attemptNumber }: { seat: ContactSeat; attemptNumber: number }) {
+  return (
+    <div className="@container rounded-lg border border-border-strong bg-surface">
+      <Receiver seat={seat} attemptNumber={attemptNumber} channel="Review" />
+      <div className="px-3 sm:px-5">
+        {!seat.journal.length && <p className="py-4 text-sm text-text-dim">No calls sent.</p>}
+        {seat.journal.map(line => <RecordLine key={line.turn + line.source} line={line} />)}
+        {seat.pending && <p className="pb-3 text-sm text-text-dim">Stopped before the reply.</p>}
+        {seat.notice && <p className="pb-3 text-sm text-text-dim">{seat.notice}</p>}
+        <Comparison seat={seat} />
+      </div>
+    </div>
+  );
+}
+
+function Review({ seat, attemptNumber, previous }: FlightReview<ContactSeat>) {
+  return (
+    <div className={layout}>
+      <Airplane seat={seat} />
+      <div className="min-w-0 space-y-3">
+        <ReviewRecord seat={seat} attemptNumber={attemptNumber} />
+        {previous.toReversed().map(item => (
+          <details key={item.attemptNumber}>
+            <summary className="min-h-[44px] cursor-pointer py-3 text-sm">Earlier attempt {item.attemptNumber} · {item.seat.turn} sent</summary>
+            <ReviewRecord {...item} />
+          </details>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const west: FlightLesson<ContactWorld, ContactCommand, ContactEvent, ContactSeat> = {
   title: "Alder Bend",
-  briefing: "Take the left seat of Skyhawk N734KT on the West ramp. The airplane stays parked. This preview starts paused.",
+  briefing: "Ask Ground for taxi from West ramp. Listen for the reply in text and read back what you heard. Skyhawk N734KT stays parked. Start paused · About 5 minutes.",
   illustration: <Skyhawk />,
-  instruments: Instruments,
-  start: parkedSession,
-  observe: ({ callsign, position, station, transmitter, channelKHz, parkingBrake }) =>
-    ({ callsign, position, station, transmitter, channelKHz, parkingBrake }),
-  slots: {},
+  start: startContact,
+  observe: observeContact,
+  retryFromEntry: true,
+  slots: { radio: Radio, review: Review },
 };
 
 export function Rehearsal() {

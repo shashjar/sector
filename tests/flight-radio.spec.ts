@@ -1,0 +1,205 @@
+import { expect, test, type Page } from "@playwright/test";
+import { isolated } from "./flight-fixture/isolation";
+
+const route = "/practice/flight";
+const request = "Alder Bend Ground, Skyhawk 734KT, request taxi.";
+const direct = "Alder Bend Ground, Skyhawk 734KT, West ramp, request taxi.";
+const position = "West ramp, Skyhawk 734KT.";
+const taxi = "Skyhawk 734KT, Runway 27, taxi via Alpha, Bravo. Cross Runway 18 at Alpha. Hold short of Runway 27.";
+const partial = "Runway 27 via Alpha, cross 18 on Alpha, Bravo, Skyhawk 734KT.";
+const ask = "Skyhawk 734KT, read back hold short instruction.";
+const repair = "Hold short of Runway 27, Skyhawk 734KT.";
+const full = "Runway 27 via Alpha, cross 18 on Alpha, Bravo, hold short of Runway 27, Skyhawk 734KT.";
+
+async function enter(page: Page, baseURL: string, touch = false) {
+  const clean = await isolated(page, baseURL);
+  // The flight clock deliberately pauses after a slow frame. Drive browser
+  // frames in lesson time so machine load cannot strand a pending reply.
+  const time = new Date("2026-12-24T12:00:00Z");
+  await page.clock.install({ time });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  async function press(name: string) {
+    if (touch) await button(name).tap();
+    else await button(name).press("Enter");
+    if (name === "Send and resume") await page.clock.runFor(1050);
+  }
+  const log = page.getByRole("log", { name: "Radio calls" });
+  const field = page.getByRole("textbox", { name: "Your call" });
+  const exact = (text: string) => page.getByText(text, { exact: true });
+  async function call(text: string) {
+    await press("Your call");
+    await expect(field).toBeFocused();
+    await expect(field).toBeEmpty();
+    await field.fill(text);
+    await press("Send and resume");
+    await expect(log.getByText(text, { exact: true }).last()).toBeVisible();
+  }
+  await page.goto(route);
+  await press("Enter simulation");
+  await expect(button("Your call")).toBeEnabled();
+  await page.clock.pauseAt(new Date(time.getTime() + 60000));
+  return { clean, button, press, log, field, exact, call };
+}
+
+if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
+  test("keyboard · repair the missed stop, review both replies, retry from the ramp and leave", async ({ page, baseURL }) => {
+    const { press, button, exact, log, field, clean, call } = await enter(page, baseURL!);
+    await expect(page.locator("main")).not.toContainText(/Alpha|hold short|One way to say it/i);
+    await page.keyboard.press("Tab");
+    await expect(button("Your call")).toBeFocused();
+    await press("Your call");
+    await expect(button("Send and resume")).toBeDisabled();
+    await field.fill("    ");
+    await expect(button("Send and resume")).toBeDisabled();
+    await field.fill("never transmit this");
+    await page.keyboard.press("Escape");
+    await expect(button("Your call")).toBeFocused();
+    await expect(button("Resume")).toBeEnabled();
+    await press("Your call");
+    await expect(field).toHaveValue("never transmit this");
+    await press("Discard and resume");
+    await expect(button("Pause")).toBeEnabled();
+    await expect(log).not.toContainText("never transmit");
+    await call(request);
+    await expect(exact("Skyhawk 734KT, say position.")).toBeVisible();
+    await expect(log).not.toContainText("Runway");
+    await call(position);
+    await expect(exact(taxi)).toBeVisible();
+    await call(partial);
+    await expect(exact(ask)).toBeVisible();
+    await expect(button("Your call")).toBeFocused();
+    await expect(log).not.toContainText(repair);
+    await expect(button("Show comparison")).toHaveCount(0);
+    await call(repair);
+    await expect(exact("Matches this script · Still parked")).toBeVisible();
+    await expect(button("Review")).toBeFocused();
+    await press("Review");
+    await expect(exact(partial)).toBeVisible();
+    await expect(exact(repair)).toBeVisible();
+    await expect(exact("Which words changed where you’d stop?")).toBeVisible();
+    await expect(page.locator("main")).not.toContainText(full);
+    await press("Show comparison");
+    await expect(page.locator("main")).toContainText(full);
+    await expect(page.getByText(/no complete hold/)).toBeVisible();
+    await press("Try again");
+    await expect(page.getByRole("heading", { name: "Alder Bend", exact: true })).toBeFocused();
+    await expect(page.getByRole("timer")).toHaveText("00:00");
+    await expect(page.locator("main")).not.toContainText(/Alpha|hold short/i);
+    await call(direct);
+    await expect(exact(taxi)).toBeVisible();
+    await expect(log).not.toContainText("say position");
+    await call(full);
+    await press("Review");
+    await page.getByText(/Earlier attempt 1/).press("Space");
+    await expect(exact(ask)).toBeVisible();
+    await expect(exact(repair)).toBeVisible();
+    await clean();
+    await page.getByRole("link", { name: /All practice/ }).press("Enter");
+    await page.getByRole("link", { name: "Discard and leave" }).press("Enter");
+    await expect(page).toHaveURL("/practice");
+    await page.goBack();
+    await expect(button("Enter simulation")).toBeVisible();
+    await expect(page.locator("main")).not.toContainText(/Alpha|hold short|Earlier attempt/);
+    await clean();
+  });
+
+  test("repeat, standby and identity alone cannot unlock a worked readback", async ({ page, baseURL }) => {
+    const { call, clean, press, button, log, exact } = await enter(page, baseURL!);
+    await call(direct.replace("734KT", "743KT"));
+    await expect(page.getByText(/No reply for N734KT/)).toBeVisible();
+    await expect(log).not.toContainText("Runway");
+    await call(direct);
+    await expect(exact(taxi)).toBeVisible();
+    await call("Skyhawk 734KT, say again.");
+    await expect(exact(taxi)).toHaveCount(2);
+    await call("Stand by, N734KT.");
+    await expect(page.getByText(/Standing by/)).toBeVisible();
+    await call("N734KT");
+    await expect(button("Your call")).toBeEnabled();
+    await press("Stop");
+    await press("Show comparison");
+    await expect(page.locator("main")).not.toContainText(full);
+    await press("Restart");
+    await press("Start again");
+    await expect(log).not.toContainText(/743KT|Stand by|Alpha/);
+    await press("Stop");
+    await expect(button("Show comparison")).toHaveCount(0);
+    await clean();
+  });
+
+  test("blur before commit preserves a draft without sending it on resume", async ({ page, baseURL }) => {
+    const { press, button, field, log, clean } = await enter(page, baseURL!);
+    await press("Your call");
+    await field.fill(direct);
+    // No browser frame between the two events.
+    await button("Send and resume").evaluate(el => {
+      (el as HTMLButtonElement).click();
+      window.dispatchEvent(new Event("blur"));
+    });
+    await expect(page.getByText(/Unsent draft/)).toBeVisible();
+    await press("Resume");
+    await page.clock.runFor(1050);
+    await expect(page.getByRole("timer")).not.toHaveText("00:00");
+    await expect(log).not.toContainText(direct);
+    await press("Your call");
+    await expect(field).toHaveValue(direct);
+    await press("Send and resume");
+    await expect(log.getByText(taxi)).toBeVisible();
+    await expect(log.getByText(direct)).toHaveCount(1);
+    await clean();
+  });
+
+  test.describe("phone", () => {
+    test.use({ hasTouch: true, viewport: { width: 320, height: 600 } });
+    test("the keyboard fits beside the controls and an unfamiliar repair stays open", async ({ page, baseURL }) => {
+      const { press, call, button, field, log, exact, clean } = await enter(page, baseURL!, true);
+      async function fits() {
+        await expect(exact("Simulation")).toBeInViewport();
+        for (const item of [button("Cancel"), field, button("Send and resume"), button("Discard and resume")]) {
+          await expect(item).toBeInViewport({ ratio: 0.99 });
+          const box = await item.boundingBox();
+          expect(box!.height).toBeGreaterThanOrEqual(44);
+          expect(box!.y).toBeGreaterThanOrEqual((await page.locator("header").boundingBox())!.height);
+        }
+        expect(await page.locator("main, main *:visible").evaluateAll(nodes => nodes.every(
+          n => !n.clientWidth || n.scrollWidth <= n.clientWidth + 1))).toBe(true);
+      }
+      await call(direct);
+      await expect(exact(taxi)).toBeVisible();
+      await press("Your call");
+      await expect(exact(taxi)).toBeInViewport({ ratio: 0.99 });
+      await field.fill(partial);
+      await fits();
+      await page.setViewportSize({ width: 320, height: 380 });
+      await fits();
+      await expect(exact("121.700 MHz")).toBeInViewport();
+      await press("Cancel");
+      await expect(button("Resume")).toBeEnabled();
+      await press("Your call");
+      await expect(field).toHaveValue(partial);
+      await press("Send and resume");
+      await page.setViewportSize({ width: 320, height: 600 });
+      await expect(exact(ask)).toBeInViewport();
+      await call("We’ll stay this side, N734KT.");
+      await expect(exact("Skyhawk 734KT, say again.")).toBeVisible();
+      await expect(log).toContainText(partial);
+      await expect(button("Review")).toHaveCount(0);
+      await call(repair);
+      await expect(exact("Matches this script · Still parked")).toBeInViewport();
+      await press("Try again");
+      await expect(log).not.toContainText(repair);
+      await page.addStyleTag({ content: "html { font-size: 200%; }" });
+      await press("Your call");
+      await field.fill("a".repeat(1001));
+      await expect(field).toHaveValue("a".repeat(1000));
+      await expect(page.getByText("0 characters left")).toBeVisible();
+      await press("Cancel");
+      await press("Stop");
+      await expect(page.locator("main")).not.toContainText("aaaa");
+      await press("Restart");
+      await press("Start again");
+      await expect(page.locator("main")).not.toContainText(/Earlier attempt|hold short/);
+      await clean();
+    });
+  });
+}

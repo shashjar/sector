@@ -497,16 +497,16 @@ Own: lib/practice/flight/readback.ts lib/practice/flight/readback.test.ts
 - [x] Run focused Vitest with the original readback suite. Provide turn transcripts for successful repair, explicit self-correction and unresolved ambiguity. Show no new permission from a response.
 
 ## SEC-044 Call Ground from West ramp and try again
-P1 | feature | radio | L | medium | ready | SEC-012 SEC-040 SEC-043
+P1 | feature | radio | L | medium | done | SEC-012 SEC-040 SEC-043
 
 Turn the self-review in `app/practice/atis/` into one complete typed exchange in the private Radio slot. Use the fictional flight’s identity and one fixed Ground channel in the contract’s parked fixture. No tuning, motion, voice or external requests.
 
 Try two requests differing only in position. The [first reply](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#prove-the-conversation-first) should change from a clarification to an addressed instruction.
 
 Own: app/practice/flight/Radio.tsx lib/practice/flight/firstContact.ts lib/practice/flight/firstContact.test.ts tests/flight-radio.spec.ts
-- [ ] Type a taxi request, receive an addressed scripted instruction, answer and review. An omitted position prompts clarification. A different aircraft’s request cannot advance the learner.
-- [ ] Keep Simulation visible and examples hidden until an attempt. Preserve the conversation through repeat, correction and retry. Restore focus and clear private turns on exit.
-- [ ] Run Vitest and Playwright with keyboard and touch at desktop and 320 px. Capture both a repair and success. Assert no microphone, provider, analytics, storage or URL writes.
+- [x] Type a taxi request, receive an addressed scripted instruction, answer and review. An omitted position prompts clarification. A different aircraft’s request cannot advance the learner.
+- [x] Keep Simulation visible and examples hidden until an attempt. Preserve the conversation through repeat, correction and retry. Restore focus and clear private turns on exit.
+- [x] Run Vitest and Playwright with keyboard and touch at desktop and 320 px. Capture both a repair and success. Assert no microphone, provider, analytics, storage or URL writes.
 
 ## SEC-045 Tune the next station and check in
 P1 | feature | radio | M | medium | ready | SEC-037 SEC-040 SEC-041
