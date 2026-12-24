@@ -81,3 +81,9 @@ Place the windsock at (180, −160) **meters**, bearing 082.69°T from `park`. W
 ### Reproduce the geometry check
 
 Starting on the headings above, integrate the seat path in increments ≤ 0.10 m. For each arc change heading by the signed step distance divided by the 20 m radius (result in radians) and use the midpoint heading for translation. Rotate the four envelope corners with each heading. Both outbound stops, lineup and both paths home landed within 0.001 m of their analytical endpoints in this desk check. Peak x on lineup was 886.146 m. Direct distance sampling in 0.20 m steps found the first eligible Charlie view at 212.2 m. Sampling checks the construction only. Use swept boundaries and explicit tolerances in the simulator.
+
+## Open the modeled route
+
+[The lesson data](../../../lib/practice/flight/fixtures/localLesson/index.ts) names the seven ground paths and their checkpoint IDs. Keep `x18` and `fork` separate. The Charlie trace includes the earlier crossing in its history. The change at the fork cannot grant that crossing again.
+
+Run [`loadScenario(localLesson)`](../../../lib/practice/flight/scenario/index.ts) before opening the complete flight. Use the returned lesson, field and trainer only after a successful result. A failure carries a path, diagnostic and safe return to Practice. Keep the error for the author. Do not load a different flight. The version 1 manifest supports only the listed daylight, calm conditions and a parked, unassigned start. A route lists physical options. It provides no controller authority.

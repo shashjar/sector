@@ -401,16 +401,16 @@ Own: docs/product/flight/trainer.md
 - [x] Check the cold, ready, airborne and secured fixtures for contradictions. Include one impossible configuration and a checklist with unresolved applicability. Require qualified review before teaching any values.
 
 ## SEC-036 Validate a versioned fictional flight before opening it
-P1 | feature | practice | M | high | ready | SEC-033 SEC-034 SEC-035
+P1 | feature | practice | M | high | done | SEC-033 SEC-034 SEC-035
 
 Turn the field and trainer references into one local, data-only scenario and strict loader. Follow existing practice validation patterns. Do not import aircraft profiles, live locations or executable content.
 
 Check the [return path](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#the-continuous-flight) from the missed-exit branch. A connected outbound route alone cannot establish that parking is reachable.
 
 Own: lib/practice/flight/scenario lib/practice/flight/fixtures/localLesson
-- [ ] Bind a revision, seed, callsigns, service channels, trainer configuration, field graph, weather, traffic, lesson checkpoints, evidence IDs and valid exits. Provide separate normal, hold-before-18 and Charlie-stop branches. Expose small read-only fixtures for each module.
-- [ ] Reject duplicate references, dangling transitions, unbounded loops, impossible spawns, bad units, nonfinite values, orphaned clearances and conflicting active runways. Offer a specific author diagnostic and safe return.
-- [ ] Unit-test a parked start, a complete route, a retry branch and corrupted copies. Verify the whole trainer can clear 18 and stop before the Charlie fork with room for the amendment at the modeled taxi speed. Demonstrate that identical content resolves identically offline and unsupported versions never silently substitute a different lesson.
+- [x] Bind a revision, seed, callsigns, service channels, trainer configuration, field graph, weather, traffic, lesson checkpoints, evidence IDs and valid exits. Provide separate normal, hold-before-18 and Charlie-stop branches. Expose small read-only fixtures for each module.
+- [x] Reject duplicate references, dangling transitions, unbounded loops, impossible spawns, bad units, nonfinite values, orphaned clearances and conflicting active runways. Offer a specific author diagnostic and safe return.
+- [x] Unit-test a parked start, a complete route, a retry branch and corrupted copies. Verify the whole trainer can clear 18 and stop before the Charlie fork with room for the amendment at the modeled taxi speed. Demonstrate that identical content resolves identically offline and unsupported versions never silently substitute a different lesson.
 
 ## SEC-037 Advance every system on one pausable rehearsal clock
 P1 | feature | practice | M | high | done | SEC-033
