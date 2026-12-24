@@ -1265,14 +1265,14 @@ Own: lib/practice/flight/workload app/practice/flight/workload tests/flight-work
 - [x] Replay from before the interruption with the original choices intact. Compare early and delayed copies, a justified deferral and a changed ATIS. Show the outstanding tasks at first contact, then let the learner choose one change to practice.
 
 ## SEC-109 Fly out for repeated landing practice and return home
-P2 | feature | practice | L | high | ready | SEC-091 SEC-105 SEC-108
+P2 | feature | practice | L | high | done | SEC-091 SEC-105 SEC-108
 
 Integrate the [complete lesson](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane) in a private variant with the seated cockpit as the default view. Use two reviewed fictional fields, a focused landing objective and configurable interruptions. Leave existing short drills available.
 
 Own: app/practice/flight/landingLesson lib/practice/flight/landingLesson tests/flight-landing-lesson.spec.ts
-- [ ] Start from parking or the equivalent cruise snapshot. Navigate, prepare destination weather using the physical stack, rebrief, join the pattern and perform a landing or go-around. Keep one aircraft, traffic picture, radio history and fuel state.
-- [ ] Support another reviewed circuit via a full stop and taxi-back with fresh instructions. Allow discontinuation, a changed entry or a return home. No automatic reset, recycled landing clearance or implied departure permission.
-- [ ] Complete a return through parking and shutdown. Repeat with one changed factor and compare workload and objective evidence. Verify an early stop and an interrupted checklist on desktop and touch. Keep the lesson gated pending review.
+- [x] Start from parking or the equivalent cruise snapshot. Navigate, prepare destination weather using the physical stack, rebrief, join the pattern and perform a landing or go-around. Keep one aircraft, traffic picture, radio history and fuel state.
+- [x] Support another reviewed circuit via a full stop and taxi-back with fresh instructions. Allow discontinuation, a changed entry or a return home. No automatic reset, recycled landing clearance or implied departure permission.
+- [x] Complete a return through parking and shutdown. Repeat with one changed factor and compare workload and objective evidence. Verify an early stop and an interrupted checklist on desktop and touch. Keep the lesson gated pending review.
 
 ## SEC-110 Validate an aircraft-specific cockpit variant
 P3 | feature | practice | L | high | proposed | SEC-101 SEC-105 SEC-109

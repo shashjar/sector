@@ -14,7 +14,7 @@ export function crossPilot(page: Page, touch = false) {
   const tap = (target: Locator) => touch ? target.tap() : target.press("Enter");
   const fill = (name: string, text: string) => page.getByLabel(name, { exact: true }).fill(text);
 
-  async function tune(com: 1 | 2, frequency: string) {
+  async function tune(com: 1 | 2, frequency: string, otherTx = "122.450") {
     const summary = page.locator("summary").filter({ hasText: /Audio & COM/ });
     await tap(summary);
     const before = await number();
@@ -35,7 +35,7 @@ export function crossPilot(page: Page, touch = false) {
       }
       await expect(monitor).toBeChecked();
     }
-    await expect(summary).toContainText("TX " + (com === 2 ? "122.450" : frequency));
+    await expect(summary).toContainText("TX " + (com === 2 ? otherTx : frequency));
     await tap(summary);
   }
 
@@ -129,7 +129,7 @@ export function crossPilot(page: Page, touch = false) {
   async function arrive(frequency: string) {
     await hit("Radio");
     await tune(1, frequency);
-    await expect(page.getByRole("region", { name: "Center radio" })).toContainText("Tower calls open after");
+    await expect(page.getByRole("region", { name: /Center radio$/ })).toContainText("Tower calls open after");
     await hit("Card");
     await act("Begin arrival");
     await hit("Card");
@@ -247,11 +247,12 @@ export function crossPilot(page: Page, touch = false) {
     await expect(taxi).toContainText(/taxi to Lake apron via Lima/i);
     await call("Taxi to Lake apron via Lima, Skyhawk 734KT.", 8);
     await hit("Card");
+    await expect(page.getByText("Brief the runway exit", { exact: true })).toHaveCount(0);
     await act("Taxi to stand");
     await advance(45, 10);
   }
 
-  async function shutdown() {
+  async function shutdown(afterBrake?: () => Promise<void>) {
     await hit("End checks");
     const sheet = page.getByRole("region", { name: "End checks" });
     async function move(name: RegExp) {
@@ -272,6 +273,7 @@ export function crossPilot(page: Page, touch = false) {
     await move(/Battery/);
     await advance(5);
     await move(/Brake · Check/);
+    await afterBrake?.();
     await move(/Engine · Check/);
     await tap(sheet.getByRole("button", { name: /Electrical · Check/ }));
     await expect(b("Review flight")).toBeEnabled();

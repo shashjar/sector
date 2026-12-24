@@ -146,6 +146,34 @@ it("lets a pilot miss the fork, then fly the leg differently without copying the
   expect(JSON.stringify(observeCrossCountry(p.world).trip)).not.toMatch(/closest|transfer|missNm|observed|rangeM|issuedAt|firstHeard/);
 }, 30_000);
 
+it.each(["alder", "copper"])("releases a held glance at %s entry even when release arrives after the handoff", destination => {
+  const p = new Pilot();
+  p.viaduct();
+  if (destination === "copper") {
+    p.divert();
+    p.run(1, { kind: "course", magnetic: null });
+  }
+  p.tune(destination === "copper" ? "118.650" : "119.850");
+  p.run(1, control({ kind: "hold", control: "transmit", value: 1 }));
+  p.run(1, { kind: "arrival" });
+  expect(p.transit.plane.manual.ptt).toBe(true);
+  expect(p.seat.notice).toMatch(/Transmit.*pause/);
+  const handoff = p.transit.radio.transfer;
+  if (destination === "alder") p.run(1, control({ kind: "release", control: "transmit" }));
+  else p.session = resume(pause(p.session), 0);
+  expect(p.transit.plane.manual.ptt).toBe(false);
+  p.run(1, control({ kind: "hold", control: "look", value: 1 }));
+  expect(p.transit.plane.look).toBe(1);
+  expect(p.transit.radio.transfer).toBe(handoff);
+  const { manual, vehicle } = p.transit.plane;
+  p.run(1, { kind: "arrival" }, control({ kind: "release", control: "look" }));
+  const plane = destination === "copper" ? p.copper.plane : p.alder.previous.inbound.plane;
+  expect(plane.look).toBe(0);
+  expect(plane.manual).toEqual(manual);
+  expect(plane.vehicle.sample.tick).toBe(vehicle.sample.tick + 1);
+  expect(plane.vehicle.sample.systems.controls).toEqual(vehicle.sample.systems.controls);
+}, 30_000);
+
 it("requires a deliberate takeover, the correct transmitter and a completed Center call", () => {
   const p = new Pilot();
   p.run(1, { kind: "arrival" });

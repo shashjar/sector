@@ -24,6 +24,49 @@ function step(track: Track, ledger: ClearanceLedger, rudder = 0) {
 }
 
 describe("evidence along Alpha", () => {
+  it.each([-1e-9, 1e-9])("keeps the authorized 18 crossing protected through a %s m edge residual", residual => {
+    const before = approaching(-62.2 + residual, { headingTrueDeg: 89.99999999999413 });
+    const withdrawn = step(before, changed);
+    expect(withdrawn.suspend).toBe(true);
+    expect(withdrawn.events[0].kind).toBe("uncertain");
+    expect(withdrawn.track.passage).toBeNull();
+
+    const entry = step(before, west);
+    expect(entry.suspend).toBe(false);
+    expect(entry.events[0].kind).toBe("crossing");
+    expect(entry.track.passage).toEqual({ revision: "G1", cleared: false });
+    expect(entry.track.aircraft.eastM).toBeCloseTo(-62 + residual, 11);
+    expect(entry.ledger).toBe(west);
+    expect(step(entry.track, changed).suspend).toBe(true);
+
+    let next = entry;
+    for (let i = 0; i < 641; i++) next = step(next.track, next.ledger);
+    expect(next.track.aircraft.eastM).toBeCloseTo(66.2 + residual, 10);
+    expect(next.track.passage?.cleared).toBe(false);
+    expect(next.ledger).toBe(west);
+    expect(next.events).toEqual([]);
+    const clear = step(next.track, next.ledger);
+    expect(clear.suspend).toBe(false);
+    expect(clear.events[0].kind).toBe("tail-clear");
+    expect(clear.ledger).toBe(west);
+    next = clear;
+    for (let i = 0; i < 19; i++) next = step(next.track, next.ledger);
+    expect(next.track.leg).toBe("clear");
+    expect(next.ledger[0].next).toBe(2);
+  });
+
+  it("preserves unknown starts, stationary contacts, skew and protection outside the error band", () => {
+    for (const residual of [-1e-9, 1e-9]) {
+      expect(step(approaching(-62 + residual), west).suspend).toBe(true);
+      expect(step(approaching(-62 + residual, { speedMps: 0 }), west).suspend).toBe(true);
+    }
+    const skew = 0.1 * Math.PI / 180;
+    const skewX = -60 - 2.2 * Math.cos(skew) - 5.4 * Math.sin(skew) + 1e-9;
+    expect(step(approaching(skewX, { headingTrueDeg: 89.9 }), west).events[0].kind).toBe("uncertain");
+    expect(step(approaching(-62.2 - 2e-8), west).events).toEqual([]);
+    expect(step(approaching(-62.2 + 2e-8), changed).events[0].kind).toBe("incursion");
+  });
+
   it("applies the due withdrawal before the footprint at 600, never retroactively", () => {
     const before = step(approaching(-62.2, { speedMps: 2 }), west);
     expect(before.track.tick).toBe(599);

@@ -30,6 +30,8 @@ The [selector](../scripts/verify.py) chooses files independently of preview flag
 
 [Workload review](../tests/flight-workload.spec.ts) compares the pre-contact interval, the pilot’s actual copies and the later Tower result. Recheck a same-tick ATIS revision, a traffic call in progress, a deferred old copy, banked retry suppression and a surviving reason on a second try. Exercise **Guide** and **Text steps** separately.
 
+[Landing practice](../tests/flight-landing-lesson.spec.ts) covers early stop from the seat, both taxi-backs, tuning the destination Tower too early, interruption and an alternate shutdown on touch. The [independent route checks](../lib/practice/flight/landingLesson/index.test.ts) include going around after the first full stop. Verify that a retry from the stand labels the shared approach. Hold Space through a blur at a phase change and check both the clock and focus before pressing it again.
+
 Clock changes also affect [step timing and view parity](../tests/flight-stepped.spec.ts), [the continuous learning loop](../tests/flight-learn.spec.ts), [weather decisions](../tests/flight-diversion.spec.ts) and the [synthetic listening adapter](../tests/flight-voice.spec.ts). Check a paused handoff and a radio receipt between samples. Software WebGL under contention can fall back to the text panel. For cockpit assertions, wait for a presented picture and confirm the same canvas stays active. A radio-only assertion can also exercise the explicit fallback, provided usable readings remain visible.
 
 Compare registration without starting a browser. Playwright can list skipped cases and omit entire gated suites.
@@ -44,7 +46,7 @@ For execution, start with the same unset flags. Run `npm run agent:verify` on th
 
 ### Offline map checks
 
-Use [the offline map fixture](../tests/offlineMap.ts) for local map workflows. It requires a loopback server. Intercept the expected service requests on `page` before navigation. It blocks service workers, outside sockets and any unhandled traffic. The raster is a synthetic single-color tile. Keep tests of normal motion and chart layers separate from rapid airport data checks.
+Use [the offline map fixture](../tests/offlineMap.ts) for local map workflows. Leave `VERCEL_ENV` unset for the local build and server. The production hosting flag adds a request for `/_vercel/insights/script.js` which the offline fixture deliberately blocks. It requires a loopback server. Intercept the expected service requests on `page` before navigation. It blocks service workers, outside sockets and any unhandled traffic. The raster is a synthetic single-color tile. Keep tests of normal motion and chart layers separate from rapid airport data checks.
 
 Run `npm run test:browser -- tests/airport.spec.ts tests/map.spec.ts tests/map-link.spec.ts tests/map-recovery.spec.ts tests/map-pick.spec.ts tests/follow.spec.ts tests/receivers.spec.ts tests/readbacks.spec.ts --workers=1`. The [delayed start](../tests/airport.spec.ts) holds both the airport directory and tiles, releases only the directory and verifies KSQL weather and search before completing the tile request. It does not depend on which request started first.
 

@@ -56,6 +56,7 @@ class BrowserSelection(unittest.TestCase):
                          "flight-complete", "flight-learn", "flight-stepped", "flight-diversion", "flight-voice", "flight-workload"}
         small.discard("flight-safety")
         small.discard("flight-cross-country")
+        small.discard("flight-landing-lesson")
         small.discard("flight-performance")
         self.assertEqual(selection([clock], small), BASELINE | {"flight-room", "flight-ramp"})
         extended = SPECS | {"flight-outbound", "flight-controller-voice", "flight-review"}
@@ -147,6 +148,20 @@ class BrowserSelection(unittest.TestCase):
                      "app/practice/flight/stack/useStack.ts"):
             with self.subTest(path=path):
                 self.assertIn("flight-cross-country", selection([path], SPECS))
+
+    def test_landing_lesson(self):
+        for path in ("lib/practice/flight/landingLesson/focus/index.ts",
+                     "app/practice/flight/landingLesson/Stand.tsx",
+                     "tests/flight-fixture/crossCountry.ts",
+                     "tests/flight-fixture/repeatTaxi.ts",
+                     "tests/flight-fixture/repeatDeparture.ts",
+                     "app/practice/flight/ground-route/Overhead.tsx",
+                     "lib/practice/flight/parking/shutdown.ts",
+                     "app/practice/flight/FlightRoom.tsx",
+                     "lib/practice/flight/rampPhase/index.ts",
+                     "tests/flight-fixture/textSteps.ts"):
+            with self.subTest(path=path):
+                self.assertIn("flight-landing-lesson", selection([path], SPECS))
 
     def test_performance(self):
         self.assertIn("flight-ramp", selection(["tests/flight-fixture/taxi.ts"], SPECS))

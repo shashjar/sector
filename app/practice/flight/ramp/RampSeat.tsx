@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { services } from "@/lib/practice/flight/fixtures/localLesson";
+import type { Targets } from "@/lib/practice/flight/trafficView";
 import { clock, Slot } from "../FlightRoom";
+import type { Binding } from "../cockpit/Handling";
 import { usePilotControls } from "../stepped/binding";
 import { Deck } from "../stepped/Deck";
 import { useRadioStack } from "../stack/entry";
@@ -17,7 +19,12 @@ const tabs = ["Radio", "Diagram", "Checks"] as const;
 type Tab = (typeof tabs)[number];
 const tab = "min-h-[44px] min-w-[44px] flex-1 rounded-md border border-transparent text-sm text-text-dim aria-pressed:border-border-strong aria-pressed:bg-surface-2 aria-pressed:text-text";
 
-type Props = Controls & { departure?: ReactNode; voice?: (cockpit: boolean) => ReactNode };
+type Props = Controls & {
+  departure?: ReactNode;
+  voice?: (cockpit: boolean) => ReactNode;
+  traffic?: Targets;
+  turnaround?: { reminder: ReactNode; prepare: (binding: Binding) => ReactNode };
+};
 
 function Advisory({ controls, open }: { controls: Props; open: (tab: Tab) => void }) {
   const { seat, input } = controls;
@@ -31,7 +38,7 @@ function Advisory({ controls, open }: { controls: Props; open: (tab: Tab) => voi
       <p className="text-sm">Stopped on {seat.hold === "b" ? "Bravo" : "Charlie"} before 27 · No runway entry
         {seat.hold === "b" && !seat.runup && " · Run-up skipped"}</p>
       {seat.hold === "b" && controls.departure}
-      <button className={key} onClick={controls.review}>Review taxi</button>
+      {!controls.turnaround && <button className={key} onClick={controls.review}>Review taxi</button>}
     </div>
   );
   if (seat.phase === "cold") return (
@@ -51,7 +58,8 @@ function Advisory({ controls, open }: { controls: Props; open: (tab: Tab) => voi
     <div className="flex flex-wrap items-start gap-x-2 px-2">
       <button className="min-h-11 min-w-0 flex-1 basis-40 py-1 text-left text-sm" onClick={() => open("Radio")}>
         <span className="mr-2 font-mono text-xs text-[#acf2ff]">{latest ? "Heard " + clock(latest.tick) : "Radio"}</span>
-        {latest ? [latest.notice, latest.text].filter(Boolean).join(" · ") : "Copy ATIS and call Ground from the ramp."}
+        {latest ? [latest.notice, latest.text].filter(Boolean).join(" · ")
+          : controls.turnaround?.reminder ?? "Copy ATIS and call Ground from the ramp."}
       </button>
       {seat.hold === "west" && (seat.canWait || seat.waiting ?
         <button className={key} disabled={!seat.canWait || !input}
@@ -107,7 +115,7 @@ export function RampSeat(controls: Props) {
       <div className={styles.workspace + " min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[minmax(0,1fr)_26rem]"}>
         <div className={styles.view + " h-full min-h-0 overflow-y-auto" + (view ? "" : " max-lg:hidden")}>
           <Slot name="Cockpit">
-            {seat.picture ? <Deck seat={seat.picture} settings={seat.settings} input={input} stack={stack}
+            {seat.picture ? <Deck seat={seat.picture} settings={seat.settings} input={input} stack={stack} traffic={controls.traffic}
               holdTicks={controls.steps?.ticks} assistance={seat.turning ? "turn" : undefined}
               controlsBinding={binding} initialLook={{ eyeM: [-0.06, -0.28, 1.66], yawDeg: 0, downDeg: 26 }} /> :
               <p role="status">Cockpit unavailable. Use Diagram for the overhead view.</p>}
@@ -120,6 +128,7 @@ export function RampSeat(controls: Props) {
               onClick={() => open(id)}>{id}</button>)}
           </div>}
           <aside aria-label="Communication" className={workspace("Radio")}>
+            {!editing && (seat.phase === "ramp" || seat.canRunup) && controls.turnaround?.prepare(binding)}
             {selected === "Radio" && !editing && controls.voice?.(view)}
             <ParkedRadio {...controls} editing={editing && selected === "Radio"} edit={() => { open("Radio"); controls.edit(); }}
               taxi={{ location: motion(seat.surface).location, brake: seat.settings.controls.parkingBrake, cold: seat.phase === "cold" }} />

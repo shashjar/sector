@@ -1,4 +1,4 @@
-import { Component, Suspense, createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Component, Suspense, createContext, useContext, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { stepMs, type Session } from "@/lib/practice/flight/session";
@@ -110,8 +110,8 @@ export function LessonPlaceholder({ chooser, children }: { chooser: ReactNode; c
     <main className="fixed inset-0 flex h-dvh flex-col wrap-anywhere">
       <Toolbar />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <section className="mx-auto max-w-5xl px-3 py-3 sm:px-6 sm:py-8">
-          <div className="max-w-[30rem]">
+        <section className="mx-auto max-w-5xl px-3 py-3 sm:px-6 [@media(min-height:800px)_and_(min-width:640px)]:py-8">
+          <div className="@container max-w-[30rem]">
             <p className="label">Flight rehearsal · Preview</p>
             <h1 className={heading + " mt-3 text-3xl sm:text-4xl"}>Alder Bend</h1>
             {chooser}
@@ -197,12 +197,14 @@ export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: Flight
     if (loading === "failed") entry.current?.focus({ preventScroll: true });
   }, [loading]);
 
+  // Reset both the room and setup fields owned by the lesson before
+  // the browser freezes this document for back/forward navigation.
+  const hide = useEffectEvent(() => flushSync(() => {
+    clear();
+    lesson.forgetBriefing?.();
+    setBriefing(value => value + 1);
+  }));
   useLayoutEffect(() => {
-    // A restored document also starts on the briefing with no old form data.
-    const hide = () => flushSync(() => {
-      clear();
-      setBriefing(value => value + 1);
-    });
     window.addEventListener("pagehide", hide);
     return () => {
       window.removeEventListener("pagehide", hide);
@@ -264,10 +266,10 @@ export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: Flight
       </Toolbar>
       <div ref={content} className={"min-h-0 flex-1 overflow-y-auto" + (Workspace ? " flex flex-col" : "")}>
         {controls?.running && controls.steps && !controls.editing && attempt?.timing && <StepStrip timing={attempt.timing} />}
-        <div className={Workspace ? "min-h-[min(180px,48dvh)] flex-1" : "mx-auto max-w-5xl px-3 py-3 sm:px-6 sm:py-8"}>
+        <div className={Workspace ? "min-h-[min(180px,48dvh)] flex-1" : "mx-auto max-w-5xl px-3 py-3 sm:px-6 [@media(min-height:800px)_and_(min-width:640px)]:py-8"}>
           {!controls ? (
             <section key={briefing} className="flex flex-wrap items-start gap-x-6 gap-y-2">
-              <div className="min-w-0 flex-[1_1_22rem]">
+              <div className="@container min-w-0 flex-[1_1_22rem]">
                 <p className="label">Flight rehearsal · Preview</p>
                 <h1 className={heading + " mt-3 text-3xl sm:text-4xl"}>{lesson.title}</h1>
                 <div inert={loading === "pending"}>{lesson.chooser}</div>

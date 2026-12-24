@@ -54,12 +54,13 @@ export function stamp(plane: Plane, detail: string): Checkpoint {
   };
 }
 
-export function begin(ramp: Ramp, trial: DepartureTrial, tick: number): Sortie {
+export function begin(ramp: Ramp, trial: DepartureTrial, tick: number,
+  continued?: { traffic: Neighbor; route: "pattern" | "home" }): Sortie {
   const plane = transfer(ramp);
   return {
-    beganAt: tick, levelRequests: 0, trial, plane, radio: handoff(ramp.station), nav: openBook(),
-    traffic: otherAircraft(tick, tick, groundWeather), notice: null, limitation: null,
-    events: [stamp(plane, "Bravo hold · N347KT lined up on 27")],
+    beganAt: tick, levelRequests: 0, trial, plane, radio: handoff(ramp.station, continued?.route), nav: openBook(),
+    traffic: continued?.traffic ?? otherAircraft(tick, tick, groundWeather), notice: null, limitation: null,
+    events: [stamp(plane, continued ? "Bravo hold · New departure" : "Bravo hold · N347KT lined up on 27")],
   };
 }
 
@@ -141,10 +142,13 @@ export function command(w: Sortie, c: OutboundCommand, tick: number): Sortie {
   }
 }
 
-export function advance(w: Sortie, tick: number): Sortie {
+export function advance(w: Sortie, tick: number, continued?: Neighbor): Sortie {
   const { plane: p, traffic: last } = w;
   const v = p.vehicle;
-  const traffic = tick === last.targets.tick ? last : otherAircraft(tick, w.beganAt, v.sample.weather, last);
+  if (w.radio.tower.itinerary && continued?.targets.tick !== tick) {
+    return { ...w, limitation: "Departure traffic sample unavailable." };
+  }
+  const traffic = continued ?? (tick === last.targets.tick ? last : otherAircraft(tick, w.beganAt, v.sample.weather, last));
   const occupancy = traffic.protected27 || traffic.protected18 ? "occupied" : traffic.departurePath ? "unknown" : "clear";
   // The pending mechanical step gives the true COM power at this instant.
   // Only after the radio step may it be compared to the live authority.
@@ -163,8 +167,8 @@ export function advance(w: Sortie, tick: number): Sortie {
   }
   const radio = { ...channel, tower };
   let { nav } = w, limitation = moved.limit;
-  if (last.protected27 && !traffic.protected27) events.push("N347KT airborne · 27 surface clear");
-  if (last.departurePath && !traffic.departurePath) events.push("N347KT passed the west end");
+  if (!continued && last.protected27 && !traffic.protected27) events.push("N347KT airborne · 27 surface clear");
+  if (!continued && last.departurePath && !traffic.departurePath) events.push("N347KT passed the west end");
   if (v.mode === "air" && plane.vehicle.mode === "air") {
     nav = navigate(nav, v.sample, plane.vehicle.sample, events);
     if (elapsed(nav, plane.vehicle.sample)) limitation ??= "Two-minute climb exercise boundary.";

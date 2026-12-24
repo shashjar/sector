@@ -104,6 +104,9 @@ def flight_specs(section, available):
         names.add("safety")
     if "complete" in names or section in {"crosscountry", "arrivalprep", "stepped", "textsteps", "stack", "manualframes"}:
         names.add("cross-country")
+    if "cross-country" in names or section in {
+            "landinglesson", "repeattaxi", "repeatdeparture", "ground-route", "parking", "ramp", "rampphase"}:
+        names.add("landing-lesson")
     if "complete" in names or section in {
             "renderbudget", "performance", "quality", "taxi", "interior", "outside",
             "reach", "textsteps", "manualframes", "isolation", "ramp"}:

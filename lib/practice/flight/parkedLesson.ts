@@ -11,6 +11,7 @@ import {
   changeGround, observeGround, startGround, type GroundCommand, type GroundSeat, type GroundTransmission, type GroundWorld,
 } from "./ground";
 import type { Assessment, Track } from "./ground-route";
+import { atWest } from "./parking/stand";
 import { createSession, parked, type Due, type Evidence, type Model } from "./session";
 
 const groundKHz = services.ground.channelKHz;
@@ -109,7 +110,7 @@ function connect(air: Airtime<Signal>, ground: GroundWorld, com: ComState) {
 // request a repeat to recover the words. Replays contain only heard text.
 function interference(air: Airtime<Signal>, com: ComState, tick: number) {
   return scheduleAirtime<Signal>(air, {
-    source: "other", id: 2, tick, text: "N743KT.", channelKHz: groundKHz,
+    source: "other", id: (air.lastId.other ?? 0) + 1, tick, text: "N743KT.", channelKHz: groundKHz,
   }, com, { start: tick + 76, duration: 24 });
 }
 
@@ -131,7 +132,7 @@ export function amendStation(station: GroundStation, tick: number, com: ComState
 // A route leg names the last fix passed. Only a measured stop can support
 // a report of holding short. Do not keep announcing the ramp along Alpha.
 function radioPosition({ leg, aircraft: p, passage }: Track): GroundWorld["position"] {
-  if (leg === "park" && p.speedMps === 0 && p.eastM === field.points.park[0] && p.northM === field.points.park[1]) return "park";
+  if (leg === "park" && atWest(p)) return "park";
   if (leg === "west" && p.speedMps === 0 && !passage) return "west";
   if (leg === "clear" && passage?.cleared) return "clear";
   if (leg === "east" && p.eastM <= field.points.c[0] && p.northM === field.points.east[1]) return "east";
@@ -171,7 +172,8 @@ function advance(world: GroundStation, action: RadioAction, tick: number, com: C
   if (action.source === "model") {
     if (action.event === "traffic") {
       air = scheduleAirtime(air, {
-        source: "other", id: 1, tick, text: "Skyhawk 743KT, Alder Bend Ground, stand by.", channelKHz: groundKHz,
+        source: "other", id: (air.lastId.other ?? 0) + 1, tick,
+        text: "Skyhawk 743KT, Alder Bend Ground, stand by.", channelKHz: groundKHz,
       }, com);
       return { world: { ...world, air } };
     }

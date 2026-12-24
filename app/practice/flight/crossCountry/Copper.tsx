@@ -131,7 +131,7 @@ export function CopperCard({ controls }: { controls: Controls }) {
       <button type="button" className={key + " w-full"} disabled={!input}
         onClick={() => input?.enqueue({ kind: "surface", action: "park" })}>Taxi to stand</button>
     </> : <p>Monitor assisted movement. Brake to stop ends the exercise.</p>}
-    {!copper.goingAround && <details>
+    {!copper.goingAround && (phase === "arrival" || phase === "rollout") && <details>
       <summary className="min-h-11 cursor-pointer py-2 text-[#acf2ff]">Brief the runway exit</summary>
       <p>Review Lima and the stop beyond the line on Chart. A choice on Card cannot replace instructions or a readback. Without a confirmed exit the simulated pilot will brake to a stop.</p>
     </details>}

@@ -128,7 +128,8 @@ export function FinishCard({ controls }: { controls: HomeControls }) {
   const { seat: { home, surface, endChecks }, input, submitting } = controls;
   const { phase, end } = home;
   return <section aria-label="After landing" className="space-y-3">
-    <h2 className="text-base font-semibold">{end === "secured" ? "Airplane secured" : "Return to West ramp"}</h2>
+    <h2 className="text-base font-semibold">{end === "secured" ? "Airplane secured"
+      : phase === "shutdown" ? "At West ramp" : "Return to West ramp"}</h2>
     {end === "secured" ? <>
       <dl aria-label="Final checks" className="divide-y divide-border rounded-md border border-border bg-surface px-3">
         {endChecks?.rows.map(row => <div key={row.title} className="flex flex-wrap items-center justify-between gap-2 py-2">

@@ -37,6 +37,8 @@ export type FlightControls<S, C> = Observation<S> & Readonly<{
 type Comparison<R> = Readonly<{ comparison?: R; learning?: LearningRecord }>;
 export type FlightReview<S, R = unknown> = Observation<S> & Comparison<R> & Readonly<{
   explain?: (text: string) => void;
+  /** Origin of reused evidence, which may predate the immediately prior trial. */
+  restored?: Readonly<{ attemptNumber: number; tick: number }>;
   history: readonly JournalEntry[];
   truncated: number;
   previous: readonly (Snapshot<S> & Comparison<R>)[];
@@ -70,6 +72,8 @@ export type FlightLesson<W, C, D, S, R = unknown> = Readonly<{
   /** First eligible committed sample at a named point. Never supplied by the view. */
   practicePoint?: (world: W) => string | null;
   chooser?: ReactNode;
+  /** Erase drafts held by the lesson outside the room on pagehide. */
+  forgetBriefing?: () => void;
   /** Optional preflight may enter the same room with a confirmed initial study. */
   prepare?: (enter: (factory: (id: string) => Session<W, C, D>) => void) => ReactNode;
   illustration?: ReactNode;

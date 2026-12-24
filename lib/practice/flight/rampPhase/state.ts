@@ -6,6 +6,7 @@ import { groundWeather } from "../ground";
 import { startTrack, type Track } from "../ground-route";
 import { instrumentSeat, panelReading, startIndications, type Indications } from "../indications";
 import { observeStation, startStation, type GroundStation } from "../parkedLesson";
+import { atWest } from "../parking/stand";
 import { coldHandoff, type Preflight } from "../preflight";
 import { onPad, runupCard, type Axes, type Changed, type Runup, type Sample } from "../runup";
 import { stepSurface } from "../surface";
@@ -54,8 +55,14 @@ export function initial(entry: RampEntry): World {
     tick: 0, systems: airplane.systems, weather: groundWeather,
     motion: { kind: "surface", ...track.aircraft, curvatureRadPerM: 0 },
   });
+  return openRamp({ cold, trial: entry.trial, preflight, handoff, track, airplane, instruments, station: startStation("ramp") });
+}
+
+// A new taxi record can begin on the existing aircraft and receiver.
+export function openRamp(start: Pick<World, "cold" | "trial" | "preflight" | "handoff" | "track" | "airplane" | "instruments" | "station">): World {
+  const { cold, airplane, instruments } = start;
   return {
-    cold, trial: entry.trial, preflight, handoff, track, airplane, instruments, station: startStation("ramp"),
+    ...start,
     checklist: cold ? beginChecklist(beforeStart, checks(airplane, instruments)) : null,
     starter: "idle", runup: null, runupReview: null, wait: null, limit: null,
     events: [], omittedEvents: 0, briefs: [], turning: false,
@@ -154,7 +161,7 @@ export function observeRamp(w: World): RampSeat {
   const settings = turning ? { ...pilot, controls: { ...pilot.controls, rudder: -1 } } : pilot;
   const reading = instrumentSeat(instruments);
   const indications = panelReading(reading);
-  const parked = surface.eastM === field.points.park[0] && surface.northM === field.points.park[1] && !surface.speedMps;
+  const parked = atWest(surface);
   return {
     ...observeStation(station, instruments.stack.com), canBrief: false,
     preflight: w.handoff,

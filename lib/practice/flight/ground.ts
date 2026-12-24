@@ -73,6 +73,9 @@ export type GroundWorld = Readonly<{
   located: boolean;
   progressive: boolean;
   serial: number;
+  // A continuing visit can inherit high radio IDs from an earlier flight.
+  // Only this visit's allocations spend the new bounded record.
+  serialBase?: number;
   lastGround: number;
   lastPrompt: string | null;
   updateDue: boolean;
@@ -83,6 +86,11 @@ const ground = services.ground.channelKHz;
 // Continuous ATIS occupies five slots a minute, even while unmonitored.
 // A ground journey needs a longer, still bounded log than a desk exercise.
 const limit = { parked: 96, ramp: 320 } as const;
+
+function full(world: GroundWorld) {
+  return world.serial - (world.serialBase ?? 0) >= limit[world.profile];
+}
+
 const verify = "Skyhawk 734KT, verify current airport information.";
 const repeat = "Skyhawk 734KT, say again.";
 const noReply = "No reply for N734KT. Check the frequency, station and aircraft identification.";
@@ -127,11 +135,11 @@ function latestReport(world: GroundWorld) {
 }
 
 export function observeGround(world: GroundWorld) {
-  const { turn, position, journal, copies, attempts, notice, pending, serial } = world;
+  const { turn, position, journal, copies, attempts, notice, pending } = world;
   const active = readClearance(world.ledger);
   return {
     turn, position, journal, copies, attempts, notice,
-    busy: !!(pending.pilot || pending.ground), ended: serial >= limit[world.profile], reportId: latestReport(world),
+    busy: !!(pending.pilot || pending.ground), ended: full(world), reportId: latestReport(world),
     matched: active.status === "received" && active.acknowledged,
   } as const;
 }
@@ -151,7 +159,7 @@ function respond(world: GroundWorld, text: string, revision?: Revision) {
 // Finish the current call, then resolve any disputed movement instruction
 // before prompting for an update. Never replace a safety message with ATIS.
 function checkUpdate(world: GroundWorld) {
-  if (!world.updateDue || world.pending.ground || world.pending.pilot || world.serial >= limit[world.profile]) return world;
+  if (!world.updateDue || world.pending.ground || world.pending.pilot || full(world)) return world;
   const active = readClearance(world.ledger);
   if (active.status !== "none" && !(active.status === "received" && active.acknowledged)) return world;
   return respond(world, verify);
@@ -403,9 +411,9 @@ function apply(world: GroundWorld, event: GroundEvent, tick: number): GroundWorl
  * any remaining route before a host can consume it, even if a mandatory
  * amendment is due next. The host must discard withdrawn airtime slots. */
 export function changeGround(world: GroundWorld, event: GroundEvent, tick: number): GroundWorld {
-  if (world.serial >= limit[world.profile]) return world;
+  if (full(world)) return world;
   const next = apply(world, event, tick);
-  if (next.serial < limit[world.profile]) return next;
+  if (!full(next)) return next;
   return {
     ...next, ledger: closeMovement(next.ledger), progress: null, progressive: false, updateDue: false,
     lastPrompt: null, notice: null, pending: { pilot: null, ground: null, atis: null },

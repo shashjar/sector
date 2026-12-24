@@ -97,7 +97,7 @@ Each outcome should work as a short rehearsal and as part of a continuous flight
 
 - [ ] Operate the [seated cockpit](docs/product/flight-queue.md#rehearse-in-a-seated-cockpit) in place. The [seated view](tests/flight-fixture/README.md#inspect-the-cockpit) now supports leaning past the yoke, radio controls and a [measured GPS leg](lib/practice/flight/indications/README.md#read-the-navigator-during-cruise). Check control response and sustained rendering on hardware. Verify N458SP applicability separately before claiming a match.
 - [x] [Prepare in cruise and compare what was open on first contact](lib/practice/flight/workload/README.md). Keep the original page, identify an unavailable broadcast, defer through traffic, then retry with a change of plan ([SEC-107](https://github.com/shashjar/sector/issues/110), [SEC-108](https://github.com/shashjar/sector/issues/111)).
-- [ ] [Try a second field](docs/product/flight-queue.md#practice-getting-ahead-of-the-airplane), practice multiple landings and return home. Recheck fuel, reception and handoffs across visits.
+- [x] [Practice full stops and fly home](tests/flight-fixture/README.md#fly-out-for-landings-and-come-home). Recheck fuel, reception and handoffs across visits. Compare one visual reference on final and resume interrupted end checks.
 
 - [ ] Check the [eight takeoff and landing card designs](docs/product/landing-cards.md) against current FAA materials with an instructor before adding them to the exercise. Compare sight cues, energy management and reasons to discontinue. Keep the learner’s last available cue independent of the outcome.
 

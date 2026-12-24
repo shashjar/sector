@@ -1,6 +1,6 @@
 // Original Trainer A end-state study, configuration A, docs/product/flight/trainer.md.
 // No start, switch order, aircraft-specific procedure or sign-off.
-import { beginChecklist, changeChecklist, observeChecklist, status, type Attempt, type Card } from "../checklists";
+import { beginChecklist, changeChecklist, observeChecklist, status, type Attempt, type Card, type Observations } from "../checklists";
 import { stepIndications } from "../indications";
 import { stepMs } from "../session";
 import { stepSurface } from "../surface";
@@ -85,6 +85,16 @@ export function moveSwitch(c: SystemsControls, control?: Switch): Partial<System
   }
 }
 
+// A group includes its physical controls as well as one observed item.
+// A change away and back invalidates the group's previous verification.
+export function shutdownSource(control: Switch): keyof Observations {
+  switch (control) {
+    case "parkingBrake": return "parkingBrake";
+    case "battery": case "alternator": case "avionics": return "avionics";
+    default: return "rpm";
+  }
+}
+
 // Combine simultaneous hardware inputs into one physical step. A switch
 // moved away and back still invalidates a check in the affected group.
 export function stepStand({ aircraft, sheet }: Snapshot, settings: Partial<SystemsControls> = {},
@@ -106,16 +116,7 @@ export function stepStand({ aircraft, sheet }: Snapshot, settings: Partial<Syste
     ...next, motion: { ...moved.state, kind: "surface", curvatureRadPerM: 0 },
   });
   const current = { ...next, indications };
-  // A group includes its physical controls as well as one observed item.
-  // Moving another switch in that group invalidates a previous verification.
-  const changed = touched.map(control => {
-    switch (control) {
-      case "parkingBrake": return "parkingBrake";
-      case "battery": case "alternator": case "avionics": return "avionics";
-      default: return "rpm";
-    }
-  });
-  return { aircraft: current, sheet: observeChecklist(sheet, observed(current), changed) };
+  return { aircraft: current, sheet: observeChecklist(sheet, observed(current), touched.map(shutdownSource)) };
 }
 
 export function changeShutdown(state: Snapshot, command: ShutdownAction): Snapshot {

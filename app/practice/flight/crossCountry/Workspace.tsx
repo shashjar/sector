@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { mhz } from "@/lib/practice/avionics";
 import { services as alder } from "@/lib/practice/flight/fixtures/localLesson";
 import type { CrossView, CrossCommand } from "@/lib/practice/flight/crossCountry";
+import type { HomeRadio } from "@/lib/practice/flight/crossCountry/homeRadio";
 import { working } from "@/lib/practice/flight/crossCountry/center";
 import { services as copper } from "@/lib/practice/flight/crossCountry/copper/field";
 import { key } from "../../avionics/styles";
@@ -20,24 +21,39 @@ type Controls = FlightControls<CrossView, CrossCommand>;
 type Remote = Extract<CrossView, { stage: "transit" | "copper" }>;
 
 const name = (channel: number) => channel === working ? "Center" : channel === copper.ground.channelKHz ? "Ground" : "Tower";
-function channels({ stage, seat, trip }: Remote) {
+type Service = HomeRadio["lastHeard"] | null;
+
+// One cue for Radio and Card. Only a received instruction or reply
+// changes this text. Selecting a frequency cannot advance the exchange.
+const handoff: Record<HomeRadio["lastHeard"], string> = {
+  tower: "Request a frequency change from Alder Bend Tower.",
+  center: "Alder Tower’s instruction received. Check your readback before calling Lake Center.",
+  enroute: "Lake Center heard. Monitor for the next frequency change.",
+  transferred: "Center’s instruction received. Check your readback and the Copper Lake Tower frequency.",
+};
+const returning = (view: Remote) => view.trip.destination === "copper" && !view.trip.decision;
+
+function channels({ stage, seat, trip }: Remote, service: Service) {
   const cruise = stage === "transit";
-  const primary = cruise ? working : copper.tower.channelKHz;
+  const towerFirst = service === "tower" || service === "center";
+  const primary = towerFirst ? alder.tower.channelKHz : cruise ? working : copper.tower.channelKHz;
   const taxi = !cruise && !seat.inFlight;
-  const ground = taxi ? copper.ground.channelKHz : null;
-  const tuning = workingRadio(seat, primary, ground, name);
+  const secondary = service ? towerFirst ? working : alder.tower.channelKHz : taxi ? copper.ground.channelKHz : null;
+  const tuning = workingRadio(seat, primary, secondary, name);
   const tower = (trip.destination === "alder" ? alder : copper).tower.channelKHz;
   const towerSelected = cruise && tuning.transmit?.channelKHz === tower ? tower : null;
   const first = seat.beganAt;
-  const calls = seat.captions.filter(c => (c.channelKHz === primary || c.channelKHz === ground) && c.tick >= first).reverse();
-  const title = cruise ? "Center" : taxi ? "Taxi" : "Tower";
+  const calls = seat.captions.filter(c => (c.channelKHz === primary || c.channelKHz === secondary) && c.tick >= first).reverse();
+  const title = service ? "Alder Tower and Center" : cruise ? "Center" : taxi ? "Taxi" : "Tower";
   const atisKHz = (trip.destination === "alder" ? alder : copper).atis.channelKHz;
   const other: keyof typeof airports = trip.destination === "copper" ? "alder" : "copper";
   const alternateKHz = (other === "alder" ? alder : copper).atis.channelKHz;
-  const offPlan = cruise ? seat.captions.findLast(c => c.channelKHz === alternateKHz) : undefined;
-  const empty = cruise ? "Stay with Lake Center for the handoff. Monitor the destination ATIS on a second receiver. Check Chart for frequencies."
+  const offPlan = cruise ? seat.captions.findLast(c => c.channelKHz === alternateKHz && (!service || c.tick >= first)) : undefined;
+  const empty = service === "tower" ? "Still with Alder Bend Tower. Plan your turn on Card."
+    : service ? "No recent Tower or Center messages displayed."
+    : cruise ? "Stay with Lake Center for the handoff. Monitor the destination ATIS on a second receiver. Check Chart for frequencies."
     : "Check the transmitter and Copper Lake ATIS. Call Tower from Mill.";
-  return { tuning, towerSelected, first, calls, offPlan, other, multi: taxi, title: title + " radio", atisKHz, atisField: airports[trip.destination], empty };
+  return { tuning, towerSelected, first, calls, offPlan, other, multi: taxi || !!service, service, title: title + " radio", atisKHz, atisField: airports[trip.destination], empty };
 }
 
 function OtherField({ panel }: { panel: ReturnType<typeof channels> }) {
@@ -55,13 +71,16 @@ function OtherField({ panel }: { panel: ReturnType<typeof channels> }) {
 
 // These are templates, never a proposed transmission. They depend only
 // on the desk in front of the pilot. Unknown positions and words stay blank.
-function CallHelp({ view }: { view: Remote }) {
+function CallHelp({ view, service }: { view: Remote; service: Service }) {
   const { seat, stage } = view;
   const attempt = seat.ground.journal.some(r => r.source === "pilot" && r.tick >= seat.beganAt);
   return <details className="text-sm leading-5 text-text-dim">
-    <summary className="min-h-11 cursor-pointer py-3 text-[#acf2ff]">Calling {stage === "transit" ? "Center" : "Copper Lake"}</summary>
+    <summary className="min-h-11 cursor-pointer py-3 text-[#acf2ff]">Calling {service ? "Tower and Center" : stage === "transit" ? "Center" : "Copper Lake"}</summary>
     <p>Use your own words first. This desk understands a small set of calls. If a reply is missing, check the transmitter and listen again before retrying.</p>
-    {stage === "transit" ? <p className="mt-2">
+    {service ? <p className="mt-2">
+      Request the change from Alder Bend Tower and read it back. Tune Lake Center and request service to Copper Lake.
+      Wait for a new handoff before changing to Copper Lake Tower.
+    </p> : stage === "transit" ? <p className="mt-2">
       The plan on Card is separate from your transmissions. Report any diversion to Lake Center. Wait for the frequency change and read it back before leaving.
     </p> : <p className="mt-2">
       Listen for traffic with a similar callsign. Report your actual position and intentions. Give the station name on each new request.
@@ -70,7 +89,11 @@ function CallHelp({ view }: { view: Remote }) {
       <h3 className="text-text">Patterns this script can recognize</h3>
       <p>[Station], Skyhawk 734KT, say again.</p>
       {stage === "transit" ? <>
-        <p>Lake Center, Skyhawk 734KT, request [new destination].</p>
+        {service && <>
+          <p>Alder Bend Tower, Skyhawk 734KT, request frequency change to Lake Center.</p>
+          <p>Lake Center [frequency], Skyhawk 734KT.</p>
+        </>}
+        <p>Lake Center, Skyhawk 734KT, request [destination].</p>
         <p>[Field] Tower [frequency], report over [point], N734KT.</p>
       </> : seat.inFlight ? <>
         <p>Copper Lake Tower, Skyhawk 734KT, over [landmark], full stop with [information].</p>
@@ -98,7 +121,7 @@ function Receiver({ controls, panel, radio }: {
   }, [end]);
   const latest = calls[0];
   const atis = seat.captions.findLast(c => c.channelKHz === atisKHz);
-  const receipt = multi ? "taxi" : stage === "transit" ? "Center" : "Tower";
+  const receipt = panel.service ? "Tower and Center" : multi ? "taxi" : stage === "transit" ? "Center" : "Tower";
   const going = stage === "copper" && view.seat.copper.goingAround;
   return <div className="flex flex-wrap items-center justify-between gap-x-2 px-2 text-sm">
     {end || seat.limitation ? <>
@@ -132,10 +155,10 @@ function Receiver({ controls, panel, radio }: {
   </div>;
 }
 
-function remote(controls: Controls, view: Remote): Layout {
+function remote(controls: Controls, view: Remote, service: Service): Layout {
   const { seat, trip, stage } = view;
   const { input, tick } = controls;
-  const panel = channels(view);
+  const panel = channels(view, service);
   const copper = stage === "copper" ? { ...controls, seat: view.seat } : null;
   const finished = !!seat.limitation || !!copper?.seat.copper.end;
   const onGround = !seat.inFlight;
@@ -149,19 +172,22 @@ function remote(controls: Controls, view: Remote): Layout {
     radio: (stack, editing) => <ChannelPanel key={stage + trip.destination} controls={{ ...controls, seat, editing }}
       stack={stack} {...panel} finished={finished}>
       <OtherField panel={panel} />
+      {service && <p className="text-sm leading-5 text-[#acf2ff]">{handoff[service]}</p>}
       {panel.towerSelected && <p className="text-sm leading-5 text-[#acf2ff]">
-        Tower selected · If you missed the handoff, return to Center. Tower calls open after you begin arrival on Card.
+        {service === "tower" || service === "center"
+          ? "Copper Lake Tower selected early. Wait for the handoff from Lake Center."
+          : "Tower selected · If you missed the handoff, return to Center. Tower calls open after you begin arrival on Card."}
       </p>}
-      {!finished && !copper?.seat.copper.goingAround && <CallHelp view={view} />}
+      {!finished && !copper?.seat.copper.goingAround && <CallHelp view={view} service={service} />}
     </ChannelPanel>,
     chartPage: stage,
     cardPage: copper ? copper.seat.copper.phase : trip.destination,
     chart: copper ? <>
       <CopperChart surface={seat.surface} />
-      <details><summary className="min-h-11 cursor-pointer py-3 text-sm">En route chart</summary><Chart /></details>
-    </> : <Chart />,
+      <details><summary className="min-h-11 cursor-pointer py-3 text-sm">En route chart</summary><Chart returnLeg={returning(view)} /></details>
+    </> : <Chart returnLeg={returning(view)} />,
     card: editing => view.stage === "transit"
-      ? <TransitCard key={trip.destination} controls={{ ...controls, seat: view, editing }} />
+      ? <TransitCard key={trip.destination} handoff={service && handoff[service]} controls={{ ...controls, seat: view, editing }} />
       : <div className="space-y-3"><CopperCard controls={{ ...controls, seat: view.seat, editing }} /><PastPlan trip={trip} /></div>,
     receiver: radio => <Receiver controls={{ ...controls, seat: view }} panel={panel} radio={radio} />,
     strip: (binding, open) => !finished && <>
@@ -179,9 +205,9 @@ function remote(controls: Controls, view: Remote): Layout {
   };
 }
 
-function layout(controls: Controls): Layout {
+export function layout(controls: Controls, service: Service = null): Layout {
   const view = controls.seat;
-  if (view.stage === "transit" || view.stage === "copper") return remote(controls, view);
+  if (view.stage === "transit" || view.stage === "copper") return remote(controls, view, service);
   const plan = localLayout({ ...controls, ...view });
   return {
     ...plan, chartPage: view.stage, cardPage: view.stage,

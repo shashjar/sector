@@ -81,6 +81,7 @@ function transit(w: World, flight: Transit, c: CrossCommand, tick: number): Worl
     case "estimate": return { ...w, log: estimate(log, c) };
     case "checkpoint": return { ...w, log: mark(log, c) };
     case "divert": {
+      if (log.plan.destination === "copper") return w;
       const changed = divert(log, c.reason);
       if (log === changed) return w;
       return { ...w, log: changed, active: active({ ...flight, radio: changePlan(flight.radio), notice: null }) };
@@ -137,7 +138,11 @@ const change: Exercise["change"] = (w, action, tick, draw) => {
   };
 };
 
-export function startCrossCountry(run: string, trial: Trial = "normal", brief = "") {
+// The extended lesson runs this same route under its one continuing
+// clock. It never starts or pauses a child session between visits.
+export { change as changeCrossCountry, release as releaseCrossCountry };
+
+export function initialCrossCountry(trial: Trial = "normal", brief = ""): World {
   if (!["normal", "closure"].includes(trial) || typeof brief !== "string" || brief.length > 600) {
     throw new RangeError("Invalid fictional cruise entry");
   }
@@ -146,9 +151,14 @@ export function startCrossCountry(run: string, trial: Trial = "normal", brief = 
   if (vehicle.mode !== "air") throw new Error("Missing airborne start");
   const { air, systems, tick } = vehicle.sample;
   const log = beginLog(tick, [air.positionM[0], air.positionM[1]], systems.fuelL);
+  return { beganAt: tick, trial, brief, log, active: { stage: "transit", flight } };
+}
+
+export function startCrossCountry(run: string, trial: Trial = "normal", brief = "") {
+  const world = initialCrossCountry(trial, brief);
   return createSession<World, CrossCommand, HomeEvent>(run, {
-    scenario: "copper-alder", revision: 1, content: "cruise-" + trial, contentRevision: 1, tick, seed: 1,
-    world: { beganAt: tick, trial, brief, log, active: { stage: "transit", flight } }, change, release,
+    scenario: "copper-alder", revision: 1, content: "cruise-" + trial, contentRevision: 1, tick: world.beganAt, seed: 1,
+    world, change, release,
   });
 }
 export type CrossSession = ReturnType<typeof startCrossCountry>;
@@ -188,13 +198,13 @@ export function practiceCrossCountry(w: World) {
   return null;
 }
 
-export function reviewCrossCountry(w: World) {
+export function reviewCrossCountry(w: World, next?: { taxiAt: number }) {
   const { active } = w;
   const navigation = reviewNavigation(w.log);
   const center = active.stage === "transit" ? transition(active.flight, navigation.last.tick, w.beganAt) : active.transition;
   const alder = active.stage === "alder" ? active.landing : null;
   const arrival = alder && arrivalReview(alder.previous.inbound);
-  const home = alder?.home ? parkingReview(alder.home, alder.choices, alder.omittedChoices) : null;
+  const home = alder?.home ? parkingReview(alder.home, alder.choices, alder.omittedChoices, next) : null;
   const copper = active.stage === "copper" ? reviewCopper(active.landing) : null;
   const unresolved = [...arrival?.unresolved ?? [], ...home?.unresolved ?? [], ...copper?.unresolved ?? []];
   const activeLegs = navigation.legs.filter(leg => leg.status !== "discontinued");

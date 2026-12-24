@@ -38,7 +38,8 @@ export function returnRadio(prior: Prior): Radio {
   const ledger = prior.tower.ledger.filter(row => row.instruction.scope === "restriction");
   const submitted = observeRadio(prior).ground.journal.filter(line => line.source === "pilot" && line.id > prior.origin);
   return {
-    air, ground, captions, notes, busy, submitted, origin: air.tick + 1, notice: null, others: [],
+    air, ground, captions, notes, busy, submitted, notice: null, others: [],
+    origin: Math.max(air.tick + 1, air.lastId.pilot ?? 0, air.lastId.tower ?? 0),
     tower: { ...startArrival("return"), ledger, tick: air.tick }, turn: { sequence: prior.tower.turn.sequence + 1 },
     queued: null, changed: null, entryCall: null, lostAt: null, reports: [],
   };
@@ -221,10 +222,11 @@ export function reviewCalls(r: Radio) {
   const rows = r.tower.journal.map<TowerRecord>(({ transmission: tx, receipt, finished }) => {
     const status = receipt?.status ?? "pending";
     const text = tx.source === "pilot" ? tx.text : heard(r.captions, finished, tx.channelKHz, status);
+    const known = tx.source === "tower" && (!r.tower.departure || status === "received");
     return {
       tick: tx.tick, channelKHz: tx.channelKHz, speaker: tx.source === "pilot" ? "You" : "Tower",
-      revision: tx.issued ? "Arrival " + tx.issued : null, text, finished: finished ?? null, status,
-      addressedTo: tx.source === "pilot" ? null : "own",
+      revision: known && tx.issued ? "Arrival " + tx.issued : null, text, finished: finished ?? null, status,
+      addressedTo: known ? "own" : null,
     };
   });
   return [...rows, ...r.others].sort((a, b) => a.tick - b.tick);

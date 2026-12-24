@@ -11,7 +11,7 @@ const [north, south] = strips.p18.ends.map(end => y(end.threshold[1]));
 const [middleX, downwind] = [x(pattern.midpoint[0]), y(pattern.midpoint[1])];
 const abeam = x(pattern.abeam[0]);
 
-export const PatternPlate = memo(function PatternPlate() {
+export const PatternPlate = memo(function PatternPlate({ circuit }: { circuit?: boolean }) {
   return <figure>
     <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 font-medium">
       <h2>Alder Bend</h2>
@@ -27,6 +27,10 @@ export const PatternPlate = memo(function PatternPlate() {
       </g>
       <path d={`M${west} 62H${east}M140 ${north}V${south}`} stroke="#193340" strokeDasharray="5 4" />
       <g stroke="#96ebf3" fill="none" strokeWidth="2">
+        {circuit && <>
+          <path d="M68 62H44Q25 62 25 81V131Q25 150 44 150" strokeDasharray="7 4" />
+          <path d="M18 99l7 12 7-12" />
+        </>}
         <path d="M36 150H301Q316 150 316 135V77Q316 62 301 62H220" strokeDasharray="7 4" />
         <path d="M264 143l12 7-12 7M309 110l7-12 7 12M265 55l-12 7 12 7" />
       </g>
@@ -51,7 +55,8 @@ export const PatternPlate = memo(function PatternPlate() {
     </svg>
     <figcaption className="mt-2 space-y-2 text-sm leading-5">
       <p className="text-xs text-text-dim">Study chart · North up · Schematic turns</p>
-      <p>Quarry is 3 NM west and 4 south of the field. From there, midfield on left downwind bears 042° magnetic, 4.2 NM away.</p>
+      {circuit ? <p>Runway 27 · 267°M. For left traffic, crosswind runs south and downwind runs east. Check Tower before turning.</p>
+        : <p>Quarry is 3 NM west and 4 south of the field. From there, midfield on left downwind bears 042° magnetic, 4.2 NM away.</p>}
       <p>The modeled pattern is {pattern.altitudeFtMsl.toLocaleString("en-US")} ft MSL. Downwind runs east 1 NM south of 27. The crossing runway marks midfield. The 27 threshold is another 900 m east.</p>
       <p className="text-text-dim">Confirm the assigned entry and reporting point on Tower. The chart carries no clearance.</p>
     </figcaption>

@@ -29,13 +29,13 @@ export function position(p: Pattern) {
 
 // Offer assistance from physical measurements only, even with all
 // receivers off. These limits describe the supplied exercise, not ATC.
-export function available(p: Pattern, guide: Mode, passed: boolean): Guide[] {
+export function available(p: Pattern, guide: Mode, passed: boolean, departure = false): Guide[] {
   const { air } = p.flight;
   const [x, y, z] = air.positionM;
   const options: Guide[] = [];
   if (guide !== "off") options.push("off");
-  if (!passed && !p.going && guide !== "quarry") options.push("quarry");
-  if (passed && x < -2800 && y < -3500 && guide !== "join" && !p.going) options.push("join");
+  if (!departure && !passed && !p.going && guide !== "quarry") options.push("quarry");
+  if (!departure && passed && x < -2800 && y < -3500 && guide !== "join" && !p.going) options.push("join");
   if (guide === "climb" && z > 0 && air.groundMps[2] > 0 && !air.slow && !air.highAlpha
     && Math.abs(y) < 180 && Math.abs(air.courseTrueDeg - 270) <= 3) options.push("crosswind");
   if (x < -1700 && y < -400 && y > -1550 && Math.abs(air.courseTrueDeg - 180) < 8

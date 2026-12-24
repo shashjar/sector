@@ -1,17 +1,19 @@
 import { scheduleAirtime, startAirtime, stepAirtime, type Airtime, type Transmission, type Receipt } from "../airtime";
 import { MAX_CALL_LENGTH } from "../calls";
 import { routeCom, type ComState } from "../com";
-import type { Point } from "../fixtures/localLesson";
+import { services, type Point } from "../fixtures/localLesson";
 import type { GroundCommand } from "../ground";
-import { heard as audible } from "../outboundPhase/radio";
+import { heard as audible, observeRadio, type Radio as Prior } from "../outboundPhase/radio";
 import type { OutboundSeat } from "../outboundPhase";
 import { briefLimit, noteVersions, type StationCommand } from "../parkedLesson";
 import { transfer, understand, working } from "./center";
+import { services as copper } from "./copper/field";
+import { heardHome, homeExchange, type HomeRadio } from "./homeRadio";
 import type { Destination } from "./navigation";
 import { broadcast, carrier, copy, covered, receive, reportId, reviseAt, startWeather, type Trial, type WeatherDesk } from "./weather";
 
 type Call = Readonly<{
-  tick: number; finished: number | null; channelKHz: number; speaker: "You" | "Center";
+  tick: number; finished: number | null; channelKHz: number; speaker: "You" | "Center" | "Tower";
   text: string | null; status: Receipt["status"] | "pending";
 }>;
 type Turn = { sequence: number };
@@ -21,6 +23,7 @@ type StationSeat = Pick<OutboundSeat, "captions" | "busy" | "notes">;
 
 export type Radio = StationSeat & Readonly<{
   air: Airtime;
+  home?: HomeRadio;
   desk: WeatherDesk;
   turn: Turn;
   submitted: OutboundSeat["ground"]["journal"];
@@ -28,7 +31,7 @@ export type Radio = StationSeat & Readonly<{
   requested: Destination;
   offered: boolean;
   prompt: { tx: Transmission; target: Destination | null } | null;
-  pilot: { tx: Transmission; heard: Instruction | null } | null;
+  pilot: { tx: Transmission; heard: Instruction | null; order?: Transmission | null } | null;
   heard: Instruction | null;
   transfer: Handoff | null;
   handoffs: readonly Handoff[];
@@ -39,6 +42,26 @@ export function startRadio(tick: number): Radio {
   return {
     air: startAirtime(tick), desk: startWeather(), turn: { sequence: 0 }, calls: [], captions: [], busy: [], notes: [],
     submitted: [], handoffs: [], requested: "alder", offered: false, prompt: null, pilot: null, heard: null, transfer: null, notice: null,
+  };
+}
+
+export function homeRadio(prior: Prior): Radio {
+  const { air, notes, busy, ground: alder } = prior;
+  // A detour before landing at Alder may have reached Copper's ATIS.
+  // Keep that reception in the earlier stage, never in this fresh desk.
+  // The current ATIS slot, if any, continues unmodified in air.
+  const captions = prior.captions.filter(c => c.channelKHz !== copper.atis.channelKHz);
+  const submitted = observeRadio(prior).ground.journal.filter(row => row.source === "pilot");
+  // Keep Alder's journal, saved pages and in-flight loop intact. The
+  // cruise summary starts here, after the approach, taxi and departure.
+  const desk: WeatherDesk = { alder, copperAt: null, copies: [], receipts: [] };
+  return {
+    air, captions, notes, busy, submitted, desk, turn: { sequence: prior.tower.turn.sequence + 1 },
+    requested: "copper", prompt: null, pilot: null, calls: [], handoffs: [], offered: false,
+    heard: null, transfer: null, notice: null, home: {
+      beganAt: air.tick, requested: false, order: null, acknowledged: null,
+      requestedCenter: false, service: null, lastHeard: "tower",
+    },
   };
 }
 
@@ -67,7 +90,7 @@ export function atDesk(r: Radio, d: Destination) {
 
 function open(tx: Transmission): Call {
   const pilot = tx.source === "pilot";
-  return { tick: tx.tick, channelKHz: tx.channelKHz, finished: null, speaker: pilot ? "You" : "Center",
+  return { tick: tx.tick, channelKHz: tx.channelKHz, finished: null, speaker: pilot ? "You" : tx.source === "tower" ? "Tower" : "Center",
     status: "pending", text: pilot ? tx.text : null };
 }
 
@@ -84,10 +107,11 @@ export function transmit(r: Radio, d: Destination, c: GroundCommand | Extract<St
   if (r.pilot || typeof c.text !== "string" || !c.text.trim() || c.text.length > MAX_CALL_LENGTH) return r;
   const channelKHz = routeCom(com).transmit?.channelKHz;
   if (!channelKHz) return { ...r, notice: "Call not sent. Check radio power." };
-  const tx = { source: "pilot", channelKHz, tick, id: tick, text: c.text } as const;
+  const id = Math.max(tick, (r.air.lastId.pilot ?? 0) + 1);
+  const tx = { source: "pilot", channelKHz, tick, id, text: c.text } as const;
   const air = scheduleAirtime(r.air, tx, com);
   return {
-    ...r, air, turn: next(r), pilot: { tx, heard: r.heard }, submitted: [...r.submitted, tx],
+    ...r, air, turn: next(r), pilot: { tx, heard: r.heard, order: r.home?.order }, submitted: [...r.submitted, tx],
     calls: [...r.calls, open(tx)],
     // A typed intention cannot commit the flight plan or confirm delivery.
     notice: d === "alder" && channelKHz === working && ["divert", "copper"].includes(understand(c.text))
@@ -100,10 +124,13 @@ type Context = Readonly<{
   receding: boolean;
 }>;
 
-function send(r: Radio, c: Context, text: string, target: Destination | null = null, proactive = false): Radio {
+function send(r: Radio, c: Context, text: string, target: Destination | null = null, proactive = false,
+  channelKHz = working): Radio {
   if (r.prompt) return r;
   const { tick, com } = c;
-  const tx: Transmission = { source: "other", channelKHz: working, id: tick, tick, text };
+  const source = channelKHz === working ? "other" : "tower";
+  const id = Math.max(tick, (r.air.lastId[source] ?? 0) + 1);
+  const tx: Transmission = { source, channelKHz, id, tick, text };
   const air = scheduleAirtime(r.air, tx, com, { mode: proactive ? "broadcast" : "reply" });
   return { ...r, air, prompt: { tx, target }, calls: [...r.calls, open(tx)] };
 }
@@ -122,7 +149,14 @@ function offer(r: Radio, c: Context, proactive = false) {
 }
 
 function answer(r: Radio, c: Context, call: NonNullable<Radio["pilot"]>, received: boolean): Radio {
-  if (!received || call.tx.channelKHz !== working) return { ...r, notice: "No confirmed exchange. Check the channel." };
+  if (!received) return { ...r, notice: "No confirmed exchange. Check the channel." };
+  if (r.home) {
+    const response = homeExchange(r.home, call.tx, call.order ?? null, c.tick);
+    if (response) {
+      const state = { ...r, home: response.home, notice: response.notice ?? null };
+      return response.reply ? send(state, c, response.reply, null, false, call.tx.channelKHz) : state;
+    }
+  }
   const report = understand(call.tx.text);
   if (report === "other") return { ...r, notice: "No reply for N734KT. Check the station and identification." };
   if (report === "negative") return r;
@@ -144,13 +178,16 @@ export function advanceRadio(old: Radio, c: Context) {
   const issued = broadcast(old.desk, old.air, tick, com, c.trial, age);
   let r: Radio = { ...old, ...issued };
   if (!r.pilot && !r.prompt) {
-    if (age === 1001) r = send(r, c, "Skyhawk 734KT, traffic near the dam, eastbound, three thousand five hundred.", null, true);
-    else if (age === 1261 && c.receding) r = send(r, c, "Skyhawk 734KT, traffic no longer a factor.", null, true);
-    else if (!r.offered && ((r.requested === "alder" && age >= 2161) || r.requested === "copper") && covered(point, r.requested)) {
+    if (!r.home && age === 1001) r = send(r, c, "Skyhawk 734KT, traffic near the dam, eastbound, three thousand five hundred.", null, true);
+    else if (!r.home && age === 1261 && c.receding) r = send(r, c, "Skyhawk 734KT, traffic no longer a factor.", null, true);
+    else if (r.home?.service !== null && !r.offered && ((r.requested === "alder" && age >= 2161) || r.requested === "copper") && covered(point, r.requested)) {
       r = offer(r, c, true);
     }
   }
-  const out = stepAirtime(r.air, tick, com, tx => tx.source === "pilot" ? tx.channelKHz === working : carrier(point, tx));
+  const out = stepAirtime(r.air, tick, com, tx => {
+    if (old.home && tx.channelKHz === services.tower.channelKHz) return covered(point, "alder");
+    return tx.source === "pilot" ? tx.channelKHz === working : carrier(point, tx);
+  });
   r = { ...r, air: out.air, busy: out.busy,
     captions: out.captions.length ? [...r.captions, ...out.captions] : r.captions };
   for (const { transmission: tx, receipt } of out.deliveries) {
@@ -167,6 +204,9 @@ export function advanceRadio(old: Radio, c: Context) {
     else if (r.prompt?.tx === tx) {
       const { target } = r.prompt;
       const heard = target && status === "received" ? { destination: target, id: tx.id, tick } : r.heard;
+      if (r.home && status === "received") {
+        r = { ...r, home: target ? { ...r.home, lastHeard: "transferred" } : heardHome(r.home, tx, tick) };
+      }
       r = { ...r, prompt: null, heard, turn: status === "missed" ? r.turn : next(r) };
     }
   }

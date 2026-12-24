@@ -17,13 +17,17 @@ export type Radio = Pick<GroundStation, "captions" | "notes" | "busy"> & Readonl
   others: readonly TowerRecord[];
 }>;
 
-export function handoff(station: GroundStation): Radio {
+export function handoff(station: GroundStation, route?: "pattern" | "home"): Radio {
   const { captions, notes, air, busy, ground } = station;
   // Separate stations own separate movement ledgers. Keep the Ground hold
   // at the end of its original trace. Independent restrictions still apply.
   const ledger = ground.ledger.filter(r => r.instruction.scope === "restriction");
-  const tower = { ...startDeparture("occupied"), tick: air.tick, ledger };
-  return { origin: air.tick + 1, air, busy, captions, ground, notes, tower, notice: null, others: [] };
+  const tower: Departure = {
+    ...startDeparture(route ? "unknown" : "occupied"), tick: air.tick, ledger,
+    ...(route && { itinerary: { route, requestedAt: null }, turn: { sequence: ground.turn.sequence + 1 } }),
+  };
+  const origin = Math.max(air.tick + 1, air.lastId.pilot ?? 0, air.lastId.tower ?? 0);
+  return { origin, air, busy, captions, ground, notes, tower, notice: null, others: [] };
 }
 
 export function submitRadio(s: Radio, command: GroundCommand | Extract<StationCommand, { kind: "note" }>,
@@ -77,7 +81,7 @@ export function advanceRadio(s: Radio, tick: number, com: ComState, traffic: Dep
   const incoming = calls.find(call => tick - s.origin === call.after) ??
     (rollAt !== null && tick === rollAt + 60
       ? { speaker: "Tower" as const, text: "Skyhawk 743KT, Alder Bend Tower, stand by." } : null);
-  if (incoming) {
+  if (incoming && !s.tower.itinerary) {
     const channelKHz = services.tower.channelKHz;
     const { speaker, text } = incoming;
     air = scheduleAirtime(air, { source: "other", tick, id: tick, channelKHz, speaker, text }, com);

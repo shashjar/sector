@@ -77,20 +77,40 @@ export function Radio({ controls, stack }: { controls: Station; stack: StackConn
   const { captions } = seat;
   const inbound = controls.stage === "inbound";
   const home = controls.stage === "home";
+  const circuit = inbound && controls.circuit;
+  const departure = !home && !inbound && controls.departure;
   const finished = !!seat.limitation || (inbound && controls.seat.arrival.landed)
     || (home && !!controls.seat.home.end);
   const first = since(controls);
   const calls = captions.filter(c => onChannel(controls, c) && c.tick >= first).reverse();
+  const attempted = (departure || circuit) && seat.ground.journal.some(row => row.source === "pilot" && row.tick >= first);
   const outbound = inbound ? captions.filter(c =>
     c.channelKHz === tower && c.tick >= seat.beganAt && c.tick < first) : [];
   const empty = home ? "No calls received since landing. Stay with Tower until handed off. Check Chart and Card at the stop."
+    : circuit ? "No Tower words received this circuit. Keep flying, check the radio and ask again if uncertain."
+    : departure ? "Check the channel. Call Tower with your identification, hold position and request for "
+      + (departure === "home" ? "a west departure." : "left closed traffic.")
     : "No Tower calls received yet. Check the frequency, identify yourself, " + (inbound
       ? "give your position and intentions." : "give your hold position and request a west departure.");
   return <ChannelPanel controls={controls} stack={stack} tuning={channelState(controls)}
     title={home ? "Taxi radio" : "Tower radio"} first={first} finished={finished}
-    atisKHz={services.atis.channelKHz} multi={home} classify={!home} calls={calls} empty={empty}>
+    atisKHz={services.atis.channelKHz} multi={home} classify={!home && !departure && !circuit} calls={calls} empty={empty}>
+    {departure && controls.stage === "hold" && !finished && attempted &&
+      <details>
+        <summary className="min-h-11 cursor-pointer content-center text-sm text-[#acf2ff]">Example request from Bravo</summary>
+        <p className="pb-2 text-sm">Alder Bend Tower, Skyhawk 734KT, holding short of Runway 27 at Bravo,
+          ready for departure, request {departure === "home" ? "west departure." : "left closed traffic."}</p>
+        <p className="text-sm text-text-dim">This is a request only. Wait for Tower. If you missed words, try “Say again, N734KT.”</p>
+      </details>}
+    {circuit && !finished && attempted && <details>
+      <summary className="min-h-11 cursor-pointer content-center text-sm text-[#acf2ff]">Reporting on downwind</summary>
+      <p className="pb-2 text-sm">[Reporting point] [side] downwind Runway [number], full stop, N734KT.</p>
+      <p className="text-sm text-text-dim">Report only where you are. A repair needs the whole report while still at the point. A report gives no landing clearance.</p>
+    </details>}
     {outbound.length > 0 && <details>
-      <summary className="min-h-11 cursor-pointer py-2 text-sm text-text-dim">Before the return ({outbound.length})</summary>
+      <summary className="min-h-11 cursor-pointer py-2 text-sm text-text-dim">
+        {circuit ? "Before this circuit" : "Before the return"} ({outbound.length})
+      </summary>
       {outbound.map(line => <p key={line.tick} className="mb-2 text-sm">
         <span className="font-mono text-xs text-[#acf2ff]">{clock(line.tick)} </span>
         {[line.notice, line.text].filter(Boolean).join(" · ")}

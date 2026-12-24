@@ -62,15 +62,24 @@ function measurePiece(track: Track, ledger: ClearanceLedger, tick: number, sampl
     const line = boundary(sample, runway);
     const initial = contact(sample.before, runway);
     const ongoing = runway === "18" && passage && !passage.cleared;
-    if (unsupported || exposure === "unknown" || initial === "unknown") {
-      record("uncertain", line);
-      continue;
-    }
     // The only crossing in this outbound exercise is eastbound on Alpha.
     // A delivered taxi or Tower instruction never substitutes for it.
     const alpha = runway === "18" && onTaxiway(extent, "A") && to.eastM >= sample.from.eastM;
     const status = alpha && row && leg === "west" && !passage?.cleared
       ? checkAction(ledger, row.instruction, cross18) : "not-issued";
+    // A straight authorised sweep can land within roundoff of the line
+    // after the previous taxi. Treat the entire uncertain band as occupied.
+    // Entry still needs a known-clear start, and only a later definitely
+    // clear sample can establish tail clearance. Never change the pose.
+    if (unsupported || exposure === "unknown" || initial === "unknown") {
+      const protectedSweep = !unsupported && status === "available" && (ongoing || initial === "clear")
+        && sample.sweep.curvatureRadPerM === 0 && Math.abs(to.headingTrueDeg - 90) <= 1e-9
+        && to.eastM > sample.from.eastM && extent.every(Number.isFinite);
+      if (!protectedSweep) {
+        record("uncertain", line);
+        continue;
+      }
+    }
     if (ongoing && (revision !== passage?.revision || status !== "available")) {
       record("uncertain", line); // Never rewrite an earlier authorized entry.
     } else if (status !== "available" || !revision) {

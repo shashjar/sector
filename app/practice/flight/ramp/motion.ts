@@ -1,4 +1,5 @@
 import { field, trainer } from "@/lib/practice/flight/fixtures/localLesson";
+import { atWest } from "@/lib/practice/flight/parking/stand";
 import type { SurfaceState } from "@/lib/practice/flight/surface";
 
 // The last measured motion still matters after the clock stops.
@@ -27,7 +28,7 @@ export function motion(p: SurfaceState) {
   const by = (a: number, b: number) => Math.abs(a - b) <= taxiwayWidthM / 2;
   const alpha = by(y, points.park[1]);
   const turn = (label: string, m: number) => ({ location: "Alpha", measure: range(m - x, label + " bend") });
-  if (x === points.park[0] && y === points.park[1]) return { location: "West ramp", measure: "Facing Alpha" };
+  if (atWest(p)) return { location: "West ramp", measure: "Facing Alpha" };
   if (alpha && x < holds.a18w.line[0] && east < holds.a18w.line[0]) {
     return { location: "Alpha west", measure: range(holds.a18w.line[0] - east, "18 line") };
   }

@@ -131,6 +131,19 @@ export function advance(w: Approach, tick: number, coverage?: Coverage): Approac
   if (turning && !next.going && radio.tower.base?.received === null) {
     limitation = "Base turn unresolved. Check what you received before turning.";
   }
+  // A closed-traffic request belongs to the departure call. Starting a
+  // crosswind needs its own earlier receipt and readback. Do not retroactively
+  // repair a turn with a reply ending in this same interval.
+  // During an unreported go-around the old route still has a downwind
+  // mark. Its clearance is closed. A measured climb starts a new upwind
+  // even before the pilot can get a word in. Never block the climb itself.
+  const upwind = old.going ? tower.position.point === "climb" : !old.route.downwind;
+  if (tower.departure && upwind && !w.go
+    && Math.abs(air.bankDeg) <= 5 && Math.abs(air.courseTrueDeg - 270) <= 10
+    && (Math.abs(sample.bankDeg) > 5 || Math.abs(sample.courseTrueDeg - 270) > 10)
+    && (radio.tower.phase !== "report" || radio.tower.pending.pilot || radio.tower.pending.tower)) {
+    limitation = "Crosswind unresolved. Review the left traffic instruction and your readback.";
+  }
   if (controller.base?.received === tick) changes.push("Base at pilot’s discretion received");
   if (controller.previous.length !== tower.previous.length && !end) {
     const result = startPattern(next.flight, { authority: null, traffic: conditions.traffic, withdrawn: false });

@@ -1,13 +1,16 @@
 // A crew-flown trace for the private decision exercise. Only commanded
 // segments advance. Every point, turn and stop comes from the surface solver.
 import { foxtrotStop } from "../clearances";
-import { field, trainer, type Point } from "../fixtures/localLesson";
+import { field, trainer } from "../fixtures/localLesson";
 import { contact } from "../ground-route/measure";
 import { stepIndications } from "../indications";
 import { stepMs } from "../session";
 import { stepSurface, surfaceAt, sweptBounds, type SurfaceControls, type SurfaceState, type SurfaceSweep } from "../surface";
 import { stepSystems } from "../systems";
+import { at } from "./stand";
 import { onRunway, type Aircraft } from "./transfer";
+
+export { at };
 
 export type Exit = "D" | "E";
 export type Stand = "park" | "alternate";
@@ -19,11 +22,6 @@ export const stands = { park: points.park, alternate: [points.park[0] - 24, poin
 export const exitTurn = { D: links.d27.turns[0], E: links.e27.turns[0] };
 export const joinTurn = { D: links.dF.turns[0], E: links.eF.turns[0] };
 export const exitStop = { D: points.dClear, E: points.eClear };
-
-export function at(s: SurfaceState, point: Point, heading: number) {
-  return Math.hypot(s.eastM - point[0], s.northM - point[1]) <= 0.1
-    && Math.abs(s.headingTrueDeg - heading) <= 0.05 && s.pitchDeg === 0;
-}
 
 export function stoppedExit({ state, corners }: ReturnType<typeof surfaceAt>): Exit | null {
   if (state.speedMps !== 0 || corners.length !== 4) return null;

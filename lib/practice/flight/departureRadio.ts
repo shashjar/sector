@@ -43,6 +43,9 @@ type Entry = Readonly<{
 // SEC-049 audible captions. Never render the pending slots or ledger.
 export type Departure = Readonly<{
   tick: number;
+  // Only the continuing lesson needs a specific departure request. A
+  // plan on the card does not tell Tower which way the pilot wants to go.
+  itinerary?: { route: "pattern" | "home"; requestedAt: number | null };
   position: Position;
   traffic: Occupancy;
   ledger: ClearanceLedger;
@@ -75,6 +78,26 @@ export function observeDeparture({ turn, pending, journal, ended }: Departure) {
   const calls = journal.flatMap(({ transmission: { source, tick, channelKHz, text } }) =>
     source === "pilot" ? [{ tick, channelKHz, text }] : []);
   return { turn, calls, transmitting: !!pending.pilot, ended };
+}
+
+/** A plan or a readback alone cannot initiate the next controller exchange.
+ * The physical host checks the positive climb and actual aircraft as well. */
+export function departed(s: Departure, route: "pattern" | "home") {
+  const row = active(s);
+  const revision = revisionOf(s);
+  if (revision !== "takeoff" && revision !== "towerTakeoff") return false;
+  // A fork has its own object graph. Verify the authored runway action,
+  // station, caller and consumed cursor, independent of object identity.
+  const issued = clearances[revision];
+  const receipt = s.journal.find(row => row.transmission.id === s.heard);
+  return !!row && !s.ended && !s.premature && !s.disputed && s.position === "rolling"
+    && s.itinerary?.route === route && s.itinerary.requestedAt !== null
+    && receipt?.status === "received" && receipt.transmission.source === "tower"
+    && receipt.transmission.revision === revision && receipt.transmission.channelKHz === issued.channelKHz
+    && row.instruction.source === issued.source && row.instruction.replaces === issued.replaces
+    && row.instruction.actions.length === issued.actions.length
+    && row.delivery === "received" && row.acknowledged && row.next === issued.actions.length
+    && checkAction(s.ledger, issued, issued.actions[0]) === "used";
 }
 
 function active(state: Departure) {
@@ -114,12 +137,18 @@ const phrases = [
   ["reject", /\b(?:rejecting\s+take[ -]?off|take[ -]?off\s+rejected)\b/i],
 ] as const;
 
-function interpret(text: string) {
+const requests = {
+  pattern: /\bready\s+for\s+departure[\s,]+request(?:ing)?\s+left\s+closed\s+traffic\b/i,
+  home: /\bready\s+for\s+departure[\s,]+request(?:ing)?\s+(?:a\s+)?west(?:bound)?\s+departure\b/i,
+};
+
+function interpret(text: string, itinerary?: Departure["itinerary"]) {
   for (const [verb, pattern] of phrases) {
-    const match = pattern.exec(text);
+    const spoken = itinerary && verb === "ready" ? requests[itinerary.route] : pattern;
+    const match = spoken.exec(text);
     if (!match) continue;
     const span = { start: match.index, end: match.index + match[0].length };
-    const call = parseCall(text.replace(pattern, ",".padEnd(match[0].length)));
+    const call = parseCall(text.replace(spoken, ",".padEnd(match[0].length)));
     return { action: classify(verb, call), span, fields: call.fields, issues: call.issues };
   }
   const call = parseCall(text);
@@ -206,6 +235,7 @@ function respond(state: Departure, tx: DepartureTransmission, words: Intent): De
   }
   if (state.premature) return state;
   if (!revision && words === "ready" && state.position === "short") {
+    if (state.itinerary) state = { ...state, itinerary: { ...state.itinerary, requestedAt: state.tick } };
     return instruct(state, state.traffic === "clear" ? "takeoff" : "towerHold");
   }
   const instruction = revision && clearances[revision];
@@ -226,7 +256,7 @@ function receive(state: Departure, tx: DepartureTransmission, receipt: Receipt):
   const { status } = receipt;
   const spans = receipt.status === "partial" ? receipt.spans : undefined;
   const interpretation = source === "pilot" && status === "received" && tx.channelKHz === tower.channelKHz
-    ? interpret(tx.text) : undefined;
+    ? interpret(tx.text, state.itinerary) : undefined;
   const journal = state.journal.map<Entry>(entry => entry.transmission === tx
     ? { ...entry, finished: state.tick, status, spans, interpretation } : entry);
   state = { ...state, pending: { ...state.pending, [source]: null }, journal };

@@ -127,7 +127,7 @@ export function command(w: Approach, c: InboundCommand, tick: number): Approach 
         events: record("Runway · " + (c.runway ?? "Unsure")),
       };
     case "guide":
-      if (!available(pattern, guide, !!w.quarry).includes(c.leg) || w.go) return w;
+      if (!available(pattern, guide, !!w.quarry, radio.tower.departure).includes(c.leg) || w.go) return w;
       if (plane.manual.pitch || plane.manual.roll) return { ...w, notice: "Release both yoke axes before selecting assistance." };
       return {
         ...w, plane: { ...plane, leveling: false }, notice: null,

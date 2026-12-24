@@ -11,8 +11,8 @@ import { Handling, mode } from "./Handling";
 import { channelState, facility, lastCall, Radio } from "./Radio";
 
 export type Controls = FlightControls<OutboundSeat, HomeCommand> & (
-  | { stage: Stage; canReturn: boolean }
-  | { stage: "inbound"; seat: InboundSeat; planned: Exit | null }
+  | { stage: Stage; canReturn: boolean; departure?: "pattern" | "home" }
+  | { stage: "inbound"; seat: InboundSeat; planned: Exit | null; circuit?: boolean }
 );
 export type HomeControls = FlightControls<HomeSeat, HomeCommand> & { stage: "home"; planned: Exit };
 export type Station = Controls | HomeControls;
@@ -66,7 +66,7 @@ function Receiver({ controls, radio }: { controls: Station; radio: () => void })
   </div>;
 }
 
-type Local = Station & { voice?: (cockpit: boolean) => ReactNode };
+type Local = Station & { voice?: (cockpit: boolean) => ReactNode; departureCard?: ReactNode };
 
 export function localLayout(controls: Local): Layout {
   const { seat } = controls;
@@ -82,7 +82,7 @@ export function localLayout(controls: Local): Layout {
     voice: controls.voice,
     radio: (stack, editing) => <Radio controls={{ ...controls, editing }} stack={stack} />,
     chart: controls.stage === "home" ? <SurfaceChart controls={controls} /> : <Route controls={controls} />,
-    card: editing => <Card controls={{ ...controls, editing }} />,
+    card: editing => <Card controls={{ ...controls, editing }} departureCard={controls.departureCard} />,
     receiver: radio => <Receiver controls={controls} radio={radio} />,
     strip: (binding, open) => <>
       {controls.stage === "inbound" && !seat.limitation && !controls.seat.arrival.landed &&

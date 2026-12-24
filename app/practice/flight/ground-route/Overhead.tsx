@@ -11,6 +11,8 @@ const branches = [links.c1, links.b1].map(link => {
   return `M${entry[0]} ${-entry[1]}A${r} ${r} 0 0 0 ${exit[0]} ${-exit[1]}V${-end[1]}`;
 });
 const taxi = `M${points.park[0]} ${-points.park[1]}H${points.corner[0]} ${branches.join(" ")}`;
+const [padWest, padSouth, padEast, padNorth] = field.runupPad;
+const padLabel = { x: padEast - 8, y: -points.runup[1] };
 
 const board = { a18w: "18–36", a18e: "36–18", b27: "9–27", c27: "9–27" } as const;
 const runwayHolds = ["a18w", "a18e", "b27", "c27"] as const;
@@ -21,6 +23,9 @@ export function Overhead({ aircraft }: { aircraft: SurfaceState }) {
   const x = eastM - 51 + 33 * Math.sin(headingTrueDeg * Math.PI / 180);
   const y = -northM - 35;
   const width = 102, height = 56;
+  // Reserve the bottom eight meters for the chart scale.
+  const showPad = padLabel.x - 8 >= x && padLabel.x + 8 <= x + width
+    && padLabel.y - 5 >= y && padLabel.y + 5 <= y + height - 8;
   // Clipping an enlarged board can turn a runway pair into another sign.
   function visible([e, n]: readonly number[], facingTrueDeg: number) {
     const angle = facingTrueDeg * Math.PI / 180;
@@ -44,6 +49,10 @@ export function Overhead({ aircraft }: { aircraft: SurfaceState }) {
         <rect x={x} y={y} width={width} height={height} fill={`url(#${grid})`} />
         <g fill="none">
           <path d={taxi} stroke="#465860" strokeWidth={field.taxiwayWidthM} />
+          <rect x={padWest} y={-padNorth} width={padEast - padWest} height={padNorth - padSouth} fill="#465860" />
+          {showPad && <text x={padLabel.x} y={padLabel.y - 1} textAnchor="middle" fontSize="3.8" fill="#dbe7ee">
+            Run-up<tspan x={padLabel.x} dy="4.5">pad</tspan>
+          </text>}
           <path d="M-638 246H-600L-588 258V276H-638Z" fill="#465860" />
           <path d="M0 -600V600" stroke="#142129" strokeWidth={field.strips.p18.widthM} />
           <path d="M-900 0H900" stroke="#142129" strokeWidth={field.strips.p27.widthM} />
@@ -97,10 +106,14 @@ export function Overhead({ aircraft }: { aircraft: SurfaceState }) {
           <text x="88" y="53">10 m</text>
         </g>
       </svg>
-      <figcaption className="sr-only">
-        North-up view of aircraft footprint and taxiways.
-        {signs.map(key => <span key={key}> Runway sign {board[key]}.</span>)}
-        {directions.map(letter => <span key={letter}> Sign on Alpha, left arrow {letter === "C" ? "Charlie" : "Bravo"}.</span>)}
+      <figcaption className="mt-1 text-xs text-text-dim">
+        Ground reference · Traffic not shown
+        <span className="sr-only">
+          North-up view of aircraft footprint and taxiways.
+          {showPad && " Bravo run-up pad."}
+          {signs.map(key => <span key={key}> Runway sign {board[key]}.</span>)}
+          {directions.map(letter => <span key={letter}> Sign on Alpha, left arrow {letter === "C" ? "Charlie" : "Bravo"}.</span>)}
+        </span>
       </figcaption>
     </figure>
   );

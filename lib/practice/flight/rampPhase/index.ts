@@ -30,7 +30,7 @@ function record(c: RampCommand): Evidence {
   }
 }
 
-const change: Model<World, RampCommand, RampEvent>["change"] = (world, action, tick) => {
+export const change: Model<World, RampCommand, RampEvent>["change"] = (world, action, tick) => {
   if (world.limit) return { world, suspend: true };
   if (action.source === "step") return advance(world, tick);
   const com = world.instruments.stack.com;

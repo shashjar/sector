@@ -7,14 +7,12 @@ import { frame, resume, stepMs, submit } from "../session";
 import { centerWords, observeCrossCountry, startCrossCountry, type CrossCommand, type CrossSession, type Trial, type World } from ".";
 import { copperWords } from "./copper/words";
 
-export class Pilot {
-  session: CrossSession;
-  afterStep?: (world: World, tick: number) => void;
-  constructor(trial: Trial = "normal") {
-    this.session = resume(startCrossCountry("synthetic-" + trial, trial, "Compare time over the viaduct. Check Airport information."), 0);
-  }
-  get tick() { return this.session.tick; }
-  get world() { return this.session.world!; }
+export abstract class CruisePilot {
+  abstract get tick(): number;
+  abstract get world(): World;
+  abstract get status(): CrossSession["status"];
+  abstract run(count: number, ...commands: CrossCommand[]): void;
+
   get seat() { return observeCrossCountry(this.world).seat; }
   get transit() {
     const { active } = this.world;
@@ -32,25 +30,13 @@ export class Pilot {
     return active.landing;
   }
 
-  run(count: number, ...commands: CrossCommand[]) {
-    for (const c of commands) {
-      const result = submit(this.session, this.session.ticket, c);
-      if (!result.session) throw new Error("Rejected input at " + this.tick);
-      this.session = result.session;
-    }
-    for (let i = 0; i < count && this.session.status === "running"; ++i) {
-      this.session = frame(this.session, this.session.anchor / 1000 + stepMs);
-      this.afterStep?.(this.world, this.tick);
-    }
-  }
-
   until(ready: () => boolean, limit = 16_000) {
     for (let i = 0; i <= limit; i++) {
       if (ready()) return;
-      if (this.session.status !== "running") break;
+      if (this.status !== "running") break;
       this.run(1);
     }
-    throw new Error(JSON.stringify({ tick: this.tick, at: this.world.log.now, status: this.session.status,
+    throw new Error(JSON.stringify({ tick: this.tick, at: this.world.log.now, status: this.status,
       stage: this.world.active.stage, limit: this.seat.limitation, note: this.seat.notice, reply: this.seat.captions.at(-1) }));
   }
   say(text: string): CrossCommand { return { kind: "call", turn: this.seat.ground.turn, text }; }
@@ -192,6 +178,29 @@ export class Pilot {
     this.until(() => checks().rows.every(r => r.state === "Open"), 400);
     for (let index = 0; index < 3; index++) {
       this.run(1, { kind: "shutdown", action: { kind: "check", index, revision: checks().revision } });
+    }
+  }
+}
+
+export class Pilot extends CruisePilot {
+  session: CrossSession;
+  afterStep?: (world: World, tick: number) => void;
+  constructor(trial: Trial = "normal") {
+    super();
+    this.session = resume(startCrossCountry("synthetic-" + trial, trial, "Compare time over the viaduct. Check Airport information."), 0);
+  }
+  get tick() { return this.session.tick; }
+  get world() { return this.session.world!; }
+  get status() { return this.session.status; }
+  run(count: number, ...commands: CrossCommand[]) {
+    for (const c of commands) {
+      const result = submit(this.session, this.session.ticket, c);
+      if (!result.session) throw new Error("Rejected input at " + this.tick);
+      this.session = result.session;
+    }
+    for (let i = 0; i < count && this.session.status === "running"; ++i) {
+      this.session = frame(this.session, this.session.anchor / 1000 + stepMs);
+      this.afterStep?.(this.world, this.tick);
     }
   }
 }

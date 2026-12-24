@@ -38,6 +38,7 @@ The [chair-flight proposal](docs/product/chair-flight.md) connects milestones 2�
 | SEC-088 · Changing plan | [Request an update](tests/flight-fixture/README.md#reconsider-the-climb), compare the broadcast with earlier notes and change or discontinue the lesson. |
 | SEC-091 · Cross-country | [Fly to one of two fields](tests/flight-fixture/README.md#fly-to-a-second-field). Estimate the turn, cope with a closure, obtain a fresh handoff and compare the flown track and fuel through shutdown. |
 | SEC-107 → 108 · Preparation | [Try two minutes over the dam](lib/practice/flight/workload/README.md). Compare when reception was possible, when traffic competed and what was left at the first Tower call. |
+| SEC-109 · Landings | [Fly another circuit or go home](lib/practice/flight/landingLesson/README.md). Ask for fresh instructions, compare the picture on final and resume interrupted checks at the stand. |
 
 Prioritize a [believable cockpit and real control interactions](docs/product/cockpit.md) over scenery detail. Keep the exterior cues needed to fly. A student heading out for landing practice should be able to prepare in cruise before the app asks, handle an interruption and revisit the plan when conditions change.
 

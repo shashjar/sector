@@ -25,7 +25,7 @@ if (preview) {
     const group = page.getByRole("group", { name: "Choose a lesson" });
     const radio = (name: string) => group.getByRole("radio", { name, exact: true });
     await radio("First call").focus();
-    for (const name of ["Busy channel", "Left seat", "Ramp to hold", "Local flight", "Arrival prep", "Cross-country", "First call"]) {
+    for (const name of ["Busy channel", "Left seat", "Ramp to hold", "Local flight", "Arrival prep", "Cross-country", "Landing practice", "First call"]) {
       await page.keyboard.press("ArrowRight");
       await expect(radio(name)).toBeChecked();
       await expect(enter(page)).toBeEnabled();
@@ -33,7 +33,7 @@ if (preview) {
       await expect(page.getByRole("timer")).toHaveCount(0);
     }
     await page.keyboard.press("ArrowLeft");
-    await expect(radio("Cross-country")).toBeFocused();
+    await expect(radio("Landing practice")).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await expect(radio("First call")).toBeFocused();
     await page.keyboard.press("Tab");

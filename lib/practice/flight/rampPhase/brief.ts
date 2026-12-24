@@ -36,7 +36,7 @@ const revisions = Object.keys(groundWords) as Revision[];
 export function lastHeard(ground: GroundWorld) {
   for (let i = ground.journal.length - 1; i >= 0; i--) {
     const line = ground.journal[i];
-    if (line.source !== "ground" || line.partial) continue;
+    if (line.source !== "ground" || line.partial || line.id <= (ground.serialBase ?? 0)) continue;
     const revision = revisions.find(id => groundWords[id] === line.text);
     if (revision) return { revision, words: line.text, tick: line.tick };
   }

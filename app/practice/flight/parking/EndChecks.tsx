@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import type { ParkingSeat } from "@/lib/practice/flight/parking";
 import { switches, switchPosition, type ShutdownAction, type Switch } from "@/lib/practice/flight/parking/shutdown";
 
@@ -18,6 +19,16 @@ export function EndChecks({ checks, brake, send, settle }: {
   settle?: () => void;
 }) {
   const { interrupted, rpm, volts, rows, controls, revision } = checks;
+  const resume = useRef<HTMLButtonElement>(null);
+  const first = useRef<HTMLButtonElement>(null);
+  const wasAside = useRef(interrupted);
+  const open = rows.findIndex(r => r.state !== "Verified");
+  useLayoutEffect(() => {
+    if (wasAside.current && !interrupted && document.activeElement === resume.current) {
+      first.current?.focus();
+    }
+    wasAside.current = interrupted;
+  }, [interrupted]);
   function lever(id: Switch) {
     const done = id === "trim" && checks.trim === 0 || id === "flapsDeg" && controls.flapsDeg === 0;
     // Keep the same focused node after a one-way selection, so the next
@@ -35,7 +46,7 @@ export function EndChecks({ checks, brake, send, settle }: {
   return <section aria-label="End checks">
     <div className="flex flex-wrap items-center justify-between gap-x-2">
       <h2 className="text-base font-semibold">{interrupted ? "Checks set aside" : "Trainer A · end checks"}</h2>
-      <button className={quiet} onClick={() => send({ kind: interrupted ? "resume" : "aside" })}>
+      <button ref={resume} className={quiet} onClick={() => send({ kind: interrupted ? "resume" : "aside" })}>
         {interrupted ? "Resume checks" : "Set aside"}
       </button>
     </div>
@@ -58,7 +69,7 @@ export function EndChecks({ checks, brake, send, settle }: {
             <h3 className="text-sm font-semibold">{title}</h3>
             <p className="text-xs leading-5 text-text-dim">{group.expected}</p>
           </div>
-          <button aria-disabled={!enabled}
+          <button ref={open === i ? first : undefined} aria-disabled={!enabled}
             className={key + " min-w-24 font-medium aria-disabled:cursor-default aria-disabled:border-transparent aria-disabled:bg-transparent aria-disabled:text-text-dim"}
             aria-label={title + " · " + (state === "Open" ? "Check" : state)}
             onClick={() => enabled && send({ kind: "check", index: i, revision })}>

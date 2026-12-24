@@ -6,6 +6,7 @@ import { ExitPlan } from "./Finish";
 import { nameOf } from "./home/ExitChart";
 import { clock, type FlightControls } from "./FlightRoom";
 import type { Controls } from "./outbound/FlightDeck";
+import { ClockButton } from "./room/Clock";
 
 type Arrival = Extract<Controls, { stage: "inbound" }>;
 export const assist: Record<Guide | "climb", string> = {
@@ -52,8 +53,8 @@ export function ReturnChoice({ controls }: { controls: Extract<Controls, { canRe
       </select>
     </label>}
     <p className="text-text-dim">Use Chart to find the quarry and review the pattern. Check the weather again before calling Tower. Fly yourself or ask for help one leg at a time.</p>
-    <button className={primary + " w-full"} disabled={!canReturn || submitting}
-      onClick={() => send({ kind: "inbound", trial })}>{running ? "Begin return" : "Begin return and resume"}</button>
+    <ClockButton className={primary + " w-full"} disabled={!canReturn || submitting}
+      onClick={() => send({ kind: "inbound", trial })}>{running ? "Begin return" : "Begin return and resume"}</ClockButton>
     {!canReturn && <p role="status">Finish the current radio exchange before returning.</p>}
   </>;
 }
@@ -92,13 +93,17 @@ export function PatternCard({ controls, plan }: { controls: Arrival; plan: () =>
   const active = !landed && !limitation;
   return <section aria-label="Arrival plan" className="space-y-3">
     <h2 className="flex flex-wrap items-center justify-between gap-2 text-base font-semibold">
-      Alder Bend <span className="font-mono text-xs text-text-dim">Circuit {circuit}</span>
+      Alder Bend <span className="font-mono text-xs text-text-dim">
+        {controls.circuit ? circuit === 1 ? "Closed traffic" : "Rejoin " + (circuit - 1) : "Circuit " + circuit}
+      </span>
     </h2>
     {circuit > 1 && identified === null && active && <p className="text-sm text-[#f8cc83]">
       New circuit. Check the runway again and listen for a new clearance.
     </p>}
     {!descent && active && <p className="text-sm text-text-dim">
-      Find the quarry on Chart. Plan when to descend, check ATIS and decide what you need to hear from Tower.
+      {controls.circuit
+        ? "Plan your descent from downwind. Recheck ATIS, the runway and the next call before turning."
+        : "Find the quarry on Chart. Plan when to descend, check ATIS and decide what you need to hear from Tower."}
     </p>}
     {descent && <p className="whitespace-pre-wrap border-l-2 border-[#427983] pl-2">
       <span className="font-mono text-xs text-[#acf2ff]">{clock(descent.tick)} </span>{descent.text}
@@ -122,12 +127,17 @@ export function PatternCard({ controls, plan }: { controls: Arrival; plan: () =>
     </button>
     {active && <ExitPlan controls={controls} />}
     <details>
-      <summary className="min-h-11 cursor-pointer py-2 text-[#acf2ff]">Flying the return</summary>
+      <summary className="min-h-11 cursor-pointer py-2 text-[#acf2ff]">{controls.circuit ? "Flying this circuit" : "Flying the return"}</summary>
       <div className="space-y-3 text-text-dim">
-        <p>Check your copy against the latest ATIS. Use the chart for the quarry, listen for your entry and report the position you actually reach. Position help marks a fix as you pass it.</p>
+        {controls.circuit ? <>
+          <p>Listen for Tower. Read back the traffic direction, runway and reporting point before turning. A takeoff clearance never authorizes a landing.</p>
+          <p>Arm Crosswind in a straight climb. On the southbound leg choose Downwind. At the reporting point, give your position, runway and full-stop request. Position help marks a fix as you pass it.</p>
+        </> : <p>Check your copy against the latest ATIS. Use the chart for the quarry, listen for your entry and report the position you actually reach. Position help marks a fix as you pass it.</p>}
         <p>On Cockpit, use <b>Look closer</b> to search a small part of the view. Magnification narrows your scan. Return to the seat to check the instruments. Reporting traffic in sight records your words. A hidden, interrupted or indistinct view leaves the sighting unconfirmed.</p>
         <p>Choose each assisted leg separately. The simulated pilot moves power, trim, flaps and the yoke. Assistance pauses when you type and resumes with the clock. Moving any of those controls yourself ends the assist.</p>
-        <p>A button means the pilot can fly the leg. It cannot tell you if the turn is authorized. When number two, wait for the base instruction. After a go-around with no traffic ahead, a simple “continue” leaves the turn to you. Arm flare assistance on final.</p>
+        <p>A button means the pilot can fly the leg. It cannot tell you if the turn is authorized. {controls.circuit
+          ? "In this circuit a simple “continue” leaves the base turn to you. Check for landing clearance separately."
+          : "When number two, wait for the base instruction. After a go-around with no traffic ahead, a simple “continue” leaves the turn to you."} Arm flare assistance on final.</p>
         <p>If you go around, the simulated pilot starts the climb. Fly first and call when ready. Listen for re-entry, choose each leg and check the runway again. A new circuit needs its own clearance.</p>
         <p>Assistance and position help are recorded in this attempt. No handling or landing proficiency is assessed.</p>
       </div>

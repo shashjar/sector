@@ -42,16 +42,21 @@ export function view(w: Home, prior: Landing): HomeSeat {
   };
 }
 
-export function compare(w: Home, choices: readonly ExitChoice[], omittedChoices: number): FinishReview {
+// Only the extended lesson can supply the committed start of a new
+// taxi. Stopping review on an identical stand sample is not a continuation.
+export function compare(w: Home, choices: readonly ExitChoice[], omittedChoices: number,
+  next?: { taxiAt: number }): FinishReview {
   const { beganAt, planned, entered18, cleared18, distanceM, briefs, events, radio, aircraft } = w;
   const { tick, surface, systems } = aircraft;
   const { issued, heard, readback, held, ledger } = radio.route;
   const authorized = ledger.filter(row => row.instruction.scope === "movement")
     .map(({ delivery, acknowledged, next, retiredBy }) => ({ delivery, acknowledged, next, retiredBy }));
   const pending = w.exit && !readback && (radio.tower.phase !== "rollout" || radio.route.issued !== null || radio.tower.pending.pilot);
-  const end = w.end ?? (pending || w.sheet ? "unresolved" : "stopped-early");
+  const continued = next?.taxiAt === tick + 1 && !pending && !w.limitation && w.phase === "shutdown"
+    && w.exit && w.sheet && !surface.speedMps && at(surface, stands.park, 90) && readback && !held;
+  const end = w.end ?? (continued ? "continued" : pending || w.sheet ? "unresolved" : "stopped-early");
   const unresolved = w.limitation ? [w.limitation] : [];
-  if (end !== "secured") {
+  if (end !== "secured" && end !== "continued") {
     if (!w.exit) unresolved.push("No confirmed stop clear of 27.");
     if (!readback) unresolved.push("No confirmed taxi route and readback.");
     if (!w.sheet) unresolved.push("No verified stop at the assigned stand.");

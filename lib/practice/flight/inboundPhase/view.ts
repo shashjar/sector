@@ -37,7 +37,7 @@ export function view(w: Approach): InboundSeat {
     arrival: {
       beganAt: w.beganAt, circuit, guide, armed: !terminal && armed(pattern, guide), positionHelp,
       unsure: last?.circuit === circuit && last.runway === null && !pattern.going,
-      availableGuide: terminal ? [] : available(pattern, guide, !!w.quarry),
+      availableGuide: terminal ? [] : available(pattern, guide, !!w.quarry, radio.tower.departure),
       leg: pattern.route.leg, descent: w.plans.at(-1) ?? null, descentFull: w.plans.length >= noteVersions,
       identified: pattern.identified as Runway | null, goingAround: !!pattern.going, landed: !!wheels,
     },
@@ -52,7 +52,7 @@ export function compare(w: Approach): ArrivalReview {
   if (!plans.length) unresolved.push("No descent plan recorded.");
   if (!info.currentHeard) unresolved.push("Current information not received in full.");
   if (!info.currentCopy) unresolved.push("No written note linked to a current complete report.");
-  if (!info.acknowledged) unresolved.push("Current information code not confirmed on the inbound call.");
+  if (!radio.tower.departure && !info.acknowledged) unresolved.push("Current information code not confirmed on the inbound call.");
   if (!w.wheels) unresolved.push("No confirmed landing.");
   if (pattern.identified !== "27") unresolved.push("Runway 27 identification open.");
   const end = pattern.end?.kind === "intersection" ? pattern.end : null;

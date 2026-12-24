@@ -103,9 +103,9 @@ function route(destination: Destination, start: Observation): Plan {
   return { destination, start, first: leg(one), second: leg(two), complete: false };
 }
 
-export function beginLog(tick: number, point: Point, fuelL: number): Log {
+export function beginLog(tick: number, point: Point, fuelL: number, destination: Destination = "alder"): Log {
   const now = { tick, point, fuelL, distanceM: 0 };
-  return { now, plan: route("alder", now), previous: null, decision: null, estimates: [], marks: [], track: [now] };
+  return { now, plan: route(destination, now), previous: null, decision: null, estimates: [], marks: [], track: [now] };
 }
 
 export function divert(log: Log, reason: string): Log {

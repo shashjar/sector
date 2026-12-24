@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import type { Ending, FinishReview } from "@/lib/practice/flight/homePhase";
+import type { FinishReview } from "@/lib/practice/flight/homePhase";
 import { switches, type Switch } from "@/lib/practice/flight/parking/shutdown";
 import { contactTime, time } from "../outbound/ArrivalChanges";
 import { nameOf } from "./ExitChart";
 
-const outcome: Record<Ending, string> = {
+const outcome: Record<FinishReview["end"], string> = {
+  continued: "West ramp · Continued before shutdown",
   secured: "West ramp · Airplane secured",
   "stopped-early": "Stopped early · Flight incomplete",
   unresolved: "Unresolved · Flight incomplete",

@@ -18,7 +18,7 @@ import { Review } from "./Review";
 
 const Workspace = lazy(() => import("./Workspace"));
 
-function Priority(controls: FlightControls<CrossView, CrossCommand>) {
+export function Priority(controls: FlightControls<CrossView, CrossCommand>) {
   const { seat: view, running, send } = controls;
   if (view.stage === "inbound" && !view.seat.limitation && !view.seat.arrival.landed) {
     return <ClimbAction going={view.seat.arrival.goingAround} running={running} send={send} />;
@@ -38,6 +38,7 @@ export default function CrossCountry({ chooser }: { chooser: ReactNode }) {
   return <Sight value={sight}>
     <FlightRoom lesson={{
       title: "Beyond the dam",
+      forgetBriefing: () => plan(""),
       briefing: pace === "steps"
         ? "Paused on Center 122.450. Resume enables controls. Use Advance to fly and listen. Each action takes 0.05 s."
         : "Paused on Center 122.450. Monitor ATIS on Radio and record estimates on Card. Typing pauses the flight.",

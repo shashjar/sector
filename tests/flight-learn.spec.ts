@@ -152,6 +152,8 @@ test.describe("Keyboard and touch", () => {
     await page.keyboard.down("Space");
     await frames(12_000); // one second of simulation per frame
     await expect(b("Advance")).toBeFocused();
+    // A repeat can reach the new button before keyup and arm a native click.
+    await page.keyboard.down("Space");
     await page.keyboard.up("Space");
     await frames();
     expect(await number()).toBe(start + 1_200);
@@ -214,6 +216,7 @@ test("Pause replay · releasing Space at the final sample cannot restart playbac
   await page.clock.fastForward(1500);
   await expect(sample).toHaveValue(end);
   await expect(b("Play samples")).toBeFocused();
+  await page.keyboard.down("Space");
   await page.keyboard.up("Space");
   expect(await sample.inputValue()).toBe(end);
   await expect(b("Play samples")).toBeFocused();

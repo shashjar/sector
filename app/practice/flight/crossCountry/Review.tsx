@@ -53,7 +53,7 @@ function Navigation({ record }: Pick<Props, "record">) {
     <h3 className="text-base font-semibold">How close was your estimate?</h3>
     <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div>
-        <Plate history={navigation.track} />
+        <Plate history={navigation.track} returnLeg={record.destination === "copper" && !decision} />
         <p className="mt-3 text-text-dim">Leg times are minutes and seconds. The white line joins recorded positions. It can cut corners. Measurements use the full sample history.</p>
       </div>
       <div>
@@ -111,7 +111,7 @@ function Handoff({ record }: Pick<Props, "record">) {
       : "No completed handoff for " + airports[destination] + "."}</p>
     {(record.arrival || record.copper) && <p>Changed to the arrival exercise at {time(center.tick)}.</p>}
     {center.calls.length > 0 && <details>
-      <summary className={disclosure}>Center calls and reception ({center.calls.length})</summary>
+      <summary className={disclosure}>{center.calls.some(call => call.speaker === "Tower") ? "Tower and Center" : "Center"} calls and reception ({center.calls.length})</summary>
       <ol className="space-y-3">
         {center.calls.map((call, i) => <li key={i}>
           <p className="font-mono text-xs text-[#acf2ff]">
@@ -171,10 +171,11 @@ function ArrivalDetails({ seat: view, record }: Props) {
   </section>;
 }
 
-function Record({ seat, record }: Props) {
+export function Record({ seat, record }: Props) {
   const [visible, show] = useState(false);
   const { navigation, destination, decision, unresolved, home, copper } = record;
   const outcome = home?.end === "secured" ? "West ramp · Airplane secured"
+    : home?.end === "continued" ? "West ramp · Continued before shutdown"
     : copper?.end === "secured" ? "Lake apron · Airplane secured"
     : copper?.end === "go-around" ? "Stopped in a positive climb" : "Stopped · Flight incomplete";
   return <div className="space-y-4 text-sm leading-5 wrap-anywhere">

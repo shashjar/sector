@@ -23,14 +23,15 @@ export const elapsed = (minutes: number) => {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 };
 const { dam, viaduct, quarry, southFork, mill } = sites;
-const { ridge, shelf } = field;
+const { ridge, shelf, landmarks: { bridge } } = field;
+const southbound = forecast(bridge, "southFork");
 const [west, south, east, north] = shelf.bounds;
 const point = (fix: Fix) => sites[fix].point;
 const area = (Object.keys(airports) as Destination[]);
 
 // The only moving trace is an optional history supplied in stopped review.
 // Geography, headings and scale all use the same Alder Bend datum.
-export const Plate = memo(function Plate({ history }: { history?: readonly Observation[] }) {
+export const Plate = memo(function Plate({ history, returnLeg }: { history?: readonly Observation[]; returnLeg?: boolean }) {
   return <figure className="mx-auto max-w-[24rem]">
     <svg viewBox="0 0 352 406" aria-hidden="true" className="mx-auto w-full max-w-[24rem] rounded-lg border border-[#294751] bg-[#0c2029]">
       <g stroke="#203a46" strokeWidth=".7">
@@ -55,7 +56,7 @@ export const Plate = memo(function Plate({ history }: { history?: readonly Obser
         <text x="279" y="370" textAnchor="middle">5 NM</text>
       </g>
       {area.map(d => <g key={d}>
-        <polyline points={[dam.point, ...routes[d].map(point)].map(at).join(" ")}
+        <polyline points={[returnLeg && d === "copper" ? bridge : dam.point, ...routes[d].map(point)].map(at).join(" ")}
           stroke={d === "alder" ? "#83e1e4" : "#efb767"} strokeWidth="2.2"
           strokeDasharray={d === "copper" ? "6 4" : undefined} fill="none" />
         <g transform={"translate(" + at(positions[d]) + ")"} stroke="#adcbd5" strokeWidth="2">
@@ -63,26 +64,34 @@ export const Plate = memo(function Plate({ history }: { history?: readonly Obser
           <path d={d === "alder" ? "M-8 0H8M0-7V7" : "M-8 0H8"} />
         </g>
       </g>)}
+      {returnLeg && <g>
+        <circle cx={x(bridge[0])} cy={y(bridge[1])} r="4" fill="#0c2029" stroke="#f3c580" strokeWidth="1.6" />
+        <text x="157" y="24" fontSize="14" fill="#f3c580" textAnchor="end">Bridge</text>
+      </g>}
       {history && <polyline stroke="#fff" strokeWidth="1.6" fill="none" strokeLinejoin="round"
         points={history.map(s => at(s.point)).join(" ")} />}
       {[dam, viaduct, quarry, southFork, mill].map(s => <circle key={s.name} cx={x(s.point[0])} cy={y(s.point[1])}
         r="4" fill="#0c2029" stroke="#e0f2f4" strokeWidth="1.6" />)}
       <g fontSize="14" fontWeight="500" fill="#e0f2f4">
         <text x="244" y="17" textAnchor="end">Alder Bend</text>
-        <text x="141" y="71">Viaduct</text><text x="223" y="100">Quarry</text>
-        <text x="143" y="133">Dam · start</text>
+        <text x="223" y="100">Quarry</text>
+        <g textAnchor={returnLeg ? "end" : "start"}>
+          <text x={returnLeg ? 126 : 141} y={returnLeg ? 56 : 71}>Viaduct</text>
+          <text x={returnLeg ? 124 : 143} y={returnLeg ? 148 : 133}>{returnLeg ? "Dam" : "Dam · start"}</text>
+        </g>
         <text x="118" y="245" textAnchor="end">South Fork</text>
         <text x="219" y="285">Copper Lake</text><text x="159" y="373">Mill</text>
       </g>
       <g className="font-mono" fontSize="12">
-        <text x="144" y="111" fill="#a8f4fb">357°M</text>
-        <text x="144" y="182" fill="#f3c580">177°M</text>
-        <text x="144" y="198" fill="#c1d6dc">from dam</text>
+        <text transform={returnLeg ? "translate(145 104) rotate(-90)" : "translate(144 111)"}
+          textAnchor={returnLeg ? "middle" : "start"} fill="#a8f4fb">357°M</text>
+        <text x="166" y="182" fill="#f3c580">{returnLeg && southbound ? degrees(southbound.magnetic) : "177°M"}</text>
+        <text x="166" y="198" fill="#c1d6dc">{returnLeg ? "from Bridge" : "from Dam"}</text>
       </g>
     </svg>
     <figcaption className="mt-2 text-xs leading-5 text-text-dim">
       True north up · 3°E · 2 NM grid · Fictional
-      <br />Solid to Quarry · Dashed to Mill{history ? " · White observed track, sampled" : " · No aircraft marker"}
+      <br />Solid to Quarry · Dashed {returnLeg && "from Bridge "}to Mill{history ? " · White observed track, sampled" : " · No aircraft marker"}
     </figcaption>
   </figure>;
 });
@@ -103,12 +112,13 @@ export function Frequencies() {
   </section>;
 }
 
-function Legs({ destination }: { destination: Destination }) {
+function Legs({ destination, returnLeg }: { destination: Destination; returnLeg?: boolean }) {
   const route = routes[destination];
+  const first = returnLeg ? bridge : dam.point;
   return <section className="border-t border-border pt-2">
-    <h3 className={destination === "alder" ? "text-[#acf2ff]" : "text-[#f3c580]"}>{airports[destination]} · from Dam</h3>
+    <h3 className={destination === "alder" ? "text-[#acf2ff]" : "text-[#f3c580]"}>{airports[destination]} · from {returnLeg ? "Bridge" : "Dam"}</h3>
     {route.map((id, i) => {
-      const leg = forecast(i === 0 ? dam.point : point(route[i - 1]), id);
+      const leg = forecast(i === 0 ? first : point(route[i - 1]), id);
       return <div key={id} className="mt-2">
         <p>{i + 1} · {sites[id].name} <span className="text-text-dim">({coords(point(id))})</span></p>
         {leg && <p className="font-mono text-xs leading-5 text-[#c9dbe3]">
@@ -119,10 +129,11 @@ function Legs({ destination }: { destination: Destination }) {
   </section>;
 }
 
-export const Chart = memo(function Chart() {
+export const Chart = memo(function Chart({ returnLeg = false }: { returnLeg?: boolean }) {
   return <div className="space-y-3 text-sm leading-5">
-    <Plate />
-    <p>Start at Dam (−8, −6) · Level cruise 18 L/h. After Center’s handoff, tune Tower. Use Card to begin the arrival. Check for traffic before joining.</p>
+    <Plate returnLeg={returnLeg} />
+    <p>Dam (−8, −6) · Level cruise 18 L/h. After Center’s handoff, tune Tower. Use Card to begin the arrival. Check for traffic before joining.</p>
+    {returnLeg && <p><span className="text-[#f3c580]">Home via Bridge (−5, 0)</span> · The dashed leg is a straight line from Bridge. Recalculate for your turn and the distance you fly during calls.</p>}
     <p><span className="text-[#acf2ff]">Alder Bend</span> · {arrivalArea.alder}</p>
     <p><span className="text-[#f3c580]">Copper Lake</span> · {arrivalArea.copper}</p>
     <p className="text-text-dim">GPS supports the direct Dam–Quarry leg only. It bypasses Viaduct and never updates for Copper Lake. No local NAV signal.</p>
@@ -131,8 +142,8 @@ export const Chart = memo(function Chart() {
       <summary className="min-h-11 cursor-pointer py-3 font-medium text-[#acf2ff]">Courses, time and fuel</summary>
       <div className="space-y-3">
         <p>Coordinates are east, north of Alder Bend in NM. Use minus for west or south. Times are minutes and seconds.</p>
-        <Legs destination="alder" /><Legs destination="copper" />
-        <p className="text-text-dim">Still air at 45 m/s (87 kt), 18 L/h in level cruise. No turns, descent, pattern, taxi or reserve included. If you divert later, recalculate from your estimated position.</p>
+        <Legs destination="alder" /><Legs destination="copper" returnLeg={returnLeg} />
+        <p className="text-text-dim">Still air at 45 m/s (87 kt), 18 L/h in level cruise. No turns, descent, pattern, taxi or reserve included. Recalculate from your estimated position.</p>
       </div>
     </details>
     <details>

@@ -280,6 +280,7 @@ export function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render
         explain: study ? text => {
           if (current() && stopped && !document.hidden) study?.explain(text);
         } : undefined,
+        restored: session.parent ? { attemptNumber: session.parent.branch + 1, tick: session.parent.tick } : undefined,
         history: session.history, truncated: session.truncated, previous, decisions: decisions?.previous(),
       } : null,
       pause: () => { if (current()) interrupt("manual"); },

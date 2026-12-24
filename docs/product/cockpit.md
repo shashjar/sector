@@ -58,7 +58,7 @@ Make preparation possible **before** a scripted prompt. Use circumstances such a
 
 In guided mode, an optional “What could you prepare now?” can encourage anticipation. In independent mode, let demands accumulate naturally. During review, show the first practical opportunity alongside the actual action, interruption, consequence and any help received. Ask what the pilot would move earlier or defer next time. Retry the same situation, then change just one factor. A pilot who safely defers a task should be able to explain that choice.
 
-The gated [Arrival prep exercise](../../tests/flight-fixture/README.md#prepare-the-arrival-in-cruise) isolates these choices in a short cruise segment. Compare an early copy, a deliberate pause for traffic and a late listen during a runway change. The record separates the information delivered, the pilot’s written copy and the field report at the first Tower call. Carrying these choices through a second airport and back remains a later exercise.
+The gated [Arrival prep exercise](../../tests/flight-fixture/README.md#prepare-the-arrival-in-cruise) isolates these choices in a short cruise segment. Compare an early copy, a deliberate pause for traffic and a late listen during a runway change. The record separates the information delivered, the pilot’s written copy and the field report at the first Tower call. In [Landing practice](../../tests/flight-fixture/README.md#fly-out-for-landings-and-come-home), decide at West whether to request another circuit, return to Copper Lake or secure the airplane. Compare what changed on final and what remained to do after the radio handoff.
 
 ## Review before calling the experience immersive
 

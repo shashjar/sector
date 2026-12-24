@@ -7,6 +7,7 @@ import { MAX_CALL_LENGTH, parseCall } from "./calls";
 import {
   acknowledge, checkAction, clearances, closeMovement, consume, deliver, issue, type ClearanceLedger,
 } from "./clearances";
+import { departed, type Departure } from "./departureRadio";
 import { field, services, start, traffic } from "./fixtures/localLesson";
 import { radioRequest } from "./readback";
 import { stepMs } from "./session";
@@ -67,6 +68,7 @@ type RecordEntry = Readonly<{
 // Review/controller data. Each circuit owns its own ledger, even if the
 // landing words are identical. A new circuit cannot resurrect a prior grant.
 export type Arrival = Snapshot & Readonly<{
+  departure?: true; // Closed traffic from an actual takeoff, no Quarry contact.
   leader: typeof traffic[0]["callsign"] | typeof straightInCallsign;
   base: Readonly<{ sequenced: number; received: number | null }> | null;
   tick: number;
@@ -221,6 +223,15 @@ function instruct(state: Arrival, phase: Phase, order: Script) {
   return send({ ...state, phase }, "tower", "Skyhawk 734KT, " + script[order], tower.channelKHz, order);
 }
 
+// Use the same left-traffic instruction as a re-entry, in a fresh ledger.
+// This is an issued transmission. Neither reception nor acceptance follows
+// from starting the circuit, and the old takeoff cannot grant a landing.
+export function closedTraffic(state: Arrival, takeoff: Departure, tick: number): Arrival | null {
+  if (state.tick !== tick - 1 || state.ended || state.phase !== "inbound" || state.journal.length
+    || state.ledger.some(r => r.instruction.scope === "movement") || !departed(takeoff, "pattern")) return null;
+  return instruct({ ...state, tick, departure: true }, "entry", "rejoin");
+}
+
 function verify(state: Arrival, detail: string) {
   return send(state, "tower", "Skyhawk 734KT, " + detail + ".", tower.channelKHz);
 }
@@ -235,7 +246,12 @@ function respond(state: Arrival, tx: ArrivalTransmission, { intent, exit, code }
     return phase === "ground" && intent === "taxi" && exit && exit === then.exit && exit === state.exit
       && state.stopped && then.stopped ? { ...state, phase: "requested" } : state;
   }
-  if (intent === "unidentified") return phase === "land" ? { ...state, disputed: true } : state;
+  if (intent === "unidentified") {
+    if (phase === "report" && state.departure && then.position.point === "unknown") {
+      return { ...state, phase: "entry" };
+    }
+    return phase === "land" ? { ...state, disputed: true } : state;
+  }
   if (intent === "repeat" && instruction && phase !== "requested") {
     const reset = phase === "report" ? "entry" : phase === "ground" ? "handoff" : phase;
     return instruct(phase === "land" ? { ...state, disputed: true } : state, reset, instruction.script);
@@ -262,10 +278,14 @@ function respond(state: Arrival, tx: ArrivalTransmission, { intent, exit, code }
         : verify(state, "verify entry and reporting point");
     case "report": {
       const fix = then.position;
+      if (state.departure && fix.point === "unknown"
+        && (intent === "unclear" || intent === "entry" || intent === "abeam")) {
+        return verify({ ...state, phase: "entry" }, "verify entry and reporting point");
+      }
       const abeam = instruction?.script === "abeam";
       if (intent !== (abeam ? "numbers" : "midpoint") || fix.point !== (abeam ? "abeam" : "midpoint")
         || fix.side !== field.pattern.turn || fix.runway !== field.pattern.runway) {
-        return verify(state, "verify position and runway");
+        return verify(state, state.departure ? "verify position, runway and intentions" : "verify position and runway");
       }
       if (state.traffic !== "final") return instruct(state, "continue", "continue");
       const base = state.leader === straightInCallsign ? { sequenced: state.tick, received: null } : null;

@@ -9,7 +9,7 @@ Take **Skyhawk N734KT** from Copper Lake to nearby Alder Bend for a full stop. D
 - **Handling.** Compare how a chosen aim point moves in the windshield on successive approaches. What would make you abandon an approach?
 - **Workload.** Prepare for arrival while tracking the working station, flight path and traffic. What could you leave unfinished? What would bring you back to it?
 
-Start parked or paused in cruise. The two-minute comparison below can be run as a desk check. The [cross-country exercise](../../../lib/practice/flight/crossCountry/README.md) starts at Dam and can reach either Alder Bend or [Copper Lake](copper.md). A full-stop circuit and return trip from West ramp remain separate work. Both fields await instructor review. These fictional conditions set no operating or proficiency standard.
+In the paper exercise, start parked or paused in cruise. The two-minute comparison below can be run as a desk check. In the gated browser preview, [Cross-country](../../../lib/practice/flight/crossCountry/README.md) starts at Dam and can reach either Alder Bend or [Copper Lake](copper.md). [Landing practice](../../../tests/flight-fixture/README.md#fly-out-for-landings-and-come-home) starts at Dam too. From West ramp it offers one more full-stop circuit and the flight home. Both fields await instructor review. These fictional conditions set no operating or proficiency standard.
 
 ## Follow the airplane
 

@@ -55,7 +55,7 @@ export type RadioRecord = Omit<TowerRecord, "speaker"> & { speaker: "You" | "Gro
 
 // Detached comparison only. No unreceived fragments, scores or answer key.
 export type FinishReview = Progress & Settings & Readonly<{
-  end: Ending;
+  end: Ending | "continued";
   tick: number;
   assisted: true;
   planned: Exit;

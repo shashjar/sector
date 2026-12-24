@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { briefLimit, noteVersions } from "@/lib/practice/flight/parkedLesson";
 import { field, key, primary } from "../../avionics/styles";
 import { clock } from "../FlightRoom";
@@ -14,11 +14,11 @@ import { Plan } from "./Plan";
 export function Route({ controls }: { controls: Controls }) {
   const { seat: { inFlight, notebook }, input } = controls;
   if (controls.stage === "inbound") return <section className="space-y-4" aria-label="Arrival chart">
-    <PatternPlate />
-    <details>
+    <PatternPlate circuit={controls.circuit} />
+    {!controls.circuit && <details>
       <summary className="min-h-11 cursor-pointer content-center text-sm text-[#acf2ff]">Area chart</summary>
       <Plan />
-    </details>
+    </details>}
   </section>;
   return <section className="space-y-3" aria-label="Pilotage">
     <Plan />
@@ -52,7 +52,7 @@ const hints = {
 };
 const button = key + " w-full";
 
-export function Card({ controls }: { controls: Station }) {
+export function Card({ controls, departureCard }: { controls: Station; departureCard?: ReactNode }) {
   const { editing, seat, stage, submitting, input } = controls;
   const { notebook: book, notes } = seat;
   const prompt = useId();
@@ -111,7 +111,8 @@ export function Card({ controls }: { controls: Station }) {
   const card = <div hidden={editing} className="space-y-4 text-sm leading-5 wrap-anywhere">
     <Update />
     {controls.stage === "home" ? <FinishCard controls={controls} />
-      : controls.stage === "inbound" ? <PatternCard controls={controls} plan={() => open("descent")} /> : <>
+      : controls.stage === "inbound" ? <PatternCard controls={controls} plan={() => open("descent")} />
+      : departureCard ?? <>
       <Guide />
       {book.plan ? <section className="space-y-2">
         <h2 className="font-semibold">Return planned · {clock(book.plan.tick)}</h2>

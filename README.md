@@ -59,6 +59,10 @@ For the [parked Ground rehearsal](tests/flight-fixture/README.md#fly-the-short-r
 
 To fly, choose **[Local flight](tests/flight-fixture/README.md#fly-beyond-the-hold)**. Work the taxi yourself or start with the supplied example at Bravo. Take the runway only on Tower's instruction. Depart west, [plan a return](tests/flight-fixture/README.md#return-to-alder-bend) and decide when you need another circuit. To [continue through shutdown](tests/flight-fixture/README.md#continue-through-shutdown), choose an exit on **Card** before landing. The simulated pilot handles rollout. You confirm the stop, work the handoff to Ground and brief the taxi back. **Arrival prep** offers a [short radio and workload exercise](tests/flight-fixture/README.md#prepare-the-arrival-in-cruise) from quiet cruise.
 
+For a slower look at the controls, choose **[Left seat](tests/flight-fixture/README.md#call-from-the-left-seat)**. Try transferring a frequency without changing the transmitter. **[Ramp to hold](tests/flight-fixture/README.md#taxi-to-the-hold)** adds the taxi diagram, steering and a run-up.
+
+To plan farther ahead, start in cruise over Dam. Try a change of destination in **[Cross-country](tests/flight-fixture/README.md#fly-to-a-second-field)** or choose **[Landing practice](tests/flight-fixture/README.md#fly-out-for-landings-and-come-home)**. Prepare the second radio and decide when to copy the weather. At Alder Bend choose **Card → At touchdown → Echo** before landing to continue to West ramp. Check the fuel, then decide whether to shut down, request another circuit or fly home. For time to think between decisions, choose **Text steps** at setup. **Resume** enables controls and **Advance** moves the clock.
+
 These fictional exercises use typed calls and keep attempts in memory. The normal build returns 404. Instructor review is outstanding.
 
 ## Developing Sector

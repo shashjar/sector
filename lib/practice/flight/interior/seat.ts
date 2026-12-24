@@ -24,7 +24,14 @@ export type SeatSnapshot = Readonly<{
 }>;
 
 function signed(value: number, positive: string, negative: string) {
-  return value === 0 ? "centered" : Math.round(100 * Math.abs(value)) + "% " + (value > 0 ? positive : negative);
+  if (value === 0) return "centered";
+  const percent = Math.round(100 * Math.abs(value));
+  return (percent || "<1") + "% " + (value > 0 ? positive : negative);
+}
+
+/** Travel from center to the modeled trim wheel stop, independent of pitch. */
+export function trimPosition(trim: number) {
+  return signed(trim, "nose up", "nose down");
 }
 
 export function controlReadings(c: PhysicalControls) {
@@ -34,7 +41,7 @@ export function controlReadings(c: PhysicalControls) {
     ["Transmit button", c.ptt ? "pressed" : "released"],
     ["Rudder", signed(c.rudder, "right", "left")],
     ["Toe brakes", Math.round(100 * c.brake) + "%"],
-    ["Trim", signed(c.trim, "nose up", "nose down")],
+    ["Trim", trimPosition(c.trim)],
     ["Fuel valve", c.fuelValve ? "open" : "closed"],
     ["Switches", "Battery " + power(c.battery) + " · alternator " + power(c.alternator) + " · avionics " + power(c.avionics)],
     ["Ignition", c.ignition],

@@ -18,8 +18,19 @@ import { carrier, covered, reviseAt, type Trial } from "./weather";
 export type Alder = LandingFlow<{ inbound: Approach }>;
 export type Arrival = { stage: "alder"; landing: Alder } | { stage: "copper"; landing: Copper };
 
+// A release queued behind a station change belongs to the outgoing seat.
+// End a momentary glance here. Require explicit release for physical inputs,
+// leaving latched settings, trim, aircraft and receiver samples untouched.
+export function nextStation(plane: Transit["plane"]) {
+  const { ptt, brake, rudder } = plane.manual;
+  if (ptt || brake || rudder) return "Release Transmit and the pedals, or pause to center held controls.";
+  return plane.look ? { ...plane, look: 0 } : plane;
+}
+
 export function enter(s: Transit, destination: Destination, trial: Trial, tick: number, beganAt: number): Arrival | string {
-  const { plane, radio: r } = s;
+  const { radio: r } = s;
+  const plane = nextStation(s.plane);
+  if (typeof plane === "string") return plane;
   const { vehicle } = plane;
   const noExchange = "Check the Center exchange and frequency readback before changing stations.";
   if (s.course !== null || plane.leveling || plane.manual.pitch || plane.manual.roll || Object.keys(plane.pending).length) {
@@ -55,6 +66,7 @@ export function enter(s: Transit, destination: Destination, trial: Trial, tick: 
     const landing = startCopper({ ...receiver, plane, turn, copies, issue: copperIssue, heardAt: r.desk.copperAt });
     return landing ? { stage: "copper", landing } : outside;
   }
+  if (!("crossing" in s.traffic)) return outside;
   const radio: Radio = {
     ...receiver, tower: { ...startArrival("return"), tick: air.tick }, origin: tick,
     turn: { sequence: turn.sequence + 1 }, ground: r.desk.alder, queued: null, changed: null,

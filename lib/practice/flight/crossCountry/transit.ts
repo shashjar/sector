@@ -2,19 +2,19 @@ import { airborneStart } from "../arrivalPrep";
 import { field } from "../fixtures/localLesson";
 import type { HomeCommand } from "../homePhase";
 import { follow } from "../inboundPhase/guide";
-import { crossing } from "../inboundPhase/traffic";
+import { crossing, moveTraffic, type Traffic } from "../inboundPhase/traffic";
 import { scene } from "../inboundPhase/view";
 import type { OutboundSeat } from "../outboundPhase";
 import { adjust, instruments, pilotControl, release, stepAirborne, type Plane } from "../outboundPhase/aircraft";
 import { openBook } from "../outboundPhase/navigation";
 import type { Destination } from "./navigation";
-import { advanceRadio, atDesk, startRadio, transmit, type Radio } from "./radio";
+import { advanceRadio, atDesk, homeRadio, startRadio, transmit, type Radio } from "./radio";
 import type { Trial } from "./weather";
 
 export type Course = Readonly<{ tick: number; magnetic: number | null; reason: "selected" | "manual" | "level" }>;
 export type Transit = Readonly<{
   plane: Plane;
-  traffic: ReturnType<typeof crossing>;
+  traffic: ReturnType<typeof crossing> | Traffic;
   radio: Radio;
   course: number | null;
   history: readonly Course[];
@@ -29,6 +29,10 @@ export function startTransit(): Transit {
     plane, radio: startRadio(tick), traffic: crossing(tick, tick),
     course: null, history: [], notice: null, limitation: null,
   };
+}
+
+export function beginReturn(plane: Plane, prior: Parameters<typeof homeRadio>[0], traffic: Traffic): Transit {
+  return { plane, traffic, radio: homeRadio(prior), course: null, history: [], notice: null, limitation: null };
 }
 
 function stop(s: Transit, limitation: string): Transit {
@@ -100,7 +104,7 @@ export function advanceTransit(s: Transit, tick: number, beganAt: number, trial:
   const plane = s.course === null ? next.plane : {
     ...next.plane, manual: { ...next.plane.manual, pitch: 0, roll: 0 },
   };
-  const traffic = crossing(tick, beganAt);
+  const traffic = "crossing" in s.traffic ? crossing(tick, beganAt) : moveTraffic(s.traffic, tick, flight.weather);
   const [x, y] = traffic.targets.shapes[1].positionM;
   const [east, north] = v.sample.air.positionM;
   const [vx, vy] = v.sample.air.groundMps;
@@ -110,7 +114,9 @@ export function advanceTransit(s: Transit, tick: number, beganAt: number, trial:
   });
   const state = { ...s, radio, plane, traffic };
   if (next.limit) return stop(state, next.limit);
-  if (radio.calls.length >= 64 || tick - beganAt >= 24000) return stop(state, "End of the supplied cruise window.");
+  if (radio.calls.length >= 64 || tick - (radio.home?.beganAt ?? beganAt) >= 24000) {
+    return stop(state, "End of the supplied cruise window.");
+  }
   return state;
 }
 
@@ -124,7 +130,8 @@ export function transitSeat(s: Transit, beganAt: number, d: Destination): Outbou
   return {
     ...panel, settings: { ...settings, controls }, picture: picture && { ...picture, controls, weather: scene },
     ...atDesk(radio, d), com: reading.readings.com, targets: traffic.targets,
-    notebook, beganAt, notice, limitation, canTurn: false, turning: false, inFlight: true,
+    notebook, beganAt: radio.home ? radio.home.beganAt + 1 : beganAt,
+    notice, limitation, canTurn: false, turning: false, inFlight: true,
     motion: "air", leveling: plane.leveling, rollAt: null, releaseAt: null,
   };
 }

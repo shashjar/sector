@@ -101,6 +101,12 @@ export function PracticeSettings({ timing, pause, guide }: {
   </>;
 }
 
+// A held key can repeat after focus has moved to a replacement button.
+// Enter clicks on keydown. Repeated Space can arm a click for keyup.
+function preventHeldPress(e: KeyboardEvent<HTMLButtonElement>) {
+  if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();
+}
+
 // Key each action separately so Space cannot activate its replacement.
 // A touch can still synthesize a click on the new button under the finger.
 // Check the original pointer target and keep direct switch access intact.
@@ -110,9 +116,7 @@ export function useClockActivation(onClick: (event: MouseEvent<HTMLButtonElement
     if (pressed.current && !pressed.current.isConnected) pressed.current = null;
   });
   return {
-    onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
-      if (e.key === "Enter" && e.repeat) e.preventDefault();
-    },
+    onKeyDown: preventHeldPress,
     onPointerDown(e: PointerEvent<HTMLButtonElement>) {
       pressed.current = e.isPrimary && e.button === 0 ? e.currentTarget : null;
     },
@@ -127,8 +131,8 @@ export function useClockActivation(onClick: (event: MouseEvent<HTMLButtonElement
 
 // The clock can finish between press and release. Retain focus only
 // if the pilot was still on this control when the action changed.
-export function ClockButton({ className, children, onClick }: {
-  className: string; children: string; onClick: () => void;
+export function ClockButton({ className, children, onClick, disabled }: {
+  className: string; children: string; onClick: () => void; disabled?: boolean;
 }) {
   const activation = useClockActivation(onClick);
   const focused = useRef(false);
@@ -137,7 +141,7 @@ export function ClockButton({ className, children, onClick }: {
     if (focused.current && document.activeElement === document.body) node.focus({ preventScroll: true });
     return () => { focused.current = document.activeElement === node; };
   }, []);
-  return <button key={children} ref={track} type="button" className={className} {...activation}>{children}</button>;
+  return <button key={children} ref={track} type="button" disabled={disabled} className={className} {...activation}>{children}</button>;
 }
 
 const both = [0.05, 0.1, 0.25, 0.5, 1, 2, 2.5, 3, 5, 8, 10, 15];
@@ -156,8 +160,7 @@ export function StepStrip({ timing }: { timing: TimeControls }) {
     </select>;
   }
   return <div role="group" aria-label="Text steps"
-    className={styles.steps + " flex shrink-0 flex-wrap items-center justify-center gap-x-2 bg-surface px-1 text-sm shadow-[inset_0_-1px_var(--border)]"}
-    onKeyDown={e => { if (e.repeat && e.key === "Enter" && e.target instanceof HTMLButtonElement) e.preventDefault(); }}>
+    className={styles.steps + " flex shrink-0 flex-wrap items-center justify-center gap-x-2 bg-surface px-1 text-sm shadow-[inset_0_-1px_var(--border)]"}>
     <div className="flex min-w-0 flex-wrap items-center gap-1">
       <ClockButton className={primary + " px-2 text-sm"} onClick={() => remaining ? stop() : advance()}>
         {remaining ? "End step" : "Advance"}
@@ -166,6 +169,6 @@ export function StepStrip({ timing }: { timing: TimeControls }) {
     </div>
     <label className="flex min-w-0 flex-wrap items-center gap-1 text-text-dim">Hold {duration("hold")}</label>
     <button className={key + " px-1.5 text-xs max-[23rem]:hidden"} disabled={!!remaining} onClick={() => advance(true)}
-      aria-label="Advance 0.05 seconds">+.05s</button>
+      onKeyDown={preventHeldPress} aria-label="Advance 0.05 seconds">+.05s</button>
   </div>;
 }

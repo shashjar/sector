@@ -4,6 +4,7 @@ import { routes, sites, type Destination, type Fix } from "@/lib/practice/flight
 import { field, key, primary } from "../../avionics/styles";
 import { clock, type FlightControls } from "../FlightRoom";
 import { keepFieldVisible } from "../Ground";
+import { ClockButton } from "../room/Clock";
 import { airports, arrivalArea } from "./Chart";
 
 type Trip = CrossView["trip"];
@@ -49,7 +50,7 @@ function PickFix({ destination, value, pick }: { destination: Destination; value
   </label>;
 }
 
-export function TransitCard({ controls }: { controls: Controls }) {
+export function TransitCard({ controls, handoff }: { controls: Controls; handoff: string | null }) {
   const { seat: { trip, seat }, editing, edit, send, cancel, submitting, running } = controls;
   const { destination, estimates, marks } = trip;
   const [action, choose] = useState<Action>("position");
@@ -151,20 +152,22 @@ export function TransitCard({ controls }: { controls: Controls }) {
         <h2 className="mt-1 text-lg font-medium">{airports[destination]}</h2>
         <p className="text-[#acf2ff]">{routes[destination].map(f => sites[f].name).join(" → ")}</p>
       </div>
-      <p className="text-text-dim">Estimate from time, heading and the view. Use Chart for courses. Allow for the turn.</p>
+      {handoff
+        ? <p>Allow for the westbound travel during your calls. Recalculate from your estimate.</p>
+        : <p className="text-text-dim">Estimate from time, heading and the view. Use Chart for courses. Allow for the turn.</p>}
       <fieldset className="space-y-2" disabled={!!seat.limitation}>
         <div className={span}>{button("position", estimates.length >= 24)}{button("mark", marks.length >= 24)}</div>
         {estimates.length >= 24 && <p>Estimate pages full.</p>}
         {marks.length >= 24 && <p>Checkpoint pages full.</p>}
         {estimate && <p>{clock(estimate.tick)} · Your estimate ({estimate.eastNm}, {estimate.northNm}) · {estimate.minutes} min and {estimate.fuelL} L to {sites[estimate.fix].name}</p>}
         {mark && <p>{clock(mark.tick)} · {sites[mark.fix].name} · {mark.seen ? "Marked in sight" : "Not seen"}</p>}
-        <div className={span}>{button("heading")}{!trip.decision && button("divert")}</div>
+        <div className={span}>{button("heading")}{destination === "alder" && !trip.decision && button("divert")}</div>
         {trip.decision && <p className="text-[#f3c580]">Diversion · {clock(trip.decision.tick)}. Use a fresh Center handoff and Copper Lake ATIS. GPS still supports Dam–Quarry only.</p>}
         <div className="space-y-2 border-t border-border pt-3">
-          <p>Read back Center’s handoff, then tune Tower. Release heading assistance just before beginning arrival.</p>
+          <p>{handoff ?? "Read back Center’s handoff, then tune Tower."} Release heading assistance just before beginning arrival.</p>
           <p>{arrivalArea[destination]}</p>
-          <button type="button" className={primary + " w-full"} disabled={submitting}
-            onClick={() => send({ kind: "arrival" })}>Begin arrival{!running && " and resume"}</button>
+          <ClockButton className={primary + " w-full"} disabled={submitting}
+            onClick={() => send({ kind: "arrival" })}>{running ? "Begin arrival" : "Begin arrival and resume"}</ClockButton>
           <p className="text-xs text-text-dim">Finish estimates and marks now. Arrival closes these tools and unsent drafts. Saved entries stay on Card.</p>
         </div>
       </fieldset>
