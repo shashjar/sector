@@ -7,7 +7,6 @@ import { buildLesson, type LessonSetup } from "@/lib/practice/lesson";
 import { captureAttempt, startTimeline, type DecisionState, type Timeline } from "@/lib/practice/timeline";
 import { Decision } from "./Decision";
 import { DrillBar } from "./DrillBar";
-import { JournalBrief, JournalDialog, usePracticeJournal } from "./Journal";
 import { QuestionDialog } from "./Question";
 import { defaultSetup, Mode, primaryButton, secondaryButton, Setup } from "./Setup";
 import { TimelineDialog } from "./Timeline";
@@ -62,9 +61,6 @@ export function PracticeRoom() {
   const [review, setReview] = useState<string[]>([]);
   const [completed, setCompleted] = useState<string[]>([]);
   const { room, scroll } = usePracticeScroll();
-  const journal = usePracticeJournal();
-  const journalModal = useRef<HTMLDialogElement>(null);
-  const openJournal = () => journalModal.current?.showModal();
   const lesson = useMemo(() => buildLesson(setup), [setup]);
   const phases = [...new Set(lesson.map((step) => step.phase))];
   const step = lesson[index];
@@ -118,29 +114,21 @@ export function PracticeRoom() {
           </span>
           <span className="hidden text-xs text-text-dim @3xl:block">Scripted training · No live services</span>
         </div>
-        <div className="flex items-center gap-[4px] @max-2xs:w-full @2xl:gap-3">
-          <button className="min-h-[44px] rounded-lg border border-border-strong px-2 text-xs hover:bg-surface-2 @max-2xs:flex-1 @2xl:px-3 @2xl:text-sm"
-            onClick={openJournal}>Journal</button>
-          <QuestionDialog />
-        </div>
+        <QuestionDialog />
       </header>
       {step && drill && <DrillBar drill={drill} setExpired={setExpired} end={() => go(lesson.length)} />}
-      <JournalDialog modal={journalModal} journal={journal} />
       <div ref={scroll} tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-y-auto focus:outline-none">
         {index === -1 ? (
           <Setup initial={setup} initialDrill={drill?.phase} guided={guided} setGuided={setGuided} phases={phases} start={start}
             briefing={(
-              <>
-                <JournalBrief journal={journal} />
-                <div className="flex flex-wrap gap-x-4">
-                  {timeline && <button className="min-h-10 text-sm text-text-dim underline underline-offset-4 hover:text-text"
-                    onClick={() => go(lesson.length)}>Return to debrief</button>}
-                  <TimelineDialog />
-                  <Link href="/practice" prefetch={false} className="inline-flex min-h-10 items-center text-sm text-text-dim underline underline-offset-4 hover:text-text">
-                    All practice
-                  </Link>
-                </div>
-              </>
+              <div className="flex flex-wrap gap-x-4">
+                {timeline && <button className="min-h-10 text-sm text-text-dim underline underline-offset-4 hover:text-text"
+                  onClick={() => go(lesson.length)}>Return to debrief</button>}
+                <TimelineDialog />
+                <Link href="/practice" prefetch={false} className="inline-flex min-h-10 items-center text-sm text-text-dim underline underline-offset-4 hover:text-text">
+                  All practice
+                </Link>
+              </div>
             )} />
         ) : step ? (
           <div className="mx-auto grid w-full max-w-[65rem] grid-cols-1 gap-6 px-4 pt-5 pb-12 @max-2xs:px-[12px] @2xl:px-8 @3xl:grid-cols-[13rem_1fr] @3xl:gap-12 @3xl:pt-10">
@@ -179,7 +167,6 @@ export function PracticeRoom() {
               </div>
             </nav>
             <div className="min-w-0 max-w-2xl">
-              {step.id === "brief" && <JournalBrief journal={journal} />}
               <Decision key={attempt} step={step} guided={guided} snapshot={snapshot} retry={() => go(index)}
                 reviewed={() => {
                   if (!completed.includes(step.id)) setCompleted([...completed, step.id]);
@@ -226,14 +213,7 @@ export function PracticeRoom() {
                 ))}
               </div>
             ) : <p className="mt-4 text-sm leading-relaxed">Use “Mark for review” during practice to revisit individual decisions here.</p>}
-            <div className="my-5 border-y border-border py-4 text-sm leading-relaxed">
-              <p className="mb-3">
-                Compare your choices with your goal. Save anything to repeat for your next KSQL briefing.
-                Use <strong>Question</strong> above for your instructor.
-              </p>
-              <button className={secondaryButton} onClick={openJournal}>Write journal entry</button>
-            </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-wrap gap-3">
               <button onClick={() => go(-1)} className={primaryButton}>Set up another practice</button>
               <Link href="/" className={secondaryButton}>Return to map</Link>
             </div>

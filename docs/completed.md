@@ -263,7 +263,7 @@ Historical checklist from [the product backlog](../TODO.md) at `762fc1f`. Follow
 
 - [x] Save a session timeline with my route, decisions, calls, missed checks and hints. Jump from each debrief note to the moment it happened.
 - [x] After a real lesson, import my own flight track, compare it with the plan and add instructor feedback at specific points. Mark gaps where the track cannot explain what happened.
-- [x] Keep a practice journal of what went well, what surprised me and what to repeat. Carry unresolved items into the next lesson brief.
+- [x] Retired the KSQL practice journal and its reminders on December 24, 2026. [Existing entries stay on the device](providers.md).
 
 ### Keep practice separate from live operations
 

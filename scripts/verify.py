@@ -120,7 +120,7 @@ def selection(files, available):
             if name in available:
                 selected.add(name)
             if name not in available or "kneeboard" in file:
-                selected.update("kneeboard journal scenarios aircraft panel debrief plan navlog briefing".split())
+                selected.update("kneeboard scenarios aircraft panel debrief plan navlog briefing".split())
     missing = selected - available
     if missing:
         raise ValueError(f"Unknown spec names {missing}. Update scripts/verify.py")

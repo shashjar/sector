@@ -10,8 +10,7 @@ function read<T>(key: string, parse: Reader<T>) {
   }
 }
 
-// Keep the journal and session archive independent. Only explicit UI actions
-// write, and failed changes never replace the last known-good entries.
+// Only explicit UI actions write. Failed changes keep the last known-good entries.
 export function usePracticeItems<T extends { id: string }>(key: string, parse: Reader<T>) {
   const [entries, setEntries] = useState<T[] | null>([]);
   const [failed, setFailed] = useState(false);

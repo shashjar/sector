@@ -15,6 +15,39 @@ async function isolatedPractice(page: Page) {
   return requests;
 }
 
+test("KSQL leaves retired journal entries untouched and out of the lesson", async ({ page }) => {
+  const key = "sector.practice.ksql.journal.v1";
+  const saved = JSON.stringify([{
+    id: "previous", savedAt: 1200, well: "", surprise: "",
+    repeat: [{ text: "Private earlier reminder", done: false }],
+  }]);
+  await page.setViewportSize({ width: 320, height: 630 });
+  await page.addInitScript(({ key, saved }) => {
+    localStorage.setItem(key, saved);
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (name) {
+      if (name === key) Reflect.set(window, "retiredEntryRead", true);
+      return get.call(this, name);
+    };
+  }, { key, saved });
+  const requests = await isolatedPractice(page);
+  const main = page.getByRole("main");
+  const absent = async () => {
+    await expect(main).not.toContainText(/journal|Private earlier reminder/i);
+    await expect(main.getByRole("button", { name: /Question/ })).toBeVisible();
+  };
+  await absent();
+  await main.getByRole("button", { name: "Start practice" }).click();
+  await expect(main.getByRole("heading", { name: "Make a plan" })).toBeVisible();
+  await absent();
+  await main.getByRole("button", { name: "Debrief", exact: true }).click();
+  await expect(main.getByRole("button", { name: "Set up another practice" })).toBeVisible();
+  await absent();
+  expect(await page.evaluate(() => Reflect.get(window, "retiredEntryRead"))).toBeUndefined();
+  expect(await page.evaluate(key => localStorage[key], key)).toEqual(saved);
+  expect(requests).toEqual([]);
+});
+
 test("the entire scripted lesson works without receivers, weather, traffic, or AI", async ({ page }) => {
   test.setTimeout(75_000);
   const requests = await isolatedPractice(page);
