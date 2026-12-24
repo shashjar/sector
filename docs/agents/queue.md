@@ -557,7 +557,7 @@ Own: lib/practice/flight/arrivalRadio.ts lib/practice/flight/arrivalRadio.test.t
 - [ ] Run focused Vitest. Provide both transcripts and resulting states. Verify premature runway-clear reports and replayed landing calls cannot skip a step.
 
 ## SEC-049 Hear a busy frequency without losing the thread
-P1 | feature | audio | M | medium | proposed | SEC-045
+P1 | feature | audio | M | medium | ready | SEC-045
 
 A student presses simulated push-to-talk over another pilot. Follow the interruption safeguards in `components/practice/usePracticeVoice.ts`. Schedule synthetic transmissions, captions and playback requests on the lesson clock. Use a fake player only. Defer speech synthesis and microphone input.
 
@@ -1203,7 +1203,7 @@ Own: docs/product/flight/flight-deck.md
 - [x] Walk a cold start, cruise radio setup and go-around from the same seat on paper. Check occlusion, one-handed reach, changing focus and return to the forward view. List unresolved fidelity questions.
 
 ## SEC-103 Render the cockpit around a seated pilot
-P2 | feature | practice | L | high | proposed | SEC-040 SEC-054 SEC-102
+P2 | feature | practice | L | high | ready | SEC-040 SEC-054 SEC-102
 
 Create an original 3D cockpit interior with real depth and a shared view through its windows. Prioritize [interior fidelity](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#one-place-to-look-and-reach) over decorative terrain. Use a private fixture and locally authored or licensed assets.
 
