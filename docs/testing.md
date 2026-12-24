@@ -32,7 +32,9 @@ For execution, start with the same unset flags. Run `npm run agent:verify` on th
 
 Use [the offline map fixture](../tests/offlineMap.ts) for local map workflows. It requires a loopback server. Intercept the expected service requests on `page` before navigation. It blocks service workers, outside sockets and any unhandled traffic. The raster is a synthetic single-color tile. Keep tests of normal motion and chart layers separate from rapid airport data checks.
 
-Run `npm run test:browser -- tests/airport.spec.ts tests/map.spec.ts tests/map-link.spec.ts tests/map-recovery.spec.ts --workers=1`. The [delayed start](../tests/airport.spec.ts) holds both the airport directory and tiles, releases only the directory and verifies KSQL weather and search before completing the tile request. It does not depend on which request started first.
+Run `npm run test:browser -- tests/airport.spec.ts tests/map.spec.ts tests/map-link.spec.ts tests/map-recovery.spec.ts tests/map-pick.spec.ts tests/follow.spec.ts tests/receivers.spec.ts --workers=1`. The [delayed start](../tests/airport.spec.ts) holds both the airport directory and tiles, releases only the directory and verifies KSQL weather and search before completing the tile request. It does not depend on which request started first.
+
+The marker tests wait for an interactive pointer, click once and check the actual details or follow state. A retrying click can toggle the selection off. The receiver case loads the airport directory and observes the primary and backup requests before waiting for a playable local clip. These focused scenarios omit regional chart geometry. Keep the full overlays in the separate map checks.
 
 ## Pick checks by risk
 

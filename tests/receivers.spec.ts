@@ -1,8 +1,13 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./offlineMap";
 
 async function visit(page: Page, playable?: string) {
   const requests: string[] = [];
-  await page.route("**/api/transcribe", r => r.fulfill({ json: { configured: false } }));
+  // Search still uses the actual airport directory. Regional geometry
+  // should not compete with live playback on software-rendered maps.
+  await page.route("**/chart/*.geojson", r =>
+    r.fulfill({ json: { type: "FeatureCollection", features: [] } }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/api/traffic?*", r => r.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
   await page.route("**/api/wx?*", r => r.fulfill({ json: { observations: [] } }));
   await page.route("https://d.liveatc.net/**", r => {
@@ -20,8 +25,11 @@ test("a backup at Lawrence restores playable audio without retuning", async ({ p
   const { requests, search } = await visit(page, "/klwm2_murp_twr");
   await search.fill("KLWM");
   await page.getByRole("option", { name: "Tune KLWM Tower", exact: true }).click();
+  // Observe the primary failure and handoff separately from the audio
+  // thread delivering the first complete clip.
+  await expect.poll(() => requests.slice(0, 2)).toEqual(["/klwm_twr", "/klwm2_murp_twr"]);
   await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeVisible({ timeout: 10000 });
-  expect(requests.slice(0, 2)).toEqual(["/klwm_twr", "/klwm2_murp_twr"]);
+  await expect(page.getByRole("button", { name: "Play selected clip" })).toBeEnabled();
   await expect(page.getByRole("contentinfo")).toContainText("KLWM Tower");
 });
 

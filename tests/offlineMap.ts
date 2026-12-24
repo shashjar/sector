@@ -1,4 +1,4 @@
-import { expect, test as base } from "@playwright/test";
+import { expect, test as base, type Page } from "@playwright/test";
 import { BASEMAPS } from "../lib/basemaps";
 
 // A synthetic black 256 × 256, 1-bit grayscale PNG.
@@ -65,5 +65,19 @@ export const test = base.extend<{ offlineMap: OfflineMap }>({
     }
   }, { auto: true }],
 });
+
+// The contact count and directory load can precede map picking. Move the
+// pointer until the map advertises an interactive hit, then click once.
+// A retrying click can toggle a valid selection back off or trigger zoom.
+export async function selectMapTarget(page: Page, x: number, y: number) {
+  const canvas = page.locator(".maplibregl-canvas");
+  let offset = 0;
+  await expect.poll(async () => {
+    await page.mouse.move(x, y + offset);
+    offset = 1 - offset;
+    return canvas.evaluate(element => (element as HTMLCanvasElement).style.cursor);
+  }, { message: "Wait for the map marker to be selectable" }).toBe("pointer");
+  await page.mouse.click(x, y);
+}
 
 export { expect };

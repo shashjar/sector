@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, selectMapTarget, test } from "./offlineMap";
 import { normalizeAircraft } from "../lib/adsb";
 import { DEFAULT_CENTER } from "../lib/constants";
 
@@ -12,6 +12,10 @@ test("follow moves with the selected aircraft, keeps zoom and releases the camer
   await page.route("**/api/wx?*", (route) => route.fulfill({ json: { observations: [] } }));
   await page.route("**/api/transcribe", (route) => route.fulfill({ json: { configured: false } }));
   await page.route(/https:\/\/[^/]+\.arcgis(?:online)?\.com\//, (route) => route.fulfill({ status: 204 }));
+  // Only one aircraft can be selected in this fixture. Overlay parsing
+  // and overlapping airport targets are covered separately.
+  await page.route("**/chart/*.geojson", (route) =>
+    route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
   await page.route("**/data/airports.geojson", (route) =>
     route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -27,10 +31,8 @@ test("follow moves with the selected aircraft, keeps zoom and releases the camer
   const x = bounds.x + bounds.width / 2;
   const y = bounds.y + bounds.height / 2;
   const follow = page.getByRole("button", { name: "Follow aircraft" });
-  await expect(async () => {
-    await page.mouse.click(x, y);
-    await expect(follow).toHaveAttribute("aria-pressed", "false", { timeout: 300 });
-  }).toPass({ timeout: 5000 });
+  await selectMapTarget(page, x, y);
+  await expect(follow).toHaveAttribute("aria-pressed", "false");
   await follow.click();
   await expect(follow).toHaveAttribute("aria-pressed", "true");
   const view = () => page.evaluate(() => JSON.parse(localStorage.getItem("sector.mapView.v1")!));
@@ -43,7 +45,7 @@ test("follow moves with the selected aircraft, keeps zoom and releases the camer
   await expect(follow).toHaveAttribute("aria-pressed", "true");
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + 60, y + 10, { steps: 10 });
+  await page.mouse.move(x + 60, y + 10, { steps: 3 });
   await page.mouse.up();
   await expect(follow).toHaveAttribute("aria-pressed", "false");
   await display.click();

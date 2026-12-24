@@ -92,7 +92,7 @@ def selection(files, available):
         if file in ("playwright.config.ts", "tests/clips.ts") or file.startswith("tests/fixtures/"):
             return available
         if file == "tests/offlineMap.ts":
-            selected.update({"airport", "map", "map-link", "map-recovery"})
+            selected.update({"airport", "follow", "map", "map-link", "map-pick", "map-recovery", "receivers"})
             continue
         if file.startswith("tests/") and file.endswith(".spec.ts"):
             name = Path(file).name.removesuffix(".spec.ts")
