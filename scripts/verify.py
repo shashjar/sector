@@ -48,26 +48,29 @@ GROUPS = {
 # The host guard and its private example run even when the preview is closed.
 # Exact feature names handle leaf changes. Keep shared, lazy and renamed edges
 # explicit here instead of matching unrelated words like "radio" and "traffic".
-ROUTES = "radio parked seat ramp outbound preparation"
+ROUTES = "radio parked seat ramp outbound preparation inbound"
 FLIGHT_EDGES = {
     "page preview flightroom session": ROUTES + " held",
     "isolation": ROUTES + " held controller-voice",
     "radio review": ROUTES,
     "mount": "input held outside",
-    "manualframes": "ramp outbound preparation",
+    "manualframes": "ramp outbound preparation inbound",
+    "localflight": "outbound inbound",
+    "sight arrivalsight": "visibility",
+    "inboundphase": "inbound",
     "arrivalprep": "preparation",
     "controlinput input": "input held cockpit seat ramp",
-    "airtime calls clearances ground groundlesson parkedlesson readback": "ground radio parked seat ramp preparation",
-    "com": "radio parked seat ramp preparation",
+    "airtime calls clearances ground groundlesson parkedlesson readback": "ground radio parked seat ramp preparation inbound",
+    "com": "radio parked seat ramp preparation inbound",
     "firstcontact": "radio",
     "rampphase rampradio": "ramp",
-    "outboundphase outbound": "outbound preparation",
-    "departureradio": "takeoff outbound",
-    "arrivalradio": "pattern parking",
+    "outboundphase outbound": "outbound preparation inbound",
+    "departureradio": "takeoff outbound inbound",
+    "arrivalradio": "pattern parking inbound",
     "reach": "seat ramp",
     "seat": "reach stack",
     "ground-route": "route ramp",
-    "projection outside interior": "outside interior visibility seat ramp",
+    "projection outside interior": "outside interior visibility seat ramp inbound",
     "trafficview neighbors": "visibility",
     "indications": "instruments stack",
     "surface": "route takeoff parking",

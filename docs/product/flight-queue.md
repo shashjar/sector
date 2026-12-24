@@ -109,7 +109,7 @@ Work on Tower dialogue, traffic, flight dynamics, pilotage and the climb indepen
 
 ## Return, land and secure
 
-The inbound controller can use a synthetic track. The approach can use a supplied clearance. The rollout can start at contact. SEC-070 and SEC-071 then prove these moments are connected across a normal landing and a go-around.
+Use [Return to Alder Bend](../../tests/flight-fixture/README.md#return-to-alder-bend) to continue an actual outbound attempt through an amended entry or go-around. The [measured samples](../../lib/practice/flight/inboundPhase/README.md#reproduce-the-measured-samples) distinguish runway occupation, radio evidence and the first supported wheel interval. The separate [exit drill](../../tests/flight-fixture/README.md#exit-and-secure-the-trainer) still starts at a supplied contact. SEC-071 connects the two through shutdown.
 
 | Brief | Outcome | Issue |
 | --- | --- | --- |

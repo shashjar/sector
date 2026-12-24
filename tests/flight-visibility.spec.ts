@@ -203,3 +203,83 @@ test.describe("phone", () => {
     await fits(page);
   });
 });
+
+test("a third aircraft enters the existing view and cropped, hidden or lost pictures cannot support a sighting", async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 780 });
+  await mountFlight(page, "tests/flight-fixture/sight.tsx");
+  const canvas = page.locator("canvas");
+  const output = page.getByLabel("Rendered targets");
+  async function read(expected: RegExp) {
+    await expect(async () => {
+      await button(page, "Sample").press("Enter");
+      await expect(output).toHaveText(expected, { timeout: 300 });
+    }).toPass({ timeout: 15000 });
+  }
+  await read(/^[a-z]+\/shape$/);
+  await button(page, "Change roster").press("Enter");
+  await read(/^[a-z]+\/[a-z]+\/shape$/);
+  await canvas.evaluate(node => { node.style.transform = "translateX(-8px)"; });
+  await read(/^No sample$/);
+  await canvas.evaluate(node => { node.style.transform = ""; });
+  await read(/\/shape$/);
+  await button(page, "Text view").press("Enter");
+  await read(/^No sample$/);
+  await button(page, "Seated view").press("Enter");
+  await read(/\/shape$/);
+  await canvas.evaluate((node: HTMLCanvasElement) => node.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
+  await read(/^No sample$/);
+});
+
+test("find the actual inbound traffic on downwind and on an occupied runway using an aimed study view", async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 920 });
+  await mountFlight(page, "tests/flight-fixture/arrivalSight.tsx");
+  const canvas = page.locator("canvas");
+  const output = page.getByLabel("Plane resolves");
+  const press = (name: string) => button(page, name).press("Enter");
+  await expect(button(page, "Look closer")).toBeVisible({ timeout: 70_000 });
+  async function read(expected: string) {
+    await expect(async () => {
+      await press("Read lens");
+      await expect(output).toHaveText(expected, { timeout: 300 });
+    }).toPass({ timeout: 12_000 });
+  }
+  await read("No sample");
+  await press("Look closer");
+  await press("Left front");
+  await press("16×");
+  await read("shape");
+  await capture(page, "traffic-downwind");
+  // The obstruction does not cover any of the canvas corners or center.
+  // It covers the sector actually occupied by the aircraft.
+  await canvas.evaluate(node => {
+    const r = node.getBoundingClientRect();
+    const card = document.createElement("div");
+    card.id = "occluding-card";
+    card.style.cssText = `position:fixed;left:${r.x + r.width * .53}px;top:${r.y + r.height * .2}px;width:${r.width * .22}px;height:${r.height * .55}px;background:black`;
+    document.body.appendChild(card);
+  });
+  await read("No sample");
+  await page.locator("#occluding-card").evaluate(el => el.remove());
+  await read("shape");
+  await press("Right side");
+  await read("No sample");
+  await canvas.press("Escape");
+  await expect(button(page, "Forward")).toHaveAttribute("aria-pressed", "true");
+  await press("On final");
+  await read("No sample");
+  await press("Look closer");
+  await press("Ahead");
+  await press("16×");
+  await read("shape");
+  await capture(page, "runway-occupied");
+  await canvas.press("ArrowDown");
+  await expect(page.getByRole("region", { name: "Outside study" })).toContainText("6.5° down");
+  await read("shape");
+  await canvas.evaluate(node => { node.style.opacity = "0"; });
+  await read("No sample");
+  await canvas.evaluate(node => { node.style.opacity = ""; });
+  await read("shape");
+  await press("Back to seat");
+  await expect(canvas).toBeFocused();
+  await read("No sample");
+});

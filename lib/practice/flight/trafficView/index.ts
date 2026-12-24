@@ -3,14 +3,14 @@ import type { Pose } from "../projection";
 
 export { contact, protection, type Observer } from "./protection";
 type Shape = Pick<Pose, "positionM" | "headingTrueDeg">;
-export type Targets = Readonly<{ tick: number; shapes: readonly [Shape, Shape] }>;
+export type Targets = Readonly<{ tick: number; shapes: readonly [Shape, Shape, ...Shape[]] }>;
 export type Observation = Readonly<{
   relativeDeg: number;
   rangeM: number;
   limit: "behind" | "outside" | "weather" | "cabin" | "blocked" | "small" | "partial" | "shape";
   cue: string | null;
 }>;
-export type Scan = Readonly<{ targets: Targets; pair: readonly [Observation, Observation] }>;
+export type Scan = Readonly<{ targets: Targets; pair: readonly [Observation, Observation, ...Observation[]] }>;
 export type Claim = "caller" | "unsure" | "negative";
 
 // The renderer needs physical targets, never flight legs, future words,
@@ -28,7 +28,8 @@ export function visualCues(scan: Scan | null) {
 // Match a deliberate claim to a single resolvable target and a report this
 // receiver actually completed. Never infer a sighting at a later tick.
 export function association(s: Neighbors, scan: Scan | null, claim: Claim, report?: NeighborReport) {
-  if (!scan || scan.targets.tick !== s.tick || !report || report.heardTick > s.tick || !s.reports.includes(report)
+  if (!scan || scan.targets.tick !== s.tick || scan.targets.shapes.length !== s.tracks.length
+    || scan.pair.length !== s.tracks.length || !report || report.heardTick > s.tick || !s.reports.includes(report)
     || s.tracks.some((t, i) => scan.targets.shapes[i].positionM !== t.positionM
       || scan.targets.shapes[i].headingTrueDeg !== t.headingTrueDeg)) {
     return "unavailable";

@@ -110,6 +110,21 @@ it("updates two shared aircraft, suppresses stale ticks and releases only owned 
   one.geometry.addEventListener("dispose", () => geometry++);
   hangar.material.addEventListener("dispose", () => shader++);
   crossing.geometry.addEventListener("dispose", () => shade++);
+  // The new lead is a distinct track. Add it to an already mounted
+  // outbound picture and confirm that a retired track cannot occlude it.
+  const far = { positionM: [60000, 42000, 1200] as const, headingTrueDeg: 90 };
+  layer.update({ ...frame, targets: { tick: frame.tick, shapes: [frame.targets.shapes[0], far, frame.targets.shapes[1]] } }, optics);
+  const added = scene.children[2] as Mesh;
+  expect(added.geometry).toBe(one.geometry);
+  expect(readings.at(-1)?.pair.map(p => p.limit === "shape")).toEqual([false, false, true]);
+  expect(added.visible).toBe(true);
+  expect(two.visible).toBe(false);
+  expect(added.position.toArray()).toEqual(worldPoint(frame.targets.shapes[1].positionM).toArray());
+  layer.update(frame, optics);
+  expect(added.parent).toBeNull();
+  expect(scene.children).toEqual([one, two]);
+  expect(readings.at(-1)?.pair).toHaveLength(2);
+  expect(readings.at(-1)?.pair[1].limit).toBe("shape");
   layer.update({ ...frame, tick: frame.tick + 1 }, optics);
   expect(readings.at(-1)).toBeNull();
   expect(scene.children.filter(o => o.visible)).toHaveLength(0);

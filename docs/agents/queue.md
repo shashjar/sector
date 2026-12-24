@@ -809,16 +809,16 @@ Own: app/practice/flight/FlightRoom.tsx app/practice/flight/Outbound.tsx lib/pra
 - [x] Run a normal sortie, a cancellation and a missed checkpoint. Show synchronized outside, instrument and radio evidence at handoffs. Verify control stays available during a late transmission.
 
 ## SEC-070 Join the pattern with traffic and a second chance
-P2 | feature | practice | L | high | ready | SEC-048 SEC-063 SEC-069
+P2 | feature | practice | L | high | done | SEC-048 SEC-063 SEC-069
 
 Continue from the actual end of the lesson, including an early return. Combine the inbound controller, traffic model, cockpit and approach drill. Do not reset to a pre-aligned final.
 
 Check [early preparation](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane) before replaying arrival weather. Preserve a current copy, let the learner notice a superseded one and never fill missing fields silently.
 
 Own: app/practice/flight/FlightRoom.tsx app/practice/flight/Inbound.tsx lib/practice/flight/inboundPhase tests/flight-inbound.spec.ts
-- [ ] Obtain the latest broadcast, plan descent, call Tower with position and intentions, receive an entry and report assignment. Verify track, pattern side, sequence and whether the learner actually reported traffic in sight.
-- [ ] Put visible traffic on the runway after a “continue” call. Allow an immediate go-around without answering first. Route a later call into an explicit rejoin, a fresh clearance and a full stop.
-- [ ] Test traffic unseen, changed entry, stale landing permission and normal touchdown. Record one synchronized trace and side-view captures showing where a wrong runway or turn becomes observable.
+- [x] Obtain the latest broadcast, plan descent, call Tower with position and intentions, receive an entry and report assignment. Verify track, pattern side, sequence and whether the learner actually reported traffic in sight.
+- [x] Put visible traffic on the runway after a “continue” call. Allow an immediate go-around without answering first. Route a later call into an explicit rejoin, a fresh clearance and a full stop.
+- [x] Test traffic unseen, changed entry, stale landing permission and normal touchdown. Record one synchronized trace and side-view captures showing where a wrong runway or turn becomes observable.
 
 ## SEC-071 Complete a continuous flight back to a secured airplane
 P2 | feature | practice | L | high | proposed | SEC-064 SEC-070

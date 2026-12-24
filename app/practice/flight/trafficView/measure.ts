@@ -24,6 +24,7 @@ type Limit = Observation["limit"];
 
 export function observeShape(
   own: Pose, weather: Weather, target: Mesh, { camera, cabin, area, interior, solids }: Optics,
+  locate?: (pixels: readonly Vector2[]) => void,
 ): Observation {
   const point = (v: Vector3) => v.clone().applyMatrix4(target.matrixWorld);
   const offset = point(local[0]).sub(camera.position);
@@ -76,7 +77,7 @@ export function observeShape(
   const y = (points.reduce((sum, p) => sum + p.y, 0) / points.length - area.top) / area.height;
   const where = (y < .33 ? "Upper " : y > .67 ? "Lower " : "Middle ") +
     (x < .33 ? "left" : x > .67 ? "right" : "center");
-  return span >= 10 && depth >= 2 && points.length >= 4
-    ? result("shape", where + " · A pale, winged silhouette.")
-    : result("partial", where + " · A small, indistinct mark.");
+  if (span < 10 || depth < 2 || points.length < 4) return result("partial", where + " · A small, indistinct mark.");
+  locate?.(points);
+  return result("shape", where + " · A pale, winged silhouette.");
 }

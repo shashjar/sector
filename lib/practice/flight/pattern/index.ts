@@ -12,7 +12,10 @@ export type Flight = ClimbSnapshot;
 export type Conditions = Readonly<{
   // Supplied by the host. Never infer a clearance from a call, a reported
   // position, an empty-looking runway or a previous circuit.
-  authority: Readonly<{ instruction: Instruction; available: boolean }> | null;
+  authority: Readonly<{ instruction: Instruction } & (
+    | { available: boolean; disputed?: false }
+    | { available: false; disputed: true }
+  )> | null;
   traffic: "clear" | "occupied" | "unknown";
   withdrawn: boolean;
 }>;
@@ -37,7 +40,7 @@ export type Input = Readonly<{
   goAround?: boolean;
 }>;
 
-type Permission = "none" | "land" | "unavailable" | "withdrawn" | "closed";
+type Permission = "none" | "land" | "disputed" | "unavailable" | "withdrawn" | "closed";
 type End =
   | { kind: "unsupported"; reason: string; attempted: AirState | null }
   | { kind: "intersection"; tick: number; contact: Intersection; reason: string | null; transfer: Touchdown | null };
@@ -86,9 +89,19 @@ function permission(state: Pattern, current: Conditions): Permission {
   if (state.going || state.end) return "closed";
   if (state.permission === "withdrawn" || current.withdrawn !== false) return "withdrawn";
   if (state.permission === "unavailable") return "unavailable";
+  // A request for confirmation suspends only an already active grant.
+  // Contact while disputed is unresolved. A separate withdrawal, an
+  // ambiguous input or loss of final/traffic closes this circuit.
+  const wasActive = state.permission === "land" || state.permission === "disputed";
+  const held = current.authority?.disputed;
+  if (held !== undefined && held !== false) {
+    return held === true && wasActive && current.authority?.instruction === clearances.land
+      && current.authority.available === false && current.traffic === "clear" && state.route.leg === "final"
+      ? "disputed" : "withdrawn";
+  }
   const available = current.authority?.instruction === clearances.land && current.authority.available === true;
   if (available && current.traffic === "clear" && state.route.leg === "final") return "land";
-  if (state.permission === "land") return "withdrawn";
+  if (wasActive) return "withdrawn";
   // A one-shot offer missed off final cannot become available by waiting.
   // Distinguish it from a clearance that was actually received and lost.
   return available ? "unavailable" : "none";

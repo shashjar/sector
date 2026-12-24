@@ -65,7 +65,7 @@ function connect(air: Airtime<Signal>, s: Radio, com: ComState) {
 
 // Co-terminal carriers can leave one partial caption and one fully
 // blocked receipt. Never credit the audible fragment to both speakers.
-function heard(captions: readonly Caption[], tick: number | undefined, channelKHz: number, status: TowerRecord["status"]) {
+export function heard(captions: readonly Caption[], tick: number | undefined, channelKHz: number, status: TowerRecord["status"]) {
   if (status !== "partial" && status !== "received") return null;
   return captions.find(c => c.tick === tick && c.channelKHz === channelKHz)?.text || null;
 }

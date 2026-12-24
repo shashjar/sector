@@ -40,7 +40,7 @@ export function ready(r: Ramp) {
 
 // A few recorded measurements, never a second motion model or a feed for
 // the live chart. Any terminal attempted step retains the last good sample.
-function stamp(plane: Plane, detail: string): Checkpoint {
+export function stamp(plane: Plane, detail: string): Checkpoint {
   const { vehicle: { sample } } = plane;
   const { positionM, stack } = sample.indications;
   const p = instrumentSeat(sample.indications).readings;

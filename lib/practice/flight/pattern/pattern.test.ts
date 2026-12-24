@@ -3,7 +3,7 @@ import { clearances } from "../clearances";
 import { stepAir, type AirState } from "../dynamics";
 import { startIndications, stepIndications } from "../indications";
 import { stepSurface } from "../surface";
-import { climbSnapshot, identify, startPattern, stepPattern, supply, touchdown, type Input } from ".";
+import { climbSnapshot, identify, startPattern, stepPattern, supply, touchdown, type Conditions, type Input } from ".";
 import { choices, decide, duration, finish, open, report, view, type Choice } from "./drill";
 import { cleared, descent, initial, pending, setup, type Scenario } from "./fixtures";
 import { measureRoute, runwayPicture } from "./geometry";
@@ -72,6 +72,33 @@ describe("one measured 27 left pattern", () => {
 });
 
 describe("permission, recognition and flight are independent", () => {
+  it("suspends a single active landing for confirmation, never a withdrawal or unrelated grant", () => {
+    const plane = fly("final", "ten", "ten").plane;
+    const dispute: Conditions = {
+      ...cleared, authority: { instruction: clearances.land, available: false, disputed: true },
+    };
+    const held = supply(plane, dispute);
+    expect(held.permission).toBe("disputed");
+    expect(supply(held, dispute)).toBe(held);
+    expect(supply(held, cleared).permission).toBe("land");
+    expect(supply(fly("continue").plane, dispute).permission).toBe("withdrawn");
+    const conflicting = { instruction: clearances.land, available: true, disputed: true };
+    const wrong = { ...dispute, authority: { instruction: clearances.takeoff, available: false, disputed: true } } as const;
+    const closed: Conditions[] = [
+      { ...dispute, withdrawn: true }, { ...dispute, traffic: "unknown" }, { ...dispute, traffic: "occupied" },
+      wrong, { ...dispute, authority: null }, { ...dispute, authority: conflicting } as unknown as Conditions,
+    ];
+    for (const observation of closed) {
+      const withdrawn = supply(held, observation);
+      expect(withdrawn.permission).toBe("withdrawn");
+      expect(supply(supply(withdrawn, dispute), cleared).permission).toBe("withdrawn");
+    }
+    let contact = held;
+    for (let i = 0; i < 60 && !contact.end; i++) contact = stepPattern(contact, flare, dispute);
+    expect(contact.end).toMatchObject({ kind: "intersection", reason: "landing authority unresolved", transfer: null });
+    expect(touchdown(supply(contact, cleared))).toBeNull();
+  });
+
   it("pauses a late bank at an inapplicable instruction and flies only the selected remainder", () => {
     const late = fly("circuit", ...base, "ten", "ten");
     const interrupted = decide(late, "left");

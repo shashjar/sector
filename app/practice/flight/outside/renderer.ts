@@ -161,6 +161,9 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
       if (layer || modeChanged || !instruments?.samePicture?.(frame)) schedule();
     },
     surface,
+    displaying(frame: T) {
+      return !disposed && !disabled && !frame.textOnly && frame === lens && !renderer?.getContext().isContextLost();
+    },
     pick(clientX: number, clientY: number) {
       const found = surface(clientX, clientY);
       return found && found !== "waiting" ? found.hit.object : null;

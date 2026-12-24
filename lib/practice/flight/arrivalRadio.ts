@@ -14,7 +14,7 @@ import type { surfaceAt } from "./surface";
 
 const { tower, ground } = services;
 const { land } = clearances;
-const leader = traffic[0].callsign;
+export const straightInCallsign = "N374KT";
 const script = {
   entry: "enter left downwind Runway 27, report midfield.",
   abeam: "change of instructions, enter left downwind Runway 27, report abeam the numbers.",
@@ -22,6 +22,9 @@ const script = {
   sequence: "number two, follow the Skyhawk on final. Report traffic in sight.",
   look: "continue downwind, report traffic in sight.",
   continue: "continue.",
+  approach: "traffic ahead. Base at your discretion, Runway 27.",
+  clearBase: "preceding traffic clear. Base at your discretion, Runway 27.",
+  occupied: "continue. Traffic on Runway 27.",
   release: "preceding traffic clear, continue.",
   land: "Runway 27, cleared to land.",
   goAround: "go around.",
@@ -52,6 +55,7 @@ export type ArrivalTransmission = Transmission & Readonly<{
   issued?: number;
   heard: number | null;
   atKey?: Snapshot;
+  heardCode?: string;
 }>;
 type RecordEntry = Readonly<{
   transmission: ArrivalTransmission;
@@ -63,6 +67,8 @@ type RecordEntry = Readonly<{
 // Review/controller data. Each circuit owns its own ledger, even if the
 // landing words are identical. A new circuit cannot resurrect a prior grant.
 export type Arrival = Snapshot & Readonly<{
+  leader: typeof traffic[0]["callsign"] | typeof straightInCallsign;
+  base: Readonly<{ sequenced: number; received: number | null }> | null;
   tick: number;
   phase: Phase;
   traffic: Leader;
@@ -81,19 +87,20 @@ export type Arrival = Snapshot & Readonly<{
 }>;
 
 export type ArrivalEvent =
-  | { kind: "call"; text: string; turn: Turn; channelKHz: number | null }
-  | { kind: "delivery"; transmission: ArrivalTransmission; receipt: Receipt }
+  | { kind: "call"; text: string; turn: Turn; channelKHz: number | null; heardCode?: string }
+  | { kind: "delivery"; transmission: ArrivalTransmission; receipt: Receipt; currentCode?: string }
   | { kind: "position"; fix: Fix }
   | { kind: "traffic"; traffic: Leader }
   | { kind: "sighting"; aircraft: string; acquired: boolean | null }
-  | { kind: "amend" | "towerGoAround" | "releaseSequence"; current: Instruction }
+  | { kind: "amend" | "towerGoAround" | "releaseSequence" | "continueApproach" | "occupiedFinal"; current: Instruction }
   | { kind: "land"; current: Instruction; aircraft: string; runway: string }
-  | { kind: "climb" }
-  | { kind: "touchdown"; runway: string }
+  | { kind: "pilotGoAround" | "climb" }
+  | { kind: "touchdown"; runway: string; supported?: boolean }
   | { kind: "surface"; sample: ReturnType<typeof surfaceAt> };
 
-export function startArrival(): Arrival {
+export function startArrival(encounter: "standalone" | "return" = "standalone"): Arrival {
   return {
+    leader: encounter === "return" ? straightInCallsign : traffic[0].callsign, base: null,
     tick: 0, phase: "inbound", position: { point: "unknown" }, traffic: "unknown",
     sequence: null, sighting: null, ledger: [], previous: [], instruction: null, heard: null,
     disputed: false, goAround: null, touchdown: null, exit: null, stopped: false, turn: { sequence: 0 },
@@ -124,7 +131,7 @@ export function arrivalAuthority(state: Arrival) {
 // Its surface grammar cannot recognize all pattern terms, so leave every
 // other word in place for the narrow exercise grammar below.
 const phrases = [
-  ["inbound", /^(?:over|at) (?:the )?quarry inbound (?:for )?(?:a )?full[ -]stop$/],
+  ["inbound", /^(?:over|at) (?:the )?quarry inbound (?:for )?(?:a )?full[ -]stop(?: with (?:information )?(alfa|alpha|bravo))?$/],
   ["entry", /^(?:enter(?:ing)? )?left downwind (?:runway )?27 report midfield(?: downwind)?$/],
   ["abeam", /^(?:enter(?:ing)? )?left downwind (?:runway )?27 report abeam(?: the numbers)?$/],
   ["rejoin", /^(?:make )?left traffic (?:runway )?27 report midfield(?: downwind)?$/],
@@ -140,7 +147,7 @@ const phrases = [
 ] as const;
 type Intent = typeof phrases[number][0] | "handoff" | "repeat" | "other" | "unclear" | "unidentified";
 
-function interpret(text: string, channel: number): { intent: Intent; exit?: Exit } {
+function interpret(text: string, channel: number): { intent: Intent; exit?: Exit; code?: string } {
   const call = parseCall(text);
   if (!call.aircraft) return { intent: "unidentified" };
   if (call.aircraft !== start.callsign) return { intent: "other" };
@@ -174,6 +181,7 @@ function interpret(text: string, channel: number): { intent: Intent; exit?: Exit
     const match = pattern.exec(body);
     if (!match) continue;
     if ((intent === "taxi" || intent === "inbound") && !call.station) return { intent: "unclear" };
+    if (intent === "inbound") return { intent, code: match[1]?.[0].toUpperCase() };
     return match[1] ? { intent, exit: match[1] === "delta" ? "D" : "E" } : { intent };
   }
   return { intent: "unclear" };
@@ -189,7 +197,7 @@ function discard(state: Arrival, source: "pilot" | "tower"): Arrival {
   return tx ? finish(state, tx, { receipt: { status: "discarded" } }) : state;
 }
 
-function send(state: Arrival, source: "pilot" | "tower", text: string, channelKHz: number, order?: Script): Arrival {
+function send(state: Arrival, source: "pilot" | "tower", text: string, channelKHz: number, order?: Script, heardCode?: string): Arrival {
   state = discard(state, source);
   const { instruction, position, exit, sighting, stopped } = state;
   const id = state.journal.length + 1;
@@ -199,7 +207,7 @@ function send(state: Arrival, source: "pilot" | "tower", text: string, channelKH
   const transmission: ArrivalTransmission = Object.freeze({
     id, source, text, channelKHz, circuit: state.previous.length + 1, tick: state.tick,
     replyTo: instruction?.id ?? null, issued: order ? current?.id : undefined, heard: state.heard,
-    atKey: source === "pilot" ? { position, sighting, exit, stopped } : undefined,
+    atKey: source === "pilot" ? { position, sighting, exit, stopped } : undefined, heardCode,
   });
   const next = {
     ...state, instruction: current, heard: order ? null : state.heard,
@@ -218,7 +226,7 @@ function verify(state: Arrival, detail: string) {
 }
 
 type Report = ReturnType<typeof interpret>;
-function respond(state: Arrival, tx: ArrivalTransmission, { intent, exit }: Report): Arrival {
+function respond(state: Arrival, tx: ArrivalTransmission, { intent, exit, code }: Report, currentCode?: string): Arrival {
   const { phase, instruction, heard } = state;
   const then = tx.atKey!;
   if (intent === "other" || state.pending.tower || tx.circuit !== state.previous.length + 1
@@ -237,14 +245,16 @@ function respond(state: Arrival, tx: ArrivalTransmission, { intent, exit }: Repo
   if (phase === "goAround") {
     if (intent !== "goAround" || then.position.point !== "climb" || state.position.point !== "climb") return state;
     return instruct({
-      ...state, ledger: [], previous: [...state.previous, state.ledger], sighting: null,
-      disputed: false, sequence: null, goAround: null,
+      ...state, ledger: state.ledger.filter(row => row.instruction.scope === "restriction"),
+      previous: [...state.previous, state.ledger], sighting: null,
+      disputed: false, sequence: null, goAround: null, base: null,
     }, "entry", "rejoin");
   }
   if (instruction && heard === null) return state;
 
   switch (phase) {
     case "inbound":
+      if (code && (tx.heardCode !== code || currentCode !== code)) return verify(state, "verify current airport information");
       return intent === "inbound" && then.position.point === "quarry"
         ? instruct(state, "entry", "entry") : verify(state, "say position and intentions");
     case "entry":
@@ -257,9 +267,10 @@ function respond(state: Arrival, tx: ArrivalTransmission, { intent, exit }: Repo
         || fix.side !== field.pattern.turn || fix.runway !== field.pattern.runway) {
         return verify(state, "verify position and runway");
       }
-      return state.traffic === "final"
-        ? instruct({ ...state, sequence: { aircraft: leader, report: null, supported: false } }, "sequence", "sequence")
-        : instruct(state, "continue", "continue");
+      if (state.traffic !== "final") return instruct(state, "continue", "continue");
+      const base = state.leader === straightInCallsign ? { sequenced: state.tick, received: null } : null;
+      const sequence = { aircraft: state.leader, report: null, supported: false };
+      return instruct({ ...state, base, sequence }, "sequence", "sequence");
     }
     case "sequence":
     case "continue": {
@@ -269,6 +280,9 @@ function respond(state: Arrival, tx: ArrivalTransmission, { intent, exit }: Repo
       const supported = intent === "seen" && then.sighting?.tick === tx.tick
         && state.sighting?.tick === state.tick && then.sighting.first === state.sighting.first;
       const sequence = { ...state.sequence, report: intent, supported };
+      // A later sighting report cannot silently reimpose a previous
+      // downwind instruction after a base turn was already released.
+      if (state.base?.received) return { ...state, sequence };
       if (intent === "unseen") return instruct({ ...state, sequence }, "sequence", "look");
       return supported ? instruct({ ...state, sequence }, "continue", "continue") : { ...state, sequence };
     }
@@ -285,14 +299,18 @@ function respond(state: Arrival, tx: ArrivalTransmission, { intent, exit }: Repo
   }
 }
 
-function receive(state: Arrival, tx: ArrivalTransmission, receipt: Receipt): Arrival {
+function receive(state: Arrival, tx: ArrivalTransmission, receipt: Receipt, currentCode?: string): Arrival {
   const report = tx.source === "pilot" && receipt.status === "received"
     && (tx.channelKHz === tower.channelKHz || tx.channelKHz === ground.channelKHz)
     ? interpret(tx.text, tx.channelKHz) : undefined;
   state = finish(state, tx, { receipt, report });
-  if (tx.source === "pilot") return report ? respond(state, tx, report) : state;
+  if (tx.source === "pilot") return report ? respond(state, tx, report, currentCode) : state;
   if (receipt.status !== "missed") state = { ...state, turn: { sequence: state.turn.sequence + 1 } };
   if (!tx.issued || tx.issued !== state.instruction?.id) return state; // clarification prompt
+  if (state.base && receipt.status === "received" && !state.base.received
+    && (state.instruction.script === "approach" || state.instruction.script === "clearBase")) {
+    state = { ...state, base: { ...state.base, received: state.tick } };
+  }
   const row = state.ledger.at(-1);
   const ledger = state.phase === "land" && row
     ? deliver(state.ledger, land, receipt.status, row.transmission + 1) : state.ledger;
@@ -341,6 +359,16 @@ export function changeArrival(state: Arrival, event: ArrivalEvent, tick: number)
   const next = { ...state, tick };
   // Neither the radio limit nor any unresolved turn may block the aircraft.
   switch (event.kind) {
+    case "pilotGoAround": {
+      if (state.touchdown || phase === "goAround") return state;
+      // Withdraw now, including during an undelivered clearance or a
+      // disputed readback. A later measured climb must precede re-entry.
+      return {
+        ...discard(next, "tower"), phase: "goAround", goAround: "pilot",
+        ledger: closeMovement(state.ledger), instruction: null, heard: null,
+        turn: { sequence: state.turn.sequence + 1 },
+      };
+    }
     case "climb": {
       if (state.touchdown || (phase === "goAround" && state.position.point === "climb")) return state;
       const physical = { ...next, position: { point: "climb" as const }, turn: { sequence: state.turn.sequence + 1 } };
@@ -352,7 +380,7 @@ export function changeArrival(state: Arrival, event: ArrivalEvent, tick: number)
     }
     case "touchdown": {
       if (state.touchdown) return state;
-      const authorized = event.runway === land.actions[0].runway && arrivalAuthority(state);
+      const authorized = event.supported !== false && event.runway === land.actions[0].runway && arrivalAuthority(state);
       return {
         ...discard(next, "tower"), phase: "rollout", position: { point: "rollout" }, turn: { sequence: state.turn.sequence + 1 },
         touchdown: authorized ? "authorized" : "unresolved", instruction: null, heard: null,
@@ -378,7 +406,7 @@ export function changeArrival(state: Arrival, event: ArrivalEvent, tick: number)
       return phase === "land" && event.traffic !== "clear" ? withdraw(seen) : seen;
     }
     case "sighting": {
-      if (state.touchdown || event.aircraft !== leader || state.traffic === "clear" || state.traffic === "unknown") return state;
+      if (state.touchdown || event.aircraft !== state.leader || state.traffic === "clear" || state.traffic === "unknown") return state;
       const acquired = event.acquired === true;
       if (!state.sighting && !acquired) return state;
       if (acquired && state.sighting && state.sighting.tick >= tick - 1) {
@@ -388,10 +416,23 @@ export function changeArrival(state: Arrival, event: ArrivalEvent, tick: number)
       const sequence = state.sequence ? { ...state.sequence, supported: false } : null;
       return { ...next, sighting, sequence, turn: { sequence: state.turn.sequence + 1 } };
     }
+    case "continueApproach":
+      if (state.leader !== straightInCallsign || !instruction || event.current !== instruction
+        || (phase !== "sequence" && phase !== "continue") || !state.sequence || pending.pilot || pending.tower
+        || !state.base || state.base.received || instruction.script === "approach"
+        || (state.traffic !== "final" && state.traffic !== "occupied")) return state;
+      // Supersede the previous downwind instruction, but retain the
+      // unresolved sequence until independently measured runway vacancy.
+      return instruct(next, "continue", "approach");
+    case "occupiedFinal":
+      if (!instruction || event.current !== instruction || !state.base?.received || phase !== "continue"
+        || !onFinal(state) || state.traffic !== "occupied" || pending.pilot || pending.tower
+        || instruction.script === "occupied") return state;
+      return instruct(next, "continue", "occupied");
     case "releaseSequence":
       if (!instruction || event.current !== instruction || !state.sequence || state.traffic !== "clear"
         || (phase !== "sequence" && phase !== "continue")) return state;
-      return instruct({ ...next, sequence: null }, "continue", "release");
+      return instruct({ ...next, sequence: null }, "continue", state.base?.received === null ? "clearBase" : "release");
     case "amend":
       if (!instruction || event.current !== instruction || (phase !== "entry" && phase !== "report")
         || instruction.script === "abeam") return state;
@@ -403,19 +444,19 @@ export function changeArrival(state: Arrival, event: ArrivalEvent, tick: number)
       if (!instruction || event.current !== instruction || phase !== "continue" || !state.heard
         || event.aircraft !== land.aircraft || event.runway !== land.actions[0].runway
         || pending.pilot || pending.tower || !onFinal(state) || state.traffic !== "clear"
-        || (state.sequence && !state.sequence.supported)) return state;
+        || state.base?.received === null || (state.sequence && !state.sequence.supported)) return state;
       return instruct({ ...next, ledger: issue(state.ledger, land) }, "land", "land");
     case "call": {
       const { text, turn, channelKHz } = event;
       if (pending.pilot || turn !== state.turn || typeof text !== "string" || !text.trim()
         || text.length > MAX_CALL_LENGTH || channelKHz === null || !Number.isInteger(channelKHz)
         || parseChannel(mhz(channelKHz)) !== channelKHz) return state;
-      return send({ ...next, turn: { sequence: turn.sequence + 1 } }, "pilot", text, channelKHz);
+      return send({ ...next, turn: { sequence: turn.sequence + 1 } }, "pilot", text, channelKHz, undefined, event.heardCode);
     }
     case "delivery": {
       const { transmission: tx, receipt } = event;
       if (!tx || pending[tx.source] !== tx || !["received", "missed", "blocked", "partial"].includes(receipt?.status)) return state;
-      return receive(next, tx, receipt);
+      return receive(next, tx, receipt, event.currentCode);
     }
     default: return state;
   }

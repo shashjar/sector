@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { mhz, parseChannel } from "@/lib/practice/avionics";
 import { parseNav, type InstrumentCommand, type InstrumentSeat } from "@/lib/practice/flight/indications";
 import type { FrequencyId } from "@/lib/practice/flight/stack";
@@ -9,7 +9,7 @@ import type { StackConnection } from "./useStack";
 type Controls = Pick<FlightControls<{ reading: InstrumentSeat }, { kind: "instrument"; action: InstrumentCommand }>,
   "seat" | "editing" | "send" | "cancel" | "edit" | "input">;
 
-function Standby({ id, controls }: { id: FrequencyId; controls: Controls }) {
+function Standby({ id, controls, priority }: { id: FrequencyId; controls: Controls; priority?: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const nav = id === "nav", com = id === "com1" ? 1 : 2;
@@ -53,13 +53,16 @@ function Standby({ id, controls }: { id: FrequencyId; controls: Controls }) {
           <button className={key} type="button" onClick={controls.cancel}>Cancel</button>
         </div>
       </form>
+      {/* The page header is inert while this modal is open. A priority
+          action has no access to the draft and cannot submit the form. */}
+      {priority}
     </dialog>
   );
 }
 
 // Each host uses one editor at a time. A physical standby selection must
 // not open a call draft as a side effect of pausing to type.
-export function useRadioStack(controls: Controls, transmitHint?: string) {
+export function useRadioStack(controls: Controls, transmitHint?: string, priority?: ReactNode) {
   const [target, choose] = useState<FrequencyId>();
   if (target && !controls.editing) choose(undefined);
   const stack: StackConnection = {
@@ -68,6 +71,6 @@ export function useRadioStack(controls: Controls, transmitHint?: string) {
     enqueue: action => controls.input?.enqueue({ kind: "instrument", action }) ?? false,
     edit(id) { choose(id); controls.edit(); },
   };
-  const editor = controls.editing && target ? <Standby id={target} controls={controls} /> : null;
+  const editor = controls.editing && target ? <Standby id={target} controls={controls} priority={priority} /> : null;
   return { stack, editor };
 }

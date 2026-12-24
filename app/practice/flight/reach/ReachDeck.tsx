@@ -25,7 +25,7 @@ type Props = {
   controlsBinding?: Binding;
   traffic?: Targets;
   /** Some phases can expose physical positions without accepting changes. */
-  handling?: "taxi" | "roll" | "flight";
+  handling?: "taxi" | "roll" | "flight" | "approach";
 };
 const groups: ReadonlyArray<{ id: Place; label: string; controls: readonly Selection[] }> = [
   { id: "wheel", label: "Yoke", controls: ["yoke", "transmit"] },
@@ -38,7 +38,7 @@ const groups: ReadonlyArray<{ id: Place; label: string; controls: readonly Selec
 function available(control: Selection, mode: Props["handling"]) {
   if (!mode || mode === "taxi" || control === "throttle" || control === "yoke" || control === "transmit") return true;
   if (mode === "roll") return control === "leftPedal" || control === "rightPedal" || control === "parkingBrake";
-  return control === "trim";
+  return control === "trim" || (mode === "approach" && control === "flapsDeg");
 }
 const gestures: Record<Place, string> = {
   wheel: "Drag down to pull or sideways to turn. Hold the red thumb button to press Transmit.",

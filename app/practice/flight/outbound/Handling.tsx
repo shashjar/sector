@@ -16,7 +16,11 @@ const airborne = {
 };
 const button = key + " text-xs! sm:text-sm! leading-tight!";
 const grid = "grid grid-cols-4 gap-1 @max-[14rem]:grid-cols-2";
-const value = (x: number | null, places = 0) => x === null ? "—" : x.toFixed(places);
+const value = (x: number | null, places = 0) => {
+  if (x === null) return "—";
+  const reading = x.toFixed(places);
+  return Number(reading) === 0 ? (0).toFixed(places) : reading;
+};
 const clock = (ticks: number) => (ticks / 20).toFixed(1) + "s";
 
 export function mode({ seat: { inFlight, motion } }: Controls) {
@@ -47,6 +51,7 @@ function Scan({ tick, reading, settings, departure }: Strip) {
     ] : [
       ["PITCH", value(r.pitchDeg, 1), "°"], ["BANK", value(r.bankDeg, 1), "°"],
       ["TRIM", (setting > 0 ? "+" : "") + setting, ""],
+      ...(departure?.stage === "inbound" ? [["FLAPS", value(r.flapsDeg), "°"]] : []),
       ...(releaseAt && tick - releaseAt < 600 ? [["AIR", clock(tick - releaseAt), ""]] : []),
     ]),
   ];
@@ -73,6 +78,9 @@ function ControlStrip(props: Strip) {
   const { binding, leveling, level, settings: { controls: c }, departure } = props;
   const phase = departure ? mode(departure) : "flight";
   const taxi = phase === "taxi", flight = phase === "flight";
+  // A fractional correction by the simulated pilot is visible on the
+  // physical yoke. It does not mean a full-travel button is held down.
+  const guided = departure?.stage === "inbound" && departure.seat.arrival.guide !== "off";
   // Only the two persistent buttons own rotation shortcuts. Dropping a
   // focused brake or pedal on liftoff must never terminate a held pull.
   const shortcuts = flight ? airborne : taxi ? pedals : rotate;
@@ -86,7 +94,7 @@ function ControlStrip(props: Strip) {
       </button>)}
       {/* Preserve this physical button and its pointer capture over liftoff. */}
       {!taxi && <button key="yoke" {...binding.button(yoke, shortcuts)}
-        aria-pressed={c.pitch === 1} className={button}>Full pull</button>}
+        aria-pressed={!guided && c.pitch === 1} className={button}>Full pull</button>}
       {!flight && departure && <>
         <button {...binding.button({ kind: "set", control: "parkingBrake", value: !c.parkingBrake }, pedals)}
           aria-pressed={c.parkingBrake} aria-label="Parking brake" className={button}>{c.parkingBrake ? "Park set" : "Park off"}</button>
@@ -103,10 +111,10 @@ function ControlStrip(props: Strip) {
           </button>}
       </>}
       {flight && <>
-        <button {...binding.button(airborne.ArrowLeft, shortcuts)} aria-pressed={c.roll < 0} className={button}>Bank L</button>
-        <button {...binding.button(push, shortcuts)} aria-pressed={c.pitch < 0} className={button}>Push 23 mm</button>
-        <button {...binding.button(pull, shortcuts)} aria-pressed={c.pitch === small} className={button}>Pull 23 mm</button>
-        <button {...binding.button(airborne.ArrowRight, shortcuts)} aria-pressed={c.roll > 0} className={button}>Bank R</button>
+        <button {...binding.button(airborne.ArrowLeft, shortcuts)} aria-pressed={!guided && c.roll < 0} className={button}>Bank L</button>
+        <button {...binding.button(push, shortcuts)} aria-pressed={!guided && c.pitch < 0} className={button}>Push 23 mm</button>
+        <button {...binding.button(pull, shortcuts)} aria-pressed={!guided && c.pitch === small} className={button}>Pull 23 mm</button>
+        <button {...binding.button(airborne.ArrowRight, shortcuts)} aria-pressed={!guided && c.roll > 0} className={button}>Bank R</button>
         {[0, 14, 21].map(n => <button key={n} {...binding.button(trim(n), shortcuts)}
           aria-pressed={c.trim === n / 24} className={button}>Trim {n ? "+" + n : "0"}</button>)}
         <button className={button} disabled={!level || leveling} aria-pressed={leveling}

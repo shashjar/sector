@@ -55,7 +55,11 @@ For a self-check with a receiver, open **Listen first**, write what you heard, r
 
 The [fictional taxi route](docs/product/taxi.md#run-a-local-review) is available for instructor review with `SECTOR_TAXI_PREVIEW=1 npm run dev`. Under **Skills & review**, choose **Taxi route**. Trace one segment at a time, mark a stop and compare with the script. Leaving clears the attempt. Normal builds omit the exercise.
 
-For the [parked Ground rehearsal](tests/flight-fixture/README.md#fly-the-short-radio-exercise), run `SECTOR_FLIGHT_PREVIEW=1 npm run dev` and open `/practice/flight` directly. In **First call**, ask for taxi, clarify your position and try a readback without the hold. Repair the call and try again. In [Busy channel](tests/flight-fixture/README.md#work-a-busy-channel), copy weather on a second radio, request a repeat after an interruption and use your own notes to explain the changed stop. This separate review build uses typed fictional calls, keeps attempts in memory and leaves the airplane parked. The normal build returns 404. The lesson still needs instructor review.
+For the [parked Ground rehearsal](tests/flight-fixture/README.md#fly-the-short-radio-exercise), run `SECTOR_FLIGHT_PREVIEW=1 npm run dev` and open `/practice/flight` directly. In **First call**, ask for taxi, clarify your position and try a readback without the hold. Repair the call and try again. In [Busy channel](tests/flight-fixture/README.md#work-a-busy-channel), copy weather on a second radio, request a repeat after an interruption and use your own notes to explain the changed stop. Both exercises leave the airplane parked.
+
+To fly, choose **[Local flight](tests/flight-fixture/README.md#fly-beyond-the-hold)**. Work the taxi yourself or start with the supplied example at Bravo. Take the runway only on Tower's instruction. Depart west, [plan a return](tests/flight-fixture/README.md#return-to-alder-bend) and decide when you need another circuit. **Arrival prep** offers a [short radio and workload exercise](tests/flight-fixture/README.md#prepare-the-arrival-in-cruise) from quiet cruise.
+
+These fictional exercises use typed calls and keep attempts in memory. The normal build returns 404. Instructor review is outstanding.
 
 ## Developing Sector
 

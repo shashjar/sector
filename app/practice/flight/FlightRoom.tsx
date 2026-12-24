@@ -46,6 +46,9 @@ export type FlightLesson<W, C, D, S, R = unknown> = Readonly<{
   /** Optional replay of a supplied prefix, in bounded chunks before entry. */
   replay?: { label: string; prepare: (id: string) => Generator<void, Session<W, C, D>> };
   observe: (world: W) => S;
+  /** Optional current-view observation. At most one sample per rendered
+   * frame, never carried over to a later tick or substituted for input. */
+  measure?: (view: S) => C | null;
   /** Optional detached evidence. Only evaluated on stop or for a retired
    * attempt. Never spread the controller world into active pilot props. */
   compare?: (world: W) => R;
@@ -60,6 +63,8 @@ export type FlightLesson<W, C, D, S, R = unknown> = Readonly<{
   instruments?: ComponentType<{ seat: S }>;
   /** Full-width active seat. Keeps the common clock, pause, exit and review. */
   workspace?: ComponentType<FlightControls<S, C>>;
+  /** One immediate pilot action, even when a radio draft is open. */
+  priority?: ComponentType<FlightControls<S, C>>;
   /** The seated view already shows a specific alert and a path to review. */
   reportsConflict?: (seat: S) => boolean;
   slots: Partial<Record<Station, ComponentType<FlightControls<S, C>>>> & { review?: ComponentType<FlightReview<S, R>> };
@@ -124,15 +129,21 @@ function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render: (valu
     return expired;
   }
 
-  function schedule() {
+  function schedule(view: S) {
     if (animation === undefined && device) {
       const { signal } = device.input;
       animation = requestAnimationFrame(() => {
         if (signal.aborted) return;
         animation = undefined;
-        const next = frame(session, performance.now());
-        if (next === session) schedule();
-        else publish(next, session.ticket !== next.ticket);
+        // A measured view belongs to just the first interval of this
+        // frame. Keep pilot commands ahead of it and never displace one.
+        // If less than a tick elapsed, discard the provisional ticket too.
+        const observation = lesson.measure?.(view);
+        const batch = observation == null ? session
+          : submit(session, session.ticket, observation).session ?? session;
+        const next = frame(batch, performance.now());
+        if (next === batch) schedule(view);
+        else publish(next, batch.ticket !== next.ticket);
       });
     }
   }
@@ -234,7 +245,7 @@ function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render: (valu
       } : null,
       pause: () => { if (current()) interrupt("manual"); },
     });
-    schedule();
+    schedule(snapshot.seat);
     // Abort listeners run synchronously. A release may itself pause the
     // current input, so never overwrite state after notifying listeners.
     endedInput?.abort();
@@ -323,6 +334,7 @@ export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: Flight
   const { controls, review, run } = attempt ?? {};
   const stopped = !!review;
   const Workspace = !stopped && controls ? lesson.workspace : undefined;
+  const Priority = Workspace ? lesson.priority : undefined;
   const required = !controls ? null : review ? "review" : "radio";
   const absent = [...stations, "review" as const].filter(name => !slots[name] && name !== required);
 
@@ -428,6 +440,7 @@ export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: Flight
               <div className="ml-auto flex flex-wrap gap-1 sm:ml-0">
                 {review ? <button className={key} onClick={() => request("restart")}>Restart</button> : (
                   <>
+                    {Priority && <Priority {...controls} />}
                     {/* Losing a held key on pointer down can pause the flight.
                         Never send the ensuing click to the new Resume button. */}
                     <button key={controls.running ? "pause" : "resume"} ref={toggle}

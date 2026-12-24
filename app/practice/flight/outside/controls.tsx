@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { limitLook, type Body, type Look } from "@/lib/practice/flight/projection";
+import { limitLook, viewport, type Body, type Look } from "@/lib/practice/flight/projection";
 
 type Controls = {
   look: Look;
@@ -16,7 +16,7 @@ export function direction(look: Look) {
 
 // Attach to the view alone. Typing a call, operating a button or moving an
 // instrument control must never turn the pilot's head.
-export function useGaze({ look, setLook, recenter, tap }: Controls, signal?: AbortSignal, focalPx?: number) {
+export function useGaze({ look, setLook, recenter, tap }: Controls, signal?: AbortSignal, focalPx?: number, magnification = 1) {
   const drag = useRef<{ id: number; x: number; y: number; start: Look; moved: boolean } | null>(null);
   function release() { drag.current = null; }
   useEffect(() => {
@@ -38,7 +38,10 @@ export function useGaze({ look, setLook, recenter, tap }: Controls, signal?: Abo
     if (move?.id !== event.pointerId || signal?.aborted) return;
     if (!move.moved && Math.hypot(move.x - event.clientX, move.y - event.clientY) <= 3) return;
     move.moved = true;
-    const scale = focalPx ? 180 / (Math.PI * focalPx) : 130 / event.currentTarget.clientWidth;
+    const { clientWidth, clientHeight } = event.currentTarget;
+    if (!clientWidth || !clientHeight) return release();
+    const focal = focalPx ?? (magnification > 1 && viewport(clientWidth, clientHeight).focal * magnification);
+    const scale = focal ? 180 / (Math.PI * focal) : 130 / clientWidth;
     setLook(limitLook({ ...move.start,
       yawDeg: move.start.yawDeg + (move.x - event.clientX) * scale,
       downDeg: move.start.downDeg + (move.y - event.clientY) * scale,
@@ -64,7 +67,7 @@ export function useGaze({ look, setLook, recenter, tap }: Controls, signal?: Abo
     if (event.shiftKey || z) {
       setLook(limitLook({ ...look, eyeM: [f + z / 100, r + x / 100, u - y / 100] }));
     } else {
-      const step = focalPx ? 0.5 : 5;
+      const step = focalPx || magnification >= 16 ? 0.5 : magnification > 1 ? 1 : 5;
       setLook(limitLook({ ...look, yawDeg: look.yawDeg + step * x, downDeg: look.downDeg + step * y }));
     }
   }

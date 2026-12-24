@@ -1,16 +1,14 @@
 import { useState } from "react";
 import { mhz } from "@/lib/practice/avionics";
-import type { Checkpoint, OutboundReview, OutboundSeat, OutboundView, TowerRecord } from "@/lib/practice/flight/outboundPhase";
+import type { ArrivalReview, InboundReview, InboundView } from "@/lib/practice/flight/inboundPhase";
+import type { Checkpoint, OutboundReview, OutboundSeat, TowerRecord } from "@/lib/practice/flight/outboundPhase";
 import { field, key, primary } from "../../avionics/styles";
 import { type FlightReview } from "../FlightRoom";
 import { RampReview } from "../ramp/Review";
+import { ArrivalChanges, time } from "./ArrivalChanges";
 
-type Props = FlightReview<OutboundView, OutboundReview>;
+type Props = FlightReview<InboundView, InboundReview>;
 const disclosure = "min-h-11 cursor-pointer py-3 text-sm text-[#acf2ff]";
-const time = (tick: number) => {
-  const sec = tick / 20;
-  return Math.floor(sec / 60) + ":" + (sec % 60).toFixed(2).padStart(5, "0");
-};
 const fmt = (n: number | null) => n === null ? "—" : String(Math.round(n));
 
 function Sample({ event }: { event: Checkpoint }) {
@@ -35,6 +33,72 @@ function Turn({ call, seat }: { call: TowerRecord; seat: OutboundSeat }) {
     </p>}
     {revision && <p className="text-xs text-text-dim">Script revision · {revision}</p>}
   </li>;
+}
+
+function Arrival({ record, seat }: { record: ArrivalReview; seat: OutboundSeat }) {
+  const { information: info, touchdown, unresolved } = record;
+  const at = (tick: number | null) => tick == null ? "Not recorded" : time(tick);
+  const timeline = [
+    ["First complete ATIS", at(info.firstHeard)], ["First saved copy", at(info.firstCopy)],
+    ...(info.changed !== null ? [["Information changed", at(info.changed)]] : []),
+    ["Current report received", at(info.currentHeard)], ["Copy linked to this report", at(info.currentCopy)],
+    ["Inbound call", at(info.contact)], ["Information acknowledged", info.acknowledged ?? "Unconfirmed"],
+  ];
+  return <section className="space-y-4" aria-label="Arrival record">
+    <h3 className="text-base font-semibold">Return to Alder Bend · {record.circuits === 1 ? "1 circuit" : record.circuits + " circuits"}</h3>
+    <div className="space-y-2 rounded-lg border border-border bg-surface p-4">
+      {touchdown ? <>
+        <p className="font-medium">{touchdown.reason ? "Surface contact · Review required" : "Touchdown · Rollout not flown"}</p>
+        <p>At {time(touchdown.tick - 1 + touchdown.fraction)} · {fmt(touchdown.speedMps * 3600 / 1852)} kt airspeed · {fmt(touchdown.sinkMps * 60 / 0.3048)} ft/min down</p>
+        {touchdown.reason && <p>{touchdown.reason}</p>}
+      </> : <p>Stopped before contact.</p>}
+      {unresolved.length > 0 && <ul className="list-disc space-y-1 pl-4 marker:text-[#efbd76]">
+        {unresolved.map(point => <li key={point}>{point}</li>)}
+      </ul>}
+      {record.assisted &&
+        <p className="text-text-dim">Flight assistance was used. Review your decisions separately from aircraft handling.</p>}
+    </div>
+    <ArrivalChanges record={record} />
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="space-y-2">
+        <h4 className="font-medium">What did you plan?</h4>
+        {record.plans.map((item, i) => <p className="whitespace-pre-wrap" key={i}>{time(item.tick)} · {item.text}</p>)}
+        {record.identifications.map((item, i) => <p key={i}>
+          {time(item.tick)} · Circuit {item.circuit} · Runway {item.runway ?? "unsure"}
+        </p>)}
+      </div>
+      <div className="min-w-0">
+        <h4 className="mb-2 font-medium">Weather and first contact</h4>
+        <dl className="space-y-1">
+          {timeline.map(([name, value]) => <div key={name} className="flex flex-wrap justify-between gap-x-2">
+            <dt>{name}</dt><dd className="font-mono text-[#acf2ff]">{value}</dd>
+          </div>)}
+        </dl>
+        {record.copies.length > 0 && <details>
+          <summary className={disclosure}>Saved ATIS notes · {record.copies.length}</summary>
+          {record.copies.map(({ tick, notes }, i) => <p key={i} className="mb-2 whitespace-pre-wrap">
+            {time(tick)} · {Object.values(notes).filter(Boolean).join(" · ") || "Blank copy"}
+          </p>)}
+          <p className="text-text-dim">The link records which broadcast you copied. The contents are yours and may be incomplete.</p>
+        </details>}
+      </div>
+    </div>
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <section>
+        <h4 className="mb-3 font-semibold">Arrival calls and reception</h4>
+        <ol className="space-y-4">
+          {record.calls.map((call, i) => <Turn key={i} call={call} seat={seat} />)}
+        </ol>
+        {!record.calls.length && <p>No arrival calls recorded.</p>}
+      </section>
+      <section>
+        <h4 className="mb-3 font-semibold">Flight path and assistance</h4>
+        <ol className="space-y-4">
+          {record.events.map((event, i) => <Sample key={i} event={event} />)}
+        </ol>
+      </section>
+    </div>
+  </section>;
 }
 
 function Evidence({ record, seat }: { record: OutboundReview; seat: OutboundSeat }) {
@@ -72,7 +136,7 @@ function Evidence({ record, seat }: { record: OutboundReview; seat: OutboundSeat
   </div>;
 }
 
-function Departure({ seat, record }: { seat: OutboundSeat; record: OutboundReview }) {
+function FlightRecord({ seat, record }: { seat: OutboundSeat; record: InboundReview }) {
   const [text, change] = useState("");
   const [show, reveal] = useState(false);
   const { notebook: book } = seat;
@@ -93,7 +157,12 @@ function Departure({ seat, record }: { seat: OutboundSeat; record: OutboundRevie
       <button className={show ? key : primary} disabled={!text.trim()} aria-expanded={show}
         onClick={() => reveal(!show)}>{show ? "Hide flight record" : "Compare with flight record"}</button>
     </div>
-    {show && <Evidence seat={seat} record={record} />}
+    {show && (record.arrival ? <>
+      <Arrival record={record.arrival} seat={seat} />
+      <details><summary className={disclosure}>Departure and local exercise</summary>
+        <Evidence seat={seat} record={record} />
+      </details>
+    </> : <Evidence seat={seat} record={record} />)}
   </section>;
 }
 
@@ -110,13 +179,13 @@ export function Review(review: Props) {
     {comparison.supplied && <p className="text-sm text-[#acf2ff]">Taxi through the Bravo stop was supplied. Only decisions after the handoff are yours.</p>}
     {review.truncated > 0 && <p className="text-sm text-accent-bright">History incomplete · {review.truncated} omitted entries.</p>}
     {seat.stage === "ramp" ? taxi : <>
-      <Departure seat={seat.seat} record={comparison} />
+      <FlightRecord seat={seat.seat} record={comparison} />
       <details><summary className={disclosure}>Taxi through Bravo</summary>{taxi}</details>
     </>}
     {previous.toReversed().map(p => p.comparison && p.seat.stage !== "ramp" &&
       <details key={p.attemptNumber}>
-        <summary className={disclosure}>Earlier departure · Try {p.attemptNumber}</summary>
-        <Departure seat={p.seat.seat} record={p.comparison} />
+        <summary className={disclosure}>Earlier {p.comparison.arrival ? "flight" : "departure"} · Try {p.attemptNumber}</summary>
+        <FlightRecord seat={p.seat.seat} record={p.comparison} />
       </details>)}
   </div>;
 }

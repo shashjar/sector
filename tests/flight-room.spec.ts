@@ -183,10 +183,16 @@ test("an isolated adapter freezes to type, rejects old callbacks and releases it
   expect(await advance(50)).toBe(1);
   await expect(page.getByText("Received private word", { exact: true })).toBeVisible();
   await expect(page.getByText("Tick 2", { exact: true })).toBeVisible();
+  // Multiple paints before a tick accrue no observation or stale ticket.
+  // A single paint spanning ticks 3–6 has evidence only for the first.
+  for (let i = 0; i < 5; i++) expect(await advance(5)).toBe(1);
+  expect(await advance(175)).toBe(1);
+  await expect(page.getByText("Tick 6", { exact: true })).toBeVisible();
   expect(await advance(251)).toBe(0);
   await expect(page.getByText("Paused after delay")).toBeVisible();
   await press("Stop");
   await expect(page.getByText("1 submissions · private word")).toBeVisible();
+  await expect(page.getByText("Observed at 1, 2, 3", { exact: true })).toBeVisible();
   await press("Restart");
   await press("Start again");
   await expect(page.locator("main")).not.toContainText("private word");

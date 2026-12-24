@@ -93,7 +93,7 @@ export const groundWords: Readonly<Record<Revision, string>> = Object.freeze({
   charlieStop: "Skyhawk 734KT, amended taxi instructions, taxi via Alpha, Charlie. Hold short of Runway 27 at Charlie.",
 });
 
-function conditions(updateTick?: number) {
+export function groundConditions(updateTick?: number) {
   const issues = [{ tick: 0, conditions: { ...weather, notice: "Bird activity near the river." } }];
   const update = { tick: updateTick, conditions: { ...weather, revision: 2, notice: "Bird activity near the departure end of Runway 27." } };
   const result = prepareWeather({ startUtcSec: 18 * 3600, issues: updateTick ? [...issues, update] : issues });
@@ -101,7 +101,7 @@ function conditions(updateTick?: number) {
   return result.timeline.at(-1)!;
 }
 
-export const groundWeather = conditions();
+export const groundWeather = groundConditions();
 
 // The two authored broadcasts have calm winds and one active runway. Keep
 // their code and time bound to the issue, even if a loop ends after a change.
@@ -384,7 +384,7 @@ function apply(world: GroundWorld, event: GroundEvent, tick: number): GroundWorl
     case "update": {
       if (world.weather.revision !== 1 || tick === 0) return world;
       const updateDue = world.requested && world.pending.ground?.text !== verify;
-      return checkUpdate({ ...now, weather: conditions(tick).report, updateDue });
+      return checkUpdate({ ...now, weather: groundConditions(tick).report, updateDue });
     }
     case "arrive":
       if (world.profile === "ramp" || !event.pose || !["west", "clear", "east", "c"].includes(event.place)) return world;

@@ -46,6 +46,7 @@ it("projects no identity through targets or unseen cues and requires an explicit
   expect(visualCues({ ...scan, pair: [hidden, hidden] })).toEqual([]);
   expect(visualCues(null)).toBeNull();
   expect(association(traffic, scan, "caller", report)).toBe("consistent");
+  expect(association(traffic, { ...scan, pair: [visible, hidden, hidden] }, "caller", report)).toBe("unavailable");
   for (const claim of ["negative", "unsure"] as const) {
     expect(association(traffic, scan, claim, report)).toBe("unclaimed");
   }

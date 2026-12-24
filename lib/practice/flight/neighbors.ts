@@ -66,7 +66,7 @@ const degrees = 180 / Math.PI;
 // Reverse the path from the known touchdown to time the calls. Flight
 // turns are left quarters at constant horizontal speed. The descent
 // ramps into 2 m/s over 5 s, then eases to 1 m/s in the last 5 s.
-function patternPose(t: number): Pose {
+function patternPose(t: number, straight = false): Pose {
   const left = touchdown - t;
   const drop = Math.max(0, (patternHeight + 7.5) / 2 - left);
   const z = drop < 5 ? patternHeight - drop ** 2 / 5 : left > 5 ? 2 * left - 2.5 : left + left ** 2 / 10;
@@ -74,17 +74,15 @@ function patternPose(t: number): Pose {
   const at = (x: number, y: number, headingTrueDeg: number, leg: Leg): Pose =>
     ({ positionM: [x, y, z], speedMps: speed, verticalMps, headingTrueDeg, leg });
 
+  if (straight || t >= finalAt) return at(touchX + speed * left, 0, 270, "final");
   if (t < turnBaseAt) return at(finalX - speed * (turnBaseAt - t), downwindY, 90, "downwind");
   if (t < baseAt) {
     const u = (t - turnBaseAt) * speed / radius;
     return at(finalX + radius * Math.sin(u), downwindY + radius * (1 - Math.cos(u)), 90 - u * degrees, "turningBase");
   }
   if (t < turnFinalAt) return at(finalX + radius, -radius - speed * (turnFinalAt - t), 0, "base");
-  if (t < finalAt) {
-    const u = (t - turnFinalAt) * speed / radius;
-    return at(finalX + radius * Math.cos(u), radius * (Math.sin(u) - 1), (360 - u * degrees) % 360, "turningFinal");
-  }
-  return at(touchX + speed * left, 0, 270, "final");
+  const u = (t - turnFinalAt) * speed / radius;
+  return at(finalX + radius * Math.cos(u), radius * (Math.sin(u) - 1), (360 - u * degrees) % 360, "turningFinal");
 }
 
 // The last eight meters are at 1 m/s² deceleration, coming to rest
@@ -146,6 +144,19 @@ function occupancy({ positionM: [x, y, z], headingTrueDeg: h }: Pose) {
     x + Math.max(e * a, e * b) + w * Math.abs(n), y + Math.max(n * a, n * b) + w * Math.abs(e),
   ];
   return (["27", "18"] as const).filter(r => contact(box, r) !== "clear");
+}
+
+// SEC-070's third aircraft starts east of the field on a straight-in.
+// It shares the final, slowdown, exit, stop and measured footprint of
+// this landing trace, without borrowing either radio identity.
+export function straightIn(tick: number, origin: number, exit: Exit) {
+  if (!valid(tick) || !valid(origin) || (exit !== "D" && exit !== "E")) throw new RangeError("Unknown arrival track");
+  const t = (tick - origin) * stepMs / 1000;
+  const pose = t >= touchdown ? landingPose(t, exit) : patternPose(t, true);
+  const after = t - (exit === "E" ? echoDelay : 0);
+  const message = t === 170 ? "final Runway 27" : after === 330
+    ? "clear of Runway 27 at " + (exit === "D" ? "Delta" : "Echo") : null;
+  return { ...pose, occupies: occupancy(pose), message };
 }
 
 function tracks(t: number, exit: Exit): Neighbors["tracks"] {

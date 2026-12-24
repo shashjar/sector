@@ -1,5 +1,7 @@
 import { lazy, useState } from "react";
-import type { OutboundCommand, OutboundSeat, Stage } from "@/lib/practice/flight/outboundPhase";
+import type { OutboundSeat, Stage } from "@/lib/practice/flight/outboundPhase";
+import type { InboundCommand, InboundSeat } from "@/lib/practice/flight/inboundPhase";
+import { ArrivalStrip, StandbyPriority } from "../Inbound";
 import { useControlInput } from "../ControlInput";
 import { clock, Slot, type FlightControls } from "../FlightRoom";
 import { useRadioStack } from "../stack/entry";
@@ -8,7 +10,10 @@ import { Card, Route } from "./Book";
 import { Handling, mode } from "./Handling";
 import { lastCall, Radio, towerState } from "./Radio";
 
-export type Controls = FlightControls<OutboundSeat, OutboundCommand> & { stage: Stage };
+export type Controls = FlightControls<OutboundSeat, InboundCommand> & (
+  | { stage: Stage; canReturn: boolean }
+  | { stage: "inbound"; seat: InboundSeat }
+);
 const Deck = lazy(() => import("../reach/ReachDeck").then(m => ({ default: m.ReachDeck })));
 const tabs = ["Radio", "Chart", "Card"] as const;
 type Tab = typeof tabs[number];
@@ -21,16 +26,20 @@ const titles: Record<Stage, string> = {
 
 function Receiver({ controls, radio }: { controls: Controls; radio: () => void }) {
   const { stage, seat, review, tick } = controls;
-  const latest = lastCall(seat);
+  const latest = lastCall(controls);
   const { monitoring, label } = towerState(seat);
   const station = monitoring ? "Tower 119.850" : label;
   const recent = latest && tick - latest.tick < 20 * 20;
+  const landing = !seat.limitation && controls.stage === "inbound" && controls.seat.arrival.landed;
   return <div className="flex flex-wrap items-center justify-between gap-x-2 px-2 text-sm">
-    {seat.limitation ? <>
+    {landing ? <>
+      <span role="status" className="text-[#a8f4fb]">Touchdown · Review before rollout</span>
+      <button onClick={review} className="min-h-11 px-2 underline">Review</button>
+    </> : seat.limitation ? <>
       <p role="alert" className="flex-1 basis-44 py-1 text-accent-bright">{seat.limitation}</p>
       <button onClick={review} className="min-h-11 px-2 underline">Review</button>
     </> : <>
-      <span className="font-mono text-xs text-text-dim">{titles[stage]}</span>
+      <span className="font-mono text-xs text-text-dim">{stage === "inbound" ? "Arrival" : titles[stage]}</span>
       <button className="min-h-11 min-w-0 flex-1 basis-36 py-1 text-left" onClick={radio}>
         <span role="log" aria-label="Latest Tower channel receipt">
           {latest ? <span key={latest.tick}>
@@ -48,7 +57,8 @@ function Receiver({ controls, radio }: { controls: Controls; radio: () => void }
 // one owner. No shared keyboard shortcuts are active while the pilot types.
 export function FlightDeck(controls: Controls) {
   const { input, seat } = controls;
-  const { stack, editor } = useRadioStack(controls, "Use Your call on Radio for typed calls");
+  const { stack, editor } = useRadioStack(controls, "Use Your call on Radio for typed calls",
+    controls.stage === "inbound" ? <StandbyPriority controls={controls} /> : null);
   const [selected, select] = useState<Tab>("Radio");
   const [front, show] = useState(true);
   const editing = controls.editing && !editor;
@@ -80,7 +90,7 @@ export function FlightDeck(controls: Controls) {
           {seat.picture ?
             <Deck seat={seat.picture} settings={seat.settings} input={input} stack={stack}
               controlsBinding={binding} initialLook={{ eyeM: [-.06, -.28, 1.66], yawDeg: 0, downDeg: 26 }}
-              traffic={seat.targets} handling={mode(controls)} />
+              traffic={seat.targets} handling={controls.stage === "inbound" ? "approach" : mode(controls)} />
             : <p role="status">Cockpit unavailable. Use the instrument scan and Radio.</p>}
         </Slot>
       </div>
@@ -96,7 +106,10 @@ export function FlightDeck(controls: Controls) {
       <div className={styles.radio + " border-t border-border bg-surface"}>
         <Receiver controls={controls} radio={() => open("Radio")} />
       </div>
-      <Handling controls={controls} binding={binding} />
+      {controls.stage === "inbound" && !seat.limitation && !controls.seat.arrival.landed &&
+        <ArrivalStrip controls={controls} />}
+      {!(controls.stage === "inbound" && controls.seat.arrival.landed) &&
+        <Handling controls={controls} binding={binding} />}
     </div>}
   </div>;
 }

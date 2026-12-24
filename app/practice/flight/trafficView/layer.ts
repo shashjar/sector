@@ -1,4 +1,4 @@
-import { Mesh } from "three";
+import { Mesh, type Vector2 } from "three";
 import { attitude, worldPoint } from "@/lib/practice/flight/projection";
 import { visualCues, type Scan, type Targets } from "@/lib/practice/flight/trafficView";
 import { installCabin, type DeckFrame } from "../interior/assembly";
@@ -6,48 +6,54 @@ import { mountSeat, type SeatLayer, type SeatReading } from "../outside/renderer
 import { airframe, contactShadow } from "./airframe";
 import { observeShape } from "./measure";
 import { obstructions } from "./obstructions";
+import { inView } from "./sight";
 
 export type TrafficFrame = DeckFrame & { targets: Targets };
 export type TrafficReading = SeatReading & { cues: readonly string[] | null };
 
-export function trafficLayer(record: (frame: TrafficFrame, scan: Scan | null) => void): SeatLayer<TrafficFrame> {
+export function trafficLayer(record: (frame: TrafficFrame, scan: Scan | null, pixels: readonly Vector2[]) => void): SeatLayer<TrafficFrame> {
   const geometry = airframe();
   const shadow = contactShadow();
-  let planes: Mesh[] | undefined;
+  const planes: Mesh[] = [];
   let field: ReturnType<typeof obstructions> | undefined;
   return {
     update(frame, optics) {
       const { outside } = optics;
-      if (!planes) {
-        // Borrow the field's solid shader. This preserves haze, the sight
-        // limit, weather ceiling and hardware depth without another pass.
-        planes = frame.targets.shapes.map(() => new Mesh(geometry, outside.hangar.material).add(shadow.clone()));
-        outside.scene.add(...planes);
+      // Index the fixed obstacles once. Keep all current aircraft in the
+      // ray test, including a third track joining a running flight.
+      field ??= obstructions(outside.scene.children);
+      const count = frame.targets.shapes.length;
+      while (planes.length < count) {
+        const plane = new Mesh(geometry, outside.hangar.material).add(shadow.clone());
+        planes.push(plane);
+        outside.scene.add(plane);
       }
+      while (planes.length > count) planes.pop()!.removeFromParent();
       if (frame.tick !== frame.targets.tick) {
         for (const plane of planes) plane.visible = false;
-        record(frame, null);
+        record(frame, null, []);
         return;
       }
       frame.targets.shapes.forEach((shape, index) => {
-        const plane = planes![index];
+        const plane = planes[index];
         plane.position.copy(worldPoint(shape.positionM));
         plane.quaternion.copy(attitude({ ...shape, pitchDeg: 0, bankDeg: 0 }));
         plane.visible = true;
         plane.children[0].visible = shape.positionM[2] === 0;
       });
       outside.scene.updateMatrixWorld();
-      field ??= obstructions(outside.scene.children);
-      const solids = field.solids.filter(part => part.visible);
-      const test = (plane: Mesh) => observeShape(frame.pose, frame.weather, plane, { ...optics, solids });
-      const pair = [test(planes[0]), test(planes[1])] as const;
+      const solids = [...field.solids.filter(part => part.visible), ...planes];
+      const pixels: Vector2[] = [];
+      const test = (plane: Mesh) => observeShape(frame.pose, frame.weather, plane, { ...optics, solids },
+        visible => pixels.push(...visible));
+      const pair: Scan["pair"] = [test(planes[0]), test(planes[1]), ...planes.slice(2).map(test)];
       // A subpixel or obstructed fragment must not sneak into just one
       // representation of the exercise.
       planes.forEach((plane, i) => { plane.visible = pair[i].cue !== null; });
-      record(frame, { targets: frame.targets, pair });
+      record(frame, { targets: frame.targets, pair }, pixels);
     },
     dispose() {
-      for (const plane of planes ?? []) plane.removeFromParent();
+      for (const plane of planes) plane.removeFromParent();
       field?.dispose();
       geometry.dispose();
       shadow.geometry.dispose();
@@ -62,7 +68,9 @@ export function mountTraffic(canvas: HTMLCanvasElement, read: (frame: TrafficFra
   let sample: Scan | null = null;
   let drawn: TrafficFrame | undefined, pending: TrafficFrame | undefined;
   let width = 0, height = 0;
-  const layer = trafficLayer((frame, next) => {
+  let points: readonly Vector2[] = [];
+  const layer = trafficLayer((frame, next, pixels) => {
+    points = pixels;
     drawn = frame;
     sample = next;
     width = canvas.clientWidth;
@@ -82,6 +90,12 @@ export function mountTraffic(canvas: HTMLCanvasElement, read: (frame: TrafficFra
     },
     // The host uses the full result only for evidence or detached review.
     evidence,
+    sight(targets: Targets, look: TrafficFrame["look"], focalPx?: number, magnification?: number) {
+      if (!pending || pending.targets !== targets || pending.look !== look || pending.focalPx !== focalPx
+        || pending.magnification !== magnification || !seat.displaying(pending)) return null;
+      const reading = evidence(pending);
+      return reading?.pair.some(item => item.limit === "shape") && inView(canvas, points) ? reading : null;
+    },
     dispose() {
       pending = drawn = undefined;
       sample = null;

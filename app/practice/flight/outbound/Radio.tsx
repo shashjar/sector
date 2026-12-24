@@ -15,8 +15,14 @@ const tower = services.tower.channelKHz;
 const labels = { own: "Us", other: "Other", unsure: "Unsure" } as const;
 const addresses = Object.keys(labels) as Address[];
 
-export function lastCall(seat: OutboundSeat) {
-  return seat.captions.findLast(c => c.channelKHz === tower && c.tick >= seat.beganAt);
+// A station can be the same on both legs. Its earlier words never
+// become the prompt for this arrival or replace the current ATIS copy.
+function since(controls: Controls) {
+  return controls.stage === "inbound" ? controls.seat.arrival.beganAt : controls.seat.beganAt;
+}
+export function lastCall(controls: Controls) {
+  const first = since(controls);
+  return controls.seat.captions.findLast(c => c.channelKHz === tower && c.tick >= first);
 }
 
 export function towerState(seat: OutboundSeat) {
@@ -52,22 +58,27 @@ function Receipt({ controls, line }: { controls: Controls; line: Caption }) {
 export function Radio({ controls, stack }: { controls: Controls; stack: StackConnection }) {
   const { editing, edit, submitting, tick, input, seat } = controls;
   const { ground, captions, interrupted } = seat;
+  const inbound = controls.stage === "inbound";
+  const finished = !!seat.limitation || (inbound && controls.seat.arrival.landed);
   const [editor, select] = useState<"call" | "copy">("call");
   const { transmit, monitoring, label } = towerState(seat);
   const transmitter = transmit ? "COM " + transmit.com + " · TX " + mhz(transmit.channelKHz) : "No power";
-  const calls = captions.filter(c => c.channelKHz === tower && c.tick >= seat.beganAt).reverse();
+  const first = since(controls);
+  const calls = captions.filter(c => c.channelKHz === tower && c.tick >= first).reverse();
+  const outbound = inbound ? captions.filter(c =>
+    c.channelKHz === tower && c.tick >= seat.beganAt && c.tick < first) : [];
   const latest = calls[0];
   const received = latest && {
     label: "Last heard on Tower · " + clock(latest.tick),
     text: [latest.notice, latest.text].filter(Boolean).join(" · "),
   };
   const atis = captions.findLast(c => c.channelKHz === services.atis.channelKHz);
-  const pilot = ground.journal.filter(e => e.source === "pilot" && e.tick >= seat.beganAt);
+  const pilot = ground.journal.filter(e => e.source === "pilot" && e.tick >= first);
   function props(name: typeof editor) {
     return {
       seat: ground, editing: editing && editor === name, edit: () => { select(name); edit(); },
       submitting, send: controls.send, cancel: controls.cancel, resume: controls.resume,
-      disabled: editing && editor !== name || !!seat.limitation,
+      disabled: editing && editor !== name || finished,
     };
   }
   return <section className="@container space-y-3" aria-label="Tower radio">
@@ -77,7 +88,7 @@ export function Radio({ controls, stack }: { controls: Controls; stack: StackCon
         {label}
       </span>
     </div>
-    {!editing && !input && !seat.limitation && <p className="text-sm text-text-dim">Resume to tune, mark a call or move the controls.</p>}
+    {!editing && !input && !finished && <p className="text-sm text-text-dim">Resume to tune, mark a call or move the controls.</p>}
     {!editing && <details className="group rounded-lg border border-border">
       <summary className="min-h-11 cursor-pointer px-2 py-3 text-sm">
         Audio &amp; COM <span className="ml-1 font-mono text-xs text-[#acf2ff]">{transmitter}</span>
@@ -103,8 +114,16 @@ export function Radio({ controls, stack }: { controls: Controls; stack: StackCon
           {calls.slice(1).map(line => <Receipt key={line.tick} controls={controls} line={line} />)}
         </details>}
       </> : <p className="text-sm leading-5 text-text-dim">
-        No Tower calls received yet. Check the frequency, identify yourself, give your hold position and request a west departure.
+        No Tower calls received yet. Check the frequency, identify yourself, {inbound
+          ? "give your position and intentions." : "give your hold position and request a west departure."}
       </p>}
+      {outbound.length > 0 && <details>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm text-text-dim">Before the return ({outbound.length})</summary>
+        {outbound.map(line => <p key={line.tick} className="mb-2 text-sm">
+          <span className="font-mono text-xs text-[#acf2ff]">{clock(line.tick)} </span>
+          {[line.notice, line.text].filter(Boolean).join(" · ")}
+        </p>)}
+      </details>}
       {pilot.length > 0 && <details>
         <summary className="min-h-11 cursor-pointer py-2 text-sm text-text-dim">My submitted calls ({pilot.length})</summary>
         {pilot.slice().reverse().map(e => <p key={e.id} className="mb-2 text-sm whitespace-pre-wrap wrap-anywhere">

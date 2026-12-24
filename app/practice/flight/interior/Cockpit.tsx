@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { detailText, inspection, lowerControls, parts, returning, type Lens, type Target } from "@/lib/practice/flight/interior/inspection";
 import { instrumentLayout, stackLayout, type StackId } from "@/lib/practice/flight/interior/panel";
 import { isStack } from "@/lib/practice/flight/stack";
@@ -11,6 +11,8 @@ import { mountSeat, type SeatReading } from "../outside/renderer";
 import { installCabin, instrumentAt, type DeckFrame } from "./assembly";
 import type { Targets } from "@/lib/practice/flight/trafficView";
 import { mountTraffic } from "../trafficView/layer";
+import { Sight } from "../trafficView/sight";
+import { OutsideFocus, type FocusView } from "./OutsideFocus";
 import { TextPanel } from "./TextPanel";
 import { ReachDock, useSurface, type Place, type Reach } from "../reach/surface";
 import { StackDock, TextStack } from "../stack/StackDock";
@@ -55,6 +57,7 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
   const [adjusting, adjust] = useState(false);
   const [choice, select] = useState<Target["id"]>("attitude");
   const [detail, inspect] = useState<Inspection | null>(null);
+  const [study, focus] = useState<FocusView | null>(null);
   const animation = useRef<{ frame: number; target: Lens } | null>(null);
   const focusAfter = useRef<"view" | "return" | "inspect" | null>(null);
   const instructions = useId(), orientation = useId();
@@ -75,8 +78,15 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
     };
   }, [attempt, withTraffic]);
   const glance = reach?.look ?? 0;
-  const visible = useMemo<Lens>(() => glance
-    ? { look: { ...lens.look, yawDeg: glance * 75, downDeg: 0 } } : lens, [glance, lens]);
+  const activeStudy = alternate ? null : study;
+  const visible = useMemo<Lens & { magnification?: number }>(() => activeStudy ?? (glance
+    ? { look: { ...lens.look, yawDeg: glance * 75, downDeg: 0 } } : lens), [activeStudy, glance, lens]);
+  const sight = useContext(Sight);
+  useImperativeHandle(sight, () => () => {
+    const scene = renderer.current;
+    if (!scene || !("sight" in scene) || !traffic || alternate) return null;
+    return scene.sight(traffic, visible.look, visible.focalPx, visible.magnification);
+  }, [traffic, visible, alternate]);
   const paint = stack?.paint;
   const cancelGrip = stack?.cancel;
   // A zoom, head movement, retry or text view invalidates the frozen cap,
@@ -182,8 +192,19 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
     const part = instrumentAt(renderer.current?.pick(x, y) ?? null);
     if (part) read(part, true);
   }
-  const gaze = useGaze({ look, setLook, recenter, tap }, signal, lens.focalPx);
-  const surface = useSurface(gaze, reach, (x, y) => {
+  function outside(next: FocusView | null) {
+    stopMoving();
+    adjust(false);
+    focus(next);
+    canvas.current?.focus({ preventScroll: true });
+    canvas.current?.scrollIntoView({ block: "nearest" });
+  }
+  const gaze = useGaze(activeStudy ? {
+    look: activeStudy.look,
+    setLook: look => focus({ ...activeStudy, look }),
+    recenter: () => outside(null),
+  } : { look, setLook, recenter, tap }, signal, visible.focalPx, visible.magnification);
+  const surface = useSurface(gaze, activeStudy ? undefined : reach, (x, y) => {
     if (glance || animation.current || !renderer.current) return "waiting";
     return renderer.current.surface(x, y);
   }, signal, unit);
@@ -209,7 +230,11 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
   const reaching = !!(reach && detail && "rows" in detail.part);
   return (
     <section aria-label="Trainer A cockpit" className="bg-bg text-text"
-      onKeyDown={event => { if (detail && event.key === "Escape" && !event.defaultPrevented) restore(); }}>
+      onKeyDown={event => {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        if (activeStudy) outside(null);
+        else if (detail) restore();
+      }}>
       <div hidden={alternate && !withTraffic} aria-hidden={alternate || undefined}
         className={alternate ? "invisible h-0 overflow-hidden" : "focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent"}>
         <canvas key={attempt} ref={canvas} tabIndex={alternate ? -1 : 0} aria-label="Look around the cockpit" aria-describedby={instructions + " " + orientation}
@@ -237,8 +262,9 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
         </div>
       )}
       {!alternate && stack && unit && <StackDock binding={stack} unit={unit} select={inspectControls} tools={tools} />}
-      {!alternate && reach && !unit && <ReachDock reach={reach} inspect={inspectControls} tools={reaching ? tools : null} />}
-      {!unavailable && (!detail || alternate) && (
+      {activeStudy && <OutsideFocus view={activeStudy} change={outside} close={() => outside(null)} />}
+      {!alternate && !activeStudy && reach && !unit && <ReachDock reach={reach} inspect={inspectControls} tools={reaching ? tools : null} />}
+      {!unavailable && !activeStudy && (!detail || alternate) && (
         <div className="flex min-h-16 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-y border-border bg-surface p-1">
           {!alternate && (
             <>
@@ -249,6 +275,8 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
                 ))}
               </div>
               <div className="flex flex-wrap items-center justify-center gap-1">
+                {withTraffic && <button type="button" className={key}
+                  onClick={() => outside({ look, magnification: 1 })}>Look closer</button>}
                 <button className={key} type="button" aria-expanded={adjusting} onClick={() => adjust(!adjusting)}>Seat</button>
                 <select data-inspect aria-label="Instrument" value={choice} onChange={e => select(e.target.value as Target["id"])}
                   className="h-11 max-w-32 min-w-0 rounded-md border border-border-strong bg-bg px-2 text-sm md:max-w-44">
@@ -290,9 +318,10 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
             <summary className="min-h-11 cursor-pointer content-center">View description and controls</summary>
             <p id={orientation} className="pb-2 text-text">{direction(visible.look)} {reading?.text}</p>
             <p id={instructions} className="pb-2">
-              Tap an instrument to inspect it. Drag open space or use the arrow keys to look around. Shift with arrows moves your head.
+              {activeStudy ? "Magnification is a study aid. Escape restores the previous view. " : "Tap an instrument to inspect it. "}
+              Drag open space or use the arrow keys to look around. Shift with arrows moves your head.
               Page Up and Page Down move you forward and back. Home recenters. Escape returns from inspection.
-              {reach && " Touch a control or choose a group below the view. Choose Gestures to see how each control moves."}
+              {reach && !activeStudy && " Touch a control or choose a group below the view. Choose Gestures to see how each control moves."}
             </p>
           </details>
         </>

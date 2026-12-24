@@ -42,7 +42,7 @@ class BrowserSelection(unittest.TestCase):
     def test_optional_consumers_follow_checkout_inventory(self):
         # A helper may land before a feature or survive removal of its spec.
         clock = "tests/flight-fixture/manualFrames.ts"
-        small = SPECS - {"flight-outbound", "flight-controller-voice", "flight-preparation"}
+        small = SPECS - {"flight-outbound", "flight-controller-voice", "flight-preparation", "flight-inbound"}
         self.assertEqual(selection([clock], small), BASELINE | {"flight-room", "flight-ramp"})
         extended = SPECS | {"flight-outbound", "flight-controller-voice", "flight-review"}
         for path, name in {
@@ -59,6 +59,16 @@ class BrowserSelection(unittest.TestCase):
             self.assertTrue({f"flight-{name}" for name in targets.split()} <= extended)
         with self.assertRaisesRegex(ValueError, "flight-room"):
             selection([clock], SPECS - {"flight-room"})
+
+    def test_arrival_decisions_and_sight(self):
+        for path in ("app/practice/flight/FlightRoom.tsx", "lib/practice/flight/inboundPhase/index.ts",
+                     "lib/practice/flight/arrivalRadio.ts", "tests/flight-fixture/localFlight.ts",
+                     "app/practice/flight/outbound/Handling.tsx", "app/practice/flight/interior/OutsideFocus.tsx"):
+            with self.subTest(path=path):
+                self.assertIn("flight-inbound", selection([path], SPECS))
+        for fixture in ("sight", "arrivalSight"):
+            tests = selection([f"tests/flight-fixture/{fixture}.tsx"], SPECS)
+            self.assertIn("flight-visibility", tests)
 
     def test_arrival_preparation(self):
         for path in ("lib/practice/flight/arrivalPrep/station.ts", "app/practice/flight/arrivalPrep/Pad.tsx",
