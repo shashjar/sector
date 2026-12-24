@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -8,7 +9,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from datetime import date
-from queue_report import report
+from urllib.error import HTTPError
+from queue_report import issues, report
 from agent_queue import load_tasks, overlap
 from publish_queue import issue, publish
 from unittest.mock import patch
@@ -42,6 +44,37 @@ class Briefs(unittest.TestCase):
     def test_path_overlap(self):
         self.assertTrue(overlap(["app/practice"], ["app/practice/taxi/file.ts"]))
         self.assertFalse(overlap(["lib/foo"], ["lib/foobar"]))
+
+    @patch("queue_report.urlopen")
+    def test_issue_pages_count_pull_requests_but_do_not_report_them(self, fetch):
+        pages = [[{"pull_request": {}}] * 99 + [{"number": 1}], [{"number": 2}]]
+        responses = [BytesIO(json.dumps(page).encode()) for page in pages]
+        for response in responses:
+            response.status = 200
+        fetch.side_effect = responses
+        self.assertEqual(list(issues()), [{"number": 1}, {"number": 2}])
+        self.assertEqual(fetch.call_count, 2)
+        for page, call in enumerate(fetch.call_args_list, 1):
+            request, = call.args
+            self.assertEqual(request.get_method(), "GET")
+            self.assertEqual(request.full_url,
+                             f"https://api.github.com/repos/shashjar/sector/issues?state=all&per_page=100&page={page}")
+            self.assertEqual(call.kwargs["timeout"], 20)
+
+    @patch("queue_report.urlopen")
+    def test_issue_failure_withholds_response_details(self, fetch):
+        body = BytesIO(b"unrelated response")
+        fetch.side_effect = HTTPError("https://api.github.com", 403, "private", {}, body)
+        with self.assertRaisesRegex(ValueError, r"^GitHub returned HTTP 403\. No queue changes made\.$"):
+            list(issues())
+        self.assertTrue(body.closed)
+        partial = BytesIO(b"[]")
+        partial.status = 206
+        fetch.side_effect = None
+        fetch.return_value = partial
+        with self.assertRaisesRegex(ValueError, "HTTP 206"):
+            list(issues())
+        self.assertTrue(partial.closed)
 
     def test_report_flags_disagreement_without_private_history(self):
         tasks = load_tasks("\n## SEC-001 Example\nP1 | quality | test | S | low | ready | -\n"

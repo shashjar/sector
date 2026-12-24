@@ -1,11 +1,11 @@
 """Read the public issue queue and flag differences without publishing private history."""
 from datetime import datetime, timezone
-from http.client import HTTPSConnection
 import json
 import os
-from pathlib import Path
 import re
 import sys
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 from agent_queue import load_tasks, primary, state_of, transaction
 from publish_queue import REPO, issue
@@ -14,16 +14,17 @@ from publish_queue import REPO, issue
 def issues():
     page = 1
     while True:
-        conn = HTTPSConnection("api.github.com", timeout=20)
+        # Follow the system HTTPS proxy configuration used on managed runners.
+        request = Request(f"https://api.github.com/repos/{REPO}/issues?state=all&per_page=100&page={page}",
+                          headers={"User-Agent": "sector-queue-report"})
         try:
-            conn.request("GET", f"/repos/{REPO}/issues?state=all&per_page=100&page={page}",
-                         headers={"User-Agent": "sector-queue-report"})
-            response = conn.getresponse()
-            if response.status != 200:
-                raise ValueError(f"GitHub returned HTTP {response.status}. No queue changes made.")
-            rows = json.load(response)
-        finally:
-            conn.close()
+            with urlopen(request, timeout=20) as response:
+                if response.status != 200:
+                    raise ValueError(f"GitHub returned HTTP {response.status}. No queue changes made.")
+                rows = json.load(response)
+        except HTTPError as error:
+            error.close()
+            raise ValueError(f"GitHub returned HTTP {error.code}. No queue changes made.") from error
         for row in rows:
             if "pull_request" not in row:
                 yield row

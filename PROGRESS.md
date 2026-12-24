@@ -8,7 +8,7 @@
 
 **Scope** · The owner authorized the Ready work and incremental promotion of SEC-031–077, 079–080, 082–086, 088, 090–091 and 101–109 as prerequisites clear. Open only the next assignments being worked. Keep unfinished simulation inaccessible in default builds. No release, deployment, paid inference or new data acquisition. SEC-101 permits read-only N458SP reference research with no redistribution of member material.
 
-**Tracking** · The starting comparison matched all 110 briefs to GitHub, including 11 completed issues. Use the primary checkout for reservations and [hosted updates](docs/agents/github.md). The direct Python client could not resolve GitHub here. Paginated GitHub CLI data passed the same report. Project 2 still denied access. With board permission, [compare each card](https://github.com/users/shashjar/projects/2/views/1) to its issue, attach missing issues and correct Status, including earlier Inbox imports and closed cards.
+**Tracking** · The starting comparison matched all 110 briefs to GitHub, including 11 completed issues. Use the primary checkout for reservations and [hosted updates](docs/agents/github.md). The report now honors the system HTTPS proxy. Paginated GitHub CLI data passed the same comparison independently. Project 2 still denied access. With board permission, [compare each card](https://github.com/users/shashjar/projects/2/views/1) to its issue, attach missing issues and correct Status, including earlier Inbox imports and closed cards.
 
 **Review records** · Publishing the checked brief before recording the final review previously prevented that local update. Independent checks reproduced the failure and verified that a pending handoff can now record the evidence once. A completed task stays closed.
 
