@@ -44,6 +44,8 @@ SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- --list 'flight-.*\.spec\.ts$'
 
 For execution, start with the same unset flags. Run `npm run agent:verify` on the flight diff for the direct 404 and private mount. Then run `SECTOR_FLIGHT_PREVIEW=1 npm run agent:verify` for a fresh build and matching tests. Only this second build should open `/practice/flight` directly. Neither build should link to it from Practice. The taxi switch stays independent.
 
+At [`c8e3c70`](https://github.com/shashjar/sector/commit/c8e3c70ce92f5bb88843ed346834da48d7f01eaf), listing the regular build found 435 cases. Listing with both previews on found 465. The direct taxi 404 case belongs to the regular build only. The [combined run](../PROGRESS.md#current-work) covered all 466 distinct cases across both lists, including the four separate timing probes. Compare the file, source line and case name to identify overlap. A passed timing probe only confirms measurement.
+
 ### Offline map checks
 
 Use [the offline map fixture](../tests/offlineMap.ts) for local map workflows. Leave `VERCEL_ENV` unset for the local build and server. The production hosting flag adds a request for `/_vercel/insights/script.js` which the offline fixture deliberately blocks. It requires a loopback server. Intercept the expected service requests on `page` before navigation. It blocks service workers, outside sockets and any unhandled traffic. The raster is a synthetic single-color tile. Keep tests of normal motion and chart layers separate from rapid airport data checks.

@@ -82,6 +82,27 @@ The four complete windows met the clock and browser frame targets. The button re
 
 For this software-rendered setup, choose **Text steps** for sustained practice. Before recommending 1× use, repeat on a physical modest phone and laptop with hardware graphics, including the 30-minute continuous run and ten retries. Measure presentation to the pilot independently of button state.
 
+### Repeat after landing practice
+
+At [`c8e3c70`](https://github.com/shashjar/sector/commit/c8e3c70ce92f5bb88843ed346834da48d7f01eaf), the controlled test again matched the events of two 33:39 flights and checked ten retries. After the browser suites finished, I ran the four wall-clock probes twice on the same local preview build with one worker. Chromium used SwiftShader for every window. The phone rows emulate a 390 × 844 viewport with touch. The pilot tried the ramp for 15 s or cruise for 20 s.
+
+Times are milliseconds. The first picture interval begins at entry. The wall clock starts at Resume. On the ramp the last timing column measures a throttle command until the new lever position is shown. In cruise it measures time between pictures. A dash means there was no measurement. A pause ends the window.
+
+| Window | First picture | Wall / committed | Frame p95 | Samples | Lever or picture p95 | Result |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Desktop ramp 1 | 3966 | 15006 / 15000 | 23.1 | 28 | 400.4 | Complete |
+| Desktop cruise 1 | 7480 | 10301 / 10000 | 21.5 | 104 | 146.7 | Paused |
+| Phone ramp 1 | 3181 | 5996 / 5700 | 26.1 | 10 | 584 | Paused · input pending |
+| Phone cruise 1 | 5723 | 20007 / 20000 | 19.8 | 239 | 117 | Complete |
+| Desktop ramp 2 | 3736 | 15003 / 15000 | 23.8 | 28 | 416.6 | Complete |
+| Desktop cruise 2 | 9604 | 20004 / 20000 | 24.1 | 149 | 249.2 | Complete |
+| Phone ramp 2 | 5670 | 6147 / 5700 | 31.9 | 9 | 730.6 | Paused · input pending |
+| Phone cruise 2 | 6930 | 7691 / 7350 | 24.6 | 55 | 200 | Paused |
+
+Four of eight windows completed. All four exceeded the 100 ms picture target. On both completed ramps, the button reacted much sooner than the 3D lever. Button p95 was 109.3 and 67.3 ms. Both desktop cruises also exceeded the 6 s first-picture budget. All eight route loads stayed under 1.7 s and fetched 604,636 encoded script bytes each.
+
+Use **Text steps** for a sustained rehearsal on this host. The clock matched the intended duration in all four complete windows, but that alone cannot establish a useful instrument scan. Test on a physical phone and a laptop with hardware graphics before drawing conclusions about student devices.
+
 ### What changes at the seat
 
 Only the presenter observes draw time. The first level removes the decorative ground grain and sky highlight after a draw over 34 ms. Over 90 ms it also drops multisampling. Image dimensions at the chosen render scale, all field and aircraft geometry, the sign atlas, instruments, atmospheric cutoff and sight tests stay intact. The existing renderer caps scale at 1.5 even on the emulated 2× phone. The shared hangar material also shades other aircraft, so its surface stays unchanged. Entering a paused instrument inspection requests one full-quality draw, even when the radio settings and camera are unchanged. It may wait behind the current draw. Live quality recovers after 45 consecutive draws at most 25 ms each or after idle. Three slow samples extend the idle reset from 0.4 s to 2 s to avoid reallocating between deliberate control changes.
