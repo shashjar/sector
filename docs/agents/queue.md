@@ -545,7 +545,7 @@ Own: lib/practice/flight/departureRadio.ts lib/practice/flight/departureRadio.te
 - [ ] Run focused Vitest. Provide timed normal and interrupted exchanges alongside permission changes. Show that a duplicate takeoff call cannot revive the canceled revision. Flag phrasing for instructor review.
 
 ## SEC-048 Call inbound and return to the ramp
-P2 | feature | radio | L | high | proposed | SEC-036 SEC-043 SEC-045
+P2 | feature | radio | L | high | ready | SEC-036 SEC-043 SEC-045
 
 An arriving student calls Tower, follows traffic and either lands or goes around. Use the sequence and taxi-back cases in `lib/practice/lesson.ts` as references for one fictional field. Consume synthetic position events without simulating flight or judging separation.
 
