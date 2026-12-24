@@ -377,16 +377,16 @@ Own: docs/product/flight/contracts.md
 - [x] Define a minimal parked fixture and crew, radio, view, input, review and phase interfaces, including type-to-pause and resuming from a pending turn. Show that journal replay and rendering cannot themselves issue commands. No framework or production schema changes.
 
 ## SEC-034 Lay out one fictional airport and its practice area
-P1 | planning | taxi | M | high | ready | SEC-032 SEC-033
+P1 | planning | taxi | M | high | done | SEC-032 SEC-033
 
 Draw a dimensioned reference plan for the rehearsal. Retain the West ramp teaching problem from lib/practice/taxi without treating SVG pixels as ground distance. Use original geometry only.
 
 The [schematic](https://github.com/shashjar/sector/blob/master/docs/product/taxi.md#original-fixture) compresses the fork. Mark where the tail clears 18 and where a pilot could first read the Charlie sign.
 
 Own: docs/product/flight/field.md
-- [ ] Give stable IDs, local axes, origin, true and magnetic references, distances, field elevation, thresholds, signs, protected areas, holding boundaries, crossing links, run-up area, exits and a distinct connected route back to parking. Mark the Charlie stop and the pre-crossing hold at 18 independently.
-- [ ] Map the original outbound edges or explain deliberate deviations. Reserve measurable stopping room between clearing 18 and reaching the Charlie fork. Specify sight lines, reporting points, training area bounds, pattern sides, wind cues, terrain and landmark bearings.
-- [ ] Independently trace a footprint across 18, stopping before 27, and a complete exit and return. Check opposite headings, intersection occupancy, chart scale, blind spots and missing paths. Flag review needs.
+- [x] Give stable IDs, local axes, origin, true and magnetic references, distances, field elevation, thresholds, signs, protected areas, holding boundaries, crossing links, run-up area, exits and a distinct connected route back to parking. Mark the Charlie stop and the pre-crossing hold at 18 independently.
+- [x] Map the original outbound edges or explain deliberate deviations. Reserve measurable stopping room between clearing 18 and reaching the Charlie fork. Specify sight lines, reporting points, training area bounds, pattern sides, wind cues, terrain and landmark bearings.
+- [x] Independently trace a footprint across 18, stopping before 27, and a complete exit and return. Check opposite headings, intersection occupancy, chart scale, blind spots and missing paths. Flag review needs.
 
 ## SEC-035 Define the fictional trainer and its useful limits
 P1 | planning | practice | M | high | ready | SEC-032 SEC-033
