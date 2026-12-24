@@ -1,0 +1,36 @@
+# Can I finish a decision with the keyboard open?
+
+[SEC-015](https://github.com/shashjar/sector/issues/15) · 24 December 2026 · Baseline `cecd8af` · Synthetic data
+
+**Reopening a timeline step keeps both exits reachable. The focused answer can all but disappear.** The [practice menu](../../app/practice/page.tsx) still reflows after the [large-text change](https://github.com/shashjar/sector/commit/c3d209c). In the lesson, clipped controls can still hold focus and pass a basic visibility check.
+
+## Where students get stuck
+
+Open the KSQL simulation, choose Circuit 2 and Five-minute drill. Mark Traffic ahead, focus Your response, reduce the height while typing and let the timer expire. Expect a readable answer through comparison and retry, visible exits, distinct cockpit targets and a clear start to debrief.
+
+| Priority | Observed at 200% text | Evidence |
+| --- | --- | --- |
+| 1 · Finish a decision | At 320 × 380 the [header and timer](../../components/practice/DrillBar.tsx) leave 56 px for the lesson. At zero this drops to **8 px**. The 146 px field still holds focus, the original words and even a visible center point. At 320 × 320 the running lesson has zero height. End drill remains available. | `large-expiry.png` |
+| 2 · Read the response | At 768 × 1024 the phase list and spacing reduce the field to 50 px including borders and padding. Letters stack vertically. At 320 × 640 [setup](../../components/practice/Setup.tsx) and the [lesson](../../components/practice/PracticeRoom.tsx) scroll sideways across 439 and 418 px respectively. Compare call clips the beginning of the example. | `tablet2-beforeKey.png`, `large-compare.png` |
+| 3 · Review a moment | At 320 × 640 or 380 the [timeline dialog](../../components/practice/Timeline.tsx) spends 193 px on navigation and 443 px on the privacy notice and save action. Just 64 px remain for the separately scrolling note. | `large-note.png` |
+| 4 · Locate a control | In Cockpit recall → Try example, [Study](../../app/practice/panel/Workspace.tsx) fits all six markers into **62 × 31 px** on the tablet. The adjacent list intercepts taps at the centers of Fit and Zoom in. At phone width, Practice and the arrow-key instructions extend offscreen. | `tablet2-study.png`, `large-find.png` |
+| 5 · Identify the exercise | In [Flight debrief](../../app/practice/debrief/FlightDebrief.tsx), tap Try example after scrolling down. The view keeps the old scroll offset. At normal size the track is already above the viewport. At 200% the heading is 1,250 px above it. | `debrief-phone-entry.png`, `debrief-large-entry.png` |
+
+## The way back
+
+- Simulation stays visible through the drill. Finish it, open Review timeline, select the marked moment and type a Debrief note. At 320 × 380 use ← Timeline and reopen the row. The note survives. Both ← Timeline and Close remain reachable. Escape returns focus to Review timeline. Try from memory → Edit setup → All practice returns to the menu. On the keyboard-only path via Set up another practice, tab past Return to debrief at 320 × 380 and 200%. Only “All” fits onscreen when the 143 px All practice link takes focus. Enter still works (`keys2-returnLink.png`).
+- Repeat with School parking → Taxi → 6. An unfamiliar route, as in [the practice flow](../../tests/practice.spec.ts). The timeline exits still work (`timeline-03-reopen.png`). In the separate Instructor Question, typing at 200% can scroll Close offscreen (`large-draft.png`). Shift+Tab reveals it. Escape returns focus to Question. Reopening restores the saved question without the unsaved edit.
+- At normal size on the same phone, shrinking while typing initially exposes just 36 of 74 px of the response or note. Both can scroll fully into view.
+- Cockpit and Skills & review anchors work. Tap the control in Practice with labels hidden, reveal another, then return via All panels. In the review-only track example, Home then Right selects point 2, Next selects 3 and declining to leave preserves feedback and its context flag.
+
+## How to repeat the audit
+
+Chromium 156.0.8078.79 · Playwright 1.66.1 · Local production build with both previews enabled. Used fresh contexts, touch and keyboard traversal, built-in examples and no live services. Tested 320 × 640 and 768 × 1024 at 16 px and 32 px root text. The standard desktop cases start at 1280 × 720. Reducing height to 380 or 520 px models the keyboard footprint. Browser panning and actual phone keyboards still need device checks. Captures are local only in `.cache/mobile/`.
+
+Ran `npm run test:browser` against the running build with one isolated worker, unchanged specs and timeouts. All 18 requested cases passed across two runs (practice-home 3, practice 7, drill 3, debrief 5), plus panel 3 and timeline 3. The first run passed 22 of 24. The desktop menu test lacked the build’s Taxi flag and the airport-panel test timed out at 30 seconds. Both passed on rerun with `SECTOR_TAXI_PREVIEW=1` and `SECTOR_FLIGHT_PREVIEW=1` matching the build.
+
+## Regressions worth adding
+
+- [Drill](../../tests/drill.spec.ts) and [practice](../../tests/practice.spec.ts). Expire during entry, compare and retry. Assert field visibility through every clipping ancestor, room for a multiword line on tablet and no sideways pan in either lesson pane. Check the full focused return link.
+- [Timeline](../../tests/timeline.spec.ts). Shrink with a note focused. Return, reopen and check focus, text, both exits and access to the save notice.
+- [Panel](../../tests/panel.spec.ts) and [debrief](../../tests/debrief.spec.ts). Verify distinct targets, usable zoom controls and the initial view of the example heading and complete track summary.

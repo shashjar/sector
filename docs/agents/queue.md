@@ -157,16 +157,16 @@ Own: docs/product/landing-cards.md
 - [ ] Check every source and flag missing aircraft or instructor input. Include one example interaction and review checklist.
 
 ## SEC-015 Audit narrow-screen practice
-P2 | quality | practice | M | low | ready | -
+P2 | quality | practice | M | low | done | -
 
 Check the current large-text navigation from `c3d209c`. Follow a learner from practice home through a KSQL drill, a cockpit exercise and debrief. Use synthetic inputs in an isolated browser. Report findings without redesigning screens.
 
 In the [existing practice flow](https://github.com/shashjar/sector/blob/master/tests/practice.spec.ts), check whether reopening a step with the software keyboard visible hides the way back.
 
 Own: docs/experiments/mobile-practice.md
-- [ ] Check 320px and tablet widths, keyboard focus, touch controls, overflow, simulation labeling and return navigation.
-- [ ] Run the practice-home, practice, drill and debrief browser cases. Record browser, viewport, expected and actual behavior.
-- [ ] Rank reproducible issues by user impact with sanitized screenshots or report the clean paths checked. Propose focused regressions.
+- [x] Check 320px and tablet widths, keyboard focus, touch controls, overflow, simulation labeling and return navigation.
+- [x] Run the practice-home, practice, drill and debrief browser cases. Record browser, viewport, expected and actual behavior.
+- [x] Rank reproducible issues by user impact with sanitized screenshots or report the clean paths checked. Propose focused regressions.
 
 ## SEC-016 Investigate exercise registration
 P2 | planning | practice | S | low | ready | -
