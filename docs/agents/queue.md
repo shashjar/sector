@@ -1185,6 +1185,8 @@ P1 | research | practice | M | high | proposed | -
 
 Establish which details can safely inform an original cockpit. Start with the [SCFC fleet page](https://sancarlosflight.com/fleet/n458sp), [aircraft documents](https://sancarlosflight.com/members/docs/n458sp) and [evidence limits](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#aircraft-reference-and-limits). Use public or explicitly authorized references only.
 
+A prior access test opened the photo and 27 PDF links. Reconcile duplicate guides, the audio-panel mismatch, transponder replacement, autopilot variant and instrument serviceability. Verify current editions before drawing conclusions.
+
 Own: docs/product/flight/n458sp-sources.md
 - [ ] Reconcile the photographs, aircraft identity, POH applicability, supplements, installed avionics resources and checklist editions. Record permitted citations, dates, revision, locator, confidence and conflicts by subsystem.
 - [ ] Distinguish visible placement from verified operation. Trace a radio control and a checklist item back to applicable sources. If access or applicability is missing, record the gap and leave the affected check open.
@@ -1224,6 +1226,8 @@ Own: app/practice/flight/reach lib/practice/flight/reach tests/flight-reach.spec
 P2 | feature | radio | L | high | proposed | SEC-059 SEC-104
 
 Make the modeled avionics operable directly on the panel. Supply a self-contained cockpit adapter for the SEC-040 registration point. Follow the [equipment boundary](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#aircraft-reference-and-limits). Derive each supported interaction from the selected trainer specification, with no assumption about N458SP equipment.
+
+Test a visible unit with an unavailable function. Keep physical placement, switch state and usable guidance distinct. A manual covering several models cannot enable every mode.
 
 Own: app/practice/flight/stack lib/practice/flight/stack tests/flight-stack.spec.ts
 - [ ] Operate active and standby COM, transfer, receiver monitoring, microphone selection, volume, NAV tuning and source selection through the visible units. Map supported concentric knobs, push actions and selectors separately. Include transponder code and mode changes. Verify feedback on the correct display.
@@ -1274,6 +1278,8 @@ Own: app/practice/flight/landingLesson lib/practice/flight/landingLesson tests/f
 P3 | feature | practice | L | high | proposed | SEC-101 SEC-105 SEC-109
 
 Build and evaluate a private N458SP configuration against [verified references](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#aircraft-reference-and-limits) using original artwork and approved facts. Missing rights, conflicting sources or a partial equipment match preclude an aircraft-specific fidelity claim.
+
+Include a mismatched audio-panel guide, a superseded transponder record and an obscured second radio in the review. Withhold any unsupported model or mode even if it appears in a generic guide.
 
 Own: lib/practice/flight/aircraftVariants/n458sp tests/flight-configuration.spec.ts docs/product/flight/configuration-review.md
 - [ ] Compare configuration-specific locations, control motions, power paths, indications, avionics modes, checklist applicability and sight pictures with the dated evidence register. Document differences from the generic trainer and suppress unsupported actions.

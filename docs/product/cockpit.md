@@ -26,7 +26,13 @@ Use the San Carlos Flight Center **N458SP Cessna 172S** as the first candidate f
 | [Fleet summary and cockpit view](https://sancarlosflight.com/fleet/n458sp) | Identity, configuration date, visible controls, relative placement and uncertainties introduced by camera position or occlusion |
 | [Aircraft documents and panel reference](https://sancarlosflight.com/members/docs/n458sp) | Applicable pilot’s operating handbook (POH), supplements, equipment changes, avionics guides and current checklist revisions, subject to access and rights |
 
-These links and the aircraft identification were supplied for planning. **Source inspection is pending.** No specific avionics fit, control inventory, checklist text, performance number or current configuration is verified here. Do not substitute another 172S panel or treat Sector’s existing generic avionics drill as evidence of this installation.
+**Access tested, applicability pending.** A separate Cloud run inspected the public panel photo and opened all 27 linked PDFs with authorized access. Two avionics links returned the same guide. Count independent sources by content and edition. A successful web response alone can still contain a membership notice.
+
+For [SEC-101](https://github.com/shashjar/sector/issues/104), treat the reported discrepancies as questions to resolve before modeling the aircraft.
+
+- Compare the photographed KMA 26 faceplate with the linked GMA 340 guide. A guide for another panel cannot establish the switch actions. Leave the obscured second NAV/COM model unknown.
+- Reconcile replacement equipment with older supplement entries. For the autopilot, establish which axes the installation supports before enabling any mode. Separate visibility, installation, power and serviceability when evaluating the ADF.
+- Check handbook, supplement and checklist currency independently. Record unresolved dates and missing views. Recheck the relevant evidence if the configuration changes. A generic trainer exercise cannot establish what is installed.
 
 For each feature, identify whether the photograph establishes appearance, a manual establishes behavior, a supplement establishes applicability or a school checklist establishes a training flow. Reconcile differing dates and configurations. Track confidence and open questions by control. A single photograph does not establish dimensions or hidden equipment. Preserve access restrictions. Use original assets and permitted facts. Keep member material, photographs, private notes and account information out of the public repo and issues. Do not claim a tail-specific match until the configuration, rights and expert review support it.
 

@@ -52,7 +52,7 @@ The field and trainer references can proceed side by side. Use them to verify th
 
 ## Rehearse in a seated cockpit
 
-Read [the cockpit design](cockpit.md). Develop the generic trainer from the inside out. SEC-102 informs control placement, viewing geometry and operation. The research in SEC-101 can proceed independently. Missing references block aircraft-specific claims, while the original trainer can continue. SEC-110 brings the evidence and integrated lesson together.
+Read [the cockpit design](cockpit.md). Develop the generic trainer from the inside out. SEC-102 informs control placement, viewing geometry and operation. SEC-101 can now start with [specific source discrepancies](cockpit.md#aircraft-reference-and-limits). Continue generic trainer work independently of the installation review. SEC-110 brings the evidence and integrated lesson together.
 
 | Brief | Outcome | Issue |
 | --- | --- | --- |
