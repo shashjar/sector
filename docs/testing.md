@@ -14,7 +14,19 @@ Use `npm run agent:verify -- --list` to preview selection. Local default is the 
 
 For [taxi practice](product/taxi.md#run-a-local-review), verify both builds. With `SECTOR_TAXI_PREVIEW=1` set for the build and tests, exercise the Practice link, trace, comparison, retry and exit. Rebuild and test with the variable unset to verify the missing link and direct 404.
 
-For the [flight room and adapter fixtures](../tests/flight-fixture/README.md), build and run with `SECTOR_FLIGHT_PREVIEW=1`. Open `/practice/flight` directly. No Practice link is expected. Run `npm run test:browser -- tests/flight-room.spec.ts tests/flight-radio.spec.ts --workers=1` and the affected adapter specs. Rebuild with the switch unset and repeat to verify direct 404 and the private component mount. Flight and taxi gates are independent. Never assume a successful default build exercised the rehearsal.
+### Flight preview
+
+The [selector](../scripts/verify.py) chooses files independently of preview flags. Flight changes include the room guard and the matching adapter where available. Shared changes use representative checks. Keep lazy imports such as Radio → GroundLesson and Seat → ReachDeck in `FLIGHT_EDGES`. Use `--full` for all [private mounts](../tests/flight-fixture/README.md) after broad fixture changes.
+
+Compare registration without starting a browser. Playwright can list skipped cases and omit entire gated suites.
+
+```sh
+unset SECTOR_FLIGHT_PREVIEW SECTOR_TAXI_PREVIEW SECTOR_URL
+npm run test:browser -- --list 'flight-.*\.spec\.ts$'
+SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- --list 'flight-.*\.spec\.ts$'
+```
+
+For execution, start with the same unset flags. Run `npm run agent:verify` on the flight diff for the direct 404 and private mount. Then run `SECTOR_FLIGHT_PREVIEW=1 npm run agent:verify` for a fresh build and matching tests. Only this second build should open `/practice/flight` directly. Neither build should link to it from Practice. The taxi switch stays independent.
 
 ## Pick checks by risk
 

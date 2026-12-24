@@ -8,6 +8,24 @@ import subprocess
 BASELINE = {"practice", "replay", "student", "transcript"}
 # Names are Playwright spec stems. Keep related tests alongside the baseline.
 GROUPS = {
+    r"^app/page\.": "first-listen map-view practice-home",
+    r"^app/api/(readbody|modelerror|upstream)\.": "manual-transcript transcript-status",
+    r"^(components/scope/(trailslayer|trails)|lib/aviation)\.": "traffic-display traffic-status follow",
+    r"^(components/scope/userunways|lib/runwayindex)\.": "airport runway-map map-guides",
+    r"^components/shell/(centerlineform|distancerings)\.": "map-guides",
+    r"^components/shell/levelmeter\.": "audio-controls speech-activity",
+    r"^lib/phonetics\.": "context readbacks transcript-search",
+    r"^lib/briefinglinks\.": "briefing weather procedures",
+    r"^lib/reportage\.": "weather compact",
+    r"^components/shell/(sessionbookmarks|bookmarks|transcriptpanel|transmissioncard)\.": "bookmarks",
+    r"^components/shell/(savedairports|airportpicker|airportsearch)\.": "saved-airports",
+    r"^components/shell/uselisteningshortcuts\.": "shortcuts",
+    r"^components/shell/practicelink\.": "practice-home",
+    r"^components/cockpit\.": "saved-airports shortcuts",
+    r"^(components/scope/(scope|measurement)|lib/measure)\.": "measure",
+    r"^components/scope/useweather\.": "airport map map-link map-recovery",
+    r"^(app/(layout|pageanalytics|practice/page)|lib/pageview)\.": "practice-home taxi flight-room flight-radio",
+    r"^app/globals\.css$": "traffic-zoom flight-room",
     r"practicevoice|radioheader": "atis traffic-recall traffic-zoom readback-drill",
     r"practice/traffic[./]": "traffic-recall traffic-zoom",
     r"practice/readback[./]": "readback-drill",
@@ -27,6 +45,46 @@ GROUPS = {
     r"globals.css|layout.tsx|cockpit.tsx|settings|preferences": "compact settings practice-home first-listen",
 }
 
+# The host guard and its private example run even when the preview is closed.
+# Exact feature names handle leaf changes. Keep shared, lazy and renamed edges
+# explicit here instead of matching unrelated words like "radio" and "traffic".
+ROUTES = "radio parked seat ramp outbound"
+FLIGHT_EDGES = {
+    "page preview flightroom session": ROUTES + " held",
+    "isolation": ROUTES + " held controller-voice",
+    "radio review": ROUTES,
+    "mount": "input held outside",
+    "manualframes": "ramp outbound",
+    "controlinput input": "input held cockpit seat ramp",
+    "airtime calls clearances ground groundlesson parkedlesson readback": "ground radio parked seat ramp",
+    "com": "radio parked seat ramp",
+    "firstcontact": "radio",
+    "rampphase rampradio": "ramp",
+    "outboundphase": "outbound",
+    "departureradio": "takeoff outbound",
+    "arrivalradio": "pattern parking",
+    "reach": "seat ramp",
+    "seat": "reach stack",
+    "ground-route": "route ramp",
+    "projection outside interior": "outside interior visibility seat ramp",
+    "trafficview neighbors": "visibility",
+    "indications": "instruments stack",
+    "surface": "route takeoff parking",
+    "systems": "cockpit runup instruments",
+    "dynamics": "takeoff pattern airwork",
+    "weather": "outside instruments pilotage",
+    "fixtures scenario": "ground outside pilotage",
+    "controllerspeech usecontrollervoice": "controller-voice",
+}
+
+
+def flight_specs(section, available):
+    names = {section}
+    for features, edges in FLIGHT_EDGES.items():
+        if section in features.split():
+            names.update(edges.split())
+    return {"flight-room"} | {f"flight-{name}" for name in names if f"flight-{name}" in available}
+
 
 def selection(files, available):
     selected = set(BASELINE)
@@ -37,6 +95,15 @@ def selection(files, available):
             name = Path(file).name.removesuffix(".spec.ts")
             if name in available:
                 selected.add(name)
+            if name.startswith("flight-"):
+                selected.add("flight-room")
+                continue
+        flight = re.match(r"^(?:(?:app|lib)/practice/flight|tests/flight-fixture)/([^/.]+)", file)
+        if flight:
+            selected.update(flight_specs(flight[1].lower(), available))
+            continue
+        if file == "tests/practiceVoice.ts" and "flight-controller-voice" in available:
+            selected.add("flight-controller-voice")
         for pattern, group in GROUPS.items():
             if re.search(pattern, file, re.I):
                 selected.update(group.split())
