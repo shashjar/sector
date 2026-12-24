@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { detailText, inspection, lowerControls, parts, returning, type Lens, type Target } from "@/lib/practice/flight/interior/inspection";
-import { instrumentLayout, stackLayout } from "@/lib/practice/flight/interior/panel";
+import { instrumentLayout, stackLayout, type StackId } from "@/lib/practice/flight/interior/panel";
+import { isStack } from "@/lib/practice/flight/stack";
 import type { SeatSnapshot } from "@/lib/practice/flight/interior/seat";
 import { scan, viewport, type Look } from "@/lib/practice/flight/projection";
 import { direction, EyePosition, useGaze } from "../outside/controls";
@@ -10,6 +11,7 @@ import { mountSeat, type SeatReading } from "../outside/renderer";
 import { installCabin, instrumentAt, type DeckFrame } from "./assembly";
 import { TextPanel } from "./TextPanel";
 import { ReachDock, useSurface, type Place, type Reach } from "../reach/surface";
+import { StackDock, TextStack } from "../stack/StackDock";
 
 type Inspection = { part: Target; previous: Lens; fromCanvas: boolean };
 const targets = [...parts, ...lowerControls];
@@ -23,12 +25,14 @@ const primary = key + " border-border-strong bg-surface-2 text-accent-bright";
 
 // A seat without a control adapter stays read-only. The same camera handles
 // viewing, inspection and reaching, including after a seat adjustment.
-export default function Cockpit({ seat, signal, reach }: { seat: SeatSnapshot; signal?: AbortSignal; reach?: Reach }) {
+export default function Cockpit({ seat, signal, reach, initialLook = scan }: {
+  seat: SeatSnapshot; signal?: AbortSignal; reach?: Reach; initialLook?: Look;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<ReturnType<typeof mountSeat<DeckFrame>> | null>(null);
   const inspectButton = useRef<HTMLButtonElement>(null), returnButton = useRef<HTMLButtonElement>(null);
   const sliders = useRef<HTMLDivElement>(null);
-  const [lens, setLens] = useState<Lens>({ look: scan });
+  const [lens, setLens] = useState<Lens>({ look: initialLook });
   const [reading, setReading] = useState<SeatReading | null>(null);
   const [attempt, retry] = useState(0);
   const [text, setText] = useState(false);
@@ -40,6 +44,8 @@ export default function Cockpit({ seat, signal, reach }: { seat: SeatSnapshot; s
   const instructions = useId(), orientation = useId();
   const unavailable = reading?.visible === false;
   const alternate = text || unavailable;
+  const stack = reach?.stack;
+  const unit = stack && detail && isStack(detail.part.id) ? detail.part.id : undefined;
 
   useEffect(() => {
     const scene = mountSeat<DeckFrame>(canvas.current!, next => {
@@ -54,9 +60,25 @@ export default function Cockpit({ seat, signal, reach }: { seat: SeatSnapshot; s
   const glance = reach?.look ?? 0;
   const visible = useMemo<Lens>(() => glance
     ? { look: { ...lens.look, yawDeg: glance * 75, downDeg: 0 } } : lens, [glance, lens]);
+  const paint = stack?.paint;
+  const cancelGrip = stack?.cancel;
+  // A zoom, head movement, retry or text view invalidates the frozen cap,
+  // even if the same unit stays selected. Normal sample updates do not.
+  useLayoutEffect(() => cancelGrip, [cancelGrip, visible, alternate, attempt, unit]);
+  // The radio dock takes a different height from the flight controls.
+  // Measure the actual canvas on entry, before the pilot can reach a cap.
+  useLayoutEffect(() => {
+    const node = canvas.current;
+    if (!unit || !detail || !node?.clientWidth || !node.clientHeight) return;
+    const size = viewport(node.clientWidth, node.clientHeight);
+    setLens(current => {
+      const next = inspection(detail.part, current.look.eyeM, size);
+      return current.focalPx === next.focalPx ? current : next;
+    });
+  }, [detail, unit]);
   useEffect(() => {
-    renderer.current?.show({ ...seat, ...visible });
-  }, [seat, visible, attempt]);
+    renderer.current?.show({ ...seat, ...visible, stack: paint });
+  }, [seat, visible, attempt, paint]);
 
   function stopMoving() {
     if (animation.current) cancelAnimationFrame(animation.current.frame);
@@ -106,7 +128,7 @@ export default function Cockpit({ seat, signal, reach }: { seat: SeatSnapshot; s
     select(part.id);
     inspect({ part, previous, fromCanvas });
     const surface = canvas.current;
-    const fit = "center" in part && surface?.clientWidth && surface.clientHeight
+    const fit = ("center" in part || (stack && isStack(part.id))) && surface?.clientWidth && surface.clientHeight
       ? viewport(surface.clientWidth, surface.clientHeight) : undefined;
     setLens(inspection(part, previous.look.eyeM, fit));
   }
@@ -147,9 +169,9 @@ export default function Cockpit({ seat, signal, reach }: { seat: SeatSnapshot; s
   const surface = useSurface(gaze, reach, (x, y) => {
     if (glance || animation.current || !renderer.current) return "waiting";
     return renderer.current.surface(x, y);
-  }, signal);
-  function inspectControls(id: Place) {
-    const part = lowerControls.find(group => group.id === id)!;
+  }, signal, unit);
+  function inspectControls(id: Place | StackId) {
+    const part = lowerControls.find(group => group.id === id) ?? stackLayout.find(item => item.id === id)!;
     const canvasNode = canvas.current;
     const size = canvasNode?.clientWidth && canvasNode.clientHeight
       ? viewport(canvasNode.clientWidth, canvasNode.clientHeight) : undefined;
@@ -164,6 +186,7 @@ export default function Cockpit({ seat, signal, reach }: { seat: SeatSnapshot; s
       <button type="button" ref={returnButton} className={primary} onClick={restore}>← Return</button>
       <button type="button" className={key} onClick={fit}>Fit</button>
       <button type="button" className={key} onClick={() => setLens(inspection(detail.part, look.eyeM))}>Detail</button>
+      {unit && <button type="button" className={key} onClick={() => setText(true)}>Text view</button>}
     </div>
   );
   const reaching = !!(reach && detail && "rows" in detail.part);
@@ -172,7 +195,7 @@ export default function Cockpit({ seat, signal, reach }: { seat: SeatSnapshot; s
       onKeyDown={event => { if (detail && event.key === "Escape" && !event.defaultPrevented) restore(); }}>
       <div hidden={alternate} className="focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent">
         <canvas key={attempt} ref={canvas} tabIndex={0} aria-label="Look around the cockpit" aria-describedby={instructions + " " + orientation}
-          className={"block w-full min-w-0 touch-none outline-none " + (reach
+          className={"block w-full min-w-0 touch-none outline-none " + (unit ? "h-[clamp(136px,45dvh,75vw)]" : reach
             ? "h-[clamp(136px,calc(100dvh-16rem),145vw)] max-sm:h-[clamp(136px,calc(100dvh-18rem),145vw)]"
             : "h-[clamp(180px,calc(100dvh-7rem),68vw)] max-md:h-[clamp(180px,calc(100dvh-12rem),150vw)]")}
           {...surface} />
@@ -187,7 +210,7 @@ export default function Cockpit({ seat, signal, reach }: { seat: SeatSnapshot; s
           }}>Retry 3D</button>
         </div>
       )}
-      {!alternate && detail && !reaching && (
+      {!alternate && detail && !reaching && !unit && (
         <div className="flex min-h-16 flex-wrap items-center justify-center gap-2 border-y border-border bg-surface p-2">
           {tools}
           <p className="min-w-0 max-w-xl wrap-anywhere px-2 text-sm tabular-nums" aria-live="polite">
@@ -195,8 +218,9 @@ export default function Cockpit({ seat, signal, reach }: { seat: SeatSnapshot; s
           </p>
         </div>
       )}
-      {!alternate && reach && <ReachDock reach={reach} inspect={inspectControls} tools={reaching ? tools : null} />}
-      {!unavailable && !detail && (
+      {!alternate && stack && unit && <StackDock binding={stack} unit={unit} select={inspectControls} tools={tools} />}
+      {!alternate && reach && !unit && <ReachDock reach={reach} inspect={inspectControls} tools={reaching ? tools : null} />}
+      {!unavailable && (!detail || alternate) && (
         <div className="flex min-h-16 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-y border-border bg-surface p-1">
           {!alternate && (
             <>
@@ -224,7 +248,10 @@ export default function Cockpit({ seat, signal, reach }: { seat: SeatSnapshot; s
           <button type="button" className={key} onClick={() => setText(!text)}>{text ? "Seated view" : "Text view"}</button>
         </div>
       )}
-      {alternate ? <>{reach?.fallback}<TextPanel seat={seat} /></> : (
+      {alternate ? <>
+        {stack && <TextStack binding={stack} initial={unit} />}
+        {reach?.fallback}<TextPanel seat={seat} />
+      </> : (
         <>
           {adjusting && !detail && (
             <div ref={sliders} className="bg-surface text-center">

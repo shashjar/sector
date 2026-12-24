@@ -1,13 +1,14 @@
 import { AmbientLight, DirectionalLight, type Object3D, type Scene } from "three";
 import { parts } from "@/lib/practice/flight/interior/inspection";
 import type { SeatSnapshot } from "@/lib/practice/flight/interior/seat";
+import type { StackPaint } from "@/lib/practice/flight/stack";
 import type { SeatFrame } from "../outside/renderer";
-import { sameControls, samePicture } from "./appearance";
+import { sameHardware, samePicture } from "./appearance";
 import { createEnclosure } from "./enclosure";
 import { createHardware } from "./hardware";
 import { createInstruments } from "./instruments";
 
-export type DeckFrame = SeatSnapshot & SeatFrame;
+export type DeckFrame = SeatSnapshot & SeatFrame & { stack?: StackPaint };
 
 export function installCabin(scene: Scene) {
   const interior = createEnclosure();
@@ -21,14 +22,16 @@ export function installCabin(scene: Scene) {
   scene.add(interior.group, controls.group, ambient, light);
   return {
     sameHardware(next: DeckFrame) {
-      return !!previous && sameControls(previous.controls, next.controls);
+      return !!previous && sameHardware(previous, next);
     },
     samePicture(next: DeckFrame) {
       return !!previous && samePicture(previous, next);
     },
     update(seat: DeckFrame) {
       if (previous?.controls !== seat.controls) controls.update(seat.controls);
-      if (previous?.indications !== seat.indications) instruments.update(seat.indications);
+      if (previous?.indications !== seat.indications || previous?.stack !== seat.stack) {
+        instruments.update(seat.indications, seat.stack);
+      }
       previous = seat;
     },
     dispose() {

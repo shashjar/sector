@@ -2,7 +2,10 @@ import { expect, it } from "vitest";
 import { scan } from "@/lib/practice/flight/projection";
 import type { PanelReading } from "@/lib/practice/flight/interior/panel";
 import { sample } from "@/tests/flight-fixture/interior/bench";
-import { samePicture } from "./appearance";
+import { samePicture, sameHardware } from "./appearance";
+import { stackPositions, startStack } from "@/lib/practice/flight/indications/stack";
+import { stackControls, type DialId, type KeyId } from "@/lib/practice/flight/indications";
+import type { StackPaint } from "@/lib/practice/flight/stack";
 
 const ramp = { ...sample("Ready"), look: scan };
 const { controls, indications, pose } = ramp;
@@ -38,4 +41,28 @@ it("accumulates fuel burn against the image on screen and always refreshes whole
   expect(samePicture(change({ oilPsi: 0 }), change({ oilPsi: 0.001 }))).toBe(false);
   expect(samePicture(change({ rpm: 0.07 }), change({ rpm: 0 }))).toBe(false);
   expect(samePicture(ramp, change({ rpm: indications.rpm + 0.3 }))).toBe(false);
+});
+
+it("refreshes every movable part of the optional stack and withholds stale picks", () => {
+  const positions = stackPositions(startStack(indications.com));
+  const stack: StackPaint = { positions, pressed: null, selector: null, avionics: "ready" };
+  const loaded = { ...ramp, stack };
+  expect(samePicture(ramp, loaded)).toBe(false);
+  expect(sameHardware(loaded, ramp)).toBe(false);
+  expect(samePicture(loaded, { ...loaded, stack: { ...stack, positions: { ...positions } } })).toBe(true);
+  for (const id of Object.keys(stackControls) as (KeyId | DialId)[]) {
+    const control = stackControls[id];
+    const next = control.kind === "key" ? { ...stack, pressed: id as KeyId }
+      : { ...stack, positions: { ...positions, [id]: positions[id as DialId] + control.stepDeg } };
+    expect(samePicture(loaded, { ...loaded, stack: next }), id).toBe(false);
+    expect(sameHardware(loaded, { ...loaded, stack: next }), id).toBe(false);
+  }
+  const selector = { fix: "DAM", before: 0, leg: null, loadIssue: null, supported: false };
+  const active = { ...loaded, stack: { ...stack, selector } };
+  expect(samePicture(active, { ...active, stack: { ...stack, selector: { ...selector } } })).toBe(true);
+  for (const change of [{ fix: "QUARRY" }, { before: 1 }, { before: null, leg: 0 }]) {
+    const move = { ...active, stack: { ...stack, selector: { ...selector, ...change } } };
+    expect(samePicture(active, move)).toBe(false);
+    expect(sameHardware(active, move)).toBe(true);
+  }
 });

@@ -1223,16 +1223,16 @@ Own: app/practice/flight/reach lib/practice/flight/reach tests/flight-reach.spec
 - [x] Rehearse a flow by pointer, keyboard and touch with hints off. Compare command traces with accessible equivalents, verify handover and demonstrate feedback for unavailable controls. Record limits of physical rehearsal.
 
 ## SEC-105 Use the radio and navigation stack in place
-P2 | feature | radio | L | high | ready | SEC-059 SEC-104
+P2 | feature | radio | L | high | done | SEC-059 SEC-104
 
 Make the modeled avionics operable directly on the panel. Supply a self-contained cockpit adapter for the SEC-040 registration point. Follow the [equipment boundary](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#aircraft-reference-and-limits). Derive each supported interaction from the selected trainer specification, with no assumption about N458SP equipment.
 
 Test a visible unit with an unavailable function. Keep physical placement, switch state and usable guidance distinct. A manual covering several models cannot enable every mode.
 
 Own: app/practice/flight/stack lib/practice/flight/stack tests/flight-stack.spec.ts
-- [ ] Operate active and standby COM, transfer, receiver monitoring, microphone selection, volume, NAV tuning and source selection through the visible units. Map supported concentric knobs, push actions and selectors separately. Include transponder code and mode changes. Verify feedback on the correct display.
-- [ ] Distinguish tuning from transmitting, loading from activating, and selected guidance from usable guidance. Exercise invalid entry, partial input, wrong receiver, loss of power and recovery. No real station or navigation service.
-- [ ] Capture a destination weather setup while preserving the intended working frequency. Compare the panel, audio routing, indications and event history after zoom and recenter. Check neighboring knobs and keyboard and touch equivalents.
+- [x] Operate active and standby COM, transfer, receiver monitoring, microphone selection, volume, NAV tuning and source selection through the visible units. Map supported concentric knobs, push actions and selectors separately. Include transponder code and mode changes. Verify feedback on the correct display.
+- [x] Distinguish tuning from transmitting, loading from activating, and selected guidance from usable guidance. Exercise invalid entry, partial input, wrong receiver, loss of power and recovery. No real station or navigation service.
+- [x] Capture a destination weather setup while preserving the intended working frequency. Compare the panel, audio routing, indications and event history after zoom and recenter. Check neighboring knobs and keyboard and touch equivalents.
 
 ## SEC-106 Brief what to prepare before each busy phase
 P1 | planning | plan | M | medium | done | SEC-031 SEC-033

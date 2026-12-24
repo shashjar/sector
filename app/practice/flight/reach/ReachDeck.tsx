@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import type { Actuation } from "@/lib/practice/flight/input";
 import type { SeatSnapshot } from "@/lib/practice/flight/interior/seat";
+import type { Look } from "@/lib/practice/flight/projection";
 import { grip, titles } from "@/lib/practice/flight/reach";
 import type { Hardware } from "@/lib/practice/flight/reach/contact";
 import { useControlInput } from "../ControlInput";
@@ -9,10 +10,17 @@ import { hold, key, keys, latch, Pedals, Throttle, Trim, Yoke, type Binding } fr
 import type { CockpitCommand, CockpitSeat } from "../cockpit/model";
 import Cockpit from "../interior/Cockpit";
 import type { Place, Reach } from "./surface";
+import { useStack, type StackConnection } from "../stack/useStack";
 
 type Pilot = Readonly<{ signal: AbortSignal; enqueue: (command: CockpitCommand) => boolean; pause: () => void }>;
 type Selection = Exclude<Hardware, "fixed">;
-type Props = { seat: SeatSnapshot; settings: Omit<CockpitSeat, "controls">; input: Pilot | null };
+type Props = {
+  seat: SeatSnapshot;
+  settings: Omit<CockpitSeat, "controls">;
+  input: Pilot | null;
+  stack?: StackConnection;
+  initialLook?: Look;
+};
 const groups: ReadonlyArray<{ id: Place; label: string; controls: readonly Selection[] }> = [
   { id: "wheel", label: "Yoke", controls: ["yoke", "transmit"] },
   { id: "pedals", label: "Pedals", controls: ["leftPedal", "rightPedal"] },
@@ -30,7 +38,7 @@ const gestures: Record<Place, string> = {
 const row = "flex flex-wrap items-center justify-center gap-1";
 const tab = "min-h-[44px] min-w-[44px] rounded-md border border-transparent px-1 text-sm text-text-dim hover:bg-surface-2 aria-pressed:border-border-strong aria-pressed:bg-surface-2 aria-pressed:text-text sm:px-3";
 
-function read(id: Selection, { controls: c, indications: p }: SeatSnapshot) {
+function read(id: Selection, { controls: c, indications: p }: SeatSnapshot, transmitHint = "No radio link") {
   const on = (v: boolean) => v ? "on" : "off";
   const bus = p.volts === null ? "Bus dark" : "Bus " + p.volts + " V";
   const degrees = (n: number) => Math.round(n) + "°";
@@ -45,7 +53,7 @@ function read(id: Selection, { controls: c, indications: p }: SeatSnapshot) {
     case "flapsDeg": return "Selected " + degrees(c.flapsDeg) + " · " +
       (p.flapsDeg === null ? "Indication unavailable" : "Indicated " + degrees(p.flapsDeg));
     case "fuelValve": return "Fuel valve " + (c.fuelValve ? "open" : "closed");
-    case "transmit": return (c.ptt ? "Pressed" : "Released") + " · No radio link";
+    case "transmit": return (c.ptt ? "Pressed" : "Released") + " · " + transmitHint;
     case "trim": return !c.trim ? "Trim centered" : "Trim " + (c.trim > 0 ? "nose up " : "nose down ") + degrees(Math.abs(c.trim) * 360);
     case "leftPedal": case "rightPedal": return (c.rudder ? (c.rudder < 0 ? "Left" : "Right") : "Centered") +
       " · Brake " + degrees(15 * c.brake);
@@ -93,8 +101,9 @@ function Equivalent({ id, binding, seat: { controls: c }, assisted }: Equivalent
 
 /** The private flight room owns time and settings. This adapter owns only the
  * selected hardware, gesture help and one shared input binding for both views. */
-export function ReachDeck({ seat, settings, input }: Props) {
+export function ReachDeck({ seat, settings, input, stack, initialLook }: Props) {
   const reading = useId();
+  const radios = useStack(stack, seat.indications, input);
   const [selected, select] = useState<Selection | null>(null);
   const [message, setMessage] = useState<{ signal?: AbortSignal; text: string } | null>(null);
   const explain = (text: string) => setMessage(text ? { signal: input?.signal, text } : null);
@@ -121,6 +130,7 @@ export function ReachDeck({ seat, settings, input }: Props) {
   }
   const reach: Reach = {
     look: settings.look,
+    stack: radios,
     close() { select(null); explain(""); },
     start(event, hit, again) {
       if (hit === "waiting") return explain("View changing. Try again when steady.");
@@ -144,7 +154,9 @@ export function ReachDeck({ seat, settings, input }: Props) {
         {selected && group && (
           <div className="mx-auto max-w-4xl space-y-1 border-b border-border pb-1">
             <div className={row}>
-              <p id={reading} className="px-2 font-mono text-text tabular-nums" data-setting>{read(selected, seat)}</p>
+              <p id={reading} className="px-2 font-mono text-text tabular-nums" data-setting>
+                {read(selected, seat, stack && (stack.transmitHint ?? "Use Your call for text"))}
+              </p>
               {tools}
               <button className={tab} aria-pressed={help} onClick={() => hints(!help)}>Gestures</button>
             </div>
@@ -170,6 +182,7 @@ export function ReachDeck({ seat, settings, input }: Props) {
             <button key={g.id} className={tab} aria-pressed={group === g}
               onClick={() => { choose(g.controls[0]); inspect(g.id); }}>{g.label}</button>
           ))}
+          {radios && <button className={tab} onClick={() => { select(null); explain(""); inspect("com1"); }}>Radios</button>}
           {assisted && <span className="px-2 text-accent-bright">Yoke assisted</span>}
           {(assisted || group?.id === "wheel") && transfer}
         </div>
@@ -189,5 +202,5 @@ export function ReachDeck({ seat, settings, input }: Props) {
       </div>
     ),
   };
-  return <Cockpit seat={seat} signal={input?.signal} reach={reach} />;
+  return <Cockpit seat={seat} signal={input?.signal} reach={reach} initialLook={initialLook} />;
 }

@@ -44,6 +44,10 @@ The 320 px test shortens the viewport with a draft open to approximate a touch k
 
 Choose **Left seat** to work the busy channel beside the [physical controls](../../app/practice/flight/seat/Lesson.tsx). The trainer is on a fixed stand. You can release the parking handle or change engine settings without moving. Try **Text view** to read the same systems without WebGL. On a phone, switch between **Cockpit** and **Radio**. The other view keeps its state.
 
+For a panel-only radio setup, resume and choose **Radios** and **COM 2**. The active display reads 119.850 and standby reads 124.600. Try entering 124.625 in standby, then turn the inner kHz knob down once. Transfer and choose **Audio** → **Monitor COM 2**. Read back the displayed routing. The microphone should remain on COM 1, 121.700, with both receivers selected. Wait for a complete Alfa report. Check that **Tune radios** shows the same settings and try **Your call**.
+
+The [separate destination bench](../../lib/practice/flight/stack/README.md) uses another starting frequency. It tests the navigation source, code entry and what remains after a power interruption. Use `tests/flight-stack.spec.ts` to exercise physical targets and `tests/flight-seat.spec.ts` to follow a caption all the way to the Ground exchange. The synthetic test pages copy the Practice viewport so emulated phones lay out at device width.
+
 1. Resume, choose **Switches**, then turn **Avionics** off. Try sending the taxi request. The draft stays with the pilot. No call reaches Ground.
 2. Restore avionics. Give the receiver a simulated second to start. Tune and monitor the report as below. Only the complete report can support your copy.
 3. Reopen the call. Review the channel and latest words. **Keep wording** confirms an old draft without changing its text or starting the clock. **Send and resume** is a separate action. A cut during a transmission interrupts it even if power returns before its final word.

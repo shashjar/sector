@@ -132,6 +132,49 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
     await clean();
   });
 
+  test("the panel alone can set up a second receiver and return to Ground", async ({ page, baseURL }) => {
+    const { press, advance, timer, draft, log, clean } = await enter(page, baseURL!);
+    await press("Resume");
+    await press("Radios");
+    await press("COM 2");
+    await advance(450);
+    const stack = page.getByRole("region", { name: "Radio stack" });
+    await expect(stack.getByLabel("COM 2 active MHz")).toHaveText("119.850");
+    await press("Edit COM 2 standby MHz, 124.600");
+    const dialog = page.getByRole("dialog", { name: "Standby entry" });
+    const frequency = dialog.getByRole("textbox", { name: "COM 2 standby MHz" });
+    const before = await timer.innerText();
+    await frequency.fill("124.625");
+    await advance(1800);
+    await expect(timer).toHaveText(before);
+    await expect(draft).toHaveCount(0);
+    await press("Set and resume");
+    await advance(150);
+    await press("Decrease COM 2 inner kHz");
+    await advance(150);
+    await press("Transfer COM 2");
+    await advance(150);
+    await expect(stack.getByLabel("COM 2 active MHz")).toHaveText("124.600");
+    await press("Audio");
+    await advance(400);
+    await press("Monitor COM 2");
+    await advance(200);
+    await expect(stack).toContainText("TX selected 1 · 121.700 · RX 1 + 2");
+    await advance(22_000);
+    await expect(page.getByRole("log", { name: "ATIS caption" })).toContainText("information Alfa");
+    await press("Your call");
+    await expect(dialog).toHaveCount(0);
+    await draft.fill(request);
+    await press("Send and resume");
+    await advance(22_000);
+    await expect(log).toContainText("Cross Runway 18");
+    await press("Tune radios");
+    const panel = page.getByRole("region", { name: "Simulated COM radios" });
+    await expect(panel.getByLabel("COM 2 active MHz")).toHaveText("124.600");
+    await expect(panel.getByRole("checkbox", { name: "MON 2" })).toBeChecked();
+    await clean();
+  });
+
   test.describe("phone", () => {
     test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
     test("the dial, note, clock and switch survive changing views without leaking input", async ({ page, baseURL }) => {

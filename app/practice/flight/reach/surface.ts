@@ -1,28 +1,33 @@
 import { useEffect, useRef, type PointerEvent, type KeyboardEvent, type ReactNode } from "react";
 import { contact, type Contact } from "@/lib/practice/flight/reach/contact";
 import type { lowerControls } from "@/lib/practice/flight/interior/inspection";
+import type { StackId } from "@/lib/practice/flight/interior/panel";
+import { stackContact } from "@/lib/practice/flight/stack/contact";
+import type { StackBinding } from "../stack/useStack";
 import type { useGaze } from "../outside/controls";
 import type { mountSeat } from "../outside/renderer";
 
 export type Place = (typeof lowerControls)[number]["id"];
+type Focus = (place: Place | StackId) => void;
 type CanvasEvent = PointerEvent<HTMLCanvasElement>;
 type Probe = ReturnType<typeof mountSeat>["surface"];
 export type Reach = {
   look: number;
+  stack?: StackBinding;
   close: () => void;
   start: (event: CanvasEvent, hit: Contact | "waiting", again: (x: number, y: number) => Contact | null) => void;
-  dock: (view: (place: Place) => void, tools?: ReactNode) => ReactNode;
+  dock: (view: Focus, tools?: ReactNode) => ReactNode;
   fallback: ReactNode;
 };
 
-export function ReachDock({ reach, inspect, tools }: { reach: Reach; inspect: (place: Place) => void; tools?: ReactNode }) {
+export function ReachDock({ reach, inspect, tools }: { reach: Reach; inspect: Focus; tools?: ReactNode }) {
   return reach.dock(inspect, tools);
 }
 
 /** Reserve each pointer for its first use. A glance cannot become a switch
  * press, nor can a second finger pan out from under a control in motion. */
 export function useSurface(
-  gaze: ReturnType<typeof useGaze>, reach: Reach | undefined, probe: Probe, signal?: AbortSignal,
+  gaze: ReturnType<typeof useGaze>, reach: Reach | undefined, probe: Probe, signal?: AbortSignal, unit?: StackId,
 ) {
   const hands = useRef(new Set<number>());
   const head = useRef<number | null>(null);
@@ -41,6 +46,7 @@ export function useSurface(
   function contactAt(x: number, y: number) {
     const nearest = probe(x, y);
     if (!nearest || nearest === "waiting") return nearest;
+    if (unit) return stackContact(nearest, unit);
     const { hit, camera, area, origin } = nearest;
     return contact(hit, camera, area, origin);
   }
@@ -58,10 +64,19 @@ export function useSurface(
         || event.ctrlKey || event.altKey || signal?.aborted) return;
       const hit = contactAt(event.clientX, event.clientY);
       if (hit) {
-        reach.start(event, hit, (x, y) => {
-          const current = contactAt(x, y);
-          return current === "waiting" ? null : current;
-        });
+        if (unit && hit === "waiting") {
+          reach.stack?.wait();
+        } else if (hit !== "waiting" && "kind" in hit) {
+          reach.stack?.start(event, hit, (x, y) => {
+            const current = contactAt(x, y);
+            return current && current !== "waiting" && "control" in current ? null : current;
+          });
+        } else {
+          reach.start(event, hit, (x, y) => {
+            const current = contactAt(x, y);
+            return current && current !== "waiting" && "control" in current ? current : null;
+          });
+        }
         event.preventDefault();
         if (event.currentTarget.hasPointerCapture(event.pointerId)) hands.current.add(event.pointerId);
       } else if (!hands.current.size) {
@@ -79,6 +94,7 @@ export function useSurface(
     onPointerCancel: release,
     onLostPointerCapture: release,
     onBlur() {
+      reach.stack?.cancel();
       head.current = null;
       gaze.onBlur();
     },

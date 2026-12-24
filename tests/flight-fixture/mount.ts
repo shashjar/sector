@@ -19,10 +19,11 @@ export async function mountFlight(page: Page, entry: string) {
   await page.route("**/practice", async route => {
     const document = await (await route.fetch()).text();
     const root = document.match(/<html[^>]*>/)?.[0];
+    const viewport = document.match(/<meta [^>]*name="viewport"[^>]*>/)?.[0];
     const styles = document.match(/<link [^>]*rel="stylesheet"[^>]*>/g);
-    if (!root || !styles) throw new Error("Missing Practice styles");
+    if (!root || !viewport || !styles) throw new Error("Missing Practice viewport or styles");
     await route.fulfill({ contentType: "text/html", body:
-      '<!doctype html>' + root + '<head><link rel="icon" href="data:,">' + styles.join("") +
+      '<!doctype html>' + root + '<head>' + viewport + '<link rel="icon" href="data:,">' + styles.join("") +
       '</head><body class="h-full overflow-hidden"><div id="fixture"></div></body></html>' });
   }, { times: 1 });
   await page.goto("/practice");

@@ -1,6 +1,7 @@
 // The picture can stay in place between committed ticks. A seat is immutable.
 // Compare against the last frame drawn, never the preceding physics step.
 import type { PanelReading } from "@/lib/practice/flight/interior/panel";
+import type { StackPaint } from "@/lib/practice/flight/stack";
 import type { DeckFrame } from "./assembly";
 
 type Controls = DeckFrame["controls"];
@@ -27,11 +28,25 @@ function samePanel(a: PanelReading, b: PanelReading) {
   return true;
 }
 
+function sameStackHardware(a?: StackPaint, b?: StackPaint) {
+  if (a === b) return true;
+  if (!a || !b || a.pressed !== b.pressed) return false;
+  const dials = Object.keys(a.positions) as (keyof StackPaint["positions"])[];
+  return dials.length === Object.keys(b.positions).length && dials.every(id => a.positions[id] === b.positions[id]);
+}
+
+export function sameHardware(a: DeckFrame, b: DeckFrame) {
+  return sameControls(a.controls, b.controls) && sameStackHardware(a.stack, b.stack);
+}
+
 export function samePicture(a: DeckFrame, b: DeckFrame) {
   if (a.look !== b.look || a.focalPx !== b.focalPx || a.magnification !== b.magnification
     || a.weather !== b.weather || a.review !== b.review) return false;
   const p = a.pose, q = b.pose;
+  const left = a.stack?.selector, right = b.stack?.selector;
+  if (left?.before !== right?.before || left?.fix !== right?.fix || left?.leg !== right?.leg
+    || a.stack?.avionics !== b.stack?.avionics) return false;
   return (p === q || (p.headingTrueDeg === q.headingTrueDeg && p.pitchDeg === q.pitchDeg && p.bankDeg === q.bankDeg
     && p.positionM.every((value, index) => value === q.positionM[index])))
-    && sameControls(a.controls, b.controls) && samePanel(a.indications, b.indications);
+    && sameHardware(a, b) && samePanel(a.indications, b.indications);
 }

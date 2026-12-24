@@ -1,6 +1,7 @@
 import { mhz, type Radio } from "@/lib/practice/avionics";
 import { routeCom } from "@/lib/practice/flight/com";
 import type { PanelReading } from "@/lib/practice/flight/interior/panel";
+import { positionLabel, type StackReading } from "@/lib/practice/flight/stack";
 import { type Ink, ivory, label, rad, stroke, yellow } from "./hardware";
 
 const live = "#beffaf";
@@ -132,7 +133,7 @@ export function audioPanel(ctx: Ink, p: PanelReading) {
 
 export const navigatorKeys = ["ADD", "DEL", "LOAD", "ACT", "SRC", "CXL"];
 
-export function navigatorPanel(ctx: Ink, p: PanelReading) {
+export function navigatorPanel(ctx: Ink, p: PanelReading, selector?: StackReading["selector"]) {
   label(ctx, "NAVIGATOR", -59, -46, 3.15);
   label(ctx, "FIX", 52, -35, 3.05);
   label(ctx, "POSITION", 52, 9, 2.7);
@@ -145,14 +146,20 @@ export function navigatorPanel(ctx: Ink, p: PanelReading) {
     ["LEG", p.leg === null ? "NONE" : String(p.leg + 1)],
   ];
   for (const [i, row] of info.entries()) {
-    const y = -32 + i * 10.1;
+    const y = -32 + i * (selector ? 8.3 : 10.1);
     label(ctx, row[0], -58, y, 3.5, "#7aa69a");
     label(ctx, row[1], -10, y, 4.1, "#c1ffd7", 63);
   }
-  stroke(ctx, [[-69, -6.2], [25, -6.2]], 0.5, "#456b68");
-  label(ctx, "CDI", -58, 0.7, 3.5, "#7aa69a");
-  label(ctx, p.source, -33, 0.7, 4.2, live);
-  if (p.deviation === null) label(ctx, "FLAG", 10, 0.7, 3.65, standby);
+  if (selector) {
+    label(ctx, "FIX", -58, -7.2, 3.5, "#7aa69a");
+    label(ctx, selector.fix, -28, -7.2, 4.1, standby, 28);
+    label(ctx, positionLabel(selector, p.draft.length).toUpperCase(), 9, -7.2, 4.1, standby, 27);
+  }
+  const y = selector ? 2.6 : 0.7;
+  stroke(ctx, [[-69, y - 5], [25, y - 5]], 0.5, "#456b68");
+  label(ctx, "CDI", -58, y, 3.5, "#7aa69a");
+  label(ctx, p.source, -33, y, 4.2, live);
+  if (p.deviation === null) label(ctx, "FLAG", 10, y, 3.65, standby);
 }
 
 export function transponderPanel(ctx: Ink, p: PanelReading) {

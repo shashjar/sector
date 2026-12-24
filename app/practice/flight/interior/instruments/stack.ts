@@ -3,6 +3,8 @@ import { panelY, readInstrument, type PanelReading, type StackId } from "@/lib/p
 import { audioPanel, comPanel, comRows, navigatorKeys, navigatorPanel, transponderPanel } from "./displays";
 import { print, rad } from "./hardware";
 import { chassis, dial, key } from "./radioHardware";
+import { isControl, isKey, type StackPaint } from "@/lib/practice/flight/stack";
+import { stackControls } from "@/lib/practice/flight/indications";
 
 const localHeight = (u: number, center: number) => (panelY(u) - panelY(center)) * 1000;
 function encoder(group: Group, id: string, y: number) {
@@ -23,15 +25,11 @@ export function createUnit(id: StackId, center: number, height: number) {
   const render = (() => {
     switch (id) {
       case "audio": {
-        const mic = dial(group, "mic", -59, 0, "single");
-        const volume = dial(group, "volume", 52, 0, "single");
+        dial(group, "mic", -59, 0, "single");
+        dial(group, "volume", 52, 0, "single");
         key(group, "monitor1", -25, 0, "1");
         key(group, "monitor2", 2, 0, "2");
-        return (p: PanelReading) => {
-          mic.rotation.z = rad * (p.com.audio.mic === 1 ? 22.5 : -22.5);
-          volume.rotation.z = rad * (135 - 2.7 * p.com.audio.volume);
-          audioPanel(ctx, p);
-        };
+        return (p: PanelReading) => audioPanel(ctx, p);
       }
       case "com1": case "com2": {
         for (const row of comRows(id === "com1")) {
@@ -45,28 +43,42 @@ export function createUnit(id: StackId, center: number, height: number) {
         navigatorKeys.forEach((name, i) => {
           key(group, "navigator-" + name.toLowerCase(), -60 + 24 * i, localHeight(1.133, center), name);
         });
-        return (p: PanelReading) => navigatorPanel(ctx, p);
+        return (p: PanelReading, stack?: StackPaint) => navigatorPanel(ctx, p, stack?.selector);
       }
       case "transponder": {
         const row = localHeight(1.084, center);
-        const mode = dial(group, "mode", 55, row, "single");
+        dial(group, "mode", 55, row, "single");
         key(group, "clear", 0, row, "CLR");
         key(group, "cancel", 23, row, "CXL");
         for (let i = 0; i <= 7; ++i) key(group, "digit-" + i, -66 + 19 * i, localHeight(1.053, center), String(i));
-        return (p: PanelReading) => {
-          mode.rotation.z = rad * { STBY: 45, ON: 0, ALT: -45 }[p.xpdr.mode];
-          transponderPanel(ctx, p);
-        };
+        return (p: PanelReading) => transponderPanel(ctx, p);
       }
     }
   })();
   let previous = "";
   return {
     group,
-    update(p: PanelReading) {
+    update(p: PanelReading, stack?: StackPaint) {
+      // A spring can move on dark glass. Hardware updates must precede
+      // the cached texture check and never require a frequency change.
+      for (const node of group.children) {
+        const control: unknown = node.userData.controlId;
+        if (!isControl(control)) continue;
+        if (isKey(control)) {
+          node.position.z = stack?.pressed === control ? -1000 * stackControls[control].travelM : 0;
+        } else {
+          const degrees = stack?.positions[control] ?? (control === "mic" ? (p.com.audio.mic === 1 ? -22.5 : 22.5)
+            : control === "volume" ? 2.7 * p.com.audio.volume - 135
+            : control === "mode" ? { STBY: -45, ON: 0, ALT: 45 }[p.xpdr.mode] : 0);
+          node.rotation.z = -degrees * rad;
+        }
+      }
       const state = [readInstrument(id, p)];
       if (id === "com1" || id === "com2") state.push(readInstrument("audio", p));
-      if (id === "navigator") state.push(String(p.deviation === null));
+      if (id === "navigator") {
+        const s = stack?.selector;
+        state.push(String(p.deviation === null), s ? s.fix + "/" + s.before + "/" + s.leg : "");
+      }
       const key = state.join("/");
       if (key === previous) return;
       previous = key;
@@ -80,7 +92,7 @@ export function createUnit(id: StackId, center: number, height: number) {
           ctx.fillRect(x - 8, -y - 8, 16, 16);
         }
       }
-      render(p);
+      render(p, stack);
       texture.needsUpdate = true;
     },
   };

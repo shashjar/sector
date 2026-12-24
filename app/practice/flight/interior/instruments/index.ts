@@ -2,10 +2,11 @@ import { Group, Mesh, type BufferGeometry, type Material, type Texture } from "t
 import { instrumentLayout, stackLayout, panelY, type PanelReading } from "@/lib/practice/flight/interior/panel";
 import { createDial } from "./dial";
 import { createUnit } from "./stack";
+import type { StackPaint } from "@/lib/practice/flight/stack";
 
 export function createInstruments() {
   const group = new Group();
-  const displays: ((value: PanelReading) => void)[] = [];
+  const displays: ((value: PanelReading, stack?: StackPaint) => void)[] = [];
   for (const part of [...instrumentLayout, ...stackLayout]) {
     const face = "diameter" in part ? createDial(part.id, part.diameter * 500)
       : createUnit(part.id, part.u, part.height * 1000);
@@ -17,8 +18,8 @@ export function createInstruments() {
   }
   return {
     group,
-    update(p: PanelReading) {
-      for (const draw of displays) draw(p);
+    update(p: PanelReading, stack?: StackPaint) {
+      for (const draw of displays) draw(p, stack);
     },
     dispose() {
       // A pointer and its shadow share a shape. Release every resource once.
