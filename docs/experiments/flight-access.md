@@ -35,6 +35,12 @@ On a simulated phone, open Local flight, miss the other traffic and receive Towe
 
 At 200% text, the four station buttons could extend behind the receiver. At 576 px, Card was obscured. The station now wraps according to its own column width. At 576, 640 and 568 px, the test taps Card and Cockpit, verifies the active station, scrolls to Brake and checks that Stop stays reachable. These are Chromium touch and font-size checks. The device and screen reader checks below remain open.
 
+## A return with a slow picture
+
+In the [change of plan](../../tests/flight-diversion.spec.ts), the automated pilot was still looking for midfield after the controls became unavailable. A local reproduction held each graphics completion for at least 330 ms and kept another picture waiting during the join. At 21:43 the cockpit reported “The view fell behind” and the clock paused. That is a reason to stop advancing the exercise.
+
+The [arrival fixture](../../tests/flight-fixture/arrival.ts) checks the visible cockpit controls between two-second advances and verifies the clock is running even with the cockpit hidden. Repeating the join with the 330 ms delay allowed each picture to finish. The pilot reached midfield at 21:57 with no pending draw. This is a check of the scripted sequence. See the [separate wall-clock measurements](flight-performance.md) for response times.
+
 ## Manual retest before expanding access
 
 1. Use synthetic data in the isolated preview. Record build, OS, browser, device, text size, input, reader and motion settings. Repeat with NVDA and keyboard on desktop, VoiceOver on iOS and TalkBack on Android. Check large text, high contrast and reduced motion separately and together. Keep personal details and recordings out of the test.

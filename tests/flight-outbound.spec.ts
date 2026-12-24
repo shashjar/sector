@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { isolated } from "./flight-fixture/isolation";
 import { manualFrames } from "./flight-fixture/manualFrames";
-import { button, capture, enter, go, ready } from "./flight-fixture/localFlight";
+import { button, capture, comRadios, enter, go, ready } from "./flight-fixture/localFlight";
 
 test.skip(process.env.SECTOR_FLIGHT_PREVIEW !== "1", "Requires the flight preview build");
 test.describe.configure({ timeout: 240_000 });
@@ -295,6 +295,31 @@ test("a dark stack still needs a stopped electrical recovery even after a direct
   await page.getByRole("textbox", { name: /Which cue changed/ }).fill("I checked the switches after the display went dark.");
   await hit("Compare with flight record");
   await expect(page.getByText(/Electrical checks restored/)).toBeVisible();
+  await clean();
+});
+
+test("after a graphics loss, a transfer on either panel changes the same radio", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1380, height: 860 });
+  const { advance, act, clean, b, deck } = await enter(page, baseURL!);
+  await deck.locator("canvas").first().evaluate((canvas: HTMLCanvasElement) =>
+    canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
+  await expect(b("Retry 3D")).toBeVisible();
+  await act("Resume");
+  const summary = page.locator("summary").filter({ hasText: /Audio & COM/ });
+  await summary.press("Enter");
+  const stack = deck.getByRole("region", { name: "Radio stack" });
+  const verify = async (mhz: string) => {
+    await expect(stack.getByLabel("COM 1 active MHz")).toHaveText(mhz);
+    await expect(comRadios(page).getByLabel("COM 1 active MHz")).toHaveText(mhz);
+    await expect(summary).toContainText("TX " + mhz);
+  };
+  await verify("121.700");
+  await act("Transfer COM 1");
+  await verify("121.400");
+  await stack.getByRole("button", { name: "Transfer COM 1" }).press("Enter");
+  await advance();
+  await verify("121.700");
+  await capture(page, "shared-radio");
   await clean();
 });
 

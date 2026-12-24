@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { isolated } from "./isolation";
+import { comRadios, kneeboardButton } from "./localFlight";
 import { manualFrames } from "./manualFrames";
 
 export const capture = (p: Page, name: string) => p.screenshot({ path: test.info().outputPath(name + ".png") });
@@ -11,7 +12,7 @@ export const early = {
 export async function enter(page: Page, baseURL: string, trial: string, touch = false, textOnly = false, guided = false) {
   const clean = await isolated(page, baseURL);
   page.setDefaultTimeout(18_000);
-  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const button = (name: string) => kneeboardButton(page, name);
   const hit = (name: string) => touch ? button(name).tap() : button(name).press("Enter");
   const text = (name: string) => page.getByRole("textbox", { name, exact: true });
   await page.goto("/practice/flight");
@@ -60,8 +61,8 @@ export async function enter(page: Page, baseURL: string, trial: string, touch = 
     await act("Set and resume");
     await act("Increase COM 2 kHz");
     await act("Transfer COM 2");
-    await expect(page.getByRole("region", { name: "Simulated COM radios" }).getByLabel("COM 2 active MHz")).toHaveText("124.600");
-    await expect(page.getByRole("region", { name: "Simulated COM radios" }).getByLabel("COM 1 active MHz")).toHaveText("122.450");
+    await expect(comRadios(page).getByLabel("COM 2 active MHz")).toHaveText("124.600");
+    await expect(comRadios(page).getByLabel("COM 1 active MHz")).toHaveText("122.450");
   };
   const restore = async (next: number, clock: string) => {
     await expect(timer).toHaveText(clock);

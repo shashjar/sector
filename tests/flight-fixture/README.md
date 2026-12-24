@@ -133,6 +133,8 @@ For an interruption, choose **Tower cancels** and try a late call once the other
 
 The [browser scenarios](../flight-outbound.spec.ts) exercise listeners, gestures, lagging gauges, loss of 3D and controls on a single clock. The [ramp handoff](../flight-ramp.spec.ts) checks a student taxi without replacing it with the supplied example. Both use manual animation frames to cover the full simulated intervals. Run them against the gated build with `npm run test:browser -- tests/flight-ramp.spec.ts tests/flight-outbound.spec.ts --workers=1`.
 
+If the browser loses the 3D view, check the pause and current settings before resuming. At desktop width the text panel and **Radio → Audio & COM** can both show COM 1. A transfer on either changes both. Check the active frequency and the selected transmitter. The [two-panel regression](../flight-outbound.spec.ts) uses the same Bravo example and forces a lost graphics context.
+
 ## Return to Alder Bend
 
 Use **Local flight** and fly west as above. On **Card**, make a return plan once airborne. Choose **Following traffic**, **Amended entry** or **Runway occupied** and begin the return. Check the instruments, runway, expected calls and the conditions for abandoning the approach before resuming. The simulated pilot can fly individual legs. You still decide where to go, when to turn, what you can see and when to speak.

@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { capture, enter, go, ready } from "./localFlight";
+import { capture, comRadios, enter, go, ready } from "./localFlight";
 
 type Flight = Awaited<ReturnType<typeof enter>>;
 type Change = { departure: string; climb: (flight: Flight) => Promise<void>; information: "Alfa" | "Bravo" };
@@ -56,14 +56,26 @@ export async function returnFromTower(page: Page, flight: Flight, trial = "norma
   await act("Transfer COM 1");
   const monitor = page.getByRole("checkbox", { name: "MON 1" });
   if (!await monitor.isChecked()) { await monitor.press("Space"); await advance(); }
-  await expect(page.getByLabel("COM 1 active MHz")).toHaveText("124.600");
+  await expect(comRadios(page).getByLabel("COM 1 active MHz")).toHaveText("124.600");
   await expect(summary).toContainText("TX 119.850");
   await summary.press("Enter");
   await hit("Chart");
   await advance(170_000);
   const strip = page.getByRole("group", { name: "Leg assistance" });
+  // The scripted flight can move two seconds while a single cockpit
+  // picture is still drawing. Check the visible controls between steps.
+  // A deliberate or protective pause must interrupt this flight.
+  const view = flight.deck.locator("canvas").first();
+  async function scan() {
+    if (await view.isVisible()) await expect(view).toHaveAttribute("aria-busy", "false");
+    await expect(b("Pause")).toBeEnabled();
+  }
   async function reach(target: RegExp, steps = 25) {
-    for (let i = 0; i < steps && !target.test(await strip.innerText()); i++) await advance(2000);
+    await scan();
+    for (let i = 0; i < steps && !target.test(await strip.innerText()); i++) {
+      await advance(2000);
+      await scan();
+    }
     await expect(strip).toContainText(target);
   }
   await reach(/Fix aid · quarry/);
@@ -90,6 +102,7 @@ export async function returnFromTower(page: Page, flight: Flight, trial = "norma
   await call(inbound + code + ".", 13_000);
   await expect(log).toContainText(/enter left downwind/i);
   await act("Assist · Join");
+  await scan();
   const entry = "Enter left downwind Runway 27, report midfield, N734KT.";
   if (amended) {
     await call(entry, 25_000);
@@ -114,7 +127,10 @@ export async function returnFromTower(page: Page, flight: Flight, trial = "norma
   await capture(page, "negative");
   await expect(log).toContainText("continue downwind");
   if (!amended) await advance(28_000);
-  for (let i = 0; i < 17 && !(await log.innerText()).includes("Base at your discretion"); i++) await advance(2000);
+  for (let i = 0; i < 17 && !(await log.innerText()).includes("Base at your discretion"); i++) {
+    await advance(2000);
+    await scan();
+  }
   await expect(log).toContainText("Base at your discretion");
   await capture(page, "base-instruction");
   await hit("Left");
