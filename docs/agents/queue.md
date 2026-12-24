@@ -677,7 +677,7 @@ Own: lib/practice/flight/dynamics
 - [x] Test repeatability across frame schedules, low-speed warning and explicit unsupported states beyond the envelope. Attach Vitest results and a reference-versus-model table with assumptions and errors.
 
 ## SEC-059 Cross-check instruments and operate the avionics
-P2 | feature | practice | L | high | proposed | SEC-045 SEC-051 SEC-058
+P2 | feature | practice | L | high | ready | SEC-045 SEC-051 SEC-058
 
 Build a compact instrument component driven by snapshots, with indicated values separate from simulated truth. Reuse `lib/practice/avionics.ts` and the shared COM controls for one fictional navigation leg. Keep failure injection local to fixtures and leave radio dialogue and cockpit layout untouched.
 
