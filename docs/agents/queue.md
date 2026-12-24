@@ -689,16 +689,16 @@ Own: lib/practice/flight/indications app/practice/flight/instruments
 - [x] Tune and swap COM, select a navigation source and verify course deviation and invalid guidance by keyboard and touch. Attach test traces and phone and desktop captures.
 
 ## SEC-060 Rehearse departure or reject the takeoff
-P2 | feature | maneuvers | L | high | ready | SEC-040 SEC-042 SEC-055 SEC-058
+P2 | feature | maneuvers | L | high | done | SEC-040 SEC-042 SEC-055 SEC-058
 
 Build a standalone departure drill for the normal takeoff gap in `TODO.md`. Start with a supplied pre-departure snapshot and simulated authority. Transfer motion from ground to airborne dynamics only on modeled liftoff. Leave run-up, controller dialogue and subsequent route sequencing separate.
 
 In the [rejected departure](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#cases-that-catch-convincing-mistakes), a late Tower response must not take focus from braking or resume the roll.
 
 Own: lib/practice/flight/takeoff app/practice/flight/takeoff
-- [ ] Test absent, wrong-runway, line-up-only and valid takeoff authority. Record premature movement separately from incorrect configuration and provide a hold option.
-- [ ] Fly a synthetic aligned roll, rotation and initial climb. Check continuous position, ground velocity, fuel and heading under wind across liftoff, tracking centerline deviation and climb trends.
-- [ ] Inject poor acceleration before liftoff. Compare rejection and continuation with runway remaining, including an overrun case. Attach deterministic traces and decision captures without claiming real performance margins.
+- [x] Test absent, wrong-runway, line-up-only and valid takeoff authority. Record premature movement separately from incorrect configuration and provide a hold option.
+- [x] Fly a synthetic aligned roll, rotation and initial climb. Check continuous position, ground velocity, fuel and heading under wind across liftoff, tracking centerline deviation and climb trends.
+- [x] Inject poor acceleration before liftoff. Compare rejection and continuation with runway remaining, including an overrun case. Attach deterministic traces and decision captures without claiming real performance margins.
 
 ## SEC-061 Navigate a leg by landmarks and elapsed time
 P2 | feature | navlog | L | high | ready | SEC-040 SEC-058
