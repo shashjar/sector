@@ -1,7 +1,7 @@
 "use client";
 
 import { useReducer, useRef, useState, type ReactNode } from "react";
-import { beginPreflight, changePreflight } from "@/lib/practice/flight/preflight";
+import { beginPreflight, changePreflight, type Preflight as Plan } from "@/lib/practice/flight/preflight";
 import { observeRamp, practiceHold, startRamp, type RampEntry, type Trial } from "@/lib/practice/flight/rampPhase";
 import { FlightRoom } from "./FlightRoom";
 import { Preflight } from "./preflight/Preflight";
@@ -10,7 +10,7 @@ import { RampReview } from "./ramp/Review";
 
 // The setup is disposed on entry. Private preflight notes reach the cold
 // study only through the explicit, validated handoff in the decision view.
-function Setup({ enabled, trial, enter }: { enabled: boolean; trial: Trial; enter: (factory: (id: string) => ReturnType<typeof startRamp>) => void }) {
+export function PreflightLink({ enabled, onCold }: { enabled: boolean; onCold: (preflight: Plan) => void }) {
   const [state, dispatch] = useReducer(changePreflight, "A" as const, beginPreflight);
   const dialog = useRef<HTMLDialogElement>(null);
   const [seen, visit] = useState(false);
@@ -26,7 +26,7 @@ function Setup({ enabled, trial, enter }: { enabled: boolean; trial: Trial; ente
       </button>}
       <dialog ref={dialog} aria-label="West ramp preflight" className="fixed inset-0 h-dvh max-h-none w-full max-w-none bg-bg text-text">
         <Preflight state={state} dispatch={dispatch} back={() => dialog.current?.close()}
-          onCold={() => enter(id => startRamp(id, { kind: "cold", trial, preflight: state }))} />
+          onCold={() => onCold(state)} />
       </dialog>
     </>
   );
@@ -70,7 +70,8 @@ export default function GroundLesson({ chooser }: { chooser: ReactNode }) {
       briefing: "Copy ATIS, call Ground and draw your route. Control the airplane through a crossing, a turn and a stop before Runway 27. Allow 15–25 minutes.",
       illustration: <Orientation cold={kind === "cold"} />,
       start: id => startRamp(id, { kind, trial }),
-      prepare: enter => <Setup enabled={kind === "cold"} trial={trial} enter={enter} />,
+      prepare: enter => <PreflightLink enabled={kind === "cold"}
+        onCold={preflight => enter(id => startRamp(id, { kind: "cold", trial, preflight }))} />,
       retryFromEntry: true,
       observe: observeRamp,
       practicePoint: world => {
@@ -78,6 +79,7 @@ export default function GroundLesson({ chooser }: { chooser: ReactNode }) {
         return point === "west" ? "the 18 hold" : point === "b" ? "the 27 hold" : null;
       },
       workspace: RampSeat,
+      reportsConflict: seat => !!seat.limitation,
       slots: { review: RampReview },
     }} />
   );

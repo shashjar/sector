@@ -1,5 +1,5 @@
 import { changeChecklist } from "../checklists";
-import { commandCockpit, type CockpitCommand } from "../cockpit";
+import { commandCockpit, declinedParkingSet, type CockpitCommand } from "../cockpit";
 import { changeInstruments } from "../indications";
 import {
   beginRunup, directions, recordRunup, reviewRunup, stops, type Changed,
@@ -15,7 +15,11 @@ import type { RampCommand } from "./types";
 function control(w: World, c: CockpitCommand): World {
   const old = w.airplane;
   const next = commandCockpit(old, c, w.track.aircraft.speedMps);
-  if (!next) return { ...w, limit: "Control input unavailable. Review the last measured position." };
+  if (!next) {
+    const parkingDecline = declinedParkingSet(c, w.track.aircraft.speedMps, w.track.tick + 1);
+    return parkingDecline ? { ...w, parkingDecline }
+      : { ...w, limit: "Control input unavailable. Review the last measured position." };
+  }
   if (next === old) return w;
   let { turning, avionicsChanged, pulse } = w;
   const changed = new Set<Changed>(w.changed);

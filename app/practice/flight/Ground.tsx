@@ -185,8 +185,8 @@ export function GroundDialogue(props: Editor) {
   );
 }
 
-export function CallEditor({ seat, editing, edit, cancel, resume, send, submitting, disabled, secondaryAction, transmitter, tick }:
-  Editor & { transmitter?: string; tick?: number }) {
+export function CallEditor({ seat, editing, edit, cancel, resume, send, submitting, disabled, secondaryAction, transmitter, tick, received }:
+  Editor & { transmitter?: string; tick?: number; received?: { label: string; text: string } }) {
   const { journal, turn } = seat;
   const saved = seat.copies.at(-1);
   const after = journal.findLast(line => line.source === "pilot")?.id;
@@ -215,7 +215,13 @@ export function CallEditor({ seat, editing, edit, cancel, resume, send, submitti
             </div>
             <button type="button" className={secondary} onClick={cancel}>Cancel</button>
           </div>
-          {saved && (
+          {received ? (
+            <div role="group" aria-label={received.label} tabIndex={0}
+              className="my-1 max-h-[5rem] overflow-y-auto rounded bg-bg px-2 py-1 text-sm wrap-anywhere">
+              <span className="mr-2 font-mono text-xs text-[#b9f4f2]">{received.label}</span>
+              {received.text}
+            </div>
+          ) : saved && (
             <div role="group" aria-label="Your saved ATIS notes" tabIndex={0}
               className="my-1 flex max-h-[5rem] flex-wrap gap-x-3 overflow-y-auto rounded bg-bg px-2 py-1 text-xs wrap-anywhere @min-[43rem]:hidden">
               {heardNewer(seat, saved.reportId) && <span className="text-accent-bright">Older copy</span>}

@@ -77,6 +77,40 @@ class Pilot {
 }
 
 describe("Alder Bend, one clock from the ramp", { timeout: 30_000 }, () => {
+  it("declines a moving park request without suppressing the pedal, motion or radio step", () => {
+    const p = new Pilot();
+    p.cleared();
+    p.accelerate();
+    const comparison = p.run(1, throttle(.1), brake);
+    const moving = p.run(1, throttle(.1), parking(true), brake);
+    expect(moving.status).toBe("running");
+    expect(moving.world!.airplane).toEqual(comparison.world!.airplane);
+    expect(moving.world!.airplane.manual).toMatchObject({ parkingBrake: false, brake: 1 });
+    expect(moving.world!.track).toEqual(comparison.world!.track);
+    expect(moving.world!.station.air.tick).toBe(moving.tick);
+    const marks = moving.history.filter(e => e.tick === moving.tick && e.entity === "parkingBrake");
+    expect(marks).toMatchObject([{ source: "pilot", kind: "declined", data: { value: true, speedMps: 4 } }]);
+    p.session = pause(moving);
+    const message = "Stop before setting the parking brake.";
+    expect(p.seat.parkingNotice).toBe(message);
+    p.step(59);
+    expect(p.seat.parkingNotice).toBe(message);
+    p.step();
+    expect(p.seat.parkingNotice).toBeNull();
+    p.step(1, parking(true));
+    p.stop();
+    expect(p.seat.surface).toMatchObject({ speedMps: 0, parkingBrake: false });
+    expect(p.seat.parkingNotice).toBeNull();
+    p.step(1, parking(true));
+    expect(p.seat.surface.parkingBrake).toBe(true);
+    // High thrust can overcome a set latch in this trainer.
+    p.step(2, throttle(1));
+    expect(p.seat.surface.speedMps).toBeGreaterThan(0);
+    p.step(1, parking(false), throttle(.1));
+    expect(p.seat.surface.parkingBrake).toBe(false);
+    expect(p.seat.limitation).toBeNull();
+  });
+
   it("retains an earlier unresolved preflight decision and checks only observations that actually changed", () => {
     const actions: PreflightAction[] = [
       { kind: "visit", phase: "decision" }, { kind: "decide", request: "start" },
@@ -216,6 +250,10 @@ describe("Alder Bend, one clock from the ramp", { timeout: 30_000 }, () => {
     expect(hand.world!.runup!.travel).toEqual([]);
     p.step(40, throttle(1));
     expect(p.seat.runup!.distanceM).toBeCloseTo(0.8);
+    expect(p.seat.runup!.status.power).toBe("Movement");
+    p.step(1, { kind: "runup", action: { kind: "parkingBrake", value: true } });
+    expect(p.seat.parkingNotice).toMatch(/Stop before/);
+    expect(p.session.history.at(-1)).toMatchObject({ kind: "declined", entity: "parkingBrake" });
     expect(p.seat.runup!.status.power).toBe("Movement");
     p.step(1, { kind: "decision", decision: "discontinue" });
     expect(p.seat.runupReview!.incomplete).toBe(true);

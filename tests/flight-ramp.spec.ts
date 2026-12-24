@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { manualFrames } from "./flight-fixture/manualFrames";
 import { isolated } from "./flight-fixture/isolation";
 
 const request = "Alder Bend Ground, Skyhawk 734KT at West ramp, request taxi with Alfa.";
@@ -14,46 +15,6 @@ const b = (page: Page, name: string | RegExp) => page.getByRole("button", { name
 test.skip(process.env.SECTOR_FLIGHT_PREVIEW !== "1", "Requires the flight preview build");
 test.describe.configure({ timeout: 240_000 });
 
-// The long taxi lasts several minutes. Deliver ordinary animation frames
-// in batches between pilot decisions. Only the delay case exceeds the
-// room's 250 ms lag limit. No edits to world, controls, radio or position.
-// Browser interactions, React commits and images still use real DOM nodes.
-async function manualFrames(page: Page) {
-  await page.evaluate(() => {
-    let now = performance.now(), next = 0;
-    const queued = new Map<number, FrameRequestCallback>();
-    Object.defineProperty(performance, "now", { configurable: true, value: () => now });
-    window.requestAnimationFrame = callback => {
-      queued.set(++next, callback);
-      return next;
-    };
-    window.cancelAnimationFrame = id => { queued.delete(id); };
-    Reflect.set(window, "stepFrames", (ms: number, stall = false) => {
-      do {
-        const dt = stall ? ms : Math.min(ms, 200);
-        now += dt;
-        const ids = [...queued.keys()];
-        for (const id of ids) {
-          const next = queued.get(id);
-          queued.delete(id);
-          next?.(now);
-        }
-        ms -= dt;
-      } while (ms > 0);
-    });
-  });
-  return async (ms = 50) => {
-    await page.evaluate(n => Reflect.get(window, "stepFrames")(n), ms);
-    // Let pending React commits reach the canvas before another gesture.
-    await page.evaluate(() => new Promise<void>(resolve => {
-      const { port1, port2 } = new MessageChannel();
-      port1.onmessage = () => { port1.close(); port2.close(); resolve(); };
-      port2.postMessage("");
-    }));
-    await page.evaluate(() => Reflect.get(window, "stepFrames")(0));
-  };
-}
-
 async function enter(page: Page, baseURL: string, scenario: string, phone = false, cold = false) {
   const clean = await isolated(page, baseURL);
   page.setDefaultTimeout(14_000);
@@ -62,10 +23,15 @@ async function enter(page: Page, baseURL: string, scenario: string, phone = fals
   const hit = (name: string | RegExp) => phone ? b(page, name).tap() : b(page, name).press("Enter");
   const choose = async (name: string) => phone ? page.getByText(name, { exact: true }).tap() : role(name).press("Space");
   await expect(role("First call")).toBeChecked();
-  await choose("Ramp to hold");
-  await expect(role("Cold cockpit")).toBeChecked();
-  if (!cold) await choose("Already running");
-  await page.getByLabel("Ground scenario").selectOption(scenario);
+  if (scenario === "local") {
+    await choose("Local flight");
+    await choose("West ramp");
+  } else {
+    await choose("Ramp to hold");
+    await expect(role("Cold cockpit")).toBeChecked();
+    if (!cold) await choose("Already running");
+    await page.getByLabel("Ground scenario").selectOption(scenario);
+  }
   await hit("Enter simulation");
   const deck = page.getByRole("region", { name: "Trainer A cockpit" });
   const taxi = page.getByRole("region", { name: "Taxi controls" });
@@ -218,29 +184,18 @@ test("repairs a hold, redraws a changed route and tries a new crossing from the 
   await clean();
 });
 
-test("flies the full Bravo taxi with a run-up interruption and both an entry and a hold retry", async ({ page, baseURL }) => {
-  const { clean, advance, act, hit, copy, call, taxi, sketch, accelerate, stop, capture } =
-    await enter(page, baseURL!, "normal", false, true);
-  await act("Resume");
-  await act("Switches");
-  await act("On");
-  await act("Ignition");
-  await b(page, "Hold Start").focus();
-  await page.keyboard.down("Space");
-  await advance(500);
-  await expect(page.getByRole("region", { name: "Cold study" })).toContainText("Cranking");
-  await hit("Pause");
-  await page.keyboard.up("Space");
-  await expect(page.getByRole("region", { name: "Cold study" })).toContainText("Cranking interrupted");
-  await act("Resume");
-  await act("← Return");
-  await act("Use running trainer");
+async function taxiToBravo(page: Page, session: Awaited<ReturnType<typeof enter>>) {
+  const { advance, act, hit, copy, call, taxi, sketch, accelerate, stop, capture } = session;
   await copy();
   await call(request);
   await call(initial);
   await sketch("initial");
   await accelerate();
-  await advance(360_000);
+  await act("Parking brake", 50);
+  await expect(b(page, "Parking brake")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText("Stop before setting the parking brake.")).toBeVisible();
+  await advance(359_950);
+  await expect(page.getByText("Stop before setting the parking brake.")).toHaveCount(0);
   await expect(taxi).toContainText("Bravo bend · 0.0 m");
   await b(page, "Left to N").focus();
   await page.keyboard.down("Enter");
@@ -274,6 +229,45 @@ test("flies the full Bravo taxi with a run-up interruption and both an entry and
   await expect(b(page, "Resume")).toBeEnabled();
   await expect(taxi).toContainText("27 line · 7.8 m");
   await capture("bravo");
+}
+
+test("hand an actual West departure to Tower with its own Ground record", async ({ page, baseURL }) => {
+  const session = await enter(page, baseURL!, "local");
+  const { clean, act, hit, timer } = session;
+  await expect(b(page, "Continue to Tower")).toHaveCount(0);
+  await act("Resume");
+  await taxiToBravo(page, session);
+  const departure = await timer.innerText();
+  await hit("Continue to Tower");
+  await expect(page.getByRole("region", { name: "Flight controls", exact: true }).last()).toContainText("69.8");
+  await expect(timer).toHaveText(departure);
+  await expect(b(page, "Resume")).toBeEnabled();
+  await hit("Stop");
+  await expect(page.getByText(/Taxi through the Bravo stop was supplied/)).toHaveCount(0);
+  await page.locator("summary").filter({ hasText: "Taxi through Bravo" }).press("Enter");
+  await expect(page.getByRole("heading", { name: /stopped short/ })).toBeVisible();
+  await expect(page.getByText(initial, { exact: true }).first()).toBeVisible();
+  await clean();
+});
+
+test("flies the full Bravo taxi with a run-up interruption and both an entry and a hold retry", async ({ page, baseURL }) => {
+  const session = await enter(page, baseURL!, "normal", false, true);
+  const { clean, advance, act, hit, taxi } = session;
+  await act("Resume");
+  await act("Switches");
+  await act("On");
+  await act("Ignition");
+  await b(page, "Hold Start").focus();
+  await page.keyboard.down("Space");
+  await advance(500);
+  await expect(page.getByRole("region", { name: "Cold study" })).toContainText("Cranking");
+  await hit("Pause");
+  await page.keyboard.up("Space");
+  await expect(page.getByRole("region", { name: "Cold study" })).toContainText("Cranking interrupted");
+  await act("Resume");
+  await act("← Return");
+  await act("Use running trainer");
+  await taxiToBravo(page, session);
   await hit("Review taxi");
   await expect(page.getByRole("heading", { name: /stopped short/ })).toBeVisible();
   await hit("Review one decision");

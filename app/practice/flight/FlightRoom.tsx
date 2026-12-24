@@ -22,14 +22,16 @@ export type FlightControls<S, C> = Observation<S> & Readonly<{
   edit: () => void;
   cancel: () => void;
   resume: () => void;
-  send: (command: C) => boolean;
+  /** A deliberate step commits one action from pause and stays paused. */
+  send: (command: C, timing?: "step") => boolean;
   review: () => void;
   retry?: () => void;
 }>;
-export type FlightReview<S> = Observation<S> & Readonly<{
+type Comparison<R> = Readonly<{ comparison?: R }>;
+export type FlightReview<S, R = unknown> = Observation<S> & Comparison<R> & Readonly<{
   history: readonly JournalEntry[];
   truncated: number;
-  previous: readonly Snapshot<S>[];
+  previous: readonly (Snapshot<S> & Comparison<R>)[];
   decisions?: readonly PriorDecision<S>[];
 }>;
 const stations = ["view", "panel", "radio", "coach", "voice"] as const;
@@ -37,11 +39,16 @@ type Station = (typeof stations)[number];
 
 // A client entry registers its local model and lazy adapters here. No lookup
 // by URL. The controller's world and future events never reach a pilot slot.
-export type FlightLesson<W, C, D, S> = Readonly<{
+export type FlightLesson<W, C, D, S, R = unknown> = Readonly<{
   title: string;
   briefing: string;
   start: (id: string) => Session<W, C, D>;
+  /** Optional replay of a supplied prefix, in bounded chunks before entry. */
+  replay?: { label: string; prepare: (id: string) => Generator<void, Session<W, C, D>> };
   observe: (world: W) => S;
+  /** Optional detached evidence. Only evaluated on stop or for a retired
+   * attempt. Never spread the controller world into active pilot props. */
+  compare?: (world: W) => R;
   retryFromEntry?: boolean;
   decision?: (session: Session<W, C, D>) => ReturnType<typeof createRetries<W, C, D, S>>;
   /** First eligible committed sample at a named point. Never supplied by the view. */
@@ -53,14 +60,16 @@ export type FlightLesson<W, C, D, S> = Readonly<{
   instruments?: ComponentType<{ seat: S }>;
   /** Full-width active seat. Keeps the common clock, pause, exit and review. */
   workspace?: ComponentType<FlightControls<S, C>>;
-  slots: Partial<Record<Station, ComponentType<FlightControls<S, C>>>> & { review?: ComponentType<FlightReview<S>> };
+  /** The seated view already shows a specific alert and a path to review. */
+  reportsConflict?: (seat: S) => boolean;
+  slots: Partial<Record<Station, ComponentType<FlightControls<S, C>>>> & { review?: ComponentType<FlightReview<S, R>> };
 }>;
 
-type Attempt<S, C> = {
+type Attempt<S, C, R> = {
   run: string;
   controls: FlightControls<S, C>;
   reason: Session<unknown>["reason"];
-  review: FlightReview<S> | null;
+  review: FlightReview<S, R> | null;
   choice?: { offer: RetryOffer; onRetry: (offer: RetryOffer) => void };
   practice?: { label: string; tick: number; retry: () => void };
   pause: () => void;
@@ -68,11 +77,11 @@ type Attempt<S, C> = {
 
 // One synchronous owner per explicit entry. React can batch renders without
 // replaying a command or allowing a stale callback to use a later ticket.
-function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Attempt<S, C>) => void) {
+function begin<W, C, D, S, R>(lesson: FlightLesson<W, C, D, S, R>, render: (value: Attempt<S, C, R>) => void) {
   let session = lesson.start(crypto.randomUUID());
   const entry = lesson.retryFromEntry && checkpoint(session);
   let point: { label: string; saved: Checkpoint<W, C, D> } | undefined;
-  let previous: readonly Snapshot<S>[] = [];
+  let previous: FlightReview<S, R>["previous"] = [];
   let decisions = lesson.decision?.(session);
   let from: RetryPoint | undefined;
   const lifetime = new AbortController();
@@ -156,7 +165,8 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
     function replace(restored: typeof session, origin?: RetryPoint) {
       if (session.world === null) return;
       previous = [...previous.slice(-4), {
-        seat: lesson.observe(session.world), tick: session.tick, attemptNumber: session.branch + 1, from,
+        seat: lesson.observe(session.world), comparison: lesson.compare?.(session.world),
+        tick: session.tick, attemptNumber: session.branch + 1, from,
       }];
       from = origin;
       editing = stopped = false;
@@ -195,13 +205,16 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
         editing = false;
         publish(resume(session, performance.now()));
       },
-      send(command) {
-        if (!canAct()) return false;
-        const active = resume(session, performance.now());
+      send(command, timing) {
+        const single = timing === "step";
+        if (!canAct() || (single && (editing || session.status !== "paused"))) return false;
+        // Supply one 50 ms interval on the session clock for a deliberate
+        // handoff. A new mounted station must not start its own clock.
+        const active = resume(session, single ? 0 : performance.now());
         const result = submit(active, active.ticket, command);
         if (!result.session) return false;
         editing = false;
-        publish(result.session);
+        publish(single ? pause(frame(result.session, stepMs)) : result.session);
         return true;
       },
       review() {
@@ -215,7 +228,10 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
       choice: offer ? { offer, onRetry } : undefined,
       practice: stopped && point ? { label: point.label, tick: point.saved.tick, retry: retry(point.saved) } : undefined,
       run: session.run + "/" + session.branch, reason: session.reason, controls,
-      review: stopped ? { ...observation, history: session.history, truncated: session.truncated, previous, decisions: decisions?.previous() } : null,
+      review: stopped ? {
+        ...observation, comparison: lesson.compare?.(next.world),
+        history: session.history, truncated: session.truncated, previous, decisions: decisions?.previous(),
+      } : null,
       pause: () => { if (current()) interrupt("manual"); },
     });
     schedule();
@@ -270,7 +286,7 @@ const interruptions = {
   conflict: "A conflict in this step needs review.",
 };
 
-function message<S, C>({ controls, reason, review }: Attempt<S, C>) {
+function message<S, C, R>({ controls, reason, review }: Attempt<S, C, R>) {
   if (review) return "Stopped";
   if (controls.running) return "Running";
   if (controls.editing) return <>Paused<span className="@max-[15rem]/toolbar:hidden"> to type</span></>;
@@ -290,9 +306,12 @@ function Preparation<W, C, D>({ render, enter }: {
   return render(enter);
 }
 
-export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, D, S> }) {
-  const [attempt, setAttempt] = useState<Attempt<S, C> | null>(null);
+export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: FlightLesson<W, C, D, S, R> }) {
+  const [attempt, setAttempt] = useState<Attempt<S, C, R> | null>(null);
   const [briefing, setBriefing] = useState(0);
+  const [loading, setLoading] = useState<"pending" | "failed" | null>(null);
+  const entry = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
   const [confirm, setConfirm] = useState<"leave" | "restart" | null>(null);
   const dispose = useRef<(() => void) | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -312,11 +331,45 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
     dispose.current = null;
     setAttempt(null);
     setConfirm(null);
+    setLoading(null);
   }
   function start(factory = lesson.start) {
     clear();
-    dispose.current = begin({ ...lesson, start: factory }, setAttempt);
+    const prefix = lesson.replay;
+    if (!prefix || factory !== lesson.start) {
+      dispose.current = begin({ ...lesson, start: factory }, setAttempt);
+      return;
+    }
+    // Never mount a partial aircraft. The replay is an independent, paused
+    // example, not time spent by the person at the controls. Closing the
+    // briefing, navigating back or cancelling retires every later callback.
+    const chunks = prefix.prepare(crypto.randomUUID());
+    let id: number;
+    const stop = () => cancelAnimationFrame(id);
+    const advance = () => {
+      if (dispose.current !== stop) return;
+      try {
+        const next = chunks.next();
+        if (!next.done) {
+          id = requestAnimationFrame(advance);
+          return;
+        }
+        dispose.current = begin({ ...lesson, start: () => next.value }, setAttempt);
+        setLoading(null);
+      } catch {
+        dispose.current = null;
+        setLoading("failed");
+      }
+    };
+    setLoading("pending");
+    dispose.current = stop;
+    id = requestAnimationFrame(advance);
   }
+
+  useLayoutEffect(() => {
+    if (loading === "pending") cancel.current?.focus({ preventScroll: true });
+    if (loading === "failed") entry.current?.focus({ preventScroll: true });
+  }, [loading]);
 
   useLayoutEffect(() => {
     // A restored document also starts on the briefing with no old form data.
@@ -401,20 +454,35 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
               <div className="min-w-0 flex-[1_1_22rem]">
                 <p className="label">Flight rehearsal</p>
                 <h1 className={heading + " mt-3 text-3xl sm:text-4xl"}>{lesson.title}</h1>
-                {lesson.chooser}
+                <div inert={loading === "pending"}>{lesson.chooser}</div>
                 <p className="mt-3 max-w-md text-sm leading-relaxed">{lesson.briefing}</p>
                 <p className="my-4 max-w-md text-sm leading-relaxed text-text-dim">Entering practice stops live listening. No microphone or live data. Leaving clears your work.</p>
-                {prepare && <Preparation render={prepare} enter={start} />}
-                <button className={primary} onClick={() => start()}>Enter simulation</button>
+                <div inert={loading === "pending"}>
+                  {prepare && <Preparation render={prepare} enter={start} />}
+                  <button ref={entry} className={primary} onClick={() => start()}>Enter simulation</button>
+                </div>
+                {loading === "pending" && <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span role="status" className="text-sm">{lesson.replay?.label}</span>
+                  <button ref={cancel} className={key} onClick={() => {
+                    clear();
+                    requestAnimationFrame(() => entry.current?.focus());
+                  }}>Cancel preparation</button>
+                </div>}
+                {loading === "failed" && <p role="alert" className="mt-3 text-sm text-accent-bright">
+                  Couldn’t prepare the example. Try again or choose another start.
+                </p>}
               </div>
               {lesson.illustration && <div className="min-w-0 flex-[1_1_21rem]">{lesson.illustration}</div>}
             </section>
           ) : (
             <section key={run} className={Workspace ? "flex h-full flex-col" : "space-y-3 sm:space-y-4"}>
               <h1 ref={title} tabIndex={-1} className={Workspace ? "sr-only" : heading + " scroll-mt-[12px] text-xl sm:scroll-mt-8 sm:text-2xl"}>{stopped ? "Rehearsal stopped" : lesson.title}</h1>
-              {attempt && !review && blocked(attempt.reason) && (
-                <p role="alert">{interruptions[attempt.reason]} Choose Stop to review this attempt, then Restart to begin again.</p>
-              )}
+              {attempt && !review && blocked(attempt.reason) &&
+                !(Workspace && attempt.reason === "conflict" && lesson.reportsConflict?.(controls.seat)) && (
+                  <p role="alert" className="bg-surface px-3 py-2 text-sm text-accent-bright">
+                    {interruptions[attempt.reason]} Choose Stop to review this attempt, then Restart to begin again.
+                  </p>
+                )}
               {attempt?.reason === "retry" && !stopped && controls.from && <RetryOrientation point={controls.from} />}
               {!Workspace && Instruments && <Slot name="Instruments"><Instruments seat={controls.seat} /></Slot>}
               {Workspace ? (

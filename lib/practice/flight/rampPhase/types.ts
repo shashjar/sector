@@ -50,5 +50,6 @@ export type RampSeat = ParkedSeat & Readonly<{
   canTurn: boolean;
   waiting: boolean;
   canWait: boolean;
+  parkingNotice: string | null;
   limitation: string | null;
 }>;

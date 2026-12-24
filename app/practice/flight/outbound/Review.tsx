@@ -1,0 +1,122 @@
+import { useState } from "react";
+import { mhz } from "@/lib/practice/avionics";
+import type { Checkpoint, OutboundReview, OutboundSeat, OutboundView, TowerRecord } from "@/lib/practice/flight/outboundPhase";
+import { field, key, primary } from "../../avionics/styles";
+import { type FlightReview } from "../FlightRoom";
+import { RampReview } from "../ramp/Review";
+
+type Props = FlightReview<OutboundView, OutboundReview>;
+const disclosure = "min-h-11 cursor-pointer py-3 text-sm text-[#acf2ff]";
+const time = (tick: number) => {
+  const sec = tick / 20;
+  return Math.floor(sec / 60) + ":" + (sec % 60).toFixed(2).padStart(5, "0");
+};
+const fmt = (n: number | null) => n === null ? "—" : String(Math.round(n));
+
+function Sample({ event }: { event: Checkpoint }) {
+  return <li className="space-y-1 border-l-2 border-[#3f6f7a] pl-3">
+    <p><span className="mr-2 font-mono text-[#acf2ff]">{time(event.tick)}</span>{event.detail}</p>
+    <p className="text-text-dim">Indicated {fmt(event.indicatedFtMsl)} ft MSL · {fmt(event.airspeedKt)} kt · {fmt(event.headingMagDeg)}°M</p>
+    <p className="text-text-dim">Measured {fmt(event.altitudeFtMsl)} ft MSL · E {event.eastM.toFixed(1)} m · N {event.northM.toFixed(1)} m</p>
+    <p className="text-text-dim">{event.channelKHz ? "TX " + mhz(event.channelKHz) : "No transmitter"} · {event.fuelL.toFixed(2)} L remaining</p>
+  </li>;
+}
+
+function Turn({ call, seat }: { call: TowerRecord; seat: OutboundSeat }) {
+  const { speaker, status, addressedTo, tick, finished, revision } = call;
+  const mark = speaker !== "You" && call.text && seat.notebook.addresses.find(a => a.tick === finished);
+  return <li className="space-y-1">
+    <p className="font-mono text-xs text-[#acf2ff]">
+      {time(tick)}{finished && "–" + time(finished)} · {mhz(call.channelKHz)} · {speaker} · {status}
+    </p>
+    {call.text && <p className="whitespace-pre-wrap wrap-anywhere">{call.text}</p>}
+    {(addressedTo || speaker === "Traffic") && <p className="text-text-dim">
+      {speaker === "Traffic" ? "From another aircraft" : addressedTo === "own" ? "Addressed to us" : "Addressed to another aircraft"}{mark && " · You marked “" + mark.answer + "”"}
+    </p>}
+    {revision && <p className="text-xs text-text-dim">Script revision · {revision}</p>}
+  </li>;
+}
+
+function Evidence({ record, seat }: { record: OutboundReview; seat: OutboundSeat }) {
+  const { tower, events, unresolved, landmarks } = record;
+  return <div className="space-y-5">
+    <div className="space-y-2 rounded-lg border border-border bg-surface p-4">
+      <h3 className="font-semibold">Open questions</h3>
+      {unresolved.length ? <ul className="list-disc space-y-1 pl-4 marker:text-[#efbd76]">
+        {unresolved.map(q => <li key={q}>{q}</li>)}
+      </ul> : <p>The modeled observations are present. Discuss your words, visual scan and decisions with an instructor.</p>}
+      {landmarks.map(p => <p key={p.landmark}>
+        <span className="capitalize">{p.landmark}</span> · closest {(p.distanceM / 1852).toFixed(2)} NM at {time(p.closestTick)}
+        {p.withinTick !== null && " · reached ¼ NM at " + time(p.withinTick)}
+      </p>)}
+      <p className="text-xs text-text-dim">A pass measures proximity only. Sightings and plans are self-reports. No assessment of traffic clearance or airworthiness.</p>
+    </div>
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <section className="min-w-0">
+        <h3 className="text-base font-semibold">Calls and reception</h3>
+        <p className="mb-3 text-text-dim">Original pilot words and received captions. A script revision can change without being heard.</p>
+        <ol className="space-y-4">
+          {tower.map((call, i) => <Turn key={i} call={call} seat={seat} />)}
+        </ol>
+        {!tower.length && <p>No departure calls recorded.</p>}
+      </section>
+      <section className="min-w-0">
+        <h3 className="text-base font-semibold">At the airplane</h3>
+        <p className="mb-3 text-text-dim">Recorded points on the same clock. A dash means no reading on scale.</p>
+        <ol className="space-y-4">
+          {events.map((event, i) => <Sample key={i} event={event} />)}
+        </ol>
+      </section>
+    </div>
+    <p className="border-t border-border pt-4 text-text-dim">Alder Bend departure and Trainer A study model · Instructor review pending. What did you hear that changed your next action?</p>
+  </div>;
+}
+
+function Departure({ seat, record }: { seat: OutboundSeat; record: OutboundReview }) {
+  const [text, change] = useState("");
+  const [show, reveal] = useState(false);
+  const { notebook: book } = seat;
+  return <section className="space-y-4 text-sm leading-5 wrap-anywhere">
+    {seat.limitation && <p className="text-accent-bright">{seat.limitation}</p>}
+    {book.climbBrief && <p className="whitespace-pre-wrap">Your climb brief · {book.climbBrief.text} · Shelf {book.climbBrief.shelfFt === null ? "unknown" : book.climbBrief.shelfFt + " ft MSL"}</p>}
+    {book.plan && <p className="whitespace-pre-wrap">Your return plan · {book.plan.text}</p>}
+    {seat.notes.length > 0 && <details>
+      <summary className={disclosure}>Kneeboard ({seat.notes.length})</summary>
+      {seat.notes.map((n, i) => <p key={i} className="pb-2 whitespace-pre-wrap">{time(n.tick)} · {n.text}</p>)}
+    </details>}
+    <div className="max-w-xl space-y-2">
+      <label className="block font-medium">Which cue changed your plan, and what did you do?
+        <textarea className={field + " mt-2 block py-2 font-normal"} rows={2} spellCheck={false}
+          readOnly={show} value={text} onChange={e => change(e.currentTarget.value)}
+          autoComplete="off" maxLength={600} />
+      </label>
+      <button className={show ? key : primary} disabled={!text.trim()} aria-expanded={show}
+        onClick={() => reveal(!show)}>{show ? "Hide flight record" : "Compare with flight record"}</button>
+    </div>
+    {show && <Evidence seat={seat} record={record} />}
+  </section>;
+}
+
+export function Review(review: Props) {
+  const { comparison, seat, previous, tick, history, attemptNumber } = review;
+  if (!comparison) return <p>Flight record unavailable.</p>;
+  const groundEnd = seat.stage === "ramp" ? tick : seat.seat.beganAt - 1;
+  const taxi = <RampReview seat={comparison.ground} tick={groundEnd} attemptNumber={attemptNumber}
+    signal={review.signal} truncated={review.truncated} history={history.filter(e => e.tick <= groundEnd)}
+    previous={previous.flatMap(p => p.seat.stage === "ramp"
+      ? [{ seat: p.seat.seat, tick: p.tick, attemptNumber: p.attemptNumber }] : [])} />;
+  return <div className="space-y-4">
+    <h2 className="text-xl font-semibold">Local flight · Try {attemptNumber} · {time(tick)}</h2>
+    {comparison.supplied && <p className="text-sm text-[#acf2ff]">Taxi through the Bravo stop was supplied. Only decisions after the handoff are yours.</p>}
+    {review.truncated > 0 && <p className="text-sm text-accent-bright">History incomplete · {review.truncated} omitted entries.</p>}
+    {seat.stage === "ramp" ? taxi : <>
+      <Departure seat={seat.seat} record={comparison} />
+      <details><summary className={disclosure}>Taxi through Bravo</summary>{taxi}</details>
+    </>}
+    {previous.toReversed().map(p => p.comparison && p.seat.stage !== "ramp" &&
+      <details key={p.attemptNumber}>
+        <summary className={disclosure}>Earlier departure · Try {p.attemptNumber}</summary>
+        <Departure seat={p.seat.seat} record={p.comparison} />
+      </details>)}
+  </div>;
+}

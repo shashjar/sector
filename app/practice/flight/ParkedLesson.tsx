@@ -78,7 +78,7 @@ function Received({ seat, service, listening }: { seat: ParkedSeat; service: "gr
 
 type Editor = "copy" | "call" | "brief" | "note" | RadioId;
 
-function Draft({ children, cancel, discard, commit, label, valid }: {
+export function Draft({ children, cancel, discard, commit, label, valid }: {
   children: ReactNode; cancel: () => void; discard: () => void; commit: () => void; label: string; valid: boolean;
 }) {
   const form = useRef<HTMLFormElement>(null);

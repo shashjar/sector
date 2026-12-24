@@ -1,0 +1,89 @@
+"use client";
+
+import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  observeOutbound, practiceOutbound, prepareBravo, reviewOutbound, startBravo, startOutbound,
+  type DepartureTrial, type OutboundCommand, type OutboundView,
+} from "@/lib/practice/flight/outboundPhase";
+import { FlightRoom, type FlightControls } from "./FlightRoom";
+import { PreflightLink } from "./GroundLesson";
+import { RampSeat } from "./ramp/RampSeat";
+import { FlightDeck } from "./outbound/FlightDeck";
+import { Guide } from "./outbound/Guide";
+import { Plan } from "./outbound/Plan";
+import { Review } from "./outbound/Review";
+
+const Trial = createContext<DepartureTrial>("normal");
+const entries = [
+  ["bravo", "Bravo example"], ["ready", "West ramp"], ["cold", "Cold cockpit"],
+] as const;
+type Entry = typeof entries[number][0];
+
+function Station(controls: FlightControls<OutboundView, OutboundCommand>) {
+  const { seat: view, running, editing, submitting, send } = controls;
+  const trial = useContext(Trial);
+  if (view.stage !== "ramp") {
+    return <FlightDeck {...controls} seat={view.seat} stage={view.stage} />;
+  }
+  const next = view.canContinue && !running && !editing && !submitting;
+  return <RampSeat {...controls} seat={view.seat} departure={<>
+    <button type="button" disabled={!next}
+      className="min-h-11 rounded-md bg-accent-bright px-3 py-2 text-sm font-semibold text-bg disabled:opacity-60"
+      onClick={() => send({ kind: "continue", trial }, "step")}>Continue to Tower</button>
+    {!next && <p className="text-xs text-text-dim">{view.canContinue ? "Pause before the handoff."
+      : !view.seat.runupReview || view.seat.runupReview.incomplete ? "The Bravo pad check was incomplete. Review and try again from the ramp."
+      : "Hold at idle, neutral trim, flaps up and controls centered. Finish the Ground exchange."}</p>}
+  </>} />;
+}
+
+export default function Outbound({ chooser }: { chooser: ReactNode }) {
+  const [entry, startAt] = useState<Entry>("bravo");
+  const [trial, select] = useState<DepartureTrial>("normal");
+  const supplied = entry === "bravo";
+  return <Trial value={trial}>
+    <FlightRoom lesson={{
+      title: "Beyond the pattern",
+      briefing: "Wait for Tower, enter Runway 27 and fly west. Find the bridge and the dam, rehearse a climb and plan your return.",
+      chooser: <>
+        {chooser}
+        <fieldset className="my-4">
+          <legend className="mb-2 text-sm text-text-dim">Start from</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {entries.map(([value, name]) => <label key={value}
+              className="flex min-h-11 min-w-24 flex-1 cursor-pointer items-center justify-center rounded-md border border-border p-1 text-center text-sm text-text-dim has-checked:border-[#76cfd8] has-checked:bg-[#103339] has-checked:text-[#a8f4fb] has-focus-visible:outline-2 has-focus-visible:outline-accent-bright">
+              <input type="radio" name="entry" checked={entry === value} className="sr-only"
+                onChange={() => startAt(value)} />{name}
+            </label>)}
+          </div>
+          <p className="mt-2 text-sm leading-5 text-text-dim">
+            {supplied ? "Start paused at the hold. The taxi, run-up, calls, notes and elapsed time are a supplied example."
+              : entry === "cold" ? "Explore the interrupted start. A disputed item prevents starting. Use the separate running example to taxi."
+              : "Copy ATIS, work Ground and stop at the Bravo pad for the run-up exercise before taxiing to the hold."}
+          </p>
+        </fieldset>
+        <label className="flex flex-wrap items-center gap-2 text-sm text-text-dim">Departure
+          <select className="min-h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 text-text"
+            value={trial} onChange={event => select(event.currentTarget.value as DepartureTrial)}>
+            <option value="normal">Local flight</option>
+            <option value="cancel">Tower cancels</option>
+            <option value="power">Power reduction</option>
+          </select>
+        </label>
+      </>,
+      illustration: <div className="space-y-4 text-sm leading-relaxed">
+        <p className="font-mono text-xs tracking-wider text-[#a8f4fb]">N734KT · Alder Bend · Trainer A</p>
+        <Guide />
+        <Plan />
+        <p>Set up the airplane yourself. A call can’t move it. Check the controls before resuming. Typing pauses the clock.</p>
+        <p className="text-text-dim">Fictional, limited flight model. No operational procedures. This study ends in flight, before the return.</p>
+      </div>,
+      start: id => entry === "bravo" ? startBravo(id) : startOutbound(id, { kind: entry, trial: "normal" }),
+      replay: supplied ? { label: "Replaying the example taxi…", prepare: prepareBravo } : undefined,
+      prepare: enter => <PreflightLink enabled={entry === "cold"} onCold={preflight =>
+        enter(id => startOutbound(id, { kind: "cold", trial: "normal", preflight }))} />,
+      observe: observeOutbound, compare: reviewOutbound, practicePoint: practiceOutbound,
+      reportsConflict: view => !!view.seat.limitation,
+      retryFromEntry: true, workspace: Station, slots: { review: Review },
+    }} />
+  </Trial>;
+}

@@ -59,6 +59,9 @@ const change: Model<World, RampCommand, RampEvent>["change"] = (world, action, t
     return { ...radio, world: { ...world, station: radio.world } };
   }
   const next = pilot(world, command, tick);
+  if (next.parkingDecline && next.parkingDecline !== world.parkingDecline) {
+    return { world: next, evidence: [next.parkingDecline.evidence] };
+  }
   if (next.limit && command.kind === "control") return { world: next, suspend: true };
   return next === world ? { world } : { world: next, evidence: [record(command)], suspend: !!next.limit };
 };

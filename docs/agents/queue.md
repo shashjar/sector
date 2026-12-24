@@ -797,16 +797,16 @@ Own: app/practice/flight/FlightRoom.tsx app/practice/flight/GroundLesson.tsx lib
 - [x] Demonstrate a fresh cold start and a practice restart at the hold in desktop and phone tests. Start typing mid-taxi. Freeze movement, airtime, pending turns and checklist progress together until explicit resume. Verify typing never leaks into controls.
 
 ## SEC-069 Connect the departure call to a lesson beyond the pattern
-P2 | feature | maneuvers | L | high | ready | SEC-047 SEC-059 SEC-060 SEC-061 SEC-062 SEC-065 SEC-068
+P2 | feature | maneuvers | L | high | done | SEC-047 SEC-059 SEC-060 SEC-061 SEC-062 SEC-065 SEC-068
 
 Continue the same flight from the hold into the practice area. Bind Tower turns, nearby traffic, the departure drill, instruments, pilotage and one climb exercise to the session. Keep airborne state for the return.
 
 Keep radios and notes usable in [quiet cruise](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane) before any arrival prompt. SEC-107 builds on this state without interrupting aircraft control.
 
 Own: app/practice/flight/FlightRoom.tsx app/practice/flight/Outbound.tsx lib/practice/flight/outboundPhase tests/flight-outbound.spec.ts
-- [ ] Check in, identify another aircraft’s call, handle an extended hold, then depart or reject. Preserve position, fuel, wind, station and open restrictions over liftoff. A spoken clearance cannot move the airplane.
-- [ ] Navigate to the landmark, identify airspace limits, brief and fly the climb, recover and establish a return plan. Allow a skipped exercise or early return with explicit unresolved goals.
-- [ ] Run a normal sortie, a cancellation and a missed checkpoint. Show synchronized outside, instrument and radio evidence at handoffs. Verify control stays available during a late transmission.
+- [x] Check in, identify another aircraft’s call, handle an extended hold, then depart or reject. Preserve position, fuel, wind, station and open restrictions over liftoff. A spoken clearance cannot move the airplane.
+- [x] Navigate to the landmark, identify airspace limits, brief and fly the climb, recover and establish a return plan. Allow a skipped exercise or early return with explicit unresolved goals.
+- [x] Run a normal sortie, a cancellation and a missed checkpoint. Show synchronized outside, instrument and radio evidence at handoffs. Verify control stays available during a late transmission.
 
 ## SEC-070 Join the pattern with traffic and a second chance
 P2 | feature | practice | L | high | proposed | SEC-048 SEC-063 SEC-069

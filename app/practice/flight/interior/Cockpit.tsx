@@ -9,6 +9,8 @@ import { scan, viewport, type Look } from "@/lib/practice/flight/projection";
 import { direction, EyePosition, useGaze } from "../outside/controls";
 import { mountSeat, type SeatReading } from "../outside/renderer";
 import { installCabin, instrumentAt, type DeckFrame } from "./assembly";
+import type { Targets } from "@/lib/practice/flight/trafficView";
+import { mountTraffic } from "../trafficView/layer";
 import { TextPanel } from "./TextPanel";
 import { ReachDock, useSurface, type Place, type Reach } from "../reach/surface";
 import { StackDock, TextStack } from "../stack/StackDock";
@@ -23,13 +25,27 @@ const glances = [
 const key = "min-h-11 min-w-11 rounded-md border border-transparent px-2 text-sm font-medium text-text hover:border-border-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent aria-pressed:border-border-strong aria-pressed:bg-surface-2 aria-pressed:text-accent-bright sm:px-3";
 const primary = key + " border-border-strong bg-surface-2 text-accent-bright";
 
+// Keep the same instrument pick surface when the flight has other
+// aircraft. Announce only the unlabeled shapes from this exact view.
+function attach(canvas: HTMLCanvasElement, update: (value: SeatReading) => void, withTraffic: boolean) {
+  if (!withTraffic) return mountSeat<DeckFrame>(canvas, update, installCabin);
+  const layer = mountTraffic(canvas, (_, read) => {
+    const traffic = read.cues === null ? "Traffic view unavailable."
+      : read.cues.length ? read.cues.join(" ") : "No distinct aircraft shape in this view.";
+    update({ ...read, text: read.text + " " + traffic });
+  });
+  return { ...layer, show(frame: DeckFrame, targets?: Targets) {
+    if (targets) layer.show({ ...frame, targets });
+  } };
+}
+
 // A seat without a control adapter stays read-only. The same camera handles
 // viewing, inspection and reaching, including after a seat adjustment.
-export default function Cockpit({ seat, signal, reach, initialLook = scan }: {
-  seat: SeatSnapshot; signal?: AbortSignal; reach?: Reach; initialLook?: Look;
+export default function Cockpit({ seat, signal, reach, traffic, initialLook = scan }: {
+  seat: SeatSnapshot; signal?: AbortSignal; reach?: Reach; traffic?: Targets; initialLook?: Look;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const renderer = useRef<ReturnType<typeof mountSeat<DeckFrame>> | null>(null);
+  const renderer = useRef<ReturnType<typeof attach> | null>(null);
   const inspectButton = useRef<HTMLButtonElement>(null), returnButton = useRef<HTMLButtonElement>(null);
   const sliders = useRef<HTMLDivElement>(null);
   const [lens, setLens] = useState<Lens>({ look: initialLook });
@@ -47,16 +63,17 @@ export default function Cockpit({ seat, signal, reach, initialLook = scan }: {
   const stack = reach?.stack;
   const unit = stack && detail && isStack(detail.part.id) ? detail.part.id : undefined;
 
+  const withTraffic = !!traffic;
   useEffect(() => {
-    const scene = mountSeat<DeckFrame>(canvas.current!, next => {
+    const scene = attach(canvas.current!, next => {
       setReading(last => last?.text === next.text && last.visible === next.visible ? last : next);
-    }, installCabin);
+    }, withTraffic);
     renderer.current = scene;
     return () => {
       scene.dispose();
       renderer.current = null;
     };
-  }, [attempt]);
+  }, [attempt, withTraffic]);
   const glance = reach?.look ?? 0;
   const visible = useMemo<Lens>(() => glance
     ? { look: { ...lens.look, yawDeg: glance * 75, downDeg: 0 } } : lens, [glance, lens]);
@@ -77,8 +94,8 @@ export default function Cockpit({ seat, signal, reach, initialLook = scan }: {
     });
   }, [detail, unit]);
   useEffect(() => {
-    renderer.current?.show({ ...seat, ...visible, stack: paint });
-  }, [seat, visible, attempt, paint]);
+    renderer.current?.show({ ...seat, ...visible, stack: paint, textOnly: alternate }, traffic);
+  }, [seat, visible, attempt, paint, alternate, traffic]);
 
   function stopMoving() {
     if (animation.current) cancelAnimationFrame(animation.current.frame);
@@ -193,8 +210,9 @@ export default function Cockpit({ seat, signal, reach, initialLook = scan }: {
   return (
     <section aria-label="Trainer A cockpit" className="bg-bg text-text"
       onKeyDown={event => { if (detail && event.key === "Escape" && !event.defaultPrevented) restore(); }}>
-      <div hidden={alternate} className="focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent">
-        <canvas key={attempt} ref={canvas} tabIndex={0} aria-label="Look around the cockpit" aria-describedby={instructions + " " + orientation}
+      <div hidden={alternate && !withTraffic} aria-hidden={alternate || undefined}
+        className={alternate ? "invisible h-0 overflow-hidden" : "focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent"}>
+        <canvas key={attempt} ref={canvas} tabIndex={alternate ? -1 : 0} aria-label="Look around the cockpit" aria-describedby={instructions + " " + orientation}
           className={"block w-full min-w-0 touch-none outline-none " + (unit ? "h-[clamp(136px,45dvh,75vw)]" : reach
             ? "h-[clamp(136px,calc(100dvh-16rem),145vw)] max-sm:h-[clamp(136px,calc(100dvh-18rem),145vw)]"
             : "h-[clamp(180px,calc(100dvh-7rem),68vw)] max-md:h-[clamp(180px,calc(100dvh-12rem),150vw)]")}
@@ -249,6 +267,15 @@ export default function Cockpit({ seat, signal, reach, initialLook = scan }: {
         </div>
       )}
       {alternate ? <>
+        {withTraffic && <section aria-label="Outside description" className="space-y-2 border-b border-border p-3 text-sm">
+          <p>{direction(visible.look)} {reading?.text}</p>
+          <div role="group" aria-label="Glance" className="flex flex-wrap gap-1">
+            {glances.map(([title, yawDeg, downDeg]) => (
+              <button key={title} className={key} type="button" aria-pressed={look.yawDeg === yawDeg && look.downDeg === downDeg}
+                onClick={() => setLook({ ...look, yawDeg, downDeg })}>{title}</button>
+            ))}
+          </div>
+        </section>}
         {stack && <TextStack binding={stack} initial={unit} />}
         {reach?.fallback}<TextPanel seat={seat} />
       </> : (

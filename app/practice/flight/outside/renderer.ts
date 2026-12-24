@@ -12,6 +12,8 @@ export type SeatFrame = Readonly<{
   look: Look;
   magnification?: number;
   focalPx?: number;
+  /** Measure the view and occlusions without drawing a hidden canvas. */
+  textOnly?: boolean;
 }>;
 export type SeatReading = { text: string; visible: boolean; review: boolean };
 export type SeatOptics = Readonly<{
@@ -95,7 +97,8 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
         disabled = true;
       }
     }
-    if (visible && !disabled && renderer && outside) {
+    if (snapshot.textOnly) drawn = lens = undefined;
+    if (visible && !snapshot.textOnly && !disabled && renderer && outside) {
       try {
         const ratio = renderer.getPixelRatio();
         if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
@@ -132,7 +135,7 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
   observer.observe(canvas);
   canvas.addEventListener("webglcontextlost", lost);
   function surface(clientX: number, clientY: number) {
-    if (!drawn || disabled || !instruments) return "waiting" as const;
+    if (!drawn || disabled || snapshot?.textOnly || !instruments) return "waiting" as const;
     // A pending needle refresh alone cannot move a switch under the pilot's
     // hand. A changed lens, moving hardware or a resize invalidates the pick.
     if (pending !== undefined && (!snapshot || lens?.look !== snapshot.look
@@ -151,10 +154,11 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
   return {
     show(frame: T) {
       if (disposed) return;
+      const modeChanged = snapshot?.textOnly !== frame.textOnly;
       snapshot = frame;
       // Keep the latest snapshot even when idle. A resize still draws it,
       // and a pending update that changes back must not show an older pose.
-      if (layer || !instruments?.samePicture?.(frame)) schedule();
+      if (layer || modeChanged || !instruments?.samePicture?.(frame)) schedule();
     },
     surface,
     pick(clientX: number, clientY: number) {

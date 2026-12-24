@@ -107,6 +107,7 @@ export function advance(w: World, tick: number): Update {
   const retained = events.length ? [...w.events, ...events].slice(-256) : w.events;
   const world = runupStep({
     ...w, airplane, starter, instruments, station, track, checklist, limit, wait, turning: motion.turning,
+    parkingDecline: surface.speedMps ? w.parkingDecline : undefined,
     events: retained, omittedEvents: w.omittedEvents + w.events.length + events.length - retained.length,
     pulse: undefined, changed: undefined, avionicsChanged: undefined,
   }, w, sweeps[0]);

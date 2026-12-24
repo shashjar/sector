@@ -1,4 +1,4 @@
-import { lazy, useLayoutEffect, useRef, useState } from "react";
+import { lazy, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { services } from "@/lib/practice/flight/fixtures/localLesson";
 import { clock, Slot } from "../FlightRoom";
 import { useControlInput } from "../ControlInput";
@@ -16,7 +16,9 @@ const tabs = ["Radio", "Diagram", "Checks"] as const;
 type Tab = (typeof tabs)[number];
 const tab = "min-h-[44px] min-w-[44px] flex-1 rounded-md border border-transparent text-sm text-text-dim aria-pressed:border-border-strong aria-pressed:bg-surface-2 aria-pressed:text-text";
 
-function Advisory({ controls, open }: { controls: Controls; open: (tab: Tab) => void }) {
+type Props = Controls & { departure?: ReactNode };
+
+function Advisory({ controls, open }: { controls: Props; open: (tab: Tab) => void }) {
   const { seat, input } = controls;
   const latest = seat.captions.findLast(c => c.channelKHz === services.ground.channelKHz);
   const final = seat.hold === "b" || seat.hold === "c";
@@ -27,6 +29,7 @@ function Advisory({ controls, open }: { controls: Controls; open: (tab: Tab) => 
     <div className="flex flex-wrap items-center justify-between gap-1 p-1.5">
       <p className="text-sm">Stopped on {seat.hold === "b" ? "Bravo" : "Charlie"} before 27 · No runway entry
         {seat.hold === "b" && !seat.runup && " · Run-up skipped"}</p>
+      {seat.hold === "b" && controls.departure}
       <button className={key} onClick={controls.review}>Review taxi</button>
     </div>
   );
@@ -59,7 +62,7 @@ function Advisory({ controls, open }: { controls: Controls; open: (tab: Tab) => 
 
 // The chart, pilot copy and controls remain mounted while switching views.
 // One input binding owns the airplane across the canvas and the pedal bar.
-export function RampSeat(controls: Controls) {
+export function RampSeat(controls: Props) {
   const { seat, input } = controls;
   const { stack, editor } = useRadioStack(controls);
   const [selected, select] = useState<Tab>(seat.phase === "cold" ? "Checks" : "Radio");
@@ -126,6 +129,7 @@ export function RampSeat(controls: Controls) {
       </div>
       {!editing && <div className={styles.tools}>
         <div className={styles.radio + " border-t border-border bg-surface"}>
+          {seat.parkingNotice && <p role="status" className="px-2 pt-1 text-sm text-accent-bright">{seat.parkingNotice}</p>}
           <Advisory controls={controls} open={open} />
         </div>
         <TaxiBar controls={controls} binding={binding} diagram={() => open("Diagram")} />

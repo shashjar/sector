@@ -62,7 +62,7 @@
 @media (min-width: 510px) and (max-width: 1023px) and (max-height: 500px) {
   .room:has(.tools) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(232px, 40vw, 325px);
+    grid-template-columns: minmax(0, 1fr) clamp(var(--controls-min, 232px), 40vw, 325px);
     grid-template-rows: auto minmax(0, 1fr);
   }
 

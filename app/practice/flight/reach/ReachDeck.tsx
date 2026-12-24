@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import type { Actuation } from "@/lib/practice/flight/input";
+import type { Targets } from "@/lib/practice/flight/trafficView";
 import type { SeatSnapshot } from "@/lib/practice/flight/interior/seat";
 import type { Look } from "@/lib/practice/flight/projection";
 import { grip, titles } from "@/lib/practice/flight/reach";
@@ -22,6 +23,9 @@ type Props = {
   initialLook?: Look;
   /** Shared hold ownership with a mounted taxi control strip. */
   controlsBinding?: Binding;
+  traffic?: Targets;
+  /** Some phases can expose physical positions without accepting changes. */
+  handling?: "taxi" | "roll" | "flight";
 };
 const groups: ReadonlyArray<{ id: Place; label: string; controls: readonly Selection[] }> = [
   { id: "wheel", label: "Yoke", controls: ["yoke", "transmit"] },
@@ -30,6 +34,12 @@ const groups: ReadonlyArray<{ id: Place; label: string; controls: readonly Selec
   { id: "levers", label: "Engine", controls: ["throttle", "mixture", "parkingBrake", "flapsDeg"] },
   { id: "pedestal", label: "Floor", controls: ["trim", "fuelValve"] },
 ];
+
+function available(control: Selection, mode: Props["handling"]) {
+  if (!mode || mode === "taxi" || control === "throttle" || control === "yoke" || control === "transmit") return true;
+  if (mode === "roll") return control === "leftPedal" || control === "rightPedal" || control === "parkingBrake";
+  return control === "trim";
+}
 const gestures: Record<Place, string> = {
   wheel: "Drag down to pull or sideways to turn. Hold the red thumb button to press Transmit.",
   pedals: "Hold the lower pad for rudder. Hold the top of either pedal for linked braking.",
@@ -103,7 +113,7 @@ function Equivalent({ id, binding, seat: { controls: c }, assisted }: Equivalent
 
 /** The private flight room owns time and settings. This adapter owns only the
  * selected hardware, gesture help and one shared input binding for both views. */
-export function ReachDeck({ seat, settings, input, stack, initialLook, controlsBinding }: Props) {
+export function ReachDeck({ seat, settings, input, stack, initialLook, controlsBinding, traffic, handling }: Props) {
   const reading = useId();
   const radios = useStack(stack, seat.indications, input);
   const [selected, select] = useState<Selection | null>(null);
@@ -112,7 +122,11 @@ export function ReachDeck({ seat, settings, input, stack, initialLook, controlsB
   const notice = message?.signal === input?.signal ? message?.text : null;
   const [help, hints] = useState(false);
   const assisted = settings.assist === "yoke";
-  const group = groups.find(g => selected && g.controls.includes(selected));
+  const canReach = (id: Selection) => available(id, handling);
+  const choices = handling
+    ? groups.map(item => ({ ...item, controls: item.controls.filter(canReach) })).filter(item => item.controls.length)
+    : groups;
+  const group = choices.find(g => selected && g.controls.includes(selected));
   const local = useControlInput({
     active: !!input && !controlsBinding, signal: input?.signal, send: frame => input?.enqueue({ kind: "control", frame }) ?? false,
     pause: () => input?.pause(),
@@ -137,7 +151,10 @@ export function ReachDeck({ seat, settings, input, stack, initialLook, controlsB
     close() { select(null); explain(""); },
     start(event, hit, again) {
       if (hit === "waiting") return explain("View changing. Try again when steady.");
-      if (hit.control !== "fixed") choose(hit.control);
+      if (hit.control !== "fixed") {
+        if (!canReach(hit.control)) return explain("This setting is fixed during this part of the flight.");
+        choose(hit.control);
+      }
       if (!input) return explain("Paused. Resume to move a control.");
       const movement = grip(hit, controls, assisted);
       if ("unavailable" in movement) return explain(movement.unavailable);
@@ -154,6 +171,9 @@ export function ReachDeck({ seat, settings, input, stack, initialLook, controlsB
     dock: (inspect, tools) => (
       <section aria-label="Reach controls" className="border-y border-border bg-surface px-1 py-1 text-sm">
         {notice && <p role="status" className="px-2 py-1 text-center text-accent-bright">{notice}</p>}
+        {selected && !group && <div className={row}>
+          <p className="text-text-dim">Fixed for this phase.</p>{tools}
+        </div>}
         {selected && group && (
           <div className="mx-auto max-w-4xl space-y-1 border-b border-border pb-1">
             <div className={row}>
@@ -181,29 +201,29 @@ export function ReachDeck({ seat, settings, input, stack, initialLook, controlsB
           </div>
         )}
         <div role="group" aria-label="Look at controls" className={row}>
-          {groups.map(g => (
+          {choices.map(g => (
             <button key={g.id} className={tab} aria-pressed={group === g}
               onClick={() => { choose(g.controls[0]); inspect(g.id); }}>{g.label}</button>
           ))}
           {radios && <button className={tab} onClick={() => { select(null); explain(""); inspect("com1"); }}>Radios</button>}
           {assisted && <span className="px-2 text-accent-bright">Yoke assisted</span>}
-          {(assisted || group?.id === "wheel") && transfer}
+          {(!handling || assisted) && (assisted || group?.id === "wheel") && transfer}
         </div>
       </section>
     ),
     fallback: (
       <div className="mx-auto grid max-w-4xl gap-3 p-3 md:grid-cols-2">
         <section aria-label="Flight controls" className="space-y-3 rounded-xl border border-border bg-surface p-3">
-          <div className={row}><span>{assisted ? "Yoke assisted" : "Manual yoke"}</span>{transfer}</div>
+          <div className={row}><span>{assisted ? "Yoke assisted" : "Manual yoke"}</span>{(!handling || assisted) && transfer}</div>
           <Yoke input={binding} controls={controls} assisted={assisted} />
-          <Pedals input={binding} controls={controls} />
-          <Trim input={binding} controls={controls} />
+          {canReach("leftPedal") && <Pedals input={binding} controls={controls} />}
+          {canReach("trim") && <Trim input={binding} controls={controls} />}
           <Throttle input={binding} value={controls.throttle} />
-          <Equivalent id="parkingBrake" binding={binding} seat={seat} assisted={assisted} />
+          {canReach("parkingBrake") && <Equivalent id="parkingBrake" binding={binding} seat={seat} assisted={assisted} />}
         </section>
-        <LowerPanel input={binding} seat={{ ...settings, controls }} />
+        {canReach("battery") && <LowerPanel input={binding} seat={{ ...settings, controls }} />}
       </div>
     ),
   };
-  return <Cockpit seat={seat} signal={input?.signal} reach={reach} initialLook={initialLook} />;
+  return <Cockpit seat={seat} traffic={traffic} signal={input?.signal} reach={reach} initialLook={initialLook} />;
 }

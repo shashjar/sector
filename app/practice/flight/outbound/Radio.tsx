@@ -1,0 +1,125 @@
+import { useState } from "react";
+import { mhz } from "@/lib/practice/avionics";
+import { routeCom } from "@/lib/practice/flight/com";
+import { services } from "@/lib/practice/flight/fixtures/localLesson";
+import type { Address, OutboundSeat } from "@/lib/practice/flight/outboundPhase";
+import { key } from "../../avionics/styles";
+import { Com } from "../Com";
+import { clock } from "../FlightRoom";
+import { AtisCopy, CallEditor } from "../Ground";
+import type { StackConnection } from "../stack/useStack";
+import type { Controls } from "./FlightDeck";
+
+type Caption = OutboundSeat["captions"][number];
+const tower = services.tower.channelKHz;
+const labels = { own: "Us", other: "Other", unsure: "Unsure" } as const;
+const addresses = Object.keys(labels) as Address[];
+
+export function lastCall(seat: OutboundSeat) {
+  return seat.captions.findLast(c => c.channelKHz === tower && c.tick >= seat.beganAt);
+}
+
+export function towerState(seat: OutboundSeat) {
+  const { transmit, receive } = routeCom(seat.com);
+  const monitoring = receive.some(row => row.channelKHz === tower);
+  const label = !seat.com.powered ? "Radio off" : !monitoring ? "Tower not monitored"
+    : seat.busy.includes(tower) ? "Busy" : "Listening";
+  return { transmit, monitoring, label };
+}
+
+function Receipt({ controls, line }: { controls: Controls; line: Caption }) {
+  const { input, seat: { notebook } } = controls;
+  const answer = notebook.addresses.find(a => a.tick === line.tick)?.answer;
+  return <div className="space-y-1 border-t border-border py-2.5 text-sm">
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <span className="font-mono text-xs text-[#acf2ff]">Heard {clock(line.tick)}</span>
+      {answer && <span className="text-xs text-text-dim">You marked “{labels[answer]}”</span>}
+    </div>
+    {line.notice && <p className="text-accent-bright">{line.notice}</p>}
+    {line.text && <p>{line.text}</p>}
+    {!answer && line.text && <fieldset>
+      <legend className="mb-1 text-xs text-text-dim">About us or another airplane?</legend>
+      <div className="flex flex-wrap gap-1">
+        {addresses.map(value => <button key={value} className={key + " flex-1"} disabled={!input}
+          onClick={() => input?.enqueue({ kind: "address", tick: line.tick, answer: value })}>
+          {labels[value]}
+        </button>)}
+      </div>
+    </fieldset>}
+  </div>;
+}
+
+export function Radio({ controls, stack }: { controls: Controls; stack: StackConnection }) {
+  const { editing, edit, submitting, tick, input, seat } = controls;
+  const { ground, captions, interrupted } = seat;
+  const [editor, select] = useState<"call" | "copy">("call");
+  const { transmit, monitoring, label } = towerState(seat);
+  const transmitter = transmit ? "COM " + transmit.com + " · TX " + mhz(transmit.channelKHz) : "No power";
+  const calls = captions.filter(c => c.channelKHz === tower && c.tick >= seat.beganAt).reverse();
+  const latest = calls[0];
+  const received = latest && {
+    label: "Last heard on Tower · " + clock(latest.tick),
+    text: [latest.notice, latest.text].filter(Boolean).join(" · "),
+  };
+  const atis = captions.findLast(c => c.channelKHz === services.atis.channelKHz);
+  const pilot = ground.journal.filter(e => e.source === "pilot" && e.tick >= seat.beganAt);
+  function props(name: typeof editor) {
+    return {
+      seat: ground, editing: editing && editor === name, edit: () => { select(name); edit(); },
+      submitting, send: controls.send, cancel: controls.cancel, resume: controls.resume,
+      disabled: editing && editor !== name || !!seat.limitation,
+    };
+  }
+  return <section className="@container space-y-3" aria-label="Tower radio">
+    <div className="flex flex-wrap items-center justify-between gap-1.5">
+      <h2 className="text-sm font-semibold">Tower · {mhz(tower)}</h2>
+      <span className={"text-sm " + (monitoring ? "text-[#acf2ff]" : "text-accent-bright")}>
+        {label}
+      </span>
+    </div>
+    {!editing && !input && !seat.limitation && <p className="text-sm text-text-dim">Resume to tune, mark a call or move the controls.</p>}
+    {!editing && <details className="group rounded-lg border border-border">
+      <summary className="min-h-11 cursor-pointer px-2 py-3 text-sm">
+        Audio &amp; COM <span className="ml-1 font-mono text-xs text-[#acf2ff]">{transmitter}</span>
+      </summary>
+      <fieldset disabled={!input} className="min-w-0">
+        <Com state={seat.com} editStandby={id => stack.edit?.(id === 1 ? "com1" : "com2")}
+          dispatch={action => input?.enqueue({ kind: "com", action })} />
+      </fieldset>
+    </details>}
+    <div className="overflow-clip rounded-lg border border-border bg-surface">
+      {!editing && <p className="px-3 py-2 text-sm font-medium">Skyhawk N734KT</p>}
+      {ground.busy && <p role="status" className="px-3 pb-2 text-sm text-accent-bright">
+        {interrupted ? "Transmission interrupted. Wait before calling again." : "Transmitting…"}
+      </p>}
+      <CallEditor {...props("call")} transmitter={transmitter} tick={tick} received={received} />
+    </div>
+    {!editing && <>
+      {calls.length > 0 ? <>
+        {/* Never retarget a held key or touch when the latest call changes. */}
+        <Receipt key={calls[0].tick} controls={controls} line={calls[0]} />
+        {calls.length > 1 && <details>
+          <summary className="min-h-11 cursor-pointer py-2 text-sm text-text-dim">Earlier on Tower ({calls.length - 1})</summary>
+          {calls.slice(1).map(line => <Receipt key={line.tick} controls={controls} line={line} />)}
+        </details>}
+      </> : <p className="text-sm leading-5 text-text-dim">
+        No Tower calls received yet. Check the frequency, identify yourself, give your hold position and request a west departure.
+      </p>}
+      {pilot.length > 0 && <details>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm text-text-dim">My submitted calls ({pilot.length})</summary>
+        {pilot.slice().reverse().map(e => <p key={e.id} className="mb-2 text-sm whitespace-pre-wrap wrap-anywhere">
+          <span className="font-mono text-xs text-text-dim">{clock(e.tick)} </span>{e.text}
+        </p>)}
+      </details>}
+    </>}
+    <div className="overflow-clip rounded-lg border border-border bg-surface">
+      {atis && <details className="border-b border-border px-3 text-sm">
+        <summary className="min-h-11 cursor-pointer py-3 font-mono text-xs text-[#acf2ff]">
+          Last ATIS · {mhz(atis.channelKHz)} · {clock(atis.tick)}{atis.notice ? " · Incomplete" : ""}
+        </summary>
+        <p className="pb-3">{[atis.notice, atis.text].filter(Boolean).join(" ")}</p>
+      </details>}
+      <AtisCopy {...props("copy")} secondaryAction />
+    </div>
+  </section>;
+}

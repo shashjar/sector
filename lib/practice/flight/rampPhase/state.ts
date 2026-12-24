@@ -1,5 +1,5 @@
 import { beforeStart, beginChecklist, type Observations } from "../checklists";
-import { cockpitSeat, releaseCockpit, startCockpit, stepCockpit, type CockpitState } from "../cockpit";
+import { cockpitSeat, parkingNotice, releaseCockpit, startCockpit, stepCockpit, type CockpitState, type ParkingDecline } from "../cockpit";
 import { changeCom } from "../com";
 import { field } from "../fixtures/localLesson";
 import { groundWeather } from "../ground";
@@ -26,6 +26,7 @@ export type World = Pick<RampSeat, "starter" | "checklist" | "briefs" | "events"
     track: Track;
     wait: Readonly<{ until: number; eligible: boolean }> | null;
     limit: string | null;
+    parkingDecline?: ParkingDecline;
     // Between commands and the next physical observation only.
     pulse?: keyof Axes;
     changed?: readonly Changed[];
@@ -157,6 +158,7 @@ export function observeRamp(w: World): RampSeat {
   return {
     ...observeStation(station, instruments.stack.com), canBrief: false,
     preflight: w.handoff,
+    parkingNotice: parkingNotice(w.parkingDecline, track.tick),
     settings, reading, surface, hold, checklist, starter, turning, runup: runup && runupCard(runup), runupReview, briefs, events,
     picture: indications && {
       tick: track.tick, weather: groundWeather, controls: settings.controls, indications,

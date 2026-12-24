@@ -1,6 +1,7 @@
 // Sector Trainer A. See docs/product/flight/{trainer,flight-deck}.md.
 // This control layer does not advance motion or synthesize instrument readings.
 import { engage, type ControlAction, type ControlFrame } from "./input";
+import { stepMs, type Evidence } from "./session";
 import {
   coldSystems, releaseStarter, runningSystems, stepSystems, type SystemsControls, type TrainerSystems,
 } from "./systems";
@@ -111,6 +112,30 @@ function validFrame(frame: ControlFrame) {
     }
   }
   return released.size === 1 || (released.size === 2 && released.has("pitch") && released.has("roll"));
+}
+
+export type ParkingDecline = Readonly<{ tick: number; evidence: Evidence }>;
+
+/** The moving lessons can decline a single latch request without losing
+ * control. Null speed means the wheels have left the surface. All other
+ * frames, including releases and malformed inputs, go to commandCockpit. */
+export function declinedParkingSet(command: CockpitCommand, speedMps: number | null, tick: number): ParkingDecline | null {
+  if (speedMps !== null && (!Number.isFinite(speedMps) || speedMps <= 0)) return null;
+  if (!command || typeof command !== "object" || Array.isArray(command) || command.kind !== "control") return null;
+  const { frame } = command;
+  const action = frame?.actions?.[0];
+  if (action?.kind !== "set" || action.control !== "parkingBrake" || action.value !== true
+    || frame.actions.length !== 1 || !validFrame(frame)) return null;
+  const evidence: Evidence = {
+    source: "pilot", kind: "declined", entity: "parkingBrake",
+    data: { input: "set", value: true, source: frame.source, speedMps },
+  };
+  return { tick, evidence };
+}
+
+export function parkingNotice(decline: ParkingDecline | undefined, tick: number) {
+  return decline && decline.tick <= tick && (tick - decline.tick) * stepMs < 3000
+    ? "Stop before setting the parking brake." : null;
 }
 
 /** Apply whole frames in order. Supply actual speed at the start of the

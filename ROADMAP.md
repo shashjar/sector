@@ -29,7 +29,8 @@ The [chair-flight proposal](docs/product/chair-flight.md) connects milestones 2�
 | --- | --- |
 | SEC-044 → 067 · Parked | The student can get a response, repair an omitted hold and explain a changed route even on a busy frequency. |
 | SEC-068 · Moving | The route brief, permission, signs, airplane and actual ground track can disagree in ways the student can see and recover from. |
-| SEC-069 → 071 · Continuous | Start cold, depart, fly the lesson, call inbound, land or go around, return and secure. Keep the same clock, wind, fuel, traffic, radio and learner decisions. |
+| SEC-069 · Outbound | [Work Tower from the hold](tests/flight-fixture/README.md#fly-beyond-the-hold), depart or reject, navigate, fly or skip a climb and plan the return. The running setup remains independent of the cold study. |
+| SEC-070 → 071 · Return | Call inbound, land or go around, return and secure. Keep the same clock, wind, fuel, traffic, radio and learner decisions. |
 | SEC-082 → 087 · Reviewed | Revisit one decision with the evidence available at the time. Demonstrate accessibility, device limits, independent checks, qualified review and rollback before any release decision. |
 
 Prioritize a [believable cockpit and real control interactions](docs/product/cockpit.md) over scenery detail. Keep the exterior cues needed to fly. A student heading out for landing practice should be able to prepare in cruise before the app asks, handle an interruption and revisit the plan when conditions change.
