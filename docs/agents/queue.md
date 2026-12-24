@@ -725,7 +725,7 @@ Own: lib/practice/flight/airwork app/practice/flight/airwork
 - [ ] Compare early and delayed level-off with speed, heading and altitude trends through recovery. Attach repeatable traces and a phone review capture without issuing proficiency grades.
 
 ## SEC-063 Fly the pattern and choose landing or go-around
-P2 | feature | maneuvers | L | high | proposed | SEC-040 SEC-042 SEC-058
+P2 | feature | maneuvers | L | high | ready | SEC-040 SEC-042 SEC-058
 
 Translate one pattern from the drawing vocabulary in `lib/practice/lesson.ts` into a standalone fictional arrival. Derive progress from motion and runway geometry. Accept supplied authority and produce a touchdown or climb snapshot for downstream drills. Exclude radio generation, traffic sequencing and rollout.
 
@@ -737,7 +737,7 @@ Own: lib/practice/flight/pattern app/practice/flight/pattern
 - [ ] Model the flare through first contact within declared limits. Test runway bounds, unsupported contact and ground velocity and fuel transfer without a skipped or double-counted tick. Attach approach traces and phone and desktop decision captures.
 
 ## SEC-064 Clear the runway and park the trainer
-P2 | feature | taxi | L | high | proposed | SEC-052 SEC-056
+P2 | feature | taxi | L | high | ready | SEC-052 SEC-056
 
 Start this drill from a touchdown snapshot. Combine ground movement, authority and checklist components for rollout, runway vacation, taxi to parking and shutdown. Use authored inbound geometry. Preserve the outbound schematic in `lib/practice/taxi`. Leave end-to-end sequencing and saved reviews separate.
 
@@ -833,7 +833,7 @@ Own: app/practice/flight/FlightRoom.tsx app/practice/flight/Finish.tsx lib/pract
 - [ ] Run a full uninterrupted flight and one with an amended taxi and go-around. Compare state at every handoff against a checked trace, including elapsed time, fuel and calls. Demonstrate reset without leaked inputs.
 
 ## SEC-072 Review the moment a call changed a decision
-P2 | feature | debrief | M | medium | proposed | SEC-037 SEC-044
+P2 | feature | debrief | M | medium | ready | SEC-037 SEC-044
 
 Build a read-only, in-memory event review using the parked exchange and representative later-phase fixtures. Reuse the debrief point-selection vocabulary. Do not infer a pilot action from a GPX point or overwrite KSQL history.
 
