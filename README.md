@@ -59,6 +59,8 @@ The [fictional taxi route](docs/product/taxi.md#run-a-local-review) is available
 
 Start with the [roadmap](ROADMAP.md), [current handoff](PROGRESS.md) and [agent workflow](docs/agents/workflow.md). Run `npm run agent:status` for the queue or `npm run agent:next` for one full assignment. [Development](docs/development.md) covers local setup. [Verification](docs/testing.md) explains focused tests, PR checks and the extended suite.
 
+The [chair-flight proposal](docs/product/chair-flight.md) and [milestone index](docs/product/flight-queue.md) describe future two-way ATC and full-flight rehearsal. These are planning documents.
+
 ## Running it
 
 ```bash

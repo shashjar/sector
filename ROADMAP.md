@@ -20,6 +20,19 @@ The [backlog](TODO.md) holds individual outcomes. [Task briefs](docs/agents/queu
 
 See [delivery history](docs/completed.md) for tested behavior and [the handoff](PROGRESS.md) for next decisions.
 
+## From a radio call to a whole flight
+
+The [chair-flight proposal](docs/product/chair-flight.md) connects milestones 2–4. Start with one fictional towered airport, one generic trainer and one daylight visual lesson. Keep short practice available at every stage. The [work index](docs/product/flight-queue.md) groups the proposals by outcome. No new work has been promoted.
+
+| Demonstration | What must carry forward |
+| --- | --- |
+| SEC-044 → 067 · Parked | The student can get a response, repair an omitted hold and explain a changed route even on a busy frequency. |
+| SEC-068 · Moving | The route brief, permission, signs, airplane and actual ground track can disagree in ways the student can see and recover from. |
+| SEC-069 → 071 · Continuous | Start cold, depart, fly the lesson, call inbound, land or go around, return and secure. Keep the same clock, wind, fuel, traffic, radio and learner decisions. |
+| SEC-082 → 087 · Reviewed | Revisit one decision with the evidence available at the time. Demonstrate accessibility, device limits, independent checks, qualified review and rollback before any release decision. |
+
+Optional voice work can proceed independently of the typed path. Later proposals cover changing weather, failures, cross-country practice, different services and a lesson builder. Each addition needs its own evidence. See [verification targets](docs/product/flight-verification.md).
+
 ## Choosing work
 
 Prioritize accurate speech and the migration, then distributed traffic verification, taxi and traffic rehearsal, then two-way radio. Time-sensitive release work and demonstrated regressions can interrupt that order. Research and independent feature work can proceed in parallel.

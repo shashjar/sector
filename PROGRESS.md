@@ -4,13 +4,17 @@
 
 ## Before dispatch
 
-All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.com/shashjar/sector/issues). **Eleven are complete and closed.** Twelve are ready by scope and dependencies. Seven proposals remain.
+All 100 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.com/shashjar/sector/issues). **Eleven are complete and closed.** Twelve are ready by scope and dependencies. 77 proposals remain, including the 70 [chair-flight proposals](docs/product/flight-queue.md).
 
 - **Next available** · [SEC-002](https://github.com/shashjar/sector/issues/2), prepare a blinded listening worksheet. SEC-003, 004, 006 and 012–019 are also ready by scope. Run `npm run agent:next` after each decision.
 - **Taxi release** · SEC-009–011 are complete. Keep the exercise disabled in normal builds pending [instructor review](docs/product/taxi.md#release-checks). KSQL taxi remains verbal.
 - **Tracking** · Run `npm run agent:status`, `npm run agent:digest` and `npm run agent:report` from the updated primary checkout, including for workers on older branches. The report compares public issues with the briefs. Check [project Status](https://github.com/users/shashjar/projects/2/views/1) separately. Follow [the sync steps](docs/agents/github.md#update-one-assignment) at each checkpoint and [push each verified change](docs/agents/workflow.md#keeping-master-current). Log discoveries in the [inbox](TODO.md#inbox) as they arise.
 
-**Board check pending.** The project API denied access. Issues #9–11 and #22–24 are closed as completed with the `state:done` label. With project access, [verify each card](docs/agents/github.md#update-one-assignment) and move any remaining cards to Done. Completion does not authorize follow-up proposals.
+**Chair-flight planning** · [SEC-031–100](docs/product/flight-queue.md) are open as Proposed in issues #34–103. Use the index to match IDs to issues. SEC-012 and SEC-013 retain their existing scopes. Consider SEC-031–033 together for the first paper review. No implementation, instructor sign-off, new dispatch or release. The [experience](docs/product/chair-flight.md) and [verification plan](docs/product/flight-verification.md) describe future behavior only.
+
+**Planning checks** · The 24 Python tests passed. The queue parser accepted all prerequisites. The issue comparison over paginated GitHub CLI data found one matching issue per brief, including checklists, state, priority, role, area and closure.
+
+**Board check pending.** The project API returned “Resource not accessible by integration” for project 2. With project access, open [Sector Development](https://github.com/users/shashjar/projects/2/views/1), match SEC-031–100 against the issue index, attach missing issues, set Status to Proposed and read each card back. An automatic import may leave a card in Inbox. Issues #9–11 and #22–24 are closed as completed with the `state:done` label. With project access, [verify each card](docs/agents/github.md#update-one-assignment) and move any remaining cards to Done. Completion does not authorize follow-up proposals.
 
 ## Completed assignments
 

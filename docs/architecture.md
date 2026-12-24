@@ -19,6 +19,10 @@ Start with the behavior being changed and follow one data path. See [decisions](
 
 Unqualified hook filenames in the table live under `components/scope/`. Keep pure calculations near their tests. Prefer separate exercise routes with local UI, domain functions, fixtures and a browser spec. Follow one sibling exercise through navigation, storage disclosure and mobile return flow before adding a route.
 
+## Proposed flight rehearsal
+
+The [chair-flight plan](product/chair-flight.md) is separate from the running application. The proposed [session boundary](decisions/012-chair-flight.md) keeps simulated events, actual delivery, learner responses and movement distinguishable on one clock. See the [integration checks](product/flight-verification.md) and [work sequence](product/flight-queue.md) before scoping shared changes. No new routes, providers or stored data are in use for this proposal.
+
 ## Parallel work
 
 Reserve exact files or directories in the brief. Separate validator and UI contracts before dispatch. One integrator owns shared navigation, analytics decisions and provider documentation for a group of related changes. Coordinate Cockpit, Scope, TranscriptPanel, TransmissionCard and global CSS explicitly. Keep generated releases and lockfile changes in dedicated assignments.

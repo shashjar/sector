@@ -9,6 +9,8 @@ Keep ideas here until they have a scope and a way to verify the result. Track as
 3. [Practice taxi clearances and build a traffic picture](#learn-an-airport-and-build-a-traffic-picture)
 4. [Rehearse two-way radio calls and check my readbacks](#listen-and-talk-on-the-radio)
 
+The [chair-flight plan](docs/product/chair-flight.md) connects priorities 3 and 4 to a full lesson. [Find a proposal by milestone](docs/product/flight-queue.md). New items await owner approval.
+
 ## Inbox
 
 Capture discoveries while working. Search existing outcomes, briefs and issues first. Link related work, describe the user's problem and suggest one small investigation. Leave private flight details and recordings out. Move scoped entries to the initiative map with their SEC ID.
@@ -17,6 +19,7 @@ Capture discoveries while working. Search existing outcomes, briefs and issues f
 - [ ] **Keep selected traffic in sight on small phones.** In a 320 × 600 synthetic map, the details sheet can cover the selected symbol before Follow is enabled. Compare free selection and Follow with the position explanation expanded and collapsed. Check the clear area above the sheet before changing any camera offsets. Found during [SEC-023](https://github.com/shashjar/sector/issues/24).
 - [ ] **Radio practice on real phones.** Students using a screen reader may hear prompts and device speech together. Browser checks for [ATIS](tests/atis.spec.ts) and [traffic recall](tests/traffic-recall.spec.ts) leave this interaction unverified. Try one by-ear round with VoiceOver or TalkBack, interrupt playback, return and switch to text. Record any lost focus or overlapping speech. Related to SEC-015.
 - [ ] **Catch stale project columns.** An agent looking for work can see Inbox even after an issue gets its Proposed label. This happened on import of SEC-021–030. Investigate a read-only comparison of project Status and issue labels with existing project access. Report missing cards and mismatches without publishing private board content.
+- [ ] **Rehearse a familiar field or airplane.** The first chair flight uses invented geometry and a generic trainer. Before using real locations or specific aircraft, investigate the sources, rights, effective dates and review burden for one variation. Keep chart currency, aircraft configuration and limitations explicit. This extends the fictional field and trainer in SEC-034–035.
 
 ## Initiative map
 
@@ -32,6 +35,9 @@ Capture discoveries while working. Search existing outcomes, briefs and issues f
 | Listening and map tools | [SEC-021](https://github.com/shashjar/sector/issues/22), [SEC-022](https://github.com/shashjar/sector/issues/23), [SEC-023](https://github.com/shashjar/sector/issues/24) | [All three complete](docs/completed.md). Check selected targets on small phones before Follow |
 | Flight practice proposals | [SEC-024](https://github.com/shashjar/sector/issues/25), [SEC-025](https://github.com/shashjar/sector/issues/26), [SEC-026](https://github.com/shashjar/sector/issues/27) | Compare patterns, account for fuel and brief a passenger |
 | Review proposals | [SEC-027](https://github.com/shashjar/sector/issues/28), [SEC-028](https://github.com/shashjar/sector/issues/29), [SEC-029](https://github.com/shashjar/sector/issues/30), [SEC-030](https://github.com/shashjar/sector/issues/31) | Connect questions to lessons, revisit missed checks, compare debrief moments and try an oral question |
+| [Continuous flight](docs/product/chair-flight.md) | SEC-031–071 | First Ground exchange, moving taxi, departure, local lesson, pattern, landing and parking |
+| [Learning and release](docs/product/flight-verification.md) | SEC-072–087 | Review, retry, optional voice, accessibility, independent checks and release decision |
+| [Other flights and ways to practice](docs/product/flight-queue.md#extend-the-kinds-of-flight) | SEC-088–100 | Changing plans, longer routes, new services, lesson assembly, hardware and observer mode |
 
 The [roadmap](ROADMAP.md) groups later exercises by milestone. Start with one lesson a student can rehearse at home, fly with an instructor and revisit afterward. Keep monitoring focused on specific debugging questions.
 
@@ -51,6 +57,17 @@ The [local Redis tests](docs/experiments/redis-local.md) passed. SEC-006 covers 
 
 ## Learning and Training
 
+### Chair-fly a whole lesson
+
+Each outcome should work as a short rehearsal and as part of a continuous flight. The [work index](docs/product/flight-queue.md) links all 70 proposed briefs and issues. The existing exercises remain independent.
+
+- [ ] Ask Ground for taxi in my own words, handle a correction and explain what changed. Try it parked first ([SEC-044](https://github.com/shashjar/sector/issues/47)), then with tuning, ATIS and interruptions ([SEC-067](https://github.com/shashjar/sector/issues/51)).
+- [ ] Inspect the airplane, decide whether to depart, start up, brief and taxi the route from the pilot seat. See the same signs, markings and traffic that inform my decisions ([SEC-068](https://github.com/shashjar/sector/issues/71)).
+- [ ] Work Tower, depart or reject, navigate by outside references and fly a lesson while still managing the airplane and radio ([SEC-069](https://github.com/shashjar/sector/issues/72)).
+- [ ] Call inbound, fly a revised pattern entry, follow traffic, go around or land, exit, taxi back and secure the same airplane ([SEC-070](https://github.com/shashjar/sector/issues/73), [SEC-071](https://github.com/shashjar/sector/issues/74)).
+- [ ] Compare what I heard, what I intended and what I did. Retry a moment with accessible controls and bring a question to my instructor ([SEC-082](https://github.com/shashjar/sector/issues/83)).
+- [ ] Build another flight from reviewed segments. Vary weather, workload, aircraft loading, destinations or services without abandoning the original lesson ([SEC-088–094](docs/product/flight-queue.md#extend-the-kinds-of-flight)).
+
 ### Chair-fly the cockpit and maneuvers
 
 - [ ] Add maneuver cards for normal, crosswind, short-field and soft-field takeoffs and landings. Let me compare sight pictures, energy management and reasons to discontinue an approach.
@@ -60,7 +77,7 @@ The [local Redis tests](docs/experiments/redis-local.md) passed. SEC-006 covers 
 [Traffic recall](app/practice/traffic/) supports freezing, placing contacts and comparing with the latest calls. The [fictional taxi exercise](docs/product/taxi.md#run-a-local-review) supports tracing, comparison and retry in review builds. KSQL taxi remains verbal.
 
 - [ ] Have an instructor verify the [script, diagram and feedback](docs/product/taxi.md#release-checks) before making Taxi route available to learners.
-- [ ] Change my taxi route on the diagram after amended instructions or a missed turn. Include unfamiliar signs, markings and hot spots, and let me follow progressive taxi instructions.
+- [ ] Change my taxi route on the diagram after amended instructions or a missed turn. Include unfamiliar signs, markings and hot spots, and let me follow progressive taxi instructions. SEC-046, 056 and 068 cover fictional amendments and recovery in the full flight.
 - [ ] Extend the KSQL runway 30 drawing exercise to other runways and airports. Let me rehearse left and right traffic, entries, departures, sequencing and runway changes.
 - [ ] Show a pilot's-eye view of landmarks, runway geometry and nearby terrain. Ask me to identify the airport, runway and traffic before revealing labels.
 - [ ] Review the published [traffic recall flow](tests/traffic-recall.spec.ts) for acceptance. Freeze a scenario, place hidden contacts from the calls, reveal the picture and replay the sequence.
@@ -70,8 +87,8 @@ The [local Redis tests](docs/experiments/redis-local.md) passed. SEC-006 covers 
 
 [ATIS](app/practice/atis/) already includes a full broadcast, three checked fields and a first-call self-review. [Readback practice](app/practice/readback/) checks typed fields in four scripted calls. [Listen first](tests/listen-first.spec.ts) compares a private answer to the original AI transcript.
 
-- [ ] Give me a simulated push-to-talk radio with other traffic, frequency changes and a controller that responds to what I actually say
-- [ ] Carry the copied ATIS into a two-way first contact. Rehearse flight following, handoffs, position reports and CTAF calls.
+- [ ] Give me a simulated push-to-talk radio with other traffic, frequency changes and a controller that responds to what I actually say. SEC-041–050 cover the conversation and SEC-075–081 cover optional speech and confirmation.
+- [ ] Carry the copied ATIS into a two-way first contact. Rehearse flight following, handoffs, position reports and CTAF calls. See SEC-045–048, 067, 092 and 093.
 - [ ] Mix in similar callsigns, blocked transmissions and amended instructions. Let me ask for clarification, say unable or request more time.
 - [ ] Extend readback feedback beyond listed answers. Test equivalent phrasing, similar callsigns, changed runway sides and numbers, and omitted holds before assessing free-form responses (SEC-013).
 
@@ -79,7 +96,7 @@ The [local Redis tests](docs/experiments/redis-local.md) passed. SEC-006 covers 
 
 - [ ] Let me work out weight and balance, density altitude, takeoff and landing performance, and climb before revealing the steps and sources. Extend the navigation log's cruise fuel calculation to include start, taxi, climb, descent and reserves.
 - [ ] Change a passenger, baggage, fuel load, temperature or runway and show which margins changed. Flag inputs outside the published performance data.
-- [ ] Fly the route on the map with the ownship symbol hidden. Use landmarks, time and heading to estimate position, then compare with the simulated track.
+- [ ] Fly the route on the map with the ownship symbol hidden. Use landmarks, time and heading to estimate position, then compare with the simulated track. Start with one local leg in SEC-061, then a second field in SEC-091.
 - [ ] Introduce a stronger headwind, a lowering ceiling, a closed destination or a lost checkpoint. Have me choose when to turn back, divert or land and update the plan.
 
 ### Practice judgment and emergencies

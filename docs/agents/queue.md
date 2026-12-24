@@ -1,6 +1,6 @@
 # Sector assignments
 
-Check [GitHub issues](https://github.com/shashjar/sector/issues) and `npm run agent:status` for ownership and eligibility. The briefs below are ordered within priority. The metadata line gives priority, role, area, size, risk, published baseline and prerequisites. Update the baseline at proposal, approval, any required owner review and verified completion. The dispatcher overlays private work in progress. See [the handoff](../../PROGRESS.md) for evidence. Paths after **Own** reserve the expected writes. Read dependencies freely. All briefs use local fixtures and zero paid requests. Public reference research is allowed where specified. Keep raw data and private notes out of reports.
+Check [GitHub issues](https://github.com/shashjar/sector/issues) and `npm run agent:status` for ownership and eligibility. Run agent:next for dispatch order within priority. The [chair-flight proposals](../product/chair-flight.md) are grouped by workstream from SEC-031 onward. The metadata line gives priority, role, area, size, risk, published baseline and prerequisites. Update the baseline at proposal, approval, any required owner review and verified completion. The dispatcher overlays private work in progress. See [the handoff](../../PROGRESS.md) for evidence. Paths after **Own** reserve the expected writes. Read dependencies freely. All briefs use local fixtures and zero paid requests. Public reference research is allowed where specified. Keep raw data and private notes out of reports.
 
 ## SEC-001 Find a second airport for callsign evaluation
 P1 | research | speech | M | low | done | -
@@ -301,3 +301,703 @@ Own: app/practice/plan/PlanBuilder.tsx app/practice/plan/Worksheet.tsx app/pract
 - [ ] Verify the exact task, element identifiers, source edition and scope in the public FAA Private Pilot Airplane ACS and applicable handbook. Cite each self-check. Leave flight skill assessment to the instructor and flag any source conflict.
 - [ ] Identify the exercise as a simulation. Ask for the learner’s own answer first, then reveal a comparison and a changed situation. Keep the follow-up answer hidden until a second attempt. Support retry and a question to discuss with an instructor. No grading, speech capture or inference.
 - [ ] Run plan unit and browser cases with a positive match, an excluded topic and an unrelated draft. Confirm a rebuilt or reopened plan clears answers and that saving, printing and navigation never carry them. Test keyboard and narrow-screen return to the worksheet.
+
+## SEC-031 Walk through a first chair flight on paper
+P1 | planning | practice | S | low | proposed | -
+
+A student wants to rehearse a local lesson before meeting an instructor. Use docs/product/chair-flight.md and compare PracticeRoom, the ATIS self-check and the taxi preview. Produce annotated interaction frames only.
+
+Own: docs/product/flight/experience.md
+- [ ] Trace setup, a first Ground exchange, an interruption, return, shutdown and debrief. Show the minimum visible controls, outside cues, pauses and exits for each.
+- [ ] Contrast coached, independent and observer starts. Preserve the learner’s attempt and show when a hint changes the evidence. Include a five-minute restart at a known state.
+- [ ] Walk the frames with text only, keyboard only and at 320 px. Identify unresolved points for pilot review, including visual tasks a text alternative cannot evaluate.
+
+## SEC-032 Set the limits of instruction and record source rights
+P1 | planning | practice | M | high | proposed | -
+
+A realistic panel can make a teaching approximation look authoritative. Define a review register for docs/product/chair-flight.md before writing procedures. Compare the taxi release checks, aircraftProfile.ts and decisions 007, 008 and 011.
+
+Own: docs/product/flight/evidence.md
+- [ ] Separate invented scenario facts, aircraft-specific procedures, US radio conventions and visual approximations. Map each to applicability, edition, locator, effective date, rights, reviewer and expiry triggers.
+- [ ] Trace one conflicting checklist and one ambiguous runway instruction. Specify what is suppressed, who can resolve it and what still works without that content.
+- [ ] Audit two sample entries and one missing art license. Require explicit review of figures, scripts, accessibility equivalents and changes. A filled example must never count as instructor sign-off.
+
+## SEC-033 Agree how one rehearsal records cause and effect
+P1 | planning | practice | M | medium | proposed | -
+
+KSQL steps reset independently. A controller, a moving aircraft and a debrief need the same history. Write a small, language-neutral contract and hand-worked examples for docs/product/chair-flight.md. Leave timeline.ts unchanged.
+
+Own: docs/product/flight/contracts.md
+- [ ] Specify scenario and content revisions, seed, simulation tick, ordered events, source, run and branch IDs, entity references, units and invalid values. Separate observations, learner intents, controller messages, movement and coach interventions.
+- [ ] Trace a corrected readback, an amendment at a boundary, a paused retry and a late reply from the old branch. Give exact expected states for two independent consumers.
+- [ ] Define a minimal parked fixture and crew, radio, view, input, review and phase interfaces, including type-to-pause and resuming from a pending turn. Show that journal replay and rendering cannot themselves issue commands. No framework or production schema changes.
+
+## SEC-034 Lay out one fictional airport and its practice area
+P1 | planning | taxi | M | high | proposed | SEC-032 SEC-033
+
+Draw a dimensioned reference plan for the rehearsal. Retain the West ramp teaching problem from lib/practice/taxi without treating SVG pixels as ground distance. Use original geometry only.
+
+Own: docs/product/flight/field.md
+- [ ] Give stable IDs, local axes, origin, true and magnetic references, distances, field elevation, thresholds, signs, protected areas, holding boundaries, crossing links, run-up area, exits and a distinct connected route back to parking. Mark the Charlie stop and the pre-crossing hold at 18 independently.
+- [ ] Map the original outbound edges or explain deliberate deviations. Reserve measurable stopping room between clearing 18 and reaching the Charlie fork. Specify sight lines, reporting points, training area bounds, pattern sides, wind cues, terrain and landmark bearings.
+- [ ] Independently trace a footprint across 18, stopping before 27, and a complete exit and return. Check opposite headings, intersection occupancy, chart scale, blind spots and missing paths. Flag review needs.
+
+## SEC-035 Define the fictional trainer and its useful limits
+P1 | planning | practice | M | high | proposed | SEC-032 SEC-033
+
+Choose one original, simplified fixed-gear piston trainer. Existing Controls.tsx illustrations and personal aircraft references cannot supply performance data. Produce a scoped training model specification with no user data.
+
+Own: docs/product/flight/trainer.md
+- [ ] Diagram dimensions, eye point, sight references, control range and direction, ground contact points, energy sources, dependent equipment, instrument behavior, indication lag and supported configurations.
+- [ ] Give bounded synthetic reference cases with units and tolerances for start, taxi, acceleration, climb, trim, descent, flare and stop. Specify conversion between air-relative and ground velocity under wind. Separate modeled behavior from sourced procedures. Identify unsupported regimes and cues to suspend the exercise.
+- [ ] Check the cold, ready, airborne and secured fixtures for contradictions. Include one impossible configuration and a checklist with unresolved applicability. Require qualified review before teaching any values.
+
+## SEC-036 Validate a versioned fictional flight before opening it
+P1 | feature | practice | M | high | proposed | SEC-033 SEC-034 SEC-035
+
+Turn the field and trainer references into one local, data-only scenario and strict loader. Follow existing practice validation patterns. Do not import aircraft profiles, live locations or executable content.
+
+Own: lib/practice/flight/scenario lib/practice/flight/fixtures/localLesson
+- [ ] Bind a revision, seed, callsigns, service channels, trainer configuration, field graph, weather, traffic, lesson checkpoints, evidence IDs and valid exits. Provide separate normal, hold-before-18 and Charlie-stop branches. Expose small read-only fixtures for each module.
+- [ ] Reject duplicate references, dangling transitions, unbounded loops, impossible spawns, bad units, nonfinite values, orphaned clearances and conflicting active runways. Offer a specific author diagnostic and safe return.
+- [ ] Unit-test a parked start, a complete route, a retry branch and corrupted copies. Verify the whole trainer can clear 18 and stop before the Charlie fork with room for the amendment at the modeled taxi speed. Demonstrate that identical content resolves identically offline and unsupported versions never silently substitute a different lesson.
+
+## SEC-037 Advance every system on one pausable rehearsal clock
+P1 | feature | practice | M | high | proposed | SEC-033
+
+Use the contract’s small synthetic parked fixture to implement one deterministic transition loop. Decouple aircraft and radio time from rendering, audio playback and wall-clock timestamps.
+
+Own: lib/practice/flight/session
+- [ ] Process ordered commands and due events at fixed simulation steps. Specify simultaneous cancellations, priority, duplicate rejection, reproducible seeded variations, bounded history and checkpoint integrity.
+- [ ] Pause on hidden tab or excessive lag, discard elapsed background time and resume explicitly. Invalidate pending work on branch, reset or exit. Distinguish retained events from truncated history.
+- [ ] Replay the same inputs at different frame rates and with a clock jump. Compare snapshots and event order. Test a stalled frame, lost focus, two tabs, a full queue and an obsolete response.
+
+## SEC-038 Let pilots operate controls without stuck inputs
+P1 | feature | practice | M | medium | proposed | SEC-031 SEC-033 SEC-040
+
+Provide a shared input adapter and an isolated control fixture using the SEC-040 test mount. Preserve native text editing, radio shortcuts outside practice and browser zoom.
+
+Own: lib/practice/flight/input app/practice/flight/ControlInput.tsx tests/flight-input.spec.ts
+- [ ] Map keyboard, pointer and touch to the same named continuous or discrete actions. Include neutral, release, trim, brake, view reset and a reachable pause. Separate held controls from latched switches.
+- [ ] On blur, capture loss, rotation, pause or device change release held actions. Reject duplicate sources, key repeat on toggles and control changes behind a dialog. Resume with a deliberate handoff.
+- [ ] Check simultaneous steering and braking, typing a callsign, an interrupted drag and a missed key-up in unit and isolated browser tests at 320 px and desktop. Record accessible names and focus order.
+
+## SEC-039 Keep weather, wind and visual cues in agreement
+P1 | feature | practice | M | high | proposed | SEC-033 SEC-034
+
+Drive the windsock, simulated reports, outside visibility and aircraft drift from one local weather snapshot. Compare the units in lib/practice/atis.ts and navlog.ts. No live conditions.
+
+Own: lib/practice/flight/weather
+- [ ] Specify wind origin versus motion, true and magnetic conversion, elevation and pressure references, ceilings, visibility, time of day and which changes create a new broadcast revision.
+- [ ] Provide deterministic calm, crosswind and changing-condition fixtures. Preserve the report the learner actually copied. Flag unsupported weather or unavailable observations without inventing a default.
+- [ ] Verify cardinal directions, north wrap, zero versus unknown, gust bounds, midnight and a mid-call update. Check expected drift and sock direction against independent hand calculations.
+
+## SEC-040 Open an isolated flight rehearsal and leave it cleanly
+P1 | feature | practice | M | high | proposed | SEC-031 SEC-033 SEC-037
+
+Create an opt-in review route at /practice/flight with an inert parked fixture and named slots for Radio, view, panel, coach, voice and review. Provide an empty Radio entry for SEC-044 to replace, plus a test-only component mount with no public fixture URL. Follow the taxi preview pattern with a separate default-off switch. Leave public navigation alone.
+
+Own: tests/flight-fixture app/practice/flight/Radio.tsx app/practice/flight/page.tsx app/practice/flight/FlightRoom.tsx app/practice/flight/preview.ts tests/flight-room.spec.ts
+- [ ] Document a registration point for opt-in lesson variants and independently loaded adapters. Demonstrate an absent module and a sample variant without editing the host. Keep Simulation, pause, stop and return visible. Explain receiver shutdown before entry. Support a fresh restart, a guarded exit, Back and Forward without restarting audio. Missing modules must say unavailable.
+- [ ] Entering never opens a receiver, recorder, model, remote map or analytics. On exit dispose clocks, inputs, listeners and pending callbacks. No simulator data in URLs or storage.
+- [ ] Verify gated 404 and opt-in entry with keyboard, touch, 200% text and 320 px. Repeated mount, hide, resume and exit must leave no timer or private response active. Preserve KSQL and taxi routes.
+
+## SEC-041 Identify who called and what they meant
+P1 | feature | radio | M | medium | proposed | SEC-013 SEC-033
+
+A student hears a similar registration on Ground. Turn a complete typed transmission into a structured call using SEC-013 examples and `lib/practice/readback.test.ts`. Use a bounded vocabulary and local synthetic text only. Leave live matching untouched.
+
+Own: lib/practice/flight/calls.ts lib/practice/flight/calls.test.ts
+- [ ] Preserve original words and evidence spans alongside speaker, addressee, station, intent and ordered fields. Distinguish request, instruction, readback, report, correction, clarification and inability.
+- [ ] Test N246SP against N264SP, a clipped suffix, a question and conflicting numbers. Keep unresolved fields explicit. Never complete a call from the expected answer.
+- [ ] Run focused Vitest and publish a fixture table showing accepted equivalents and withheld interpretations for runway side, taxiway, heading, altitude, frequency, squawk and ATIS code. Preserve leading zeroes and units.
+
+## SEC-042 Track exactly what the simulated controller authorized
+P1 | feature | radio | L | high | proposed | SEC-032 SEC-041
+
+The student receives a taxi route to Runway 27 with a crossing of 18. Extend the distinction in `docs/product/taxi.md` to a pure record of simulated permissions and restrictions. Use fictional events only. Leave aircraft movement and incursion detection separate.
+
+Own: lib/practice/flight/clearances.ts lib/practice/flight/clearances.test.ts
+- [ ] Bind each issuance to aircraft, authorized station, action, runway including side, location, limits and revision. Track delivery and acknowledgment separately. Pilot words alone grant nothing.
+- [ ] Distinguish taxi, hold short, cross, line up and wait, takeoff and landing. Reject substitutions, other addressees and unresolved conflicts. Crossing 18 never authorizes entry onto 27.
+- [ ] Run focused Vitest. Show the record after amendment, cancellation, consumption and stale replay. For an unheard cancellation suspend conflicted progression and prompt clarification without revealing blocked words. Preserve unaffected restrictions, retire superseded actions and prevent duplicate use. Include source references and pending review questions.
+
+## SEC-043 Repair an incomplete readback
+P1 | feature | radio | M | high | proposed | SEC-042
+
+A learner repeats the runway but drops the hold. Compare one typed reply with the addressed instruction and revision. Build on `lib/practice/readback.ts` and SEC-013 using fictional calls only. Avoid proficiency scores and automatic grading of unfamiliar wording.
+
+Own: lib/practice/flight/readback.ts lib/practice/flight/readback.test.ts
+- [ ] Return field evidence for equivalent, missing, conflicting and uncertain details. Test an omitted hold, opposite side, wrong identifier, altered number and unlisted paraphrase independently.
+- [ ] Script a targeted correction and another attempt. Keep both attempts. “Say again,” “unable” and “stand by” take distinct turns without acknowledgment. A stale reply cannot satisfy an amended instruction.
+- [ ] Run focused Vitest with the original readback suite. Provide turn transcripts for successful repair, explicit self-correction and unresolved ambiguity. Show no new permission from a response.
+
+## SEC-044 Call Ground from West ramp and try again
+P1 | feature | radio | L | medium | proposed | SEC-012 SEC-040 SEC-043
+
+Turn the self-review in `app/practice/atis/` into one complete typed exchange in the private Radio slot. Use the fictional flight’s identity and one fixed Ground channel in the contract’s parked fixture. No tuning, motion, voice or external requests.
+
+Own: app/practice/flight/Radio.tsx lib/practice/flight/firstContact.ts lib/practice/flight/firstContact.test.ts tests/flight-radio.spec.ts
+- [ ] Type a taxi request, receive an addressed scripted instruction, answer and review. An omitted position prompts clarification. A different aircraft’s request cannot advance the learner.
+- [ ] Keep Simulation visible and examples hidden until an attempt. Preserve the conversation through repeat, correction and retry. Restore focus and clear private turns on exit.
+- [ ] Run Vitest and Playwright with keyboard and touch at desktop and 320 px. Capture both a repair and success. Assert no microphone, provider, analytics, storage or URL writes.
+
+## SEC-045 Tune the next station and check in
+P1 | feature | radio | M | medium | proposed | SEC-037 SEC-040 SEC-041
+
+The learner sets Tower in standby and calls while Ground is still active. Reuse the integer channels and swap behavior of `lib/practice/avionics.ts`. Supply simulated COM controls and routing for the flight shell. Use only fictional stations. Never tune a live receiver.
+
+Own: lib/practice/flight/com.ts lib/practice/flight/com.test.ts app/practice/flight/Com.tsx
+- [ ] Show active and standby MHz, selected transmitter and monitored channels. Reject invalid input without rounding. Tuning standby leaves reception and transmission unchanged.
+- [ ] Trace an addressed handoff through acknowledgment, manual swap and check-in. Distinguish contact from monitor. Wrong frequency earns no reply from the intended station. Recover without resetting the lesson.
+- [ ] Run focused Vitest and avionics regressions. Demonstrate stale replies dropped on retune. Capture keyboard and touch use of the isolated controls at desktop and 320 px.
+
+## SEC-046 Carry ATIS into an amended Ground exchange
+P1 | feature | radio | L | high | proposed | SEC-036 SEC-039 SEC-044 SEC-045
+
+A student at West ramp requests taxi and needs help after a change. Adapt `lib/practice/atis.ts` to the fictional field’s weather and route. Use local scenario events only. Leave standalone taxi practice unchanged.
+
+Own: lib/practice/flight/ground.ts lib/practice/flight/ground.test.ts app/practice/flight/Ground.tsx
+- [ ] Preserve the learner’s copy of code, time, wind, altimeter, runway and notice. Carry it into first contact. An updated broadcast prompts a new exchange without silently fixing their words.
+- [ ] Amend the route to hold short of 18. Reject the superseded crossing. A later continuation must issue a fresh crossing explicitly. Test a separate change to stop on Charlie after crossing 18. A progressive taxi request yields one step at the reported location without adding runway authority. Handle uncertain position explicitly.
+- [ ] Run focused Vitest and ATIS regressions. Provide before-and-after transcripts, resulting restrictions and desktop and phone captures of the isolated copy and clarification flow.
+
+## SEC-047 Rehearse Tower’s departure sequence
+P2 | feature | radio | M | high | proposed | SEC-036 SEC-043 SEC-045
+
+Holding short with traffic ahead, a student calls Tower. Adapt the ready call in `lib/practice/lesson.ts` to the fictional field. Script branches with synthetic aircraft events. Defer controls, performance and abort criteria.
+
+Own: lib/practice/flight/departureRadio.ts lib/practice/flight/departureRadio.test.ts
+- [ ] Exercise hold short, line up and wait, and explicit takeoff clearance as distinct responses. A readiness report, another aircraft’s clearance or a wrong runway grants no departure permission.
+- [ ] Compare a cancellation before the takeoff roll with a pilot-initiated rejected takeoff. End the prior clearance, permit a delayed report and request intentions without requiring a radio reply before stopping.
+- [ ] Run focused Vitest. Provide timed normal and interrupted exchanges alongside permission changes. Show that a duplicate takeoff call cannot revive the canceled revision. Flag phrasing for instructor review.
+
+## SEC-048 Call inbound and return to the ramp
+P2 | feature | radio | L | high | proposed | SEC-036 SEC-043 SEC-045
+
+An arriving student calls Tower, follows traffic and either lands or goes around. Use the sequence and taxi-back cases in `lib/practice/lesson.ts` as references for one fictional field. Consume synthetic position events without simulating flight or judging separation.
+
+Own: lib/practice/flight/arrivalRadio.ts lib/practice/flight/arrivalRadio.test.ts
+- [ ] Handle inbound position and intent, assigned entry, reporting point, sequencing and traffic unseen. “Continue” and “number two” never imply landing clearance. Require the addressed runway-specific instruction.
+- [ ] Allow pilot or Tower to initiate a go-around. Retire landing permission, accept a later report and rehearse reentry. On landing, use runway-vacated evidence and an explicit handoff before the Ground taxi-back request.
+- [ ] Run focused Vitest. Provide both transcripts and resulting states. Verify premature runway-clear reports and replayed landing calls cannot skip a step.
+
+## SEC-049 Hear a busy frequency without losing the thread
+P1 | feature | audio | M | medium | proposed | SEC-045
+
+A student presses simulated push-to-talk over another pilot. Follow the interruption safeguards in `components/practice/usePracticeVoice.ts`. Schedule synthetic transmissions, captions and playback requests on the lesson clock. Use a fake player only. Defer speech synthesis and microphone input.
+
+Own: lib/practice/flight/airtime.ts lib/practice/flight/airtime.test.ts
+- [ ] Track channel, sender, start and end for each transmission. Test simultaneous calls, exact boundaries and independent frequencies. A blocked exchange cannot disclose unheard words, confirm understanding or issue a new permission.
+- [ ] Expose an interruption notice and a repeat request. Bound pending playback. Test a cancellation blocked at a runway boundary and stale replies after a typing pause. Keep captions usable when playback fails. Replaying a caption cannot advance the controller.
+- [ ] Run fake-clock Vitest. Share a timed trace covering overlap, retry, pause, retune and exit. Demonstrate no stale callback, double delivery or lingering queue after cleanup.
+
+## SEC-050 Connect neighboring traffic calls to the scene
+P2 | feature | traffic | M | medium | proposed | SEC-036 SEC-049
+
+A student hears similar identifiers while watching an aircraft turn final. Keep reports distinct from current positions as in `lib/practice/traffic.ts`. Supply deterministic fictional tracks and calls. Exclude rendering, collision detection and live traffic.
+
+Own: lib/practice/flight/neighbors.ts lib/practice/flight/neighbors.test.ts
+- [ ] Drive two identified neighbors from one scenario clock and field geometry. Match call times, positions, pattern legs and frequencies to scripted movement. Emit runway occupancy changes separately from spoken reports.
+- [ ] Keep earlier reports timestamped when traffic moves. Test a missed transmission and similar callsigns. Neither swaps identities, moves an aircraft by inference nor changes the student’s clearance.
+- [ ] Run focused Vitest. Provide a synchronized position and caption table before and after a pause. Replay identical inputs twice and compare event order and final positions.
+
+## SEC-051 Start and shut down the fictional trainer
+P2 | feature | practice | M | high | proposed | SEC-035 SEC-037
+
+The start prompt in `lib/practice/lesson.ts` cannot show why an engine failed to start. Build a pure systems reducer for one fictional trainer using the approved specification and simulation ticks. Export cold and running fixtures plus power and fault outputs. Leave instructions, motion and panels to consumers.
+
+Own: lib/practice/flight/systems
+- [ ] Test synthetic battery, bus, starter, ignition, fuel and mixture changes from cold through cranking, running and shutdown. Verify idle output and fuel use against the specification.
+- [ ] Exercise missing power, fuel starvation and starter release. Prove recovery requires the modeled conditions and electrical loss affects only dependent systems.
+- [ ] Replay the same inputs after reset and across pause. Attach focused Vitest results and a timestamped state trace identifying omitted systems.
+
+## SEC-052 Resume an interrupted cockpit flow
+P2 | feature | practice | M | medium | proposed | SEC-035 SEC-040
+
+Extend the interruption idea in `lib/practice/flows.ts` with a reusable checklist and recall component for the fictional trainer. Accept snapshots and authored items, distinguishing observed settings from learner confirmations. Keep personal sheets, storage and the flight shell separate.
+
+Own: lib/practice/flight/checklists app/practice/flight/checklists
+- [ ] Run a synthetic before-start flow from memory, then reveal the checklist. Show omitted items and distinguish self-reported observations from verified switch positions.
+- [ ] Interrupt midway, change a checked setting and resume. Preserve the last position, flag stale checks and require rechecking without marking unrelated items complete.
+- [ ] Test repeat, backtrack and restart with keyboard and touch. Attach focused test output and phone and desktop captures showing interruption and recovery.
+
+## SEC-053 Operate the cockpit while scanning outside
+P2 | feature | practice | L | medium | proposed | SEC-038 SEC-051
+
+Build an interactive cockpit component inspired by `components/practice/Controls.tsx`. Bind original trainer controls to shared actions and render current settings from snapshots. Reserve instrument and outside-view slots for separate components. Leave personal panel photos and lesson routes unchanged.
+
+Own: app/practice/flight/cockpit
+- [ ] From synthetic cold and ready states, operate switches, throttle, mixture, flaps, trim, yoke, pedals and brakes by touch and keyboard. Verify action directions, limits and visible assist status.
+- [ ] Shift focus between instruments, controls and outside reference without losing context. Prove pointer cancellation and keyboard focus loss release held inputs.
+- [ ] Check visible focus, readable values and unobstructed essential controls on desktop and narrow portrait and landscape phones. Supply interaction results and screenshots.
+
+## SEC-054 Recognize the fictional field from the pilot seat
+P2 | feature | practice | L | medium | proposed | SEC-036 SEC-039 SEC-040
+
+The landmark exercise in `TODO.md` needs a view that changes with aircraft pose. Render original field geometry, horizon, terrain, runway markings, signs and distinct landmarks from supplied snapshots. Provide pilot eye position, left and right look and recenter. Exclude external imagery, traffic logic and motion updates.
+
+Own: lib/practice/flight/projection app/practice/flight/outside
+- [ ] Check synthetic ramp, threshold, downwind and final poses against independently computed landmark bearings, runway orientation and horizon movement with pitch and bank.
+- [ ] Verify visibility limits and clipping for distant and behind-camera objects. Keep identification labels hidden until review and offer a nonvisual description without revealing answers.
+- [ ] Exercise keyboard and touch look controls, resize and reduced motion. Attach projection tests, phone and desktop captures and measured rendering cost for a repeatable approach.
+
+## SEC-055 Steer, brake and stop on the surface
+P2 | feature | taxi | M | high | proposed | SEC-034 SEC-051
+
+The diagram in `app/practice/taxi/Diagram.tsx` traces a route without modeling motion. Build a pure ground step for the fictional trainer from engine output, steering, speed, braking and fixed ticks. Expose position, heading, footprint and wheel contact through rollout speeds. Keep route evaluation and liftoff separate.
+
+Own: lib/practice/flight/surface
+- [ ] Test synthetic brake release, power changes, coasting, left and right turns, brake checks and parking hold against specified bounds. Prevent pivoting at rest and reverse drift after stopping.
+- [ ] Begin at a supplied touchdown speed. Check steering authority and stopping distance across braking inputs against independent reference cases with units and declared tolerances.
+- [ ] Replay varied frame schedules, pause and reset. Attach Vitest results and matching position and speed traces, documenting unsupported surface conditions.
+
+## SEC-056 Recognize an amended taxi route and runway incursion
+P2 | feature | taxi | L | high | proposed | SEC-011 SEC-036 SEC-040 SEC-042 SEC-055
+
+Build an isolated ground drill around the SEC-009–011 fictional taxi diagram and comparison helpers in `lib/practice/taxi`. Map logical edges to metric field boundaries. Compare the learner’s brief and actual motion separately against active authority. Preserve the existing gated exercise and radio parser.
+
+Own: lib/practice/flight/ground-route app/practice/flight/ground-route
+- [ ] Keep the existing comparator for its original trace. Add flight-specific holds before 18 and at Charlie. After crossing 18 but before the fork, rebrief an amended Charlie stop. Require fresh instructions to continue or end for review.
+- [ ] Replay a synthetic missed turn, hold, authorized crossing and unauthorized entry. Catch a footprint crossing between ticks, distinguish route error from incursion and withhold judgment for uncertain geometry.
+- [ ] Exercise stop, clarification and retry by keyboard and touch. Attach phone and desktop captures and event traces with first divergence, boundary and clearance revision.
+
+## SEC-057 Decide whether to continue after run-up
+P2 | feature | practice | M | high | proposed | SEC-052 SEC-055
+
+Turn the interrupted run-up in `lib/practice/lesson.ts` into one standalone decision drill at the fictional holding area. Consume system outputs, ground state and checklist checkpoints. Use only the trainer’s specified checks and limits. Departure authorization and runway acceleration belong elsewhere.
+
+Own: lib/practice/flight/runup app/practice/flight/runup
+- [ ] In a synthetic normal run, verify brake hold, control checks, engine indications and configuration from actions. Flag any required observation that cannot be verified automatically.
+- [ ] Interrupt a check and inject an out-of-limit indication or creeping motion. Let the learner pause or discontinue, then compare the decision to the relevant evidence.
+- [ ] Confirm stale or incomplete checks never produce a clean result. Attach repeatable tests, normal and aborted event traces and a phone retry capture.
+
+## SEC-058 Model coupled flight and wind within explicit limits
+P2 | feature | maneuvers | L | high | proposed | SEC-035 SEC-037 SEC-039
+
+The climb and descent cards in `lib/practice/maneuvers.ts` describe energy changes. Build a pure, bounded airborne approximation using fictional trainer coefficients, supplied power and fixed ticks. Couple pitch, trim, roll, rudder, flap drag and gravity. Keep controls, instruments and ground transitions separate.
+
+Own: lib/practice/flight/dynamics
+- [ ] Compare synthetic trimmed cruise, power reduction, pitch change and climbing and turning cases to independently calculated reference trends and numeric tolerances. Demonstrate speed, altitude and bank tradeoffs.
+- [ ] Check headwind and crosswind change ground velocity while steady air-relative motion remains consistent. Verify heading wrap, units and vertical reference.
+- [ ] Test repeatability across frame schedules, low-speed warning and explicit unsupported states beyond the envelope. Attach Vitest results and a reference-versus-model table with assumptions and errors.
+
+## SEC-059 Cross-check instruments and operate the avionics
+P2 | feature | practice | L | high | proposed | SEC-045 SEC-051 SEC-058
+
+Build a compact instrument component driven by snapshots, with indicated values separate from simulated truth. Reuse `lib/practice/avionics.ts` and the shared COM controls for one fictional navigation leg. Keep failure injection local to fixtures and leave radio dialogue and cockpit layout untouched.
+
+Own: lib/practice/flight/indications app/practice/flight/instruments
+- [ ] Verify airspeed, attitude, altitude, heading, turn coordination, vertical speed and engine indications in synthetic level, climbing and turning cases with labeled units, lag and tolerances.
+- [ ] Inject a frozen indication and electrical loss. Check independent instruments continue per specification, unavailable data stays distinct from zero and review exposes the discrepancy.
+- [ ] Tune and swap COM, select a navigation source and verify course deviation and invalid guidance by keyboard and touch. Attach test traces and phone and desktop captures.
+
+## SEC-060 Rehearse departure or reject the takeoff
+P2 | feature | maneuvers | L | high | proposed | SEC-040 SEC-042 SEC-055 SEC-058
+
+Build a standalone departure drill for the normal takeoff gap in `TODO.md`. Start with a supplied pre-departure snapshot and simulated authority. Transfer motion from ground to airborne dynamics only on modeled liftoff. Leave run-up, controller dialogue and subsequent route sequencing separate.
+
+Own: lib/practice/flight/takeoff app/practice/flight/takeoff
+- [ ] Test absent, wrong-runway, line-up-only and valid takeoff authority. Record premature movement separately from incorrect configuration and provide a hold option.
+- [ ] Fly a synthetic aligned roll, rotation and initial climb. Check continuous position, ground velocity, fuel and heading under wind across liftoff, tracking centerline deviation and climb trends.
+- [ ] Inject poor acceleration before liftoff. Compare rejection and continuation with runway remaining, including an overrun case. Attach deterministic traces and decision captures without claiming real performance margins.
+
+## SEC-061 Navigate a leg by landmarks and elapsed time
+P2 | feature | navlog | L | high | proposed | SEC-040 SEC-058
+
+Connect the hidden-ownship request in `TODO.md` to one fictional leg using `lib/practice/navlog.ts` and `lib/practice/route.ts`. Provide a standalone chart, checkpoint estimate and after-attempt comparison using supplied flight traces. Exclude live charts, actual airspace guidance and full itinerary planning.
+
+Own: lib/practice/flight/pilotage app/practice/flight/pilotage
+- [ ] Enter heading, elapsed time and estimated position using visible landmark cues. Hide ownship, answer labels and computed track until submission, including in accessible text.
+- [ ] Compare synthetic calm and crosswind legs against independent calculations with declared units and heading reference. Show time, along-track and cross-track differences and permit a revised estimate.
+- [ ] Test lateral and vertical limits of a fictional airspace shelf and a missed checkpoint. Attach boundary tests and phone and desktop before-and-after captures with a diversion decision.
+
+## SEC-062 Fly a straight climb and anticipate level-off
+P2 | feature | maneuvers | M | high | proposed | SEC-040 SEC-058
+
+Make the straight climb card in `lib/practice/maneuvers.ts` an isolated airwork lesson. Begin in stable flight away from the traffic pattern. Use the existing source prompts and fictional trainer targets, with learner-controlled entry and recovery. Defer other maneuvers and course progression.
+
+Own: lib/practice/flight/airwork app/practice/flight/airwork
+- [ ] Brief clearing, outside reference, instrument cross-checks, intended altitude and discontinuation cues before entry. Distinguish self-reported observations from measured state.
+- [ ] Run synthetic steady and excessive-pitch climbs. Capture the learner’s response to declining airspeed before showing the comparison and let them discontinue and retry.
+- [ ] Compare early and delayed level-off with speed, heading and altitude trends through recovery. Attach repeatable traces and a phone review capture without issuing proficiency grades.
+
+## SEC-063 Fly the pattern and choose landing or go-around
+P2 | feature | maneuvers | L | high | proposed | SEC-040 SEC-042 SEC-058
+
+Translate one pattern from the drawing vocabulary in `lib/practice/lesson.ts` into a standalone fictional arrival. Derive progress from motion and runway geometry. Accept supplied authority and produce a touchdown or climb snapshot for downstream drills. Exclude radio generation, traffic sequencing and rollout.
+
+Own: lib/practice/flight/pattern app/practice/flight/pattern
+- [ ] Exercise synthetic entry, downwind, base and final. Detect wrong-side entry and overshoot from the track without auto-correcting the learner’s path.
+- [ ] Compare aligned and unstable finals, a withdrawn landing clearance and a learner-initiated go-around. Verify climb continuation never issues touchdown or preserves obsolete clearance.
+- [ ] Model the flare through first contact within declared limits. Test runway bounds, unsupported contact and ground velocity and fuel transfer without a skipped or double-counted tick. Attach approach traces and phone and desktop decision captures.
+
+## SEC-064 Clear the runway and park the trainer
+P2 | feature | taxi | L | high | proposed | SEC-052 SEC-056
+
+Start this drill from a touchdown snapshot. Combine ground movement, authority and checklist components for rollout, runway vacation, taxi to parking and shutdown. Use authored inbound geometry. Preserve the outbound schematic in `lib/practice/taxi`. Leave end-to-end sequencing and saved reviews separate.
+
+Own: lib/practice/flight/parking app/practice/flight/parking
+- [ ] Replay synthetic touchdown and braking through a turnoff. Verify a missed exit permits continued rollout and a nose past the hold boundary never counts as the whole aircraft clear.
+- [ ] Test a hold for ground instructions, authorized inbound route, wrong turn and amended parking assignment. Preserve runway protection and previously traveled segments.
+- [ ] Demonstrate parking, interruption and shutdown with engine, electrical and brake states checked individually. Attach phone and desktop completion captures and normal and incomplete event traces.
+
+## SEC-065 Make a traffic call match what is visible outside
+P2 | feature | traffic | M | high | proposed | SEC-050 SEC-054
+
+Connect neighboring aircraft to the pilot’s view and to an independent runway occupancy check. Keep radio reports distinct from visibility and motion. Use the same fictional geometry and synthetic time as the lesson.
+
+Own: app/practice/flight/trafficView lib/practice/flight/trafficView tests/flight-visibility.spec.ts
+- [ ] Project silhouettes with relative bearing, range, occlusion, aircraft blind spots and viewing direction. Include an aircraft behind the pilot and one hidden by the panel. Give equivalent available cues in text without identifying unseen traffic.
+- [ ] Track protected-area occupancy using the full footprint even when a target cannot be seen or heard. Test simultaneous runway use, a late exit and an interrupted report. Trigger a reviewable scenario conflict without promising separation or auto-flying a resolution.
+- [ ] Compare two observer positions against hand-computed views. Provide timed captures of the traffic call, sighting opportunity and runway conflict. Verify current and last-reported positions remain distinct in review.
+
+## SEC-066 Brief the flight and decide whether to start
+P2 | feature | plan | M | high | proposed | SEC-036 SEC-052
+
+Prepare a fictional daylight lesson at West ramp. Draw on plan.ts, minimums.ts, walkaround.ts and briefing.ts without opening personal records. Starting the engine should be a decision.
+
+Own: app/practice/flight/preflight lib/practice/flight/preflight tests/flight-preflight.spec.ts
+- [ ] Brief objective, route out and back, training limits, occupants, fuel assumptions, weather, constraints, alternates and a reason to stop. Offer a short familiarization and a full review from the same scenario.
+- [ ] Include a walkaround discrepancy, a distracting passenger and a changed notice. Inspect the clue, consult an applicable source, defer, cancel or revise the plan. Preserve unknowns and the learner’s reasoning.
+- [ ] Demonstrate normal, canceled and unresolved starts with a synthetic state trace and keyboard and phone captures. No real dispatch, computed performance assurance or writes to saved plans.
+
+## SEC-067 Complete a parked radio lesson on a busy channel
+P1 | feature | radio | M | medium | proposed | SEC-036 SEC-046 SEC-049
+
+Connect the fixed Ground exchange to COM, ATIS and timed captions in the review shell. Own the Radio adapter after SEC-044. Provide an early, repeatable lesson without engine, voice or graphics dependencies.
+
+Own: app/practice/flight/Radio.tsx app/practice/flight/ParkedLesson.tsx tests/flight-parked.spec.ts
+- [ ] Start powered and parked. Copy the report, tune, call Ground, repair a partial readback and brief the resulting stop. Render the original exchanges alongside the learner’s own notes only on review.
+- [ ] Simulate wrong transmit selection, a blocked call and a revised hold. Recover by retuning, requesting repetition or clarification. A replay must never reissue the old crossing.
+- [ ] Run both text exchanges and interruption paths at 320 px and desktop. Verify exit clears state, no external requests and a repeatable second attempt. Provide captures and the turn log.
+
+## SEC-068 Move from cold start to the departure hold
+P2 | feature | taxi | L | high | proposed | SEC-053 SEC-054 SEC-056 SEC-057 SEC-066 SEC-067
+
+Compose the reviewed trainer, ground view, radio and flow components in a single gate-to-hold rehearsal. Keep the parked drill available. Use starter and engine indications in the ground panel without requiring airborne instruments.
+
+Own: app/practice/flight/FlightRoom.tsx app/practice/flight/GroundLesson.tsx lib/practice/flight/rampPhase tests/flight-ramp.spec.ts
+- [ ] Show an interrupted start, checks, ATIS, Ground request and correction, then a learner-drawn brief. Drive the taxi using actual throttle, steering and brakes. Keep chart, signs, location, engine, route and pending calls synchronized.
+- [ ] Stop, ask for help and rebrief after an amendment. Distinguish holding on Alpha, crossing 18 and stopping on Bravo before 27. Test a new crossing after an amended hold, plus a separate Charlie branch ending for review. Check an unauthorized crossing and an interrupted run-up.
+- [ ] Demonstrate a fresh cold start and a practice restart at the hold in desktop and phone tests. Start typing mid-taxi. Freeze movement, airtime, pending turns and checklist progress together until explicit resume. Verify typing never leaks into controls.
+
+## SEC-069 Connect the departure call to a lesson beyond the pattern
+P2 | feature | maneuvers | L | high | proposed | SEC-047 SEC-059 SEC-060 SEC-061 SEC-062 SEC-065 SEC-068
+
+Continue the same flight from the hold into the practice area. Bind Tower turns, nearby traffic, the departure drill, instruments, pilotage and one climb exercise to the session. Keep airborne state for the return.
+
+Own: app/practice/flight/FlightRoom.tsx app/practice/flight/Outbound.tsx lib/practice/flight/outboundPhase tests/flight-outbound.spec.ts
+- [ ] Check in, identify another aircraft’s call, handle an extended hold, then depart or reject. Preserve position, fuel, wind, station and open restrictions over liftoff. A spoken clearance cannot move the airplane.
+- [ ] Navigate to the landmark, identify airspace limits, brief and fly the climb, recover and establish a return plan. Allow a skipped exercise or early return with explicit unresolved goals.
+- [ ] Run a normal sortie, a cancellation and a missed checkpoint. Show synchronized outside, instrument and radio evidence at handoffs. Verify control stays available during a late transmission.
+
+## SEC-070 Join the pattern with traffic and a second chance
+P2 | feature | practice | L | high | proposed | SEC-048 SEC-063 SEC-069
+
+Continue from the actual end of the lesson, including an early return. Combine the inbound controller, traffic model, cockpit and approach drill. Do not reset to a pre-aligned final.
+
+Own: app/practice/flight/FlightRoom.tsx app/practice/flight/Inbound.tsx lib/practice/flight/inboundPhase tests/flight-inbound.spec.ts
+- [ ] Obtain the latest broadcast, plan descent, call Tower with position and intentions, receive an entry and report assignment. Verify track, pattern side, sequence and whether the learner actually reported traffic in sight.
+- [ ] Put visible traffic on the runway after a “continue” call. Allow an immediate go-around without answering first. Route a later call into an explicit rejoin, a fresh clearance and a full stop.
+- [ ] Test traffic unseen, changed entry, stale landing permission and normal touchdown. Record one synchronized trace and side-view captures showing where a wrong runway or turn becomes observable.
+
+## SEC-071 Complete a continuous flight back to a secured airplane
+P2 | feature | practice | L | high | proposed | SEC-064 SEC-070
+
+Join touchdown to rollout, Ground, parking and shutdown. Own end-to-end composition after the inbound integration. This is the first uninterrupted engine-off to engine-off flight, still in review.
+
+Own: app/practice/flight/FlightRoom.tsx app/practice/flight/Finish.tsx lib/practice/flight/homePhase tests/flight-complete.spec.ts
+- [ ] Carry touchdown energy into rollout, pass a missed exit, clear the entire airframe, change station on handoff, request taxi, brief the inbound route, park and secure. Model any second crossing separately.
+- [ ] Distinguish secured, stopped early, unresolved and unsupported endings. Bind the variant and voice slots to the session, disabled by default. Verify late registration and teardown with a fake adapter. Retain the final review until explicit dismissal. Ending at a gate or engine stoppage elsewhere must not mark a flight complete.
+- [ ] Run a full uninterrupted flight and one with an amended taxi and go-around. Compare state at every handoff against a checked trace, including elapsed time, fuel and calls. Demonstrate reset without leaked inputs.
+
+## SEC-072 Review the moment a call changed a decision
+P2 | feature | debrief | M | medium | proposed | SEC-037 SEC-044
+
+Build a read-only, in-memory event review using the parked exchange and representative later-phase fixtures. Reuse the debrief point-selection vocabulary. Do not infer a pilot action from a GPX point or overwrite KSQL history.
+
+Own: lib/practice/flight/review app/practice/flight/review tests/flight-review.spec.ts
+- [ ] Align the learner’s original words, what was audible, controller intent, active revision, control actions, indications and resulting path on one clock. Show uncertainty, missing intervals and assistance explicitly.
+- [ ] Let the learner explain one choice before revealing a comparison, source and question for an instructor. Compare “heard correctly, taxied wrong” with “misheard, stopped safely.” No composite grade.
+- [ ] Test interrupted and completed traces, transcript-only review, keyboard scrubbing, hiding reference layers and clearing. Show that no movement, microphone, replayed permission or new call results from review.
+
+## SEC-073 Retry a decision without rewriting the flight
+P2 | feature | practice | M | high | proposed | SEC-036 SEC-037 SEC-072
+
+Add an in-memory checkpoint and retry controller. Use a complete scenario snapshot. Preserve KSQL prompt navigation. Expose a branch selector for later composition.
+
+Own: lib/practice/flight/retry app/practice/flight/retry tests/flight-retry.spec.ts
+- [ ] Offer a named checkpoint before a call or action, with context to reorient. Restore aircraft, position, weather, checklist, systems, contacts, radio authority, pending scenario events, time and seed together.
+- [ ] Fork the attempt, label assists and keep the original evidence distinct. Reject changed content, missing history and invalid snapshots. Rebase only modeled events, never revive device handles, speech jobs or held inputs.
+- [ ] Prove a late reply, held push-to-talk and stale answer cannot cross branches. Compare same-input replays, changed choices, bounded retries, canceled restart and clean exit with deterministic fixtures.
+
+## SEC-074 Offer a coach without flying the lesson for the learner
+P2 | feature | practice | M | high | proposed | SEC-031 SEC-037 SEC-044
+
+Design a shared cue and workload policy with a single compact coach view. Use the existing drill and decision prompts as inspiration. Start with parked and synthetic airborne scenarios. Leave voice and integrated layout separate.
+
+Own: lib/practice/flight/coach app/practice/flight/coach tests/flight-coach.spec.ts
+- [ ] Let a learner choose coaching, independent practice or a named assist such as holding attitude during typing. Explain exactly who has control, which axes are managed and how to take over. Log every intervention.
+- [ ] Stage observe, attempt, hint and worked example. Offer immediate pause or discontinuation. Suppress nonessential prompts during a critical maneuver and keep the controller distinct from the instructor.
+- [ ] Test competing alerts, a refused hint, input takeover, inability to respond, idle recovery, no speech and narrow displays. Verify no hint mutates a clearance or silently credits the learner.
+
+## SEC-075 Hear scripted controller calls on the device
+P2 | feature | audio | M | medium | proposed | SEC-040 SEC-049
+
+A student scanning the runway wants to hear Tower. Follow `components/practice/usePracticeVoice.ts` and decision 011. Add optional local playback for the simulated channel. Use fake voices only in verification.
+
+Own: app/practice/flight/useControllerVoice.ts lib/practice/flight/controllerSpeech tests/flight-controller-voice.spec.ts
+- [ ] After explicit activation, accept only approved scenario phrase IDs and scripted values. Keep learner text, recognition results and unrevealed turns out of synthesis. Preserve captions and identify the speaker.
+- [ ] Require an English voice marked local. Reject a remote default. On absence, timeout or playback failure show text immediately. Stop on interruption, retune, pause, hide or exit. Ignore late callbacks. Suppress stale words when synthesis lags behind an amendment.
+- [ ] Run focused tests with `tests/practiceVoice.ts`. Report queue delay and cancellation under simulated latency. Supply a pronunciation checklist for callsigns, digits, runway sides and handoffs. Leave instructor listening review pending.
+
+## SEC-076 Hold to practice a radio call privately
+P2 | feature | audio | L | high | proposed | SEC-038 SEC-040 SEC-049
+
+A student steering by touch wants to rehearse a reply. Follow decision 008 and `components/shell/voiceRecording.ts`. Keep push-to-talk usable without recording. Optional recording stays in memory for local replay only.
+
+Own: app/practice/flight/PushToTalk.tsx lib/practice/flight/ptt tests/flight-ptt.spec.ts
+- [ ] Explain retention before permission. Require separate opt-in and deliberate activation. Show recording state, elapsed time and stop. Offer keyboard, touch, accessible start/stop, bounded playback and discard. No recognition or real transmission.
+- [ ] Cap capture at 20 seconds. Release tracks on stop. Discard on cancellation, lost focus, retune, pause or exit. Test release during permission, denied access and lost pointer capture while steering.
+- [ ] Run synthetic recorder and browser tests at 320 px and desktop. Capture recovery, prove late grants close immediately and verify no lingering URLs, uploads, storage or logs.
+
+## SEC-077 Decide whether offline recognition is supportable
+P2 | research | speech | M | low | proposed | SEC-013
+
+A student wants private spoken input. Review decisions 008 and 011 and `docs/providers.md`. Use repository evidence and fictional examples only. No downloads, recordings, inference, provider changes or participant recruitment.
+
+Own: docs/experiments/flight-offline-speech.md
+- [ ] Compare a preinstalled device recognizer and a local runtime against typed practice. Document proof needed for offline operation, updates, telemetry, licensing, model redistribution, memory, battery and cancellation. Mark unavailable evidence unknown.
+- [ ] Specify held-out tests by accent, speech pace and device. Include engine noise, replayed controller speech, silence, confusable callsigns and amended holds. Count critical substitutions, false activations, abstentions and latency separately.
+- [ ] Walk three fictional cases through explicit stop thresholds. Report whether evidence supports a separate evaluation. Missing rights, privacy or fairness evidence precludes enablement. Require owner approval and instructor review before adoption.
+
+## SEC-078 Qualify one offline speech option against a fixed test set
+P3 | research | speech | M | restricted | proposed | SEC-077
+
+Conditional evaluation only. Require separate written approval for the exact local recognizer, runtime, assets, test devices and authorized evaluation corpus. A negative or incomplete SEC-077 finding must not become implicit permission to acquire anything.
+
+Own: docs/experiments/flight-speech-evaluation.md
+- [ ] Verify usage rights, consent, deletion, model revision, telemetry and offline behavior with outbound access denied. No downloads, paid calls or uploads. Record missing evidence without processing unapproved material.
+- [ ] Apply the predeclared thresholds to held-out cases including noise, accents, similar identifiers, silence, negation, corrections and overlapping speech. Report denominators, critical substitutions, uncertainty, latency and resource cost by supported condition.
+- [ ] Return a reproducible capability decision with restrictions, failure examples from fictional text and a withdrawal plan. Exclude voices and identifiers from the report. Record untested populations and withhold a recommendation when evidence is insufficient.
+
+## SEC-079 Review a proposed transcript before using it
+P2 | feature | speech | L | high | proposed | SEC-041 SEC-076 SEC-077
+
+Recognition may omit “hold short.” Build a disabled adapter against the SEC-077 contract. Require verified offline capability before real use. Test with stub results only. No acquisition, inference, model changes or network fallback.
+
+Own: lib/practice/flight/recognition app/practice/flight/TranscriptDraft.tsx tests/flight-transcript-draft.spec.ts
+- [ ] Require consent for each take and verify approved capability, version, offline mode and resource bounds. Unknown support leaves replay and typing available. Reject stale, duplicate or timed-out results.
+- [ ] Present tentative words with playback, edit, discard and explicit confirmation. Keep raw and edited wording distinct in memory. Never send, score, advance or change permissions automatically.
+- [ ] Exercise uncertain sides, missing holds, engine noise and spoofed playback with synthetic fixtures. Report fallback and cleanup traces, including latency limits. State what mocks cannot establish about accuracy or fairness.
+
+## SEC-080 Fly the complete lesson with optional voice
+P2 | feature | audio | L | high | proposed | SEC-071 SEC-075 SEC-076
+
+A student keeps flying through radio interruptions. Connect hands-free listening and push-to-talk to the typed lesson. Leave a disabled hook for confirmed transcript input. SEC-079 alone cannot enable recognition. Use synthetic events and stub devices only.
+
+Own: app/practice/flight/FlightVoice.tsx lib/practice/flight/voiceSession tests/flight-voice.spec.ts
+- [ ] Rehearse Ground through parking with captions, listening only and private reply playback. Preserve steering and pause access. Never open an ambient microphone. Require submitted text or a confirmed transcript before comparing or responding.
+- [ ] Interrupt during a handoff and go-around. Recover from permission denial, stalled speech, blocked calls and retune without stale turns, overlapping prompts or lost typed work. Exit clears audio and drafts.
+- [ ] Compare desktop and phone Playwright traces against typed outcomes. Capture accessible recovery and verify no external traffic or silent grading. Record instructor and physical-device checks still pending.
+
+## SEC-081 Connect confirmed speech to the simulated controller
+P3 | feature | speech | L | high | proposed | SEC-078 SEC-079 SEC-080
+
+Only after a favorable capability decision and explicit activation approval, wire a qualified offline recognizer into the optional voice adapter. Keep typing and push-to-talk replay usable when recognition is unavailable. No network fallback or automatic transmission.
+
+Own: lib/practice/flight/offlineAdapter app/practice/flight/FlightVoice.tsx tests/flight-recognized.spec.ts docs/product/flight/voice-review.md
+- [ ] Bind a recognized take to one station, aircraft, attempt and pending turn. Offer listen, correct, confirm or discard. Recheck validity at confirmation. Never infer an omitted hold, clearance or callsign.
+- [ ] Compare a confirmed reply and a typed equivalent through the same controller. Test timeouts, a second speaker, changed frequency, permission withdrawal, retry and an out-of-date runtime. Stop processing and release memory on exit.
+- [ ] Demonstrate the isolated supported configuration, disabled case and revocation with approved synthetic inputs. Document remaining accuracy limits and instructor review. Keep public exposure separately gated.
+
+## SEC-082 Connect coaching, accessible flight steps and review
+P2 | feature | practice | L | high | proposed | SEC-071 SEC-073 SEC-074
+
+Give the continuous lesson a complete learning loop, including a low-motion, nonvisual way to rehearse decisions. Connect existing coach, branch, evidence and pause controls. Keep voice independently optional.
+
+Own: app/practice/flight/FlightRoom.tsx app/practice/flight/DecisionView.tsx tests/flight-learn.spec.ts
+- [ ] Choose guided, independent or checkpoint entry. Describe the visible cues in instrument, landmark and clock-relative terms. Support stepwise control changes, reorientation, adjustable pace and explicit control takeover without exposing hidden traffic or reference answers.
+- [ ] Replay a moment, explain a decision, compare, retry and return to the original attempt. Show which actions were assisted, omitted or impossible to assess in the chosen representation.
+- [ ] Run a text-only flight, an assisted approach and an early stop at desktop and phone widths. Compare outcomes across presentations given identical commands. Confirm no microphone, live data, analytics or persistence.
+
+## SEC-083 Challenge the complete flight with conflicting evidence
+P2 | quality | practice | L | high | proposed | SEC-082
+
+Build an independent scenario suite for the integrated rehearsal. Use authored expectations derived from the reviewed scenario and source register. Avoid computing expected outcomes with the code under test.
+
+Own: tests/flight-safety.spec.ts tests/flight-cases docs/experiments/flight-safety.md
+- [ ] Check every transition on a complete sortie, a rejected departure, a go-around and a branch ending early. Assert movement, issued permission, delivery, acknowledgment and coaching separately. Fail on a fabricated clearance or false completion.
+- [ ] Inject a similar callsign, wrong side, partial crossing, last-tick cancellation, occupied runway, stale ATIS, invalid coordinates, lost frame and late callbacks. Verify a safe pause or explicit uncertainty without rewriting history.
+- [ ] Deny network, permissions and storage. Verify no provider, analytics, private logs or leaked handles. Run with multiple seeds and frame schedules. Publish reproducible failures, revision and residual limits.
+
+## SEC-084 Review the rehearsal as an instructor would
+P2 | quality | practice | M | high | proposed | SEC-032 SEC-082
+
+Prepare an edition-specific instructor packet and inspect the integrated experience from the student seat. No recruitment, implied endorsement or operational advice. Keep actual qualified review distinct from an agent walkthrough.
+
+Own: docs/product/flight/instructor-review.md
+- [ ] Cross-reference the exact build, field, trainee view, scripts, model limits and source revisions. Include perspective and schematic views of both runway encounters, control handoffs and every feedback branch.
+- [ ] Walk a correct attempt, a cautious stop, a plausible unlisted reply and an unsafe continuation. Check for negative transfer, unrealistic sight cues, missed restrictions and implied proficiency. Include previous taxi findings only where applicable.
+- [ ] Record open findings with severity, required expertise and retest. Include explicit sign-off fields for named scope, exclusions and invalidation on changes. Leave unsigned material visibly pending.
+
+## SEC-085 Audit use under workload across devices
+P2 | quality | practice | M | medium | proposed | SEC-082
+
+Extend the narrow-screen approach in SEC-015 to the integrated flight. Produce a device and accessibility report with reproducible evidence, without contacting participants or claiming unperformed checks.
+
+Own: tests/flight-access.spec.ts docs/experiments/flight-access.md
+- [ ] Exercise keyboard only, simultaneous touch, switch-style activation, large text, reduced motion, high contrast and captions. Check desktop, tablet and 320 px in portrait and short landscape, including an open software keyboard.
+- [ ] During an amended taxi and a go-around, check outside visibility, focus recovery, pause, flight-control priority and nonduplicated announcements. Verify no color-only indication, hidden answer leakage, time pressure to type or surprise camera movement.
+- [ ] Provide sanitized captures and a manual screen-reader and motion-comfort protocol. Separate real device results from emulation. Prioritize blocked tasks, propose focused reproductions and require retest.
+
+## SEC-086 Keep a long practice session responsive on modest hardware
+P2 | quality | practice | L | medium | proposed | SEC-082
+
+Use one repeatable local flight to quantify rendering and memory cost. Establish explicit device-specific budgets before measuring. Own adaptive presentation and fallback at the view boundary only. Do not change physics to improve a benchmark.
+
+Own: app/practice/flight/outside lib/practice/flight/renderBudget tests/flight-performance.spec.ts docs/experiments/flight-performance.md
+- [ ] Measure cold loading, input-to-display delay, frame intervals, time drift, memory growth and active resources across a full flight and repeated retries. Report device, browser, duration and high percentiles with pass criteria.
+- [ ] Exercise graphics unavailable, context loss, resizing and background suspension. Reduce decorative detail first. Preserve relevant aircraft, signs, runway geometry and text, or pause and offer a stable alternative.
+- [ ] Compare event traces before and after degradation. Reject auto-resume, hidden cue loss, growing queues and post-exit work. Confirm no simulator assets on the live map or unrelated practice routes.
+
+## SEC-087 Decide whether to open the reviewed lesson in Practice
+P2 | feature | practice | M | high | proposed | SEC-083 SEC-084 SEC-085 SEC-086
+
+Publish only a reviewed scenario and capability set after explicit owner release approval. Completing a packet, passing automated tests or merging a preview never grants approval. Keep the separate taxi gate intact.
+
+Own: app/practice/page.tsx app/practice/flight/preview.ts app/practice/flight/page.tsx tests/practice-home.spec.ts tests/flight-release.spec.ts docs/product/flight/release.md docs/providers.md
+- [ ] Require recorded qualified review, current evidence and resolved blocking findings for the exact version. Repeat affected safety, instructor and accessibility checks on the final renderer after SEC-086. With missing, expired or mismatched evidence, retain the private build and record the blocker.
+- [ ] Show what can be rehearsed, duration, realism limits, device support, privacy and a short starting option. Gate direct links as well as navigation. Disable unreviewed voice, variants and saving independently.
+- [ ] Prove default-off, approved-fixture and rollback paths with Practice, KSQL history, taxi, live receiver isolation and the full suite. Record how to withdraw a scenario safely. No deployment or production configuration.
+
+## SEC-088 Decide when to abandon a plan
+P3 | feature | scenarios | M | high | proposed | SEC-071
+
+Use one deterministic weather change or destination closure in the local lesson. Build on lib/practice/scenarioExamples.ts. Test the decision process without predicting real conditions.
+
+Own: lib/practice/flight/diversion app/practice/flight/diversion tests/flight-diversion.spec.ts
+- [ ] Brief two possible outcomes, show only cues available at that time, then let the learner request an update, discontinue airwork, return early or hold the scenario for discussion.
+- [ ] Update visibility, broadcast revision, traffic and achievable options consistently. A new report never overwrites the original copy or directs the aircraft.
+- [ ] Compare an early change of plan and a late one. Verify a closed runway cannot receive a new landing clearance. Show a safe stop when no supported alternative remains.
+
+## SEC-089 Recognize a fault and make room to respond
+P3 | feature | scenarios | M | high | proposed | SEC-071 SEC-074
+
+Rehearse one electrical fault with secondary radio symptoms. Reuse the fictional equipment dependency map. Preserve opportunities to keep flying, ask for help and stop the scenario. Exclude invented emergency procedures.
+
+Own: lib/practice/flight/faults app/practice/flight/faults tests/flight-faults.spec.ts
+- [ ] Trigger a repeatable symptom before taxi or inbound. Indicate only what the learner could observe. Keep unaffected equipment and unpowered controls consistent.
+- [ ] Record recognition, workload decisions, checks, remaining communications and revised intentions. Provide a sourced discussion stop where the scenario no longer models a valid continuation.
+- [ ] Replay both timings and an unrelated wrong-frequency case. Verify no reply from a dead radio, no silent restoration, no required call before control and no unsupported diagnosis in feedback.
+
+## SEC-090 Connect loading and fuel assumptions to the flight brief
+P3 | feature | navlog | L | high | proposed | SEC-035 SEC-066
+
+Add one fictional loading case, separate from the optional SEC-025 arithmetic worksheet. Require an approved instructional data set before scenarios use calculated effects. Never infer performance from personal aircraft notes.
+
+Own: lib/practice/flight/loading app/practice/flight/loading tests/flight-loading.spec.ts
+- [ ] Let the learner estimate mass, moment, balance, usable fuel and reserve. Apply a changed passenger, baggage or wind input and invalidate earlier answers. Label units, reference datum and non-overlapping phases.
+- [ ] Distinguish planned quantities from observed burn. Compare density and runway assumptions using only covered conditions. Withhold extrapolations, unresolved units, unavailable curves and inconsistent limits.
+- [ ] Check two cases by hand, including boundary rounding, zero versus unknown and depleted fuel. Show evidence and questions for an instructor without a dispatch or safety verdict.
+
+## SEC-091 Fly a second leg to a different fictional field
+P3 | feature | navlog | L | high | proposed | SEC-071 SEC-088 SEC-090
+
+Extend the local return exercise to a short cross-country with one alternate. Reuse the shape of navlog.ts and route.ts with invented landmarks. Keep live airport searches and personal routes out of the exercise.
+
+Own: lib/practice/flight/crossCountry app/practice/flight/crossCountry tests/flight-cross-country.spec.ts
+- [ ] Brief checkpoints, terrain, airspace, reporting points, fuel assumptions and alternate before starting. Let the learner estimate position from heading, clock and outside view with ownship hidden.
+- [ ] Change the headwind or close the destination. Permit a revised estimate and a diversion without teleporting, duplicating fuel, retaining a departed station’s authority or revealing a hidden checkpoint.
+- [ ] Compare planned versus observed progress on both legs against independent figures. Verify field-relative bearings, destination traffic, handover, missed checkpoint, landing and parking in a complete trace.
+
+## SEC-092 Practice traffic advisories without a tower
+P3 | feature | radio | M | high | proposed | SEC-071
+
+Create a separate non-towered daytime scenario using a fictional common traffic advisory frequency. Review applicable US source material before authoring. Never simulate a tower silently disappearing mid-clearance.
+
+Own: lib/practice/flight/advisory app/practice/flight/advisory tests/flight-advisory.spec.ts
+- [ ] Brief wind, runway choice and traffic direction. Rehearse position and intention calls, a runway change, arrival, a conflict, discontinuation and departure from the traffic area.
+- [ ] Show conflicting calls, another field sharing a frequency, an aircraft without a call and silence. No advisory grants permission, proves an empty runway or guarantees separation.
+- [ ] Run two traffic directions and one no-radio neighbor. Verify no Tower or Ground prompts leak into the exercise, and debrief only observations available to the learner.
+
+## SEC-093 Request flight following and manage handoffs
+P3 | feature | radio | M | high | proposed | SEC-045 SEC-069
+
+Add a bounded service request on the fictional outbound leg. Connect COM selection and the simulated transponder from lib/practice/avionics.ts. No live tuning, real service or separation assurance.
+
+Own: lib/practice/flight/flightFollowing app/practice/flight/flightFollowing tests/flight-following.spec.ts
+- [ ] Rehearse an initial request, missing position, assigned code and acknowledgment. Distinguish requested, deferred, unavailable, active and terminated service.
+- [ ] Handle traffic not in sight, a missed frequency change and a callsign collision. Require deliberate tune, swap and check-in. A handoff never changes the airplane or confers unrelated airspace permission.
+- [ ] Verify invalid digits, a corrected code with leading zeroes, radio loss and return to Tower. Provide synchronized transcripts and panel states for accepted and refused service.
+
+## SEC-094 Build a lesson from reviewed rehearsal segments
+P3 | feature | plan | L | high | proposed | SEC-036 SEC-073 SEC-082
+
+Give a learner or instructor a private way to assemble a short practice session from reviewed content. Use the objectives in lib/practice/plan.ts as inspiration. Keep it in memory and avoid importing private lesson notes.
+
+Own: lib/practice/flight/composer app/practice/flight/composer tests/flight-composer.spec.ts
+- [ ] Pick objectives, starting phase, traffic load, weather variant, coaching level and stop point. Preview prerequisites, modeled limitations and estimated duration. Allow one setting to change per retry.
+- [ ] Validate compatible start and end states, reachable return options and clearance histories. Reject orphaned legs, mixed evidence editions, contradictory weather, arbitrary scripts and unauthorized combinations.
+- [ ] Run equivalent brief and full lessons from the same seed. Confirm no answer leakage or impact on saved planners and show how an instructor can reproduce a disputed decision locally.
+
+## SEC-095 Resume a rehearsal on the same device
+P3 | feature | storage | L | high | proposed | SEC-017 SEC-073 SEC-082
+
+Evaluate and implement explicit opt-in checkpoint saves only after storage review. Keep transient practice the default. Isolate data from lib/practice/timeline.ts and GPX debriefs.
+
+Own: lib/practice/flight/resume app/practice/flight/resume tests/flight-resume.spec.ts
+- [ ] Preview what will be kept and for how long. Minimize to versioned scenario state and necessary events. Exclude audio, free text, recognition drafts, device details and personal identifiers. Offer inspection and deletion.
+- [ ] Validate bounds, schema, integrity and eligibility. Restore paused and oriented. Require a fresh call when a turn cannot be reconstructed honestly. No implicit grant, resumed device permission or invented credit.
+- [ ] Test reload, quota denial, malformed data, content withdrawal, concurrent tabs, deletion, migration and old fixture compatibility. Show recovery without overwriting a newer attempt.
+
+## SEC-096 Connect optional physical flight controls
+P3 | feature | practice | M | high | proposed | SEC-038 SEC-053 SEC-058
+
+Let a pilot bind one supported game controller, yoke or pedal set through a browser-supported interface. Preserve touch and keyboard equivalence. No device identifiers, background polling or new device permissions without approval.
+
+Own: lib/practice/flight/hardware app/practice/flight/hardware tests/flight-hardware.spec.ts
+- [ ] Offer opt-in detection, identify axes by movement and test neutral, range, reversal, dead zones and duplicate bindings on a stationary preview. Include cancel and reset.
+- [ ] Pause safely on disconnect, drift, tab switch or conflicting sources. Require neutral and deliberate resumption. Radio activation must never be silently mapped to an axis.
+- [ ] Run synthetic gamepad traces covering jitter, remap, reconnect and input loss on approach. Report tested browser limits and leave untested physical devices explicitly unverified.
+
+## SEC-097 Rehearse changing light and visual references
+P3 | feature | practice | M | high | proposed | SEC-054 SEC-070 SEC-086
+
+Add one reviewed dusk or night variant to the fictional field. Make reduced cues part of the lesson by changing which references are visible. Preserve existing day mode.
+
+Own: lib/practice/flight/lighting app/practice/flight/lighting tests/flight-lighting.spec.ts
+- [ ] Align sun or sky reference, visibility, airport lights, traffic lights, cockpit dimming and landmarks with the same time and location. Describe which cues are approximated or unavailable.
+- [ ] Compare daytime and low-light recognition from the same pose. Allow discontinuation when references are insufficient. Avoid flash effects and keep warnings, captions and control labels readable.
+- [ ] Test dark and bright displays, low motion, nonvisual descriptions, missing light assets and a low-power renderer. Supply reference captures and a list of limits for instructor review.
+
+## SEC-098 Bound a future instrument rehearsal
+P4 | planning | practice | M | high | proposed | SEC-032 SEC-071
+
+Before expanding beyond visual flight, prepare a separate design and evidence assessment for one fictional instrument lesson. Reuse radio and state contracts only where justified. No implementation, real procedures or approach data imports.
+
+Own: docs/product/flight/instrument-scope.md
+- [ ] Trace clearance copy, amendment, navigation source selection, departure, hold, approach briefing, missed approach and diversion. Identify required equipment and data currency at each step.
+- [ ] Pair each learning objective with a model limitation, source, test oracle and condition requiring an instructor. Cover mode confusion, a failed indication and stale or ambiguous guidance.
+- [ ] Compare tabletop and integrated rehearsal. Identify unmodeled hazards, legal and chart licensing questions and what would require independent approval. Recommend a bounded next experiment or deferral.
+
+## SEC-099 Follow a flight from the observer seat
+P3 | feature | traffic | M | medium | proposed | SEC-050 SEC-072 SEC-082
+
+Give enthusiasts and new students an optional read-only seat beside the pilot. Use the same scripted world, radio events and visibility limits as the pilot. Keep this separate from live aircraft history.
+
+Own: app/practice/flight/observer lib/practice/flight/observer tests/flight-observer.spec.ts
+- [ ] Follow one call, predict the addressee and next visible movement, then compare aircraft identity, original wording, outside view and overhead replay at the same tick.
+- [ ] Include a similar callsign, delayed report and unobserved target. Separate what was visible, heard and inferred. Avoid implying real pilot intent or showing the answer in advance.
+- [ ] Verify no control, clearance, microphone or real traffic changes. Test pause, keyboard, touch, no sound, exit and an explicit new learner attempt without carrying observer answers forward.
+
+## SEC-100 Hear changes in engine power and cockpit alerts
+P3 | feature | audio | M | medium | proposed | SEC-051 SEC-059 SEC-080
+
+Give a pilot a supporting sound cue when the modeled trainer changes state. Use original, authorized local nonmusical assets only. Do not copy a simulator sound library or capture a real flight. Keep the lesson complete with audio off.
+
+Own: app/practice/flight/sound lib/practice/flight/sound tests/flight-sound.spec.ts
+- [ ] Map starter, running, power change and one reviewed alert to actual system events. Keep each cue distinct from controller speech. Provide visual and text equivalents without revealing a hidden diagnosis.
+- [ ] Make volume, mute, pause and replay independent of live receiver settings. Avoid startling onset, masking radio calls and feeding practice playback back into recognition. Release resources on branch or exit.
+- [ ] Test with fake audio, including denied playback, interruption and slow devices. Record asset provenance and limits. Require listening review before enabling a cue and never claim fidelity to a specific airplane.
