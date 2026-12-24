@@ -605,7 +605,7 @@ Own: lib/practice/flight/checklists app/practice/flight/checklists
 - [ ] Test repeat, backtrack and restart with keyboard and touch. Attach focused test output and phone and desktop captures showing interruption and recovery.
 
 ## SEC-053 Operate the cockpit while scanning outside
-P2 | feature | practice | L | medium | proposed | SEC-038 SEC-051
+P2 | feature | practice | L | medium | ready | SEC-038 SEC-051
 
 Build an interactive cockpit component inspired by `components/practice/Controls.tsx`. Bind original trainer controls to shared actions and render current settings from snapshots. Reserve instrument and outside-view slots for separate components. Leave personal panel photos and lesson routes unchanged.
 
