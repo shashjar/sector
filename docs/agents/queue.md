@@ -569,16 +569,16 @@ Own: lib/practice/flight/airtime.ts lib/practice/flight/airtime.test.ts
 - [x] Run fake-clock Vitest. Share a timed trace covering overlap, retry, pause, retune and exit. Demonstrate no stale callback, double delivery or lingering queue after cleanup.
 
 ## SEC-050 Connect neighboring traffic calls to the scene
-P2 | feature | traffic | M | medium | ready | SEC-036 SEC-049
+P2 | feature | traffic | M | medium | done | SEC-036 SEC-049
 
 A student hears similar identifiers while watching an aircraft turn final. Keep reports distinct from current positions as in `lib/practice/traffic.ts`. Supply deterministic fictional tracks and calls. Exclude rendering, collision detection and live traffic.
 
 In the [traffic example](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#can-two-teams-work-on-different-halves), let an aircraft leave its last reported position during silence. Keep the report fixed while the track advances.
 
 Own: lib/practice/flight/neighbors.ts lib/practice/flight/neighbors.test.ts
-- [ ] Drive two identified neighbors from one scenario clock and field geometry. Match call times, positions, pattern legs and frequencies to scripted movement. Emit runway occupancy changes separately from spoken reports.
-- [ ] Keep earlier reports timestamped when traffic moves. Test a missed transmission and similar callsigns. Neither swaps identities, moves an aircraft by inference nor changes the student’s clearance.
-- [ ] Run focused Vitest. Provide a synchronized position and caption table before and after a pause. Replay identical inputs twice and compare event order and final positions.
+- [x] Drive two identified neighbors from one scenario clock and field geometry. Match call times, positions, pattern legs and frequencies to scripted movement. Emit runway occupancy changes separately from spoken reports.
+- [x] Keep earlier reports timestamped when traffic moves. Test a missed transmission and similar callsigns. Neither swaps identities, moves an aircraft by inference nor changes the student’s clearance.
+- [x] Run focused Vitest. Provide a synchronized position and caption table before and after a pause. Replay identical inputs twice and compare event order and final positions.
 
 ## SEC-051 Start and shut down the fictional trainer
 P2 | feature | practice | M | high | done | SEC-035 SEC-037

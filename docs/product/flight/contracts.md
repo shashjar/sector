@@ -207,3 +207,20 @@ After the same “continue” the runway remains occupied. The pilot begins a cl
 | 662.15 | Pilot | Runway 27, cleared to land, N734KT. |
 
 The new circuit has its own reporting point and clearance. Touchdown is at 750 s. In a separate test a blocked Tower go-around retires even an acknowledged landing clearance immediately. A repeat cannot revive an earlier grant. Always process withdrawals before reception and touchdown. Keep pending transmissions and controller records private. Pair `observeArrival` with the original audible captions. Only the disconnected review may inspect the full journal.
+
+### Where the reported aircraft is now
+
+The [arrival neighbors](../../../lib/practice/flight/neighbors.ts) share the quarry contact clock. N347KT crosses on Bravo, clear of the 27 protected area at 30.00 s. N743KT is the aircraft ahead on the approach. Both use Tower 119.850 before switching separately to Ground 121.700. A report records the audible words and time. A sighting, a clearance and runway occupancy each require separate evidence.
+
+| Arrival seconds | N743KT east, north, height in m | Last complete report from N743KT on Tower |
+| ---: | --- | --- |
+| 123.35 | 4100.00, −1170.18, 251.70 | Left base Runway 27 |
+| 155.50, pause | 3952.49, −89.76, 187.40 | Left base Runway 27 |
+| 155.50, 100 wall seconds later | 3952.49, −89.76, 187.40 | Left base Runway 27 |
+| 158.35 | 3868.11, −37.04, 181.70 | Turning final Runway 27 |
+| 169.95 | 3467.50, 0.00, 158.50 | Turning final Runway 27 |
+| 172.95 | 3362.50, 0.00, 152.50 | Final Runway 27 |
+
+The [replay](../../../lib/practice/flight/neighbors.test.ts) uses 50 ms samples. N743KT touches down at 250.45 s, overlaps the protected area of 18 at 271.70 s and first clears it at 278.85 s. The tail still occupies 27 at 314.95 s. Taking Delta clears it at 315.00 s. Continuing to Echo keeps it occupied through 342.50 s until 402.50 s. The earlier downwind report cannot substitute for a fresh observation.
+
+The West ramp and outbound Tower drills have their own starting positions and supplied traffic. Keep those clocks separate. In particular, the departure dialogue's 10.80 s gap between a neighbor's takeoff clearance and a clear traffic sample is too short for the modeled calm roll alone.
