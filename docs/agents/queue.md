@@ -1235,7 +1235,7 @@ Own: app/practice/flight/stack lib/practice/flight/stack tests/flight-stack.spec
 - [ ] Capture a destination weather setup while preserving the intended working frequency. Compare the panel, audio routing, indications and event history after zoom and recenter. Check neighboring knobs and keyboard and touch equivalents.
 
 ## SEC-106 Brief what to prepare before each busy phase
-P1 | planning | plan | M | medium | proposed | SEC-031 SEC-033
+P1 | planning | plan | M | medium | ready | SEC-031 SEC-033
 
 Turn a learner’s objective into [opportunities to prepare](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane). Use a fictional trip to a nearby towered field for landing practice, then home. Produce a reusable lesson outline and expected event traces.
 
