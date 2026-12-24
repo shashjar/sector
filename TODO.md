@@ -20,7 +20,7 @@ Capture discoveries while working. Search existing outcomes, briefs and issues f
 - [ ] **Keep selected traffic in sight on small phones.** In a 320 × 600 synthetic map, the details sheet can cover the selected symbol before Follow is enabled. Compare free selection and Follow with the position explanation expanded and collapsed. Check the clear area above the sheet before changing any camera offsets. Found during [SEC-023](https://github.com/shashjar/sector/issues/24).
 - [ ] **Radio practice on real phones.** Students using a screen reader may hear prompts and device speech together. Browser checks for [ATIS](tests/atis.spec.ts) and [traffic recall](tests/traffic-recall.spec.ts) leave this interaction unverified. Try one by-ear round with VoiceOver or TalkBack, interrupt playback, return and switch to text. Record any lost focus or overlapping speech. Related to SEC-015.
 - [ ] **Catch stale project columns.** An agent looking for work can see Inbox even after an issue gets its Proposed label. This happened on import of SEC-021–030. Investigate a read-only comparison of project Status and issue labels with existing project access. Report missing cards and mismatches without publishing private board content.
-- [ ] **Rehearse a familiar field.** For one real airport, investigate geometry, chart currency, rights and review needs before extending SEC-034. Aircraft configuration research is now scoped in SEC-101.
+- [ ] **Rehearse a familiar field.** For one real airport, investigate geometry, chart currency, rights and review needs before extending SEC-034. Verify [current equipment and serviceability](docs/product/flight/n458sp-sources.md) separately under SEC-101.
 
 ## Initiative map
 

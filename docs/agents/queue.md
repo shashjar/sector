@@ -1181,16 +1181,16 @@ Own: app/practice/flight/sound lib/practice/flight/sound tests/flight-sound.spec
 - [ ] Test with fake audio, including denied playback, interruption and slow devices. Record asset provenance and limits. Require listening review before enabling a cue and never claim fidelity to a specific airplane.
 
 ## SEC-101 Check the N458SP sources against the installed airplane
-P1 | research | practice | M | high | ready | -
+P1 | research | practice | M | high | owner | -
 
 Establish which details can safely inform an original cockpit. Start with the [SCFC fleet page](https://sancarlosflight.com/fleet/n458sp), [aircraft documents](https://sancarlosflight.com/members/docs/n458sp) and [evidence limits](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#aircraft-reference-and-limits). Use public or explicitly authorized references only.
 
 A prior access test opened the photo and 27 PDF links. Reconcile duplicate guides, the audio-panel mismatch, transponder replacement, autopilot variant and instrument serviceability. Verify current editions before drawing conclusions.
 
 Own: docs/product/flight/n458sp-sources.md
-- [ ] Reconcile the photographs, aircraft identity, POH applicability, supplements, installed avionics resources and checklist editions. Record permitted citations, dates, revision, locator, confidence and conflicts by subsystem.
+- [x] Reconcile the photographs, aircraft identity, POH applicability, supplements, installed avionics resources and checklist editions. Record permitted citations, dates, revision, locator, confidence and conflicts by subsystem.
 - [ ] Distinguish visible placement from verified operation. Trace a radio control and a checklist item back to applicable sources. If access or applicability is missing, record the gap and leave the affected check open.
-- [ ] Independently review provenance, rights, stale-source handling and what may be represented. Publish no member files, copied assets, private links or credentials. Leave aircraft-specific validation pending qualified review.
+- [x] Independently review provenance, rights, stale-source handling and what may be represented. Publish no member files, copied assets, private links or credentials. Leave aircraft-specific validation pending qualified review.
 
 ## SEC-102 Specify the view and reach from the left seat
 P1 | planning | practice | M | high | proposed | SEC-033 SEC-035

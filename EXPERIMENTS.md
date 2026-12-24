@@ -10,6 +10,7 @@ Start with the [runner and cost boundaries](scripts/speech/README.md) and [resea
 | [Local traffic verification](docs/experiments/redis-local.md) | 28 tests passed, including four Redis integration cases with two handlers and synthetic traffic | [Local verification complete](https://github.com/shashjar/sector/issues/5). Plan hosted checks separately in SEC-006 |
 | [Traffic sharing](docs/experiments/traffic-sharing.md) | In a one-process simulation, shared areas plus a two-second hold cut refusals for 10 viewers in one metro from 44% to 0%. The grid alone did nothing for distant viewers | Choose whether to spend twice the provider calls on a 5-second refresh |
 | [Readback comparison](docs/experiments/readback-cases.md) | Five matching and four contradictory synthetic replies paired for listening. All 172 uncertain suffix cases required review in the field drill. | Compare action, object, addressee and current revision separately in the simulator |
+| [N458SP source review](docs/product/flight/n458sp-sources.md) | 26 distinct files across 27 links. Identity, historical equipment and revision evidence cross-checked independently. | Keep specific modes withheld until current installation, applicable records, rights and qualified review agree. |
 
 ## Questions to investigate
 

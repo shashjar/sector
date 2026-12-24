@@ -14,7 +14,7 @@
 
 **Taxi preview** · SEC-009–011 are complete. Keep this independent exercise disabled in normal builds pending [instructor review](docs/product/taxi.md#release-checks). KSQL taxi remains verbal.
 
-**Cockpit and workload** · [SEC-101–110](docs/product/flight-queue.md#rehearse-in-a-seated-cockpit) cover the cockpit and preparation exercises. The [N458SP reference check](https://github.com/shashjar/sector/issues/104) remains open. A separate Cloud access test opened the public cockpit photo and all 27 PDF links after sign-in. Next, reconcile the [equipment and revision discrepancies](docs/product/cockpit.md#aircraft-reference-and-limits) against applicable sources. The test did not establish current configuration or redistribution rights. Generic cockpit design and the [cruise preparation exercise](docs/product/cockpit.md#stay-ahead-of-the-airplane) can progress independently of aircraft-specific verification.
+**Cockpit and workload** · Continue the [seated cockpit and preparation exercises](docs/product/flight-queue.md#rehearse-in-a-seated-cockpit) with an original generic trainer. The [N458SP review](docs/product/flight/n458sp-sources.md) matched historical equipment and identified conflicting documents. [SEC-101](https://github.com/shashjar/sector/issues/104) remains open pending current controlled records and qualified review. No member assets are included.
 
 ## Development log
 
@@ -28,6 +28,7 @@ These checks use fictional inputs unless noted. Follow the issue links for teste
 | [SEC-013](https://github.com/shashjar/sector/issues/13) | [Readback cases](docs/experiments/readback-cases.md) · Reproduced all 14 probes. An explicit crossing matches G1, conflicts with G2 and stays unresolved when G2 was blocked. | A likely replay pair can disagree on actions. Keep live pairing separate from simulation. |
 | [SEC-012](https://github.com/shashjar/sector/issues/12) | [Radio dialogue](docs/product/radio.md) · Matched the four pilot turns and two opening requests to the contract. Checked retune and repeat against the receiver and replay boundaries. | These conversations are design examples pending implementation and instructor review. |
 | [SEC-037](https://github.com/shashjar/sector/issues/40) | [Rehearsal clock](lib/practice/flight/session/index.ts) · Independent replay at 10, 16, 24, 30, 60, 90 and 144 Hz gave the same 72,000 ticks, state and bounded evidence over one simulated hour. Checked stale input, retry, reset and exit. | Host must pause on focus loss and dispose browser resources. The clock alone cannot validate a clearance. |
+| [SEC-101](https://github.com/shashjar/sector/issues/104) | [N458SP sources](docs/product/flight/n458sp-sources.md) · 20 independent local checks on file identity, registration consistency, handbook revisions, supplements and conflicting guides. Verified the radio transfer and pre-start examples against separate records. | Partial. Current configuration, serviceability and controlled editions await qualified review. Restricted inputs were removed from temporary storage. |
 
 ## Completed assignments
 
