@@ -605,16 +605,16 @@ Own: lib/practice/flight/checklists app/practice/flight/checklists
 - [ ] Test repeat, backtrack and restart with keyboard and touch. Attach focused test output and phone and desktop captures showing interruption and recovery.
 
 ## SEC-053 Operate the cockpit while scanning outside
-P2 | feature | practice | L | medium | ready | SEC-038 SEC-051
+P2 | feature | practice | L | medium | done | SEC-038 SEC-051
 
 Build an interactive cockpit component inspired by `components/practice/Controls.tsx`. Bind original trainer controls to shared actions and render current settings from snapshots. Reserve instrument and outside-view slots for separate components. Leave personal panel photos and lesson routes unchanged.
 
 Provide control positions, travel and indications for the [seated 3D cockpit](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#one-place-to-look-and-reach) in SEC-103–105. Accessible buttons alone cannot represent the primary flight deck.
 
 Own: app/practice/flight/cockpit
-- [ ] From synthetic cold and ready states, operate switches, throttle, mixture, flaps, trim, yoke, pedals and brakes by touch and keyboard. Verify action directions, limits and visible assist status.
-- [ ] Shift focus between instruments, controls and outside reference without losing context. Prove pointer cancellation and keyboard focus loss release held inputs.
-- [ ] Check visible focus, readable values and unobstructed essential controls on desktop and narrow portrait and landscape phones. Supply interaction results and screenshots.
+- [x] From synthetic cold and ready states, operate switches, throttle, mixture, flaps, trim, yoke, pedals and brakes by touch and keyboard. Verify action directions, limits and visible assist status.
+- [x] Shift focus between instruments, controls and outside reference without losing context. Prove pointer cancellation and keyboard focus loss release held inputs.
+- [x] Check visible focus, readable values and unobstructed essential controls on desktop and narrow portrait and landscape phones. Supply interaction results and screenshots.
 
 ## SEC-054 Recognize the fictional field from the pilot seat
 P2 | feature | practice | L | medium | done | SEC-036 SEC-039 SEC-040

@@ -192,7 +192,7 @@ export function useControlInput(options: Host) {
         type: "button" as const,
         disabled: !active,
         onPointerDown: (e: ReactPointer<HTMLButtonElement>) => seat()?.pointer(e, [action]),
-        onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => seat()?.key(e, action, shortcuts),
+        onKeyDown: (e: KeyboardEvent<HTMLElement>) => seat()?.key(e, action, shortcuts),
         onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
           if (e.detail === 0 && !e.defaultPrevented && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
             seat()?.activate(action);
