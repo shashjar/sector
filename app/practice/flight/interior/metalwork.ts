@@ -16,9 +16,12 @@ export class Casting {
     const g = source.index ? source.toNonIndexed() : source;
     g.translate(...center);
     g.deleteAttribute("uv");
-    const rgb = new Color(color), colors = new Float32Array(g.getAttribute("position").count * 3);
-    for (let i = 0; i < colors.length; i += 3) rgb.toArray(colors, i);
-    g.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    // Preserve colors already baked into shaped cloth and contact shadows.
+    if (!g.hasAttribute("color")) {
+      const rgb = new Color(color), colors = new Float32Array(g.getAttribute("position").count * 3);
+      for (let i = 0; i < colors.length; i += 3) rgb.toArray(colors, i);
+      g.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    }
     this.pieces.push(g);
   }
 

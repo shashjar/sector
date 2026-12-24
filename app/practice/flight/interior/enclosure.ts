@@ -6,6 +6,7 @@ import { instrumentLayout, panelY, stackLayout } from "@/lib/practice/flight/int
 import { panelOrigin, panelRake } from "@/lib/practice/flight/interior/inspection";
 import { Casting, freeGeometry, satin } from "./metalwork";
 import { label, print } from "./instruments/hardware";
+import { furnish } from "./upholstery";
 
 const half = 0.55, top = panelY(1.46), bottom = panelY(0.93);
 
@@ -167,32 +168,6 @@ function pedestalLabels(parent: Group) {
   };
 }
 
-function upholstery(shell: Casting, side: number) {
-  const r = 0.28 * side;
-  shell.box(0x2b3438, [0.46, 0.092, 0.42], [r, 0.85, 0.055], 0.045);
-  shell.box(0x323e43, [0.46, 0.68, 0.084], [r, 1.20, 0.265], 0.042);
-  for (const offset of [-0.18, 0.18]) {
-    const edge = r + offset, piping = edge - Math.sign(offset) * 0.021;
-    shell.box(0x4c565b, [0.082, 0.093, 0.38], [edge, 0.864, 0.066], 0.035);
-    shell.box(0x4c565b, [0.082, 0.61, 0.107], [edge, 1.218, 0.251], 0.035);
-    shell.drum(0x736f67, 0.0016, 0.31, [piping, 0.907, 0.064], "z", 8);
-    shell.drum(0x736f67, 0.0016, 0.54, [piping, 1.218, 0.201], "y", 8);
-  }
-  for (let i = -2; i <= 2; i++) {
-    shell.box(0x424d52, [0.049, 0.019, 0.316], [r + 0.053 * i, 0.891, 0.024], 0.009);
-    shell.box(0x414c51, [0.049, 0.535, 0.019], [r + 0.053 * i, 1.217, 0.224], 0.009);
-  }
-  // Stowed belt on the unoccupied right seat. The left remains open for
-  // the pilot and preserves all of the documented pedal sightlines.
-  if (side > 0) {
-    const across = (x: number, height: number) => new BoxGeometry(x, height, 0.004).rotateZ(-0.31);
-    shell.piece(0x222529, across(0.046, 0.581), [-0.028 + r, 1.219, 0.197]);
-    shell.piece(0x636264, across(0.002, 0.575), [-0.011 + r, 1.213, 0.194]);
-    shell.piece(0x15191b, across(0.052, 0.048), [-0.11 + r, 0.960, 0.192]);
-    shell.piece(0x94918c, across(0.044, 0.015), [-0.105 + r, 0.969, 0.189]);
-  }
-}
-
 export function cabinLining() {
   const shell = new Casting();
   // Opaque firewall, kick board, rolled returns, brow and footwell mats.
@@ -212,14 +187,6 @@ export function cabinLining() {
     };
     reveal(0x121619, 0.55, 0.002, 0.005);
     reveal(0x49545a, 0.554, 0.003, 0.0015);
-    shell.box(0x20272b, [0.435, 0.008, 0.40], [0.28 * side, 0.486, -0.37], 0.004);
-    for (let j = 0; j < 19; j++) {
-      shell.box(0x363c3e, [0.004, 0.002, 0.35], [0.28 * side - 0.18 + j * 0.02, 0.491, -0.37]);
-    }
-    shell.box(0x252d31, [0.041, 0.29, 0.89], [0.597 * side, 1.054, 0], 0.018);
-    shell.box(0x465058, [0.068, 0.043, 0.50], [0.575 * side, 1.102, 0], 0.018);
-    shell.box(0x161d21, [0.034, 0.028, 1.02], [0.598 * side, 1.213, 0.05], 0.008);
-    shell.box(0x41484e, [0.016, 0.009, 1.02], [0.588 * side, 1.219, 0.05], 0.004);
     shell.drum(0x21282c, 0.022, 0.016, [0.60 * side, 1.222, -0.46], "y");
     const start = new Vector3(0.596 * side, 1.221, -0.461);
     const end = new Vector3(0.551 * side, 1.48, -0.591);
@@ -228,7 +195,7 @@ export function cabinLining() {
     gasket.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize()));
     shell.piece(0x22292d, gasket, start.lerp(end, 0.5).toArray());
     shell.box(0x20282c, [0.025, 0.057, 0.13], [side * 0.554, 1.457, -0.623], 0.011);
-    upholstery(shell, side);
+    furnish(shell, side);
   }
   const pedestal = new Shape();
   pedestal.moveTo(0.10, 0.48);
