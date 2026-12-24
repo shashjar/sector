@@ -27,7 +27,7 @@ const MAX_STATIONS = 80;
 const MAX_NEARBY = 40;
 export const WEATHER_RADIUS_NM = 30;
 
-export type WeatherStatus = "loading" | "ok" | "unreachable" | "rate-limited";
+export type WeatherStatus = "no-directory" | "loading" | "ok" | "unreachable" | "rate-limited";
 
 export interface WeatherState {
   status: WeatherStatus;
@@ -100,8 +100,31 @@ export function weatherTarget(airports: AirportIndex | null, ident: string | nul
   return { ident, nearby };
 }
 
+// A ready map can have no tiled features yet. The local directory is already
+// complete. Read its visible stations without waiting for the renderer or
+// mistaking padded, off-screen tiles for the current view.
+function viewportStations(map: maplibregl.Map, airports: AirportIndex) {
+  const { lng, lat } = map.getCenter();
+  const bounds = map.getBounds();
+  const west = bounds.getWest(), east = bounds.getEast();
+  const south = bounds.getSouth(), north = bounds.getNorth();
+  const span = east < west ? east + 360 - west : east - west;
+  const visible = airports.collection.features.filter(({ geometry }) => {
+    const [x, y] = geometry.coordinates;
+    // MapLibre can return a view in a neighboring copy of the world.
+    const offset = ((x - west) % 360 + 360) % 360;
+    return y >= south && y <= north && offset <= span;
+  });
+  return nearestStations([lng, lat], visible).slice(0, MAX_STATIONS);
+}
+
 /** A failed map leaves station lookup and polling available through the airport index. */
-export function watchWeather(map: maplibregl.Map | null, update: (weather: WeatherState) => void) {
+export function watchWeather(
+  map: maplibregl.Map | null,
+  update: (weather: WeatherState) => void,
+  airports: AirportIndex,
+) {
+  let phase: "starting" | "active" | "stopped" = "starting";
   let target: WeatherTarget | null = null;
   let viewport: Station[] = [];
   let stations: Station[] = [];
@@ -180,14 +203,9 @@ export function watchWeather(map: maplibregl.Map | null, update: (weather: Weath
   }
 
   async function poll(reason: "timer" | "move" | "resume" = "timer") {
-    if (document.hidden) return;
+    if (phase !== "active" || document.hidden) return;
     const previous = stations;
-    if (map?.getSource(AIRPORT_SOURCE)) {
-      const { lng, lat } = map.getCenter();
-      viewport = nearestStations([lng, lat], map.querySourceFeatures(AIRPORT_SOURCE)).slice(0, MAX_STATIONS);
-    } else {
-      viewport = [];
-    }
+    viewport = map ? viewportStations(map, airports) : [];
     const visible = new Set(viewport.map((station) => station.icao));
     stations = viewport.concat(target?.nearby.filter((station) => !visible.has(station.icao)) ?? []);
     const now = Date.now();
@@ -263,10 +281,12 @@ export function watchWeather(map: maplibregl.Map | null, update: (weather: Weath
     publish();
   }
 
-  // Retry once airport features have tiled, even if the initial view was empty.
+  // The report can arrive before its map source. Repaint from the latest
+  // snapshot on source creation or replacement without another provider call.
   function onSourceData(event: maplibregl.MapSourceDataEvent) {
-    if (event.isSourceLoaded && event.sourceId === AIRPORT_SOURCE && !viewport.length) {
-      void poll("move");
+    if (phase === "active" && event.isSourceLoaded && event.sourceId === AIRPORT_SOURCE
+      && map?.getSource(AIRPORT_SOURCE) !== colorSource) {
+      publish();
     }
   }
 
@@ -275,25 +295,35 @@ export function watchWeather(map: maplibregl.Map | null, update: (weather: Weath
     else void poll("resume");
   }
   const onMove = () => poll("move");
-  void poll();
+  // Let the target effect run in the same setup before requesting stations.
+  // A discarded Strict Mode setup makes no station request.
+  const firstPoll = Promise.resolve().then(() => {
+    if (phase === "stopped") return;
+    phase = "active";
+    return poll("move");
+  });
   const clock = setInterval(() => { if (!document.hidden) publish(); }, 30_000);
   document.addEventListener("visibilitychange", onVisibility);
   map?.on("moveend", onMove);
   map?.on("sourcedata", onSourceData);
+  map?.on("remove", stop);
   function stop() {
+    if (phase === "stopped") return;
+    phase = "stopped";
     document.removeEventListener("visibilitychange", onVisibility);
     clearTimeout(timer);
     clearInterval(clock);
     map?.off("moveend", onMove);
     map?.off("sourcedata", onSourceData);
+    map?.off("remove", stop);
     inFlight?.abort();
     // MapLibre drops its style (and all feature state) when the map unmounts.
-    if (map?.style) paint(new Map());
+    if (map?.style && colors.size) paint(new Map());
   }
   function setTarget(next: WeatherTarget | null) {
-    if (next === target) return;
+    if (phase === "stopped" || next === target) return;
     target = next;
-    return poll("move");
+    return phase === "starting" ? firstPoll : poll("move");
   }
   return { stop, setTarget };
 }
@@ -303,23 +333,25 @@ export function useWeather(
   mapStatus: MapStatus,
   airports: AirportIndex | null,
   targetIdent: string | null,
+  directoryFailed: boolean,
 ) {
   const [weather, setWeather] = useState(INITIAL);
   const target = useMemo(() => weatherTarget(airports, targetIdent), [airports, targetIdent]);
   const watcher = useRef<ReturnType<typeof watchWeather> | null>(null);
   useEffect(() => {
-    if (mapStatus === "loading") return;
+    if (mapStatus === "loading" || !airports) return;
     const map = mapStatus === "ready" ? mapRef.current?.getMap() : null;
     if (map === undefined) return;
-    watcher.current = watchWeather(map, setWeather);
+    watcher.current = watchWeather(map, setWeather, airports);
     return () => {
       watcher.current?.stop();
       watcher.current = null;
     };
-  }, [mapRef, mapStatus]);
+  }, [mapRef, mapStatus, airports]);
   useEffect(() => {
     void watcher.current?.setTarget(target);
   }, [target, mapStatus]);
+  if (directoryFailed) return { ...INITIAL, status: "no-directory" as const };
   // A click can change the target one render before the effect runs.
   return weather.targetIdent === (target?.ident ?? null) ? weather : INITIAL;
 }

@@ -52,10 +52,14 @@ test("search is ready only when the directory can accept a choice, including aft
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const input = page.getByRole("combobox");
   await expect(input).toBeDisabled();
+  const header = page.getByRole("banner");
+  await expect(header).toContainText("Reading conditions");
   ready.resolve();
+  await expect(header).toContainText("Weather stations unavailable");
   await page.getByRole("button", { name: /Airports unavailable/ }).click();
   await input.fill("KSQL");
   await input.press("Enter");
   await expect(page.getByRole("region", { name: "KSQL airport details" })).toBeVisible();
+  await expect(header).toContainText("No METAR within 30 NM of KSQL");
   expect(attempts).toBe(2);
 });

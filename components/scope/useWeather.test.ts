@@ -40,31 +40,43 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function start() {
+function bounds(west: number, south: number, east: number, north: number) {
+  return { getWest: () => west, getSouth: () => south, getEast: () => east, getNorth: () => north };
+}
+
+async function start(sourceReady = true, initial?: { target: string | null; remount?: boolean }) {
   const features = ["SQL", "HAF"].map((ident, i) => ({
-    properties: { ident, icao: "K" + ident },
+    properties: { ident, name: ident, icao: "K" + ident },
     geometry: { type: "Point", coordinates: [-122.25 - i / 4, 37.51] },
   }));
   const source = {};
+  const index = indexAirports({ type: "FeatureCollection", features } as AirportCollection);
   const map = {
     style: {},
     getCenter: vi.fn(() => ({ lng: -122.25, lat: 37.51 })),
-    getSource: vi.fn(() => source),
-    querySourceFeatures: () => features,
+    getSource: vi.fn(() => sourceReady ? source : undefined),
+    getBounds: vi.fn(() => initial ? bounds(-122.26, 37, -122.24, 38) : bounds(-123, 37, -122, 38)),
+    querySourceFeatures: vi.fn(() => sourceReady ? features : []),
     setFeatureState: vi.fn(),
     removeFeatureState: vi.fn(),
     on: vi.fn(),
     off: vi.fn(),
   };
   let weather: WeatherState;
-  const watcher = watchWeather(map as unknown as maplibregl.Map, (state) => { weather = state; });
+  function mount() {
+    const watcher = watchWeather(map as unknown as maplibregl.Map, (state) => { weather = state; }, index);
+    if (initial) void watcher.setTarget(weatherTarget(index, initial.target));
+    return watcher;
+  }
+  if (initial?.remount) mount().stop();
+  const watcher = mount();
   stop = watcher.stop;
   await vi.advanceTimersByTimeAsync(0);
   return {
     map, features, setTarget: watcher.setTarget,
     state: () => weather,
     bar: () => renderToStaticMarkup(createElement(WeatherBar, { weather })),
-    move: map.on.mock.calls.find(([event]) => event === "moveend")![1] as () => Promise<void>,
+    move: map.on.mock.calls.findLast(([event]) => event === "moveend")![1] as () => Promise<void>,
   };
 }
 
@@ -89,10 +101,94 @@ const airports = indexAirports({
 } as AirportCollection);
 
 describe("weather map and bar", () => {
+  it("polls the initial viewport and selected field together before tiles load", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql, haf));
+    // Only SQL lies inside the viewport. The selection adds HAF within 30 NM.
+    const { state } = await start(false, { target: "SQL" });
+    expect(fetchWeather).toHaveBeenCalledExactlyOnceWith("/api/wx?ids=KSQL,KHAF", expect.anything());
+    expect(state().targetIdent).toBe("SQL");
+    expect(state().focused?.icao).toBe("KSQL");
+  });
+
+  it.each(["HAF", null])("does not poll a disposed setup before remounting with target %s", async target => {
+    fetchWeather.mockImplementation(async () => target ? batch(sql, haf) : batch(sql));
+    const { state } = await start(false, { target, remount: true });
+    expect(fetchWeather).toHaveBeenCalledExactlyOnceWith(
+      target ? "/api/wx?ids=KSQL,KHAF" : "/api/wx?ids=KSQL", expect.anything(),
+    );
+    expect(state().focused?.icao).toBe(target ? "KHAF" : "KSQL");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(fetchWeather).toHaveBeenCalledTimes(2);
+    expect(state()).toMatchObject({ status: "ok", focused: { icao: target ? "KHAF" : "KSQL" } });
+  });
+
+  it("can lose the map before startup without reading its bounds or fetching later", async () => {
+    const map = {
+      style: {}, getBounds: vi.fn(), getSource: vi.fn(), on: vi.fn(), off: vi.fn(),
+    };
+    const update = vi.fn();
+    const watcher = watchWeather(map as unknown as maplibregl.Map, update, airports);
+    stop = watcher.stop;
+    void watcher.setTarget(weatherTarget(airports, "SQL"));
+    map.on.mock.calls.find(([event]) => event === "remove")![1]();
+    await vi.advanceTimersByTimeAsync(120_000);
+    setHidden(true);
+    setHidden(false);
+    expect(map.getBounds).not.toHaveBeenCalled();
+    expect(map.getSource).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+    expect(fetchWeather).not.toHaveBeenCalled();
+  });
+
+  it("replaces an in-flight viewport when a new selection arrives after startup", async () => {
+    const pending = Promise.withResolvers<Response>();
+    fetchWeather.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(batch(haf));
+    const { state, setTarget } = await start(false, { target: null });
+    expect(fetchWeather).toHaveBeenCalledExactlyOnceWith("/api/wx?ids=KSQL", expect.anything());
+    await setTarget(weatherTarget(airports, "HAF"));
+    expect(fetchWeather).toHaveBeenCalledTimes(2);
+    expect(fetchWeather.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    expect(fetchWeather.mock.lastCall?.[0]).toBe("/api/wx?ids=KSQL,KHAF");
+    pending.resolve(batch(sql));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state().focused?.icao).toBe("KHAF");
+    expect(state().targetIdent).toBe("HAF");
+  });
+
+  it("finds stations before the map tiles arrive and repaints without another request", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql));
+    const { map, state } = await start(false);
+    expect(fetchWeather).toHaveBeenCalledWith("/api/wx?ids=KSQL,KHAF", expect.anything());
+    expect(state().focused?.icao).toBe("KSQL");
+    expect(map.setFeatureState).not.toHaveBeenCalled();
+    const loaded = map.on.mock.calls.find(([event]) => event === "sourcedata")![1];
+    map.getSource.mockReturnValue({});
+    loaded({ isSourceLoaded: true, sourceId: "airports" });
+    loaded({ isSourceLoaded: true, sourceId: "airports" });
+    expect(map.setFeatureState).toHaveBeenCalledExactlyOnceWith(target, { category: "VFR" });
+    expect(fetchWeather).toHaveBeenCalledOnce();
+    expect(map.querySourceFeatures).not.toHaveBeenCalled();
+  });
+
+  it("uses visible stations across wrapped copies of the map and drops those left behind", async () => {
+    fetchWeather.mockResolvedValueOnce(batch(sql, haf)).mockResolvedValueOnce(batch(haf));
+    const { map, state, move } = await start();
+    map.getCenter.mockReturnValue({ lng: 237.5, lat: 37.51 });
+    map.getBounds.mockReturnValue(bounds(237.4, 37.5, 237.6, 37.6));
+    await move();
+    expect(fetchWeather.mock.lastCall?.[0]).toBe("/api/wx?ids=KHAF");
+    expect(state().focused?.icao).toBe("KHAF");
+    expect(state().byIcao.has("KSQL")).toBe(false);
+    map.getBounds.mockReturnValue(bounds(237.4, 37.6, 237.6, 38));
+    await move();
+    expect(state().focused).toBeNull();
+    expect(fetchWeather).toHaveBeenCalledTimes(2);
+  });
+
   it("tracks the selected field and refreshes it without a map", async () => {
     fetchWeather.mockResolvedValueOnce(batch(sql, haf)).mockResolvedValueOnce(batch(sql));
     const update = vi.fn<(state: WeatherState) => void>();
-    const watcher = watchWeather(null, update);
+    const watcher = watchWeather(null, update, airports);
     stop = watcher.stop;
     expect(fetchWeather).not.toHaveBeenCalled();
     await watcher.setTarget(weatherTarget(airports, "SQL"));
@@ -114,9 +210,10 @@ describe("weather map and bar", () => {
     const pending = Promise.withResolvers<Response>();
     fetchWeather.mockReturnValueOnce(pending.promise);
     const update = vi.fn<(state: WeatherState) => void>();
-    const watcher = watchWeather(null, update);
+    const watcher = watchWeather(null, update, airports);
     stop = watcher.stop;
     const request = watcher.setTarget(weatherTarget(airports, "SQL"));
+    await Promise.resolve(); // The request is in flight before the map recovers.
     stop();
     expect(fetchWeather.mock.calls[0][1]?.signal?.aborted).toBe(true);
     update.mockClear();

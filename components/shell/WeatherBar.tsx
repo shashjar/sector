@@ -129,6 +129,7 @@ interface WeatherBarProps {
 
 function WeatherStatus({ status, targetIdent }: WeatherState) {
   const [summary, detail] = {
+    "no-directory": ["Weather stations unavailable", "Retry the airport directory to see conditions."],
     "rate-limited": ["Weather rate limited", "Retrying after the service cooldown."],
     unreachable: ["Weather unavailable", "The observation service is not responding. Retrying."],
     loading: ["Reading conditions", "Fetching the latest observations for this area."],

@@ -127,6 +127,7 @@ function Instruments({ display }: { display: ReturnType<typeof useDisplaySetting
     mapRef, mapStatus, airports,
     weatherPinned && feedAirport ? feedAirport.ident : airport?.ident ??
       (mapReady ? null : feedAirport?.ident ?? DEFAULT_AIRPORT),
+    loadFailed,
   );
   const [loadedField, setLoadedField] = useState<TunedField | null>(null);
   // Invalidate synchronously, before the new field's effect or indexes load.

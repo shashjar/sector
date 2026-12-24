@@ -10,7 +10,7 @@ Start with the behavior being changed and follow one data path. See [decisions](
 | Flagged calls | `recentCallsigns.ts` → `components/shell/filterTranscript.ts` → `TranscriptSearch.tsx` | Search original words only. Never restore derived matches. Replay the full clip |
 | Listen first | `components/shell/ListeningExercise.tsx` → `compareWords.ts` | Compare against the original AI transcript. Keep corrected wording, replay and flags available |
 | Traffic | `useTraffic.ts` → `app/api/traffic/` → `lib/adsb.ts` → interpolated positions and `lib/candidates.ts` | Preserve fetch time, corrected once for a wrong device clock (`lib/trafficClock.ts`), and discard expired contacts. `AircraftPanel` compares the selected symbol coordinates against the raw report. Shared quota requires a configured store |
-| Weather | `useWeather.ts` → `app/api/wx/` → `lib/metar.ts`, `lib/taf.ts` → WeatherBar | Source, validity and missing observations matter before formatting |
+| Weather | `useWeather.ts` → `app/api/wx/` → `lib/metar.ts`, `lib/taf.ts` → WeatherBar | Use the airport directory for the viewport and selection together. Repaint late map tiles from the last valid observation. |
 | Charts | `scripts/frequencies.md` → `public/data/` and `next/` → `lib/nasr.ts` → chart layers and airport panel | One snapshot per session, chart and frequencies advance together |
 | Training | `app/practice/page.tsx` → exercise route + `lib/practice/` | KSQL uses `components/practice/`. Saved attempts snapshot historical material. Keep private inputs local |
 | Taxi review | `app/practice/taxi/` → `lib/practice/taxi/` | One server-side preview flag gates both navigation and the route. Keep attempts in memory and reveal the reference only after comparison |
