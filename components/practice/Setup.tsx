@@ -12,15 +12,15 @@ export const defaultSetup: LessonSetup = {
 
 export const primaryButton = "inline-flex min-h-11 items-center justify-center gap-3 rounded-lg bg-accent-bright px-5 py-2.5 text-sm font-semibold text-[#161207] transition-colors hover:bg-[#ffcd68] disabled:cursor-not-allowed disabled:bg-border-strong disabled:text-text";
 export const secondaryButton = "inline-flex min-h-11 items-center justify-center rounded-lg border border-border-strong px-4 py-2.5 text-sm text-text hover:bg-surface-2";
-const fieldClass = "mt-1.5 block min-h-11 w-full min-w-0 rounded-lg border border-border-strong bg-bg px-3 py-2.5 text-base font-normal text-text sm:text-sm";
+const fieldClass = "mt-1.5 block min-h-11 w-full min-w-0 rounded-lg border border-border-strong bg-bg px-[12px] py-[10px] text-base font-normal text-text @2xl:text-sm";
 
 export function Mode({ guided, setGuided }: { guided: boolean; setGuided: (value: boolean) => void }) {
   return (
-    <div className="flex rounded-lg border border-border-strong bg-bg p-0.5" role="group" aria-label="Practice mode">
+    <div className="flex min-w-0 rounded-lg border border-border-strong bg-bg p-0.5 @max-2xs:flex-col" role="group" aria-label="Practice mode">
       {[true, false].map((value) => (
         <button key={String(value)} type="button" aria-pressed={value === guided}
           onClick={() => setGuided(value)}
-          className="min-h-9 flex-1 rounded-md px-2 py-1 text-sm whitespace-nowrap text-text-dim hover:text-text aria-pressed:bg-surface-2 aria-pressed:text-accent-bright">
+          className="min-h-9 flex-1 rounded-md px-2 py-1 text-sm text-text-dim hover:text-text @2xs:whitespace-nowrap aria-pressed:bg-surface-2 aria-pressed:text-accent-bright">
           {value ? "Guided" : "From memory"}
         </button>
       ))}
@@ -54,26 +54,26 @@ export function Setup({ initial, initialDrill, guided, setGuided, phases, start,
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-[68rem] flex-1 content-center items-center gap-6 px-4 py-6 sm:px-8 sm:py-10 md:grid-cols-[1fr_1.05fr] md:gap-10 lg:gap-16">
+    <div className="mx-auto grid w-full max-w-[68rem] flex-1 grid-cols-1 content-center items-center gap-6 px-4 py-6 wrap-anywhere @max-2xs:px-[12px] @2xl:px-8 @2xl:py-10 @3xl:grid-cols-[1fr_1.05fr] @3xl:gap-10 @5xl:gap-16">
       <div className="min-w-0">
         <p className="font-mono text-xs tracking-[0.14em] text-accent-bright uppercase">KSQL · San Carlos</p>
-        <h1 className="mt-3 text-3xl font-medium tracking-tight text-[#edf3f8] md:text-4xl lg:text-5xl">Fly the pattern</h1>
+        <h1 className="mt-3 text-3xl font-medium tracking-tight text-[#edf3f8] @3xl:text-4xl @5xl:text-5xl">Fly the pattern</h1>
         <p className="my-4 max-w-md text-[0.95rem] leading-relaxed text-text">
           Chair-fly two circuits with your instructor. Rehearse the calls, sketch each turn and decide what to do when the plan changes.
         </p>
-        <div className="hidden overflow-hidden rounded-xl border border-border-strong md:block"><PatternPreview /></div>
+        <div className="hidden overflow-hidden rounded-xl border border-border-strong @3xl:block"><PatternPreview /></div>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-text-dim">
           <span>RWY 30</span><span>Right traffic</span><span>Day · Tower open</span>
         </p>
         {briefing}
       </div>
-      <form className="grid gap-4 rounded-2xl border border-border-strong bg-surface p-4 shadow-xl sm:p-6" onSubmit={(event) => {
+      <form className="grid min-w-0 grid-cols-1 gap-4 rounded-2xl border border-border-strong bg-surface p-4 shadow-xl @max-2xs:px-[12px] @2xl:p-6" onSubmit={(event) => {
         event.preventDefault();
         start(values, phase, timed);
       }}>
         <h2 className="text-xl font-medium tracking-tight text-[#edf3f8]">Set up your lesson</h2>
         <div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 @2xs:grid-cols-2">
             {field("airplane", "Airplane")}
             {field("callsign", "Callsign")}
           </div>

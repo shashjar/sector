@@ -34,3 +34,16 @@ Ran `npm run test:browser` against the running build with one isolated worker, u
 - [Drill](../../tests/drill.spec.ts) and [practice](../../tests/practice.spec.ts). Expire during entry, compare and retry. Assert field visibility through every clipping ancestor, room for a multiword line on tablet and no sideways pan in either lesson pane. Check the full focused return link.
 - [Timeline](../../tests/timeline.spec.ts). Shrink with a note focused. Return, reopen and check focus, text, both exits and access to the save notice.
 - [Panel](../../tests/panel.spec.ts) and [debrief](../../tests/debrief.spec.ts). Verify distinct targets, usable zoom controls and the initial view of the example heading and complete track summary.
+
+## After the practice changes
+
+The KSQL drill now adapts to available width and height in the learner’s text size. A short view lets the timeline notice and save action scroll with the moment. The list returns to the selected row. The compass buttons and strokes share a north-up coordinate system.
+
+| Repeat at 200% text in Chromium | Earlier | Current |
+| --- | ---: | ---: |
+| 320 × 380 lesson height at expiry | 8 px | 214 px |
+| 320 × 320 lesson height at expiry | 0 px | 166 px |
+| 768 × 1024 response width | 50 px | 638 px |
+| 320 × 380 note area height | 64 px | 295 px |
+
+[Drill](../../tests/drill.spec.ts), [practice](../../tests/practice.spec.ts) and [timeline](../../tests/timeline.spec.ts) cover a focused response through zero, compare and retry, eight sketch directions, the instructor question and a private note. Check that all eight directions are at least 44 px square, the stroke follows the button and focus returns to the same row. These checks resize the viewport to approximate a keyboard. A physical phone, input method and assistive technology still need review.

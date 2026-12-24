@@ -50,6 +50,73 @@ test("keep the response and focus at zero and offer untimed review from the debr
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("sector.practice.")))).toEqual([]);
 });
 
+test.describe("Touch drill", () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
+
+  test("draw all eight compass directions by touch and keyboard at double text size", async ({ page }) => {
+    await start(page, "Rejoin");
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    const directions = page.getByRole("button", { name: /^Draw / });
+    await expect(directions).toHaveCount(8);
+    const sizes = await directions.evaluateAll(items => items.map(item => {
+      const { width, height } = item.getBoundingClientRect();
+      return Math.min(width, height);
+    }));
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44);
+    const map = page.getByRole("img", { name: /Draw from/ });
+    const stroke = map.locator("polyline").first();
+    for (const name of ["west", "northwest", "north", "northeast", "east", "southeast", "south", "southwest"]) {
+      const target = button(page, "Draw " + name);
+      const dx = name.includes("west") ? -1 : name.includes("east") ? 1 : 0;
+      const dy = name.includes("north") ? -1 : name.includes("south") ? 1 : 0;
+      const clear = button(page, "Clear");
+      const center = await clear.boundingBox();
+      const box = await target.boundingBox();
+      expect(Math.sign(box!.x - center!.x)).toBe(dx);
+      expect(Math.sign(box!.y - center!.y)).toBe(dy);
+      if (name === "northwest" || name === "southeast") await target.press("Enter");
+      else await target.tap();
+      const [x, y, endX, endY] = (await stroke.getAttribute("points"))!.split(/[ ,]/).map(Number);
+      expect([Math.sign(endX - x), Math.sign(endY - y)]).toEqual([dx, dy]);
+    }
+    await page.setViewportSize({ width: 568, height: 300 });
+    const compass = page.getByRole("group", { name: "Sketch direction" });
+    await compass.evaluate(element => element.scrollIntoView({ block: "center" }));
+    await expect(compass).toBeInViewport({ ratio: 0.98 });
+    await expect(map).toBeInViewport({ ratio: 0.98 });
+    await button(page, "Clear").tap();
+    await expect(button(page, "Review answer")).toBeDisabled();
+  });
+
+  test("keep a large-text response readable while typing, at zero and through retry", async ({ page }) => {
+    await start(page, "Circuit 2");
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    const response = page.getByLabel("Your response");
+    await response.tap();
+    await page.setViewportSize({ width: 320, height: 380 });
+    await page.keyboard.type("Piper in sight, full stop.");
+    // The center used to remain visible even with only 8 px of text showing.
+    const visible = { ratio: 0.98 };
+    await expect(response).toBeInViewport(visible);
+    await expect(button(page, "Pause timer")).toBeInViewport(visible);
+    await page.setViewportSize({ width: 320, height: 320 });
+    await expect(response).toBeInViewport(visible);
+    await page.clock.fastForward(301_000);
+    await expect(page.getByRole("timer")).toHaveText("0:00");
+    await expect(page.getByText("Simulation", { exact: true })).toBeInViewport(visible);
+    await expect(button(page, "End drill")).toBeInViewport(visible);
+    await expect(response).toBeFocused();
+    await expect(response).toBeInViewport(visible);
+    await expect(response).toHaveValue("Piper in sight, full stop.");
+    await button(page, "Compare call").tap();
+    await expect(page.getByRole("heading", { name: "One possible call" })).toBeInViewport(visible);
+    await button(page, "Try again").tap();
+    await expect(response).toHaveValue("");
+    await response.tap();
+    await expect(response).toBeInViewport(visible);
+  });
+});
+
 test("pause hidden time, retain manual pause across visibility and count only active time between steps", async ({ page }) => {
   await start(page, "Taxi");
   await page.clock.fastForward(20_000);

@@ -97,6 +97,50 @@ test("personalize a selected phase, save a local instructor question, and return
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("large-text practice leaves room for words, questions and a focused return link", async ({ page }) => {
+  const overflows = () => page.locator("main").evaluate(main =>
+    [main, ...main.querySelectorAll("div, form, nav, section")].some(el => el.scrollWidth > el.clientWidth + 1));
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const requests = await isolatedPractice(page);
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.getByLabel("Starting ramp").fill("School parking");
+  await page.getByLabel("Start at").selectOption("Taxi");
+  await button("Start practice").click();
+  await page.getByLabel("Jump to step").selectOption({ label: "6. An unfamiliar route" });
+  const response = page.getByLabel("Your response");
+  await response.fill("Request progressive taxi.");
+  const available = await response.evaluate(field => {
+    const style = getComputedStyle(field);
+    return (field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / parseFloat(style.fontSize);
+  });
+  expect(available).toBeGreaterThan(10);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await button("Compare call").click();
+  expect(await overflows()).toBe(false);
+  const question = page.getByRole("button", { name: /Question$/ });
+  await question.click();
+  const input = page.getByLabel("One question for my instructor");
+  await input.fill("Which taxiway should I confirm?");
+  await page.setViewportSize({ width: 320, height: 380 });
+  await expect(input).toBeInViewport({ ratio: 0.98 });
+  await expect(button("Close")).toBeInViewport({ ratio: 0.98 });
+  await page.keyboard.press("Shift+Tab");
+  await expect(button("Close")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(question).toBeFocused();
+  await button("Edit setup").click();
+  expect(await overflows()).toBe(false);
+  await button("Return to debrief").focus();
+  await page.keyboard.press("Tab");
+  const back = page.getByRole("link", { name: "All practice" });
+  await expect(back).toBeFocused();
+  await expect(back).toBeInViewport({ ratio: 0.98 });
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/practice$/);
+  expect(requests).toEqual([]);
+});
+
 test("open practice from the San Carlos airport panel and leave live audio behind", async ({ page }) => {
   await page.route("**/api/**", (route) => route.fulfill({ status: 503 }));
   await page.route("https://d.liveatc.net/**", (route) => route.fulfill({ status: 404 }));

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createDrill, type Drill } from "@/lib/practice/drill";
 import { buildLesson, type LessonSetup } from "@/lib/practice/lesson";
 import { captureAttempt, startTimeline, type DecisionState, type Timeline } from "@/lib/practice/timeline";
@@ -11,6 +11,44 @@ import { JournalBrief, JournalDialog, usePracticeJournal } from "./Journal";
 import { QuestionDialog } from "./Question";
 import { defaultSetup, Mode, primaryButton, secondaryButton, Setup } from "./Setup";
 import { TimelineDialog } from "./Timeline";
+
+// A keyboard, the timer expiring or a text-size change can move an editor
+// after the browser has already scrolled to it. Only follow the active field.
+function usePracticeScroll() {
+  const room = useRef<HTMLElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = room.current!;
+    const pane = scroll.current!;
+    const viewport = window.visualViewport;
+    function field() {
+      const active = document.activeElement;
+      return active && root.contains(active) && active.matches("textarea, input[type=text]") ? active : null;
+    }
+    function reveal() {
+      const target = field();
+      target?.closest("label")?.scrollIntoView({ block: "nearest" });
+      target?.scrollIntoView({ block: "nearest" });
+    }
+    const observer = new ResizeObserver(reveal);
+    function watch() {
+      observer.disconnect();
+      const target = field();
+      if (target) {
+        observer.observe(pane);
+        observer.observe(target);
+      }
+    }
+    root.addEventListener("focusin", watch);
+    viewport?.addEventListener("resize", reveal);
+    return () => {
+      observer.disconnect();
+      root.removeEventListener("focusin", watch);
+      viewport?.removeEventListener("resize", reveal);
+    };
+  }, []);
+  return { room, scroll };
+}
 
 export function PracticeRoom() {
   const [setup, setSetup] = useState(defaultSetup);
@@ -23,7 +61,7 @@ export function PracticeRoom() {
   const snapshot = useRef<() => DecisionState>(null);
   const [review, setReview] = useState<string[]>([]);
   const [completed, setCompleted] = useState<string[]>([]);
-  const scroll = useRef<HTMLDivElement>(null);
+  const { room, scroll } = usePracticeScroll();
   const journal = usePracticeJournal();
   const journalModal = useRef<HTMLDialogElement>(null);
   const openJournal = () => journalModal.current?.showModal();
@@ -67,21 +105,21 @@ export function PracticeRoom() {
   }
 
   return (
-    <main className="flex h-dvh flex-col bg-bg text-text">
-      <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-1 border-b border-border bg-surface px-2 sm:px-6">
-        <div className="flex items-center gap-1.5 sm:gap-5">
-          <Link href="/" className="rounded py-2 text-xs text-text-dim hover:text-text sm:text-sm" aria-label="Return to live map">
+    <main ref={room} className="@container-size flex h-dvh flex-col bg-bg text-text">
+      <header className="flex min-h-[56px] shrink-0 flex-wrap items-center justify-between gap-[4px] border-b border-border bg-surface px-[8px] py-[4px] @2xl:px-6">
+        <div className="flex items-center gap-1.5 @max-2xs:w-full @max-2xs:justify-between @2xl:gap-5">
+          <Link href="/" className="inline-flex min-h-[44px] items-center rounded text-xs text-text-dim hover:text-text @2xl:text-sm" aria-label="Return to live map">
             ← Map
           </Link>
-          <span className="hidden h-5 w-px bg-border sm:block" />
-          <span className="hidden font-mono text-[0.78rem] tracking-[0.22em] sm:block">SECTOR</span>
-          <span className="rounded border border-accent/40 bg-accent-wash px-2 py-1 font-mono text-[0.68rem] tracking-[0.1em] text-accent-bright uppercase">
+          <span className="hidden h-5 w-px bg-border @2xl:block" />
+          <span className="hidden font-mono text-[0.78rem] tracking-[0.22em] @2xl:block">SECTOR</span>
+          <span className="rounded border border-accent/40 bg-accent-wash px-[8px] py-[4px] font-mono text-[0.68rem] tracking-[0.1em] text-accent-bright uppercase">
             Simulation
           </span>
-          <span className="hidden text-xs text-text-dim md:block">Scripted training · No live services</span>
+          <span className="hidden text-xs text-text-dim @3xl:block">Scripted training · No live services</span>
         </div>
-        <div className="flex items-center gap-1 sm:gap-3">
-          <button className="rounded-lg border border-border-strong px-2 py-2 text-xs hover:bg-surface-2 sm:px-3 sm:text-sm"
+        <div className="flex items-center gap-[4px] @max-2xs:w-full @2xl:gap-3">
+          <button className="min-h-[44px] rounded-lg border border-border-strong px-2 text-xs hover:bg-surface-2 @max-2xs:flex-1 @2xl:px-3 @2xl:text-sm"
             onClick={openJournal}>Journal</button>
           <QuestionDialog />
         </div>
@@ -105,8 +143,8 @@ export function PracticeRoom() {
               </>
             )} />
         ) : step ? (
-          <div className="mx-auto grid w-full max-w-[65rem] gap-6 px-4 pt-5 pb-12 sm:px-8 md:grid-cols-[13rem_1fr] md:gap-12 md:pt-10">
-            <nav aria-label="Practice phases" className="self-start md:sticky md:top-4">
+          <div className="mx-auto grid w-full max-w-[65rem] grid-cols-1 gap-6 px-4 pt-5 pb-12 @max-2xs:px-[12px] @2xl:px-8 @3xl:grid-cols-[13rem_1fr] @3xl:gap-12 @3xl:pt-10">
+            <nav aria-label="Practice phases" className="min-w-0 self-start @3xl:sticky @3xl:top-4">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="min-w-0 font-mono text-sm wrap-anywhere text-text">KSQL · {setup.callsign}</p>
                 <span className="tnum shrink-0 text-xs text-text-dim">{index + 1} / {lesson.length}</span>
@@ -114,12 +152,12 @@ export function PracticeRoom() {
               <div className="mb-3 h-1 overflow-hidden rounded-full bg-border-strong" aria-hidden="true">
                 <div className="h-full bg-accent" style={{ width: `${(index + 1) / lesson.length * 100}%` }} />
               </div>
-              <div className="flex flex-wrap justify-between gap-2 md:block">
-                <select aria-label="Jump to step" className="min-h-10 min-w-0 flex-1 rounded-lg max-[410px]:basis-full border border-border-strong bg-surface px-2 text-sm disabled:opacity-60 md:w-full" value={index}
+              <div className="flex flex-col justify-between gap-2 @md:flex-row @3xl:block">
+                <select aria-label="Jump to step" className="min-h-10 w-full min-w-0 rounded-lg border border-border-strong bg-surface px-2 text-sm disabled:opacity-60 @md:flex-1" value={index}
                   disabled={expired} onChange={(event) => jump(+event.target.value)}>
                   {lesson.map((item, i) => <option key={item.id} value={i}>{i + 1}. {item.title}</option>)}
                 </select>
-                <div className={`my-4 hidden min-h-32 overflow-y-auto md:block ${drill ? "max-h-[calc(100dvh-26rem)]" : "max-h-[calc(100dvh-23rem)]"}`}>
+                <div className={`my-4 hidden min-h-32 overflow-y-auto @3xl:block ${drill ? "max-h-[calc(100dvh-26rem)]" : "max-h-[calc(100dvh-23rem)]"}`}>
                   {phases.map((phase) => {
                     const group = lesson.filter((item) => item.phase === phase);
                     return (
@@ -157,7 +195,7 @@ export function PracticeRoom() {
             </div>
           </div>
         ) : (
-          <section className="mx-auto my-auto w-full max-w-xl px-5 py-10">
+          <section className="mx-auto my-auto w-full max-w-xl px-5 py-10 wrap-anywhere @max-2xs:px-[12px]">
             <span className="font-mono text-xs tracking-widest text-accent-bright uppercase">KSQL · {drill ? "Drill" : "Practice"} debrief</span>
             <h1 className="mt-3 text-3xl font-medium tracking-tight text-[#eef3f8]">What would you repeat?</h1>
             <p className="mt-4 text-base leading-relaxed wrap-anywhere">Your goal · {setup.goals}</p>
@@ -178,7 +216,7 @@ export function PracticeRoom() {
               </div>
             )}
             {review.length > 0 ? (
-              <div className="my-6 grid gap-2">
+              <div className="my-6 grid grid-cols-1 gap-2">
                 <h2 className="label">Marked for review</h2>
                 {lesson.map((item, i) => review.includes(item.id) && (
                   <button key={item.id} className="flex justify-between gap-2 rounded-lg border border-border-strong bg-surface p-3 text-left text-sm hover:bg-surface-2"

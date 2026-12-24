@@ -49,7 +49,7 @@ export function Decision({ step, guided, snapshot, reviewed, next, nextLabel, re
           {marked ? "✓ Marked for review" : "Mark for review"}
         </button>
       </div>
-      <h1 className="text-2xl font-medium tracking-tight text-[#eef3f8] sm:text-3xl">{step.title}</h1>
+      <h1 className="text-2xl font-medium tracking-tight text-[#eef3f8] @2xl:text-3xl">{step.title}</h1>
       <p className="mt-3 text-base leading-relaxed">{step.scenario}</p>
       {step.radio && (
         <div className="mt-4 rounded-r-lg border-l-2 border-[#78d9df] bg-[#10252c] p-4">
@@ -58,7 +58,7 @@ export function Decision({ step, guided, snapshot, reviewed, next, nextLabel, re
         </div>
       )}
       {step.id === "runway-conflict" && <div className="mx-auto mt-4 max-w-[21rem]"><PatternPreview conflict /></div>}
-      <div className="mt-5 rounded-xl border border-border-strong bg-surface p-4 sm:p-5">
+      <div className="mt-5 rounded-xl border border-border-strong bg-surface p-4 @max-2xs:px-[12px] @2xl:p-5">
         <h2 className="text-[1.05rem] font-medium leading-relaxed text-[#edf3f8]">{prompt}</h2>
         {verbal && (
           <>
@@ -67,7 +67,7 @@ export function Decision({ step, guided, snapshot, reviewed, next, nextLabel, re
               <textarea aria-label="Your response" value={answer} maxLength={800} rows={2} readOnly={revealed}
                 onChange={(event) => setAnswer(event.target.value)}
                 placeholder={step.mode === "say" ? "Your radio call (optional)" : "Your decision (optional)"}
-                className="mt-3 block w-full rounded-lg border border-border-strong bg-bg p-3 text-base placeholder:text-text-faint sm:text-sm" />
+                className="mt-3 block w-full min-w-0 scroll-my-[6px] resize-y rounded-lg border border-border-strong bg-bg p-[12px] text-base placeholder:text-text-faint @2xl:text-sm" />
             )}
           </>
         )}
@@ -77,7 +77,7 @@ export function Decision({ step, guided, snapshot, reviewed, next, nextLabel, re
           </div>
         )}
         {step.mode === "draw" && (
-          <div className="mx-auto mt-4 max-w-[26rem]">
+          <div className="@container mt-4">
             <PatternSketch leg={step.leg} reveal={revealed} onAttempt={setDrawn} strokeRef={stroke} />
           </div>
         )}

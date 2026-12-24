@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { lessonRevision, readingListRevision } from "@/lib/practice/lesson";
 import {
   noteLimit, parseTimelines, routeSummary, timelineKey, trustedReference,
@@ -14,7 +14,7 @@ type ActiveSession = {
   retry: (stepId: string) => void;
 };
 
-const link = "min-h-10 rounded px-1 text-sm text-text-dim hover:text-text";
+const link = "min-h-[44px] rounded px-[4px] text-sm text-text-dim hover:text-text @max-2xs:text-xs";
 const card = "w-full rounded-lg border border-border-strong bg-bg p-3 text-left text-sm leading-relaxed wrap-anywhere hover:bg-surface-2";
 const sessionDate = (item: Timeline) => new Date(item.startedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const time = (item: Attempt) => new Date(item.at).toLocaleTimeString();
@@ -62,7 +62,7 @@ function Moment({ item, active, edit }: {
 }) {
   const answer = item.response;
   return (
-    <article className="grid gap-4 text-sm leading-relaxed">
+    <article className="grid grid-cols-1 gap-4 text-sm leading-relaxed">
       <div>
         <p className="font-mono text-xs text-accent-bright">{time(item)} · {item.phase}</p>
         <h3 className="my-1 text-xl font-medium">{item.title}</h3>
@@ -95,7 +95,7 @@ function Moment({ item, active, edit }: {
             I missed a check
           </label>
           <label>Debrief note
-            <textarea className="mt-1.5 block w-full resize-y rounded-lg border border-border-strong bg-bg p-3 text-base sm:text-sm"
+            <textarea className="mt-1.5 block w-full scroll-my-[6px] resize-y rounded-lg border border-border-strong bg-bg p-[12px] text-base @2xl:text-sm"
               autoComplete="off" maxLength={noteLimit} rows={2} value={item.note} onChange={(event) => edit({ note: event.target.value })} />
           </label>
         </div>
@@ -121,6 +121,8 @@ function Moment({ item, active, edit }: {
 export function TimelineDialog({ active }: { active?: ActiveSession }) {
   const store = usePracticeItems(timelineKey, parseTimelines);
   const modal = useRef<HTMLDialogElement>(null);
+  const notice = useId();
+  const sheet = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const listOffset = useRef(0);
   const [open, setOpen] = useState(false);
@@ -134,13 +136,20 @@ export function TimelineDialog({ active }: { active?: ActiveSession }) {
   const saved = previous && previous.attempts.length === active.timeline.attempts.length &&
     previous.attempts.every((entry, i) => entry.missed === active.timeline.attempts[i].missed && entry.note === active.timeline.attempts[i].note);
 
+  // On short screens the save notice and action scroll with the content.
+  // Otherwise only the list scrolls. Restore the offset of the active pane.
+  function scrollPane() {
+    const content = body.current;
+    return content && content.scrollHeight > content.clientHeight ? content : sheet.current;
+  }
+
   function navigate(id: string | null, moment: number | null = null, returnTo: number | null = null) {
-    if (moment !== null) listOffset.current = body.current?.scrollTop ?? 0;
+    if (moment !== null) listOffset.current = scrollPane()?.scrollTop ?? 0;
     setSessionId(id);
     setIndex(moment);
     setConfirm(null);
     requestAnimationFrame(() => {
-      const pane = body.current;
+      const pane = scrollPane();
       if (!pane || !modal.current?.open) return;
       const row = returnTo === null ? null : pane.querySelector<HTMLButtonElement>(`[data-attempt="${returnTo}"]`);
       pane.scrollTop = row ? listOffset.current : 0;
@@ -158,7 +167,9 @@ export function TimelineDialog({ active }: { active?: ActiveSession }) {
   if (!active && !store.entries.length && !open && !store.unreadable) return null;
   return (
     <>
-      <button className={active ? secondaryButton : link + " underline underline-offset-4"} onClick={() => {
+      <button className={active ? secondaryButton : link + " underline underline-offset-4"} onClick={event => {
+        // A touch activation may leave the body focused. Keep a return target.
+        event.currentTarget.focus({ preventScroll: true });
         setOpen(true);
         modal.current?.showModal();
         navigate(null);
@@ -166,57 +177,59 @@ export function TimelineDialog({ active }: { active?: ActiveSession }) {
         {active ? "Review timeline" : "Saved timelines"}
       </button>
       <dialog ref={modal} onClose={() => setOpen(false)} aria-label="Practice timeline"
-        className="m-auto max-h-[92dvh] w-[38rem] max-w-[94vw] rounded-2xl border border-border-strong bg-surface text-text backdrop:bg-black/75 open:flex open:flex-col">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-b border-border px-4 py-2 sm:px-6">
+        className="m-auto max-h-[92dvh] w-[38rem] max-w-[94vw] rounded-[16px] border border-border-strong bg-surface text-text backdrop:bg-black/75 open:flex open:flex-col">
+        <div className="flex shrink-0 items-center justify-between gap-x-[8px] border-b border-border px-[8px] py-[4px] @2xs:px-4 @sm:px-6">
           {item ? <button className={link} onClick={() => navigate(sessionId, null, index)}>← Timeline</button>
             : session && !active ? <button className={link} onClick={() => navigate(null)}>← Saved timelines</button>
-              : <h2 className="text-base font-medium">{active ? "Practice timeline" : "Saved timelines"}</h2>}
-          <button className={link} onClick={() => modal.current?.close()}>Close</button>
+              : <h2 className="text-base font-medium @max-2xs:text-xs">{active ? "Practice timeline" : "Saved timelines"}</h2>}
+          <button className={link + " shrink-0"} onClick={() => modal.current?.close()}>Close</button>
         </div>
-        <div ref={body} tabIndex={-1} className="min-h-0 overflow-y-auto overscroll-contain p-4 wrap-anywhere focus:outline-none sm:px-6">
-          {open && (item ? <Moment item={item} active={active} edit={edit} />
-            : session ? <Overview session={session} open={(i) => navigate(sessionId, i)} />
-              : (
-                <div className="grid gap-3">
-                  {!store.entries.length && !store.unreadable && <p className="text-sm">No saved timelines.</p>}
-                  {store.entries.map((saved) => (
-                    <div key={saved.id}>
-                      <button className={card} onClick={() => navigate(saved.id)}>
-                        <span className="block text-accent-bright">{sessionDate(saved)}</span>
-                        {saved.setup.airplane} · {saved.setup.callsign} · {saved.attempts[0].phase}
-                        <span className="block text-text-dim">{saved.setup.goals}</span>
-                      </button>
-                      <div className="flex flex-wrap justify-end gap-3">
-                        {confirm === saved.id ? (
-                          <>
-                            <button className={link} onClick={() => setConfirm(null)}>Cancel</button>
-                            <button className={link + " text-[#ffa592]"} onClick={() => {
-                              if (store.remove(saved.id)) setConfirm(null);
-                            }}>Confirm removal</button>
-                          </>
-                        ) : <button className={link} onClick={() => setConfirm(saved.id)}>Remove timeline</button>}
+        <div ref={sheet} tabIndex={-1} className="min-h-0 flex-col overflow-y-auto overscroll-contain wrap-anywhere focus:outline-none [@container(height>=34rem)]:flex">
+          <div ref={body} tabIndex={-1} className="min-h-0 overflow-y-auto p-4 focus:outline-none @max-2xs:px-[12px] @sm:px-6">
+            {open && (item ? <Moment item={item} active={active} edit={edit} />
+              : session ? <Overview session={session} open={(i) => navigate(sessionId, i)} />
+                : (
+                  <div className="grid gap-3">
+                    {!store.entries.length && !store.unreadable && <p className="text-sm">No saved timelines.</p>}
+                    {store.entries.map((saved) => (
+                      <div key={saved.id}>
+                        <button className={card} onClick={() => navigate(saved.id)}>
+                          <span className="block text-accent-bright">{sessionDate(saved)}</span>
+                          {saved.setup.airplane} · {saved.setup.callsign} · {saved.attempts[0].phase}
+                          <span className="block text-text-dim">{saved.setup.goals}</span>
+                        </button>
+                        <div className="flex flex-wrap justify-end gap-3">
+                          {confirm === saved.id ? (
+                            <>
+                              <button className={link} onClick={() => setConfirm(null)}>Cancel</button>
+                              <button className={link + " text-[#ffa592]"} onClick={() => {
+                                if (store.remove(saved.id)) setConfirm(null);
+                              }}>Confirm removal</button>
+                            </>
+                          ) : <button className={link} onClick={() => setConfirm(saved.id)}>Remove timeline</button>}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              ))}
-        </div>
-        {(store.unreadable || store.failed) && (
-          <p role="alert" className="px-4 py-2 text-sm text-accent-bright">
-            {store.unreadable ? "Cannot read saved timelines. Existing data is unchanged." : "Change not saved. Check browser storage and try again."}
-          </p>
-        )}
-        {active && (
-          <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-border p-4 sm:px-6">
-            <p role="status" className="min-w-32 flex-1 text-xs leading-relaxed text-text-dim">
-              {saved ? "Saved in this browser. Open saved timelines from setup."
-                : "Saving includes setup, typed calls, answers, sketches and notes. Anyone using this browser profile can read them."}
-            </p>
-            <button disabled={!!saved} className={primaryButton} onClick={() => {
-              store.update((entries) => [active.timeline, ...entries.filter((entry) => entry.id !== active.timeline.id)]);
-            }}>{previous ? "Update timeline" : "Save timeline"}</button>
+                    ))}
+                  </div>
+                ))}
           </div>
-        )}
+          {(store.unreadable || store.failed) && (
+            <p role="alert" className="px-4 py-2 text-sm text-accent-bright">
+              {store.unreadable ? "Cannot read saved timelines. Existing data is unchanged." : "Change not saved. Check browser storage and try again."}
+            </p>
+          )}
+          {active && (
+            <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-border p-4 @max-2xs:px-[12px] @sm:px-6">
+              <p id={notice} role="status" className="min-w-32 flex-1 text-xs leading-relaxed text-text-dim">
+                {saved ? "Saved in this browser. Open saved timelines from setup."
+                  : "Saving includes setup, typed calls, answers, sketches and notes. Anyone using this browser profile can read them."}
+              </p>
+              <button disabled={!!saved} aria-describedby={notice} className={primaryButton} onClick={() => {
+                store.update((entries) => [active.timeline, ...entries.filter((entry) => entry.id !== active.timeline.id)]);
+              }}>{previous ? "Update timeline" : "Save timeline"}</button>
+            </div>
+          )}
+        </div>
       </dialog>
     </>
   );

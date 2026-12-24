@@ -60,13 +60,14 @@ function Question({ initial }: { initial: string | null }) {
   else if (review && value) action = "Restore question";
 
   return (
-    <form onSubmit={(event) => { event.preventDefault(); submit(); }}>
+    <form className="min-h-0 overflow-y-auto px-[12px] py-3 wrap-anywhere @2xs:px-5 @2xs:pb-5"
+      onSubmit={(event) => { event.preventDefault(); submit(); }}>
       <label className="block text-sm font-medium">
         One question for my instructor
         <textarea maxLength={600} rows={3} value={text}
           placeholder="What would I like to revisit before the flight?"
           onChange={(event) => { setText(event.target.value); setStatus(""); }}
-          className="mt-2 block w-full resize-y rounded-lg border border-border-strong bg-bg p-3 text-base font-normal leading-relaxed placeholder:text-text-faint sm:text-sm" />
+          className="mt-2 block w-full scroll-my-[6px] resize-y rounded-lg border border-border-strong bg-bg p-[12px] text-base font-normal leading-relaxed placeholder:text-text-faint @2xl:text-sm" />
       </label>
       {saved === null && (
         <p role="alert" className="mt-3 text-sm text-accent-bright">
@@ -100,22 +101,23 @@ export function QuestionDialog() {
   const [initial, setInitial] = useState<string | null>();
   return (
     <>
-      <button type="button" className="shrink-0 rounded-lg border border-border-strong px-3 py-2 text-xs hover:bg-surface-2 sm:text-sm"
+      <button type="button" className="min-h-[44px] rounded-lg border border-border-strong px-3 text-xs hover:bg-surface-2 @max-2xs:flex-1 @2xl:text-sm"
         onClick={event => {
           // WebKit clicks can leave focus on the body. Give the dialog a return target.
           event.currentTarget.focus({ preventScroll: true });
           setInitial(readQuestion());
           modal.current?.showModal();
         }}>
-        <span className="hidden sm:inline">Instructor </span>Question
+        <span className="hidden @2xl:inline">Instructor </span>Question
       </button>
       {/* Reset on dismissal. A queued close event could clear a reopened editor. */}
       <dialog ref={modal} onCancel={() => setInitial(undefined)}
-        className="m-auto w-[28rem] max-w-[94vw] rounded-xl border border-border-strong bg-surface p-5 text-text backdrop:bg-black/75"
+        className="m-auto max-h-[92dvh] w-[28rem] max-w-[94vw] rounded-xl border border-border-strong bg-surface text-text backdrop:bg-black/75 open:flex open:flex-col"
         aria-label="Instructor question">
-        <form method="dialog" onSubmit={() => setInitial(undefined)} className="mb-3 flex items-center justify-between">
-          <span className="label">KSQL · Practice notes</span>
-          <button className="rounded p-2 text-sm hover:bg-surface-2">Close</button>
+        <form method="dialog" onSubmit={() => setInitial(undefined)}
+          className="flex shrink-0 items-center justify-between gap-1 border-b border-border px-[12px] py-[4px] @2xs:px-5">
+          <span className="label">KSQL · <span className="@max-2xs:hidden">Practice </span>notes</span>
+          <button className="min-h-[44px] shrink-0 rounded px-[4px] text-sm hover:bg-surface-2">Close</button>
         </form>
         {initial !== undefined && <Question initial={initial} />}
       </dialog>

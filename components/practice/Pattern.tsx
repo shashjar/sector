@@ -95,11 +95,11 @@ export function PatternPreview({ conflict = false }: { conflict?: boolean }) {
   );
 }
 
-const compass = ["northwest", "north", "northeast", "west", "east", "southwest", "south", "southeast"];
-const directions: Array<[string, Point]> = [
-  ["↖", [-1, -1]], ["↑", [0, -1]], ["↗", [1, -1]],
-  ["←", [-1, 0]], ["→", [1, 0]],
-  ["↙", [-1, 1]], ["↓", [0, 1]], ["↘", [1, 1]],
+// The control, the arrow and the stroke all use the same north-up frame.
+const directions: Array<[string, Point] | null> = [
+  ["northwest", [-1, -1]], ["north", [0, -1]], ["northeast", [1, -1]],
+  ["west", [-1, 0]], null, ["east", [1, 0]],
+  ["southwest", [-1, 1]], ["south", [0, 1]], ["southeast", [1, 1]],
 ];
 
 function SketchLines({ start, end, stroke, reveal }: Pick<Sketch, "start" | "end" | "stroke"> & { reveal: boolean }) {
@@ -149,45 +149,56 @@ export function PatternSketch({ leg, reveal, onAttempt, strokeRef }: {
   }
 
   return (
-    <div>
-      <svg viewBox="0 0 480 360" role="img" aria-label="Draw from the gold dot, north up"
-        className={`w-full select-none rounded-lg ${reveal ? "" : "touch-none cursor-crosshair"}`}
-        onPointerDown={(event) => {
-          if (reveal || !event.isPrimary || event.button !== 0) return;
-          pointer.current = event.pointerId;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          draw(event, true);
-        }}
-        onPointerMove={draw}
-        onLostPointerCapture={() => { pointer.current = null; }}
-      >
-        <SketchLines start={start} end={end} stroke={stroke} reveal={reveal} />
-      </svg>
-      {reveal ? (
-        <p className="mt-2 flex flex-wrap gap-4 text-xs">
-          <span className="text-accent-bright">Solid · your line</span>
-          <span className="text-[#82ebc4]">Dashed · {name}</span>
-        </p>
-      ) : (
-        <>
-          <div className="my-2 flex justify-between gap-2 text-xs text-text-dim">
-            <span>Draw from gold or choose a direction.</span>
-            <button className="text-accent-bright" type="button" onClick={() => { setStroke([]); onAttempt(false); }}>Clear</button>
+    <>
+      {!reveal && <p className="mb-[8px] text-sm text-text-dim">Draw from gold or choose a direction.</p>}
+      <div className="grid grid-cols-1 items-center gap-[12px] @min-[440px]:grid-cols-[minmax(0,1fr)_min(11rem,220px)]">
+        {/* Limit the 4:3 drawing area to 45% of screen height. Touch gestures
+            over the map draw, so leave room beside it to scroll in landscape. */}
+        <svg viewBox="0 0 480 360" role="img" aria-label="Draw from the gold dot, north up"
+          className={`mx-auto w-full max-w-[60dvh] select-none rounded-lg ${reveal ? "" : "touch-none cursor-crosshair"}`}
+          onPointerDown={(event) => {
+            if (reveal || !event.isPrimary || event.button !== 0) return;
+            pointer.current = event.pointerId;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            draw(event, true);
+          }}
+          onPointerMove={draw}
+          onLostPointerCapture={() => { pointer.current = null; }}
+        >
+          <SketchLines start={start} end={end} stroke={stroke} reveal={reveal} />
+        </svg>
+        {reveal ? (
+          <p className="mt-2 flex flex-wrap gap-4 text-xs">
+            <span className="text-accent-bright">Solid · your line</span>
+            <span className="text-[#82ebc4]">Dashed · {name}</span>
+          </p>
+        ) : (
+          <div role="group" aria-label="Sketch direction" className="mx-auto grid w-full max-w-[252px] grid-cols-3 gap-[6px]">
+            {directions.map(direction => {
+              if (!direction) return (
+                <button key="clear" className="min-h-[44px] rounded text-xs text-accent-bright hover:bg-surface-2"
+                  type="button" onClick={() => { setStroke([]); onAttempt(false); }}>Clear</button>
+              );
+              const [label, [dx, dy]] = direction;
+              return (
+                <button key={label} type="button" aria-label={`Draw ${label}`}
+                  className="grid min-h-[44px] place-items-center rounded-lg border border-border-strong hover:bg-surface-2 active:bg-accent-wash"
+                  onClick={() => {
+                    const length = Math.min(115, dx > 0 ? 480 - start[0] : dx < 0 ? start[0] : 480,
+                      dy > 0 ? 360 - start[1] : dy < 0 ? start[1] : 360);
+                    setStroke([[start[0] + dx * length, start[1] + dy * length]]);
+                    onAttempt(true);
+                  }}>
+                  <svg aria-hidden="true" className="size-[min(1.375rem,32px)]" viewBox="0 0 24 24">
+                    <path d="M4 12h16m-7-7 7 7-7 7" transform={`rotate(${Math.atan2(dy, dx) * 180 / Math.PI} 12 12)`}
+                      fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              );
+            })}
           </div>
-          <div className="grid grid-cols-8 gap-1">
-            {directions.map(([arrow, [dx, dy]], index) => (
-              <button key={arrow} type="button" aria-label={`Draw ${compass[index]}`}
-                className="h-10 rounded border border-border-strong hover:bg-surface-2"
-                onClick={() => {
-                  const length = Math.min(115, dx > 0 ? 480 - start[0] : dx < 0 ? start[0] : 480,
-                    dy > 0 ? 360 - start[1] : dy < 0 ? start[1] : 360);
-                  setStroke([[start[0] + dx * length, start[1] + dy * length]]);
-                  onAttempt(true);
-                }}>{arrow}</button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
+        )}
+      </div>
+    </>
   );
 }

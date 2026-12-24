@@ -96,6 +96,45 @@ test("keep retries, hints, radio calls and sketches, then open an exact moment f
   expect(requests).toEqual([]);
 });
 
+test("reopen a timeline moment with a short keyboard viewport and enlarged text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await start(page, "Circuit 2");
+  await page.getByLabel("Your response").fill("Looking for traffic.");
+  await button(page, "Compare call").click();
+  await button(page, "Debrief").click();
+  const review = button(page, "Review timeline");
+  await review.click();
+  const row = modal(page).getByRole("button", { name: /Traffic ahead/ });
+  await row.click();
+  const note = modal(page).getByLabel("Debrief note");
+  await note.fill("Repeat the call.");
+  await page.setViewportSize({ width: 320, height: 380 });
+  const visible = { ratio: 0.98 };
+  await expect(note).toBeInViewport(visible);
+  await back(page);
+  await expect(row).toBeFocused();
+  await row.press("Enter");
+  await expect(note).toHaveValue("Repeat the call.");
+  await note.focus();
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  await expect(note).toBeFocused();
+  await expect(note).toBeInViewport(visible);
+  await expect(button(page, "← Timeline")).toBeInViewport(visible);
+  await expect(button(page, "Close")).toBeInViewport(visible);
+  await page.keyboard.press("End");
+  await page.keyboard.type(" Slowly.");
+  await back(page);
+  await expect(row).toContainText("Repeat the call. Slowly.");
+  await expect(row).toBeFocused();
+  const save = button(page, "Save timeline");
+  await save.focus();
+  await expect(save).toBeInViewport(visible);
+  await expect(modal(page).getByText(/Saving includes setup/)).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(review).toBeFocused();
+  expect(await stored(page)).toBeNull();
+});
+
 test("return to an unfinished attempt and retry from memory without replacing earlier attempts", async ({ page }) => {
   await start(page, "Briefing");
   await page.getByLabel("Your response").fill("Initial answer");
