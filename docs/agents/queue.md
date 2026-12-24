@@ -485,7 +485,7 @@ Own: lib/practice/flight/clearances.ts lib/practice/flight/clearances.test.ts
 - [x] Run focused Vitest. Show the record after amendment, cancellation, consumption and stale replay. For an unheard cancellation suspend conflicted progression and prompt clarification without revealing blocked words. Preserve unaffected restrictions, retire superseded actions and prevent duplicate use. Include source references and pending review questions.
 
 ## SEC-043 Repair an incomplete readback
-P1 | feature | radio | M | high | proposed | SEC-042
+P1 | feature | radio | M | high | ready | SEC-042
 
 A learner repeats the runway but drops the hold. Compare one typed reply with the addressed instruction and revision. Build on `lib/practice/readback.ts` and SEC-013 using fictional calls only. Avoid proficiency scores and automatic grading of unfamiliar wording.
 
@@ -1193,7 +1193,7 @@ Own: docs/product/flight/n458sp-sources.md
 - [x] Independently review provenance, rights, stale-source handling and what may be represented. Publish no member files, copied assets, private links or credentials. Leave aircraft-specific validation pending qualified review.
 
 ## SEC-102 Specify the view and reach from the left seat
-P1 | planning | practice | M | high | proposed | SEC-033 SEC-035
+P1 | planning | practice | M | high | ready | SEC-033 SEC-035
 
 Define an original [three-dimensional flight deck](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#one-place-to-look-and-reach) for the generic trainer. Keep aircraft-specific claims separate. Use SEC-101 findings only where verified and permitted.
 
