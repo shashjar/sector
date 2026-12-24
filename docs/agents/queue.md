@@ -821,7 +821,7 @@ Own: app/practice/flight/FlightRoom.tsx app/practice/flight/Inbound.tsx lib/prac
 - [x] Test traffic unseen, changed entry, stale landing permission and normal touchdown. Record one synchronized trace and side-view captures showing where a wrong runway or turn becomes observable.
 
 ## SEC-071 Complete a continuous flight back to a secured airplane
-P2 | feature | practice | L | high | proposed | SEC-064 SEC-070
+P2 | feature | practice | L | high | ready | SEC-064 SEC-070
 
 Join touchdown to rollout, Ground, parking and shutdown. Own end-to-end composition after the inbound integration. This is the first uninterrupted engine-off to engine-off flight, still in review.
 
