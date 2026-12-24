@@ -881,7 +881,7 @@ Own: app/practice/flight/useControllerVoice.ts lib/practice/flight/controllerSpe
 - [x] Run focused tests with `tests/practiceVoice.ts`. Report queue delay and cancellation under simulated latency. Supply a pronunciation checklist for callsigns, digits, runway sides and handoffs. Leave instructor listening review pending.
 
 ## SEC-076 Hold to practice a radio call privately
-P2 | feature | audio | L | high | proposed | SEC-038 SEC-040 SEC-049
+P2 | feature | audio | L | high | ready | SEC-038 SEC-040 SEC-049
 
 A student steering by touch wants to rehearse a reply. Follow decision 008 and `components/shell/voiceRecording.ts`. Keep push-to-talk usable without recording. Optional recording stays in memory for local replay only.
 
