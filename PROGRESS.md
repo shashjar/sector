@@ -12,7 +12,7 @@
 
 **Taxi preview** · SEC-009–011 are complete. Keep this independent exercise disabled in normal builds pending [instructor review](docs/product/taxi.md#release-checks). KSQL taxi remains verbal.
 
-**Cockpit and workload** · [SEC-101–110](docs/product/flight-queue.md#rehearse-in-a-seated-cockpit) are proposed in issues #104–113. The [N458SP reference check](https://github.com/shashjar/sector/issues/104) remains open. A separate Cloud access test opened the public cockpit photo and all 27 PDF links after sign-in. Next, reconcile the [equipment and revision discrepancies](docs/product/cockpit.md#aircraft-reference-and-limits) against applicable sources. The test did not establish current configuration or redistribution rights. Generic cockpit design and the [cruise preparation exercise](docs/product/cockpit.md#stay-ahead-of-the-airplane) can progress independently of aircraft-specific verification.
+**Cockpit and workload** · [SEC-101–110](docs/product/flight-queue.md#rehearse-in-a-seated-cockpit) cover the cockpit and preparation exercises. The [N458SP reference check](https://github.com/shashjar/sector/issues/104) remains open. A separate Cloud access test opened the public cockpit photo and all 27 PDF links after sign-in. Next, reconcile the [equipment and revision discrepancies](docs/product/cockpit.md#aircraft-reference-and-limits) against applicable sources. The test did not establish current configuration or redistribution rights. Generic cockpit design and the [cruise preparation exercise](docs/product/cockpit.md#stay-ahead-of-the-airplane) can progress independently of aircraft-specific verification.
 
 ## Development log
 

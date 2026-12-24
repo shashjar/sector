@@ -413,7 +413,7 @@ Own: lib/practice/flight/scenario lib/practice/flight/fixtures/localLesson
 - [ ] Unit-test a parked start, a complete route, a retry branch and corrupted copies. Verify the whole trainer can clear 18 and stop before the Charlie fork with room for the amendment at the modeled taxi speed. Demonstrate that identical content resolves identically offline and unsupported versions never silently substitute a different lesson.
 
 ## SEC-037 Advance every system on one pausable rehearsal clock
-P1 | feature | practice | M | high | proposed | SEC-033
+P1 | feature | practice | M | high | ready | SEC-033
 
 Use the contract’s small synthetic parked fixture to implement one deterministic transition loop. Decouple aircraft and radio time from rendering, audio playback and wall-clock timestamps.
 
@@ -1181,7 +1181,7 @@ Own: app/practice/flight/sound lib/practice/flight/sound tests/flight-sound.spec
 - [ ] Test with fake audio, including denied playback, interruption and slow devices. Record asset provenance and limits. Require listening review before enabling a cue and never claim fidelity to a specific airplane.
 
 ## SEC-101 Check the N458SP sources against the installed airplane
-P1 | research | practice | M | high | proposed | -
+P1 | research | practice | M | high | ready | -
 
 Establish which details can safely inform an original cockpit. Start with the [SCFC fleet page](https://sancarlosflight.com/fleet/n458sp), [aircraft documents](https://sancarlosflight.com/members/docs/n458sp) and [evidence limits](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#aircraft-reference-and-limits). Use public or explicitly authorized references only.
 
