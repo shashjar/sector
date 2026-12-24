@@ -48,6 +48,126 @@ test.beforeEach(async ({ page, baseURL }) => {
 });
 test.afterEach(({ page }) => expect(unexpected.get(page)).toEqual([]));
 
+test.describe("starting a debrief on a phone", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 640 }, reducedMotion: "reduce" });
+
+  async function choose(page: Page, name: string, xml: string) {
+    const opening = page.waitForEvent("filechooser");
+    await button(page, name).press("Enter");
+    await (await opening).setFiles({ name: "synthetic.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(xml) });
+  }
+
+  for (const size of [100, 200]) {
+    test(`show the example and full comparison first at ${size}% text, then leave the point in view`, async ({ page }) => {
+      const main = page.getByRole("main");
+      await page.evaluate(async scale => {
+        document.documentElement.style.fontSize = scale + "%";
+        await document.fonts.ready;
+      }, size);
+      await button(page, "Try example").scrollIntoViewIfNeeded();
+      expect(await main.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+      await button(page, "Try example").tap();
+      const title = page.getByRole("heading", { name: "Synthetic example" });
+      await expect(title).toBeInViewport({ ratio: 0.99 });
+      await expect(title).toBeFocused();
+      await expect(page.getByText("Review only")).toBeInViewport({ ratio: 0.99 });
+      const chart = region(page, "Track comparison");
+      for (const field of ["Connected", "9.22 NM", "Plan", "8.81 NM", "Gaps", "1"]) {
+        await expect(chart.locator("dl").getByText(field, { exact: true })).toBeInViewport({ ratio: 0.99 });
+      }
+      await expect(chart.getByRole("img")).toBeInViewport({ ratio: 0.99 });
+      expect(await main.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+      await slider(page).evaluate(el => el.scrollIntoView({ block: "center" }));
+      await slider(page).press("Home");
+      const scroll = await main.evaluate(el => el.scrollTop);
+      expect(scroll).toBeGreaterThan(0);
+      await page.keyboard.press("ArrowRight");
+      await expect(slider(page)).toHaveValue("2");
+      expect(await main.evaluate(el => el.scrollTop)).toBe(scroll);
+      await button(page, "Next →").tap();
+      await expect(slider(page)).toHaveValue("3");
+      await expect(button(page, "Next →")).toBeInViewport();
+      page.once("dialog", dialog => dialog.accept());
+      await button(page, "Start over").tap();
+      await expect(page.getByRole("heading", { name: "Flight debrief" })).toBeInViewport();
+      await expect(page.getByRole("heading", { name: "Flight debrief" })).toBeFocused();
+    });
+  }
+
+  test("open a local recording and retry rejected files from the keyboard", async ({ page }) => {
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await choose(page, "Choose GPX track", gpx(plan));
+    const warning = page.getByRole("main").getByRole("alert");
+    await expect(warning).toContainText("one recorded track");
+    await expect(warning).toBeInViewport({ ratio: 0.99 });
+    await expect(button(page, "Choose GPX track")).toBeFocused();
+    await choose(page, "Choose GPX track", gpx(track + plan));
+    const title = page.getByRole("heading", { name: "Your recording" });
+    await expect(title).toBeInViewport({ ratio: 0.99 });
+    await expect(title).toBeFocused();
+    await expect(region(page, "Track comparison").locator("dl")).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press("Tab");
+    await expect(button(page, "Replace GPX plan")).toBeFocused();
+    await choose(page, "Replace GPX plan", gpx(track));
+    await expect(warning).toContainText("previous plan is still shown");
+    await expect(warning).toBeInViewport({ ratio: 0.99 });
+    await expect(button(page, "Replace GPX plan")).toBeFocused();
+    await choose(page, "Replace GPX plan", gpx(plan));
+    await expect(warning).toHaveCount(0);
+    await expect(button(page, "Replace GPX plan")).toBeFocused();
+  });
+
+  test("a plan finishing during feedback keeps the current point and editor in view", async ({ page }) => {
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await load(page, gpx(track));
+    await expect(button(page, "Add GPX plan")).toBeVisible();
+    await page.evaluate(() => {
+      // Hold one local read open until focus has moved to the feedback.
+      const read = File.prototype.arrayBuffer;
+      File.prototype.arrayBuffer = async function () {
+        File.prototype.arrayBuffer = read;
+        await new Promise<void>(resolve => window.addEventListener("finish-plan", () => resolve(), { once: true }));
+        return read.call(this);
+      };
+    });
+    let opened = 0;
+    page.on("filechooser", () => { opened++; });
+    await choose(page, "Add GPX plan", gpx(plan));
+    await expect(button(page, "Add GPX plan")).toBeDisabled();
+    await expect(button(page, "Add GPX plan")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await slider(page).press("End");
+    await feedback(page).tap();
+    await page.setViewportSize({ width: 320, height: 380 });
+    await feedback(page).fill("Review the gap");
+    await expect(feedback(page)).toBeInViewport({ ratio: 0.99 });
+    await page.evaluate(() => window.dispatchEvent(new Event("finish-plan")));
+    await expect(button(page, "Replace GPX plan")).toBeVisible();
+    await expect(slider(page)).toHaveValue("6");
+    await expect(feedback(page)).toHaveValue("Review the gap");
+    await expect(feedback(page)).toBeFocused();
+    await expect(feedback(page)).toBeInViewport({ ratio: 0.99 });
+    expect(opened).toBe(1);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Space");
+    await expect(flags(page)).toBeChecked();
+    await expect(flags(page)).toBeInViewport({ ratio: 0.99 });
+  });
+
+  test("large text keeps paged gap controls and the chosen point reachable", async ({ page }) => {
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await load(page, gpx('<trk><trkseg>' + '<trkpt lat="5" lon="2"/>'.repeat(10) + '</trkseg></trk>'));
+    await button(page, "Gaps (9)").tap();
+    await button(page, "Next").tap();
+    expect(await page.getByRole("main").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await button(page, "Before gap at point 10").tap();
+    await expect(slider(page)).toBeFocused();
+    await expect(slider(page)).toHaveValue("9");
+    await expect(slider(page)).toBeInViewport({ ratio: 0.99 });
+  });
+});
+
 test("compares an embedded GPX route, keeps file order and only counts connected samples", async ({ page }) => {
   await load(page, gpx(plan + track));
   const chart = region(page, "Track comparison");

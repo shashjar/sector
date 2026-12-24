@@ -22,10 +22,10 @@ export function Timeline({ samples, notes, track, annotated, index, jump, downlo
   const start = Math.max(0, Math.min(page, pageCount - 1));
   const visible = entries.slice(start * pageSize, (start + 1) * pageSize);
   return (
-    <section aria-label="Debrief timeline" className="rounded-xl border border-border-strong bg-surface p-4 text-sm">
+    <section aria-label="Debrief timeline" className="rounded-xl border border-border-strong bg-surface p-[12px] text-sm @lg:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium text-[#edf3f8]">Debrief timeline</h2>
-        <div role="group" aria-label="Show entries" className="flex gap-1">
+        <div role="group" aria-label="Show entries" className="flex flex-wrap gap-1">
           {(["Notes", "Gaps"] as const).map((name) => (
             <button key={name} className="min-h-10 rounded-lg px-2.5 text-text-dim hover:bg-surface-2 aria-pressed:bg-accent-wash aria-pressed:text-accent-bright"
               aria-pressed={view === name} onClick={() => { setView(name); setPage(0); }}>
@@ -58,7 +58,7 @@ export function Timeline({ samples, notes, track, annotated, index, jump, downlo
                       <p>{i + 1} · {stamp(samples[i])}</p>
                     </div>
                   </div>
-                  <div className="flex gap-4 text-accent-bright">
+                  <div className="flex flex-wrap gap-4 text-accent-bright">
                     <button className="min-h-10" aria-label={`Before gap at point ${i + 1}`} onClick={() => jump(i - 1)}>Before</button>
                     <button className="min-h-10" aria-label={`After gap at point ${i + 1}`} onClick={() => jump(i)}>After</button>
                   </div>
@@ -69,7 +69,7 @@ export function Timeline({ samples, notes, track, annotated, index, jump, downlo
         </ol>
       )}
       {pageCount > 1 && (
-        <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <button className={button} disabled={!start} onClick={() => setPage(start - 1)}>Previous</button>
           <span>{start + 1} of {pageCount}</span>
           <button className={button} disabled={start + 1 >= pageCount} onClick={() => setPage(start + 1)}>Next</button>

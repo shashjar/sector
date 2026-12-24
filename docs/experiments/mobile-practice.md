@@ -53,3 +53,9 @@ The KSQL drill now adapts to available width and height in the learner’s text 
 The photo now uses the available width when the marker list cannot fit beside it. At 200% text the 768 × 1024 study photo grew from 62 × 31 to 742 × 371 px. The 320 px phone shows 294 × 147 px. At 2× and 4×, zoom holds the same point near the center within the scroll limits. Turning off transitions on the image also fixed a reduced-motion case where zoom used the previous image size.
 
 In [the panel checks](../../tests/panel.spec.ts), rotate between attempts, try each marker with labels hidden and edit with the keyboard while the viewport shrinks. Confirm that hiding the answer leaves the target name and photo visible, and that the highlight agrees with the chosen point after zooming back to Fit. These are emulated Chromium views with a synthetic photo. Verify native keyboard, screen reader and pinch gestures on real devices.
+
+## After the debrief changes
+
+At 320 × 640, opening the example after scrolling used to put the heading over 1,000 px above the viewport. The recording now opens at the top with the track visible, also at 200% text. Moving between points or changing a plan preserves your place. Wide gaps in the track still represent missing evidence.
+
+[Repeat the debrief checks](../../tests/debrief.spec.ts) with a keyboard and touch. Try a rejected GPX, replace a plan while editing feedback and check the selected point, flags, input focus and earlier plan. The short viewport approximates a software keyboard. Confirm file picker and virtual keyboard behavior on real phones.

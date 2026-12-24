@@ -14,6 +14,8 @@
 
 **Browser checks** · At `cecd8af`, editing the flight room alone could miss every flight case. The [selector](docs/testing.md#flight-preview) now includes the room and focused adapters. Independent list checks reached all 91 specs across 472 production paths after SEC-075. Listing cannot prove that a gated case ran.
 
+**Flight debrief** · [Check the example track](docs/experiments/mobile-practice.md#after-the-debrief-changes) after scrolling on a phone. The first point stays in reach, replacing the plan preserves feedback and keyboard users can retry a rejected file. Twelve GPX and debrief checks and ten browser workflows passed.
+
 **Cockpit panel** · [Enlarged text](docs/experiments/mobile-practice.md#after-the-panel-changes) leaves room for the photo in Study, Edit and Practice. The 768 px example grew from 62 to 742 px across. Six unit and six browser checks passed, including keyboard placement and touch zoom.
 
 **KSQL practice** · The [mobile follow-up](docs/experiments/mobile-practice.md#after-the-practice-changes) checks a response at timer expiry, all eight sketch directions, retry, a private note and focus return. Passed 22 focused unit tests and 24 desktop and touch browser cases with a production build. A physical keyboard and screen reader still need review.
