@@ -845,7 +845,7 @@ Own: lib/practice/flight/review app/practice/flight/review tests/flight-review.s
 - [x] Test interrupted and completed traces, transcript-only review, keyboard scrubbing, hiding reference layers and clearing. Show that no movement, microphone, replayed permission or new call results from review.
 
 ## SEC-073 Retry a decision without rewriting the flight
-P2 | feature | practice | M | high | proposed | SEC-036 SEC-037 SEC-072
+P2 | feature | practice | M | high | ready | SEC-036 SEC-037 SEC-072
 
 Add an in-memory checkpoint and retry controller. Use a complete scenario snapshot. Preserve KSQL prompt navigation. Expose a branch selector for later composition.
 
