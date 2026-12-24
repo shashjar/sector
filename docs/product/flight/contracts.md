@@ -65,3 +65,13 @@ Contact with the boundary requires review here. It proves neither a clear stop n
 Fork **B** from C while A is suspended. Restore the entire checkpoint including modeled due events, tick and variation position. Rebind those events once to B. Never restore held keys, device handles or callbacks. At B/599 the pilot sees G1, the same position and a paused session. G2 is pending internally. A delayed radio reply for A/600 changes **nothing** in B, even after resume. One resumed step with unchanged inputs reproduces row 600 on B, with one G2. A remains at A/600 for comparison.
 
 Bound queued commands, evidence and retries in memory. Refuse overflow explicitly, mark truncated intervals and decline a retry missing required history. Reset starts a fresh run. Exit invalidates pending work and clears private material. Keep the [KSQL timeline](../../../lib/practice/timeline.ts), receiver, storage, URLs and analytics outside this contract.
+
+## Using the clock
+
+[SEC-037](../../../lib/practice/flight/session/index.ts) implements these timing rules. Start with `parkedSession(runId)` or `createSession(runId, model)`. Supply immutable, local scenario data and a pure model transition. Deliver due withdrawals, then other scheduled changes, pilot commands, eligible receptions and one physical step in that order. The model owns validation of specific actions, retirement of stale grants and release of held controls. Invalidate reception on a retune or turn change. A conflict suspends the step for review and retry.
+
+- Take monotonic samples from the same clock for `resume` and `frame`. Discard elapsed time on pause. More than 250 ms since the last committed step suspends the session. Use `step` for one intentional paused step.
+- Use the current ticket once with `submit`. Discard a stale result. A pause releases held controls and cancels uncommitted input. Keep drafts separate until a turn commits. Each of the two queues holds 64 items. A full command queue rejects input. An invalid or overflowing model schedule stops the tick without a partial update.
+- Keep the latest 1,024 evidence entries and expose the omitted count. `checkpoint` requires complete history, no uncommitted commands and a restorable state. `fork` accepts only a compatible in-memory checkpoint from this run. The host owns the previous attempt and its dismissal. `reset` invalidates old work and `exit` drops the world, queues and history. Stop device callbacks in the host.
+
+[Clock tests](../../../lib/practice/flight/session/index.test.ts) exercise boundary order, a blocked transmission, a late reply, lost focus, a stall, history limits and two independent runs. These tests use a probe controller. The flight's authority and reception rules need their own integration checks.

@@ -413,16 +413,16 @@ Own: lib/practice/flight/scenario lib/practice/flight/fixtures/localLesson
 - [ ] Unit-test a parked start, a complete route, a retry branch and corrupted copies. Verify the whole trainer can clear 18 and stop before the Charlie fork with room for the amendment at the modeled taxi speed. Demonstrate that identical content resolves identically offline and unsupported versions never silently substitute a different lesson.
 
 ## SEC-037 Advance every system on one pausable rehearsal clock
-P1 | feature | practice | M | high | ready | SEC-033
+P1 | feature | practice | M | high | done | SEC-033
 
 Use the contract’s small synthetic parked fixture to implement one deterministic transition loop. Decouple aircraft and radio time from rendering, audio playback and wall-clock timestamps.
 
 Replay the [same event history](https://github.com/shashjar/sector/blob/master/docs/decisions/012-chair-flight.md) with one long frame spanning both a cancellation and a position update. Compare their order with regular frames.
 
 Own: lib/practice/flight/session
-- [ ] Process ordered commands and due events at fixed simulation steps. Specify simultaneous cancellations, priority, duplicate rejection, reproducible seeded variations, bounded history and checkpoint integrity.
-- [ ] Pause on hidden tab or excessive lag, discard elapsed background time and resume explicitly. Invalidate pending work on branch, reset or exit. Distinguish retained events from truncated history.
-- [ ] Replay the same inputs at different frame rates and with a clock jump. Compare snapshots and event order. Test a stalled frame, lost focus, two tabs, a full queue and an obsolete response.
+- [x] Process ordered commands and due events at fixed simulation steps. Specify simultaneous cancellations, priority, duplicate rejection, reproducible seeded variations, bounded history and checkpoint integrity.
+- [x] Pause on hidden tab or excessive lag, discard elapsed background time and resume explicitly. Invalidate pending work on branch, reset or exit. Distinguish retained events from truncated history.
+- [x] Replay the same inputs at different frame rates and with a clock jump. Compare snapshots and event order. Test a stalled frame, lost focus, two tabs, a full queue and an obsolete response.
 
 ## SEC-038 Let pilots operate controls without stuck inputs
 P1 | feature | practice | M | medium | proposed | SEC-031 SEC-033 SEC-040

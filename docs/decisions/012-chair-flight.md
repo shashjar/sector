@@ -1,6 +1,6 @@
 # Keep simulated movement and radio evidence on one clock
 
-**Design accepted · December 24, 2026 · SEC-033** · [Worked cases and interfaces](../product/flight/contracts.md) · No change to current practice
+**Clock implemented · December 24, 2026 · SEC-033 and SEC-037** · [Worked cases and interfaces](../product/flight/contracts.md) · No change to current practice
 
 ## Why this matters
 
