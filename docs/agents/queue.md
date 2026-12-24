@@ -1265,7 +1265,7 @@ Own: lib/practice/flight/workload app/practice/flight/workload tests/flight-work
 - [x] Replay from before the interruption with the original choices intact. Compare early and delayed copies, a justified deferral and a changed ATIS. Show the outstanding tasks at first contact, then let the learner choose one change to practice.
 
 ## SEC-109 Fly out for repeated landing practice and return home
-P2 | feature | practice | L | high | proposed | SEC-091 SEC-105 SEC-108
+P2 | feature | practice | L | high | ready | SEC-091 SEC-105 SEC-108
 
 Integrate the [complete lesson](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane) in a private variant with the seated cockpit as the default view. Use two reviewed fictional fields, a focused landing objective and configurable interruptions. Leave existing short drills available.
 
