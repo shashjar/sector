@@ -893,16 +893,16 @@ Own: app/practice/flight/PushToTalk.tsx lib/practice/flight/ptt tests/flight-ptt
 - [x] Run synthetic recorder and browser tests at 320 px and desktop. Capture recovery, prove late grants close immediately and verify no lingering URLs, uploads, storage or logs.
 
 ## SEC-077 Decide whether offline recognition is supportable
-P2 | research | speech | M | low | ready | SEC-013
+P2 | research | speech | M | low | done | SEC-013
 
 A student wants private spoken input. Review decisions 008 and 011 and `docs/providers.md`. Use repository evidence and fictional examples only. No downloads, recordings, inference, provider changes or participant recruitment.
 
 A [local playback voice](https://github.com/shashjar/sector/blob/master/docs/decisions/011-radio-practice.md) establishes nothing about recognition privacy. Identify the separate evidence needed for a credible offline claim.
 
 Own: docs/experiments/flight-offline-speech.md
-- [ ] Compare a preinstalled device recognizer and a local runtime against typed practice. Document proof needed for offline operation, updates, telemetry, licensing, model redistribution, memory, battery and cancellation. Mark unavailable evidence unknown.
-- [ ] Specify held-out tests by accent, speech pace and device. Include engine noise, replayed controller speech, silence, confusable callsigns and amended holds. Count critical substitutions, false activations, abstentions and latency separately.
-- [ ] Walk three fictional cases through explicit stop thresholds. Report whether evidence supports a separate evaluation. Missing rights, privacy or fairness evidence precludes enablement. Require owner approval and instructor review before adoption.
+- [x] Compare a preinstalled device recognizer and a local runtime against typed practice. Document proof needed for offline operation, updates, telemetry, licensing, model redistribution, memory, battery and cancellation. Mark unavailable evidence unknown.
+- [x] Specify held-out tests by accent, speech pace and device. Include engine noise, replayed controller speech, silence, confusable callsigns and amended holds. Count critical substitutions, false activations, abstentions and latency separately.
+- [x] Walk three fictional cases through explicit stop thresholds. Report whether evidence supports a separate evaluation. Missing rights, privacy or fairness evidence precludes enablement. Require owner approval and instructor review before adoption.
 
 ## SEC-078 Qualify one offline speech option against a fixed test set
 P3 | research | speech | M | restricted | proposed | SEC-077
