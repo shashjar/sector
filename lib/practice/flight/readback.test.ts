@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { readbacks } from "../readback";
 import { parseCall } from "./calls";
-import { G1, G2, clearances, deliver, issue, readClearance } from "./clearances";
+import { G1, G2, acknowledge, clearances, consume, deliver, issue, readClearance } from "./clearances";
 import { compareReadback, readbackFields, type ReadbackProgress, type ReadbackTurn } from "./readback";
 
 const address = { revision: "G1", station: "Alder Bend Ground", channelKHz: 121700 };
@@ -306,5 +306,42 @@ describe("the original independent radio examples, evidence only", () => {
     [3, "Squawk 462 N426SP", "wording", "uncertain"],
   ] as const)("keeps action, object, side and units together · %s %s", (index, text, field, status) => {
     expect(inspect(index, text)).toContainEqual(expect.objectContaining({ field, status }));
+  });
+});
+
+describe("the West stop and the Charlie fork are separate branches", () => {
+  const { G3, charlieStop } = clearances;
+  const west = consume(acknowledge(ledger, G1), G1, G1.actions[0]);
+  const stopped = acknowledge(deliver(issue(west, G2), G2, "received"), G2);
+  const continuation = deliver(issue(stopped, G3), G3, "received");
+  const clear = consume(west, G1, G1.actions[1]);
+  const changed = issue(clear, charlieStop, { eastM: 100, northM: -260, headingTrueDeg: 90, speedMps: 4 });
+  const charlie = deliver(changed, charlieStop, "received");
+
+  it("requires the new crossing on Alpha and a distinct stop on Bravo", () => {
+    const incomplete = compareReadback(continuation, { ...G3, text: "Via Alpha Bravo, hold short of 27 at Bravo, N734KT" });
+    expect(incomplete.prompt).toMatch(/crossing and location/);
+    expect(compareReadback(continuation, { ...G3, text: "Cross 18 at Alpha, N734KT" }, incomplete.progress).outcome)
+      .toBe("matched");
+    const text = "Cross Runway 18 at Alpha, taxi via Alpha, Bravo, hold short of 27 at Bravo, N734KT";
+    expect(compareReadback(continuation, { ...G3, text }).outcome).toBe("matched");
+    for (const wrong of ["at Charlie", "at Alpha"]) {
+      expect(compareReadback(continuation, { ...G3, text: text.replace("at Bravo", wrong) }).outcome).toBe("repair");
+    }
+    expect(compareReadback(continuation, { ...G3, text: revised }).ledger).toBe(continuation);
+  });
+
+  it("rejects a stale or ambiguous route and a hold at the wrong turn", () => {
+    for (const text of [
+      complete, "Alpha Bravo, hold short of 27, N734KT", "Alpha Charlie, hold short of 27 at Bravo, N734KT",
+      "Alpha or Charlie, hold short of 27, N734KT", "Charlie, hold short of 27, N734KT",
+      "Alpha Charlie, cross 18 at Alpha, hold short of 27 at Charlie, N734KT",
+    ]) expect(compareReadback(charlie, { ...charlieStop, text }).ledger).toBe(charlie);
+    for (const at of ["", " at Charlie"]) {
+      const text = "Via Alpha, Charlie, hold short of 27" + at + ", N734KT";
+      expect(compareReadback(charlie, { ...charlieStop, text }).outcome).toBe("matched");
+      expect(compareReadback(continuation, { ...G3, text }).ledger).toBe(continuation);
+      expect(compareReadback(changed, { ...charlieStop, text }).outcome).toBe("withheld");
+    }
   });
 });

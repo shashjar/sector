@@ -3,7 +3,8 @@
 // July 9, 2026 §4-3-18. Ask an instructor to confirm the current edition,
 // station responsibilities, amendment wording and what must be read back.
 // These gates are exercise rules. Actual position, motion and separation live elsewhere.
-import { parked } from "./session";
+import { field, instructions, trainer } from "./fixtures/localLesson";
+import { parked, stepMs } from "./session";
 
 export type ClearanceAction = Readonly<{
   kind: "taxi" | "cross" | "holdShort" | "lineUpAndWait" | "takeoff" | "land";
@@ -73,6 +74,11 @@ export const G2 = script(ground, "G2", "G1", [{ ...alpha, runway: "18" }, hold18
 export const clearances = Object.freeze({
   G1, G2,
   G3: script(ground, "G3", "G2", onward),
+  charlieStop: script(ground, "charlieStop", "G1", [
+    { kind: "taxi", runway: "27", at: "A", from: "clear", limit: "east" },
+    { kind: "taxi", runway: "27", at: "C", from: "east", limit: "c" },
+    { kind: "holdShort", runway: "27", at: "C", from: "c", limit: "c27" },
+  ]),
   cancelG1: script(ground, "cancelG1", "G1", []),
   holdCharlie: script(ground, "holdCharlie", null, [
     { kind: "holdShort", runway: "27", at: "C", from: "c", limit: "c27" },
@@ -109,9 +115,31 @@ function update(ledger: ClearanceLedger, row: RecordEntry, patch: Partial<Record
   return ledger.map(entry => entry === row ? { ...entry, ...patch } : entry);
 }
 
+export type GroundPose = Readonly<{
+  eastM: number;
+  northM: number;
+  headingTrueDeg: number;
+  speedMps: number;
+}>;
+
+const charlie = instructions.find(script => script.revision === "charlieStop")!.trigger!;
+
+// The crossing cursor alone cannot tell us whether the turn is still ahead.
+// This fixture models only straight, eastbound travel on Alpha. Allow the
+// 5 s notice, one sampling tick and braking budget in flight/field.md.
+function beforeCharlie(pose?: GroundPose) {
+  if (!pose || pose.northM !== field.points.clear[1] || pose.headingTrueDeg !== 90) return false;
+  const { eastM, speedMps: speed } = pose;
+  if (!Number.isFinite(eastM) || !Number.isFinite(speed) || speed < 0 || speed > trainer.surface.taxiMps) return false;
+  const braking = trainer.surface.coastMps2 + trainer.surface.brakeMps2;
+  const budget = speed * (5 + stepMs / 1000) + speed ** 2 / (2 * braking);
+  return eastM >= charlie.xM && eastM - trainer.tailM > field.holds.a18e.line[0]
+    && eastM + trainer.noseM + budget < field.points.east[0];
+}
+
 /** Controller model only. A repeat is another transmission of the same issue.
  * Rejection leaves the snapshot identical, including its consumption cursor. */
-export function issue(ledger: ClearanceLedger, candidate: Instruction): ClearanceLedger {
+export function issue(ledger: ClearanceLedger, candidate: Instruction, pose?: GroundPose): ClearanceLedger {
   const instruction = scripts.find(script => sameRef(script, candidate));
   if (!instruction || candidate.source !== "controller" || instruction.scope !== candidate.scope
     || instruction.replaces !== candidate.replaces || !Array.isArray(candidate.actions)
@@ -126,6 +154,7 @@ export function issue(ledger: ClearanceLedger, candidate: Instruction): Clearanc
   const next = instruction === G2 && prior ? prior.next : 0;
   if (next > 1) return ledger;
   if (instruction === clearances.G3 && (prior?.next !== 1 || !prior.acknowledged)) return ledger;
+  if (instruction === clearances.charlieStop && (prior?.next !== 2 || !prior.acknowledged || !beforeCharlie(pose))) return ledger;
   const history = prior ? update(ledger, prior, { retiredBy: instruction.revision }) : ledger;
   return [...history, {
     instruction, retiredBy: null, delivery: "pending", transmission: 0, acknowledged: false, next,

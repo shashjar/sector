@@ -1,7 +1,7 @@
 // Fictional, typed turns only. See docs/product/radio.md and
 // docs/experiments/readback-cases.md. This script still needs instructor review.
 import { parseCall, type CallField, type ParsedCall } from "./calls";
-import { acknowledge, G1, G2, readClearance, type ClearanceLedger, type Instruction } from "./clearances";
+import { acknowledge, clearances, G1, G2, readClearance, type ClearanceLedger, type Instruction } from "./clearances";
 
 type Kind = CallField["kind"];
 type Detail = Omit<CallField, "start" | "end" | "superseded">;
@@ -104,7 +104,7 @@ function required(field: ReadbackField["field"]): field is RequiredField {
   return Object.hasOwn(prompts, field);
 }
 
-// Only G1 and G2. The crossing splits Alpha into two physical segments.
+// The crossing splits Alpha into two physical segments.
 // Read back Alpha once. Runway 18 on G2 is solely the stop.
 function groundDetails(instruction: Instruction): Detail[] {
   const details: Detail[] = [
@@ -123,7 +123,7 @@ function groundDetails(instruction: Instruction): Detail[] {
 
 // G1 permits a list of taxiways followed by the crossing, or the crossing
 // between Alpha and Bravo. A hold ends either route. Partial replies may omit fields.
-function ordered(call: ParsedCall) {
+function ordered(call: ParsedCall, revision: string) {
   const terms = call.fields.filter(field => !field.superseded && required(field.kind));
   const firstRoute = terms.findIndex(field => field.kind === "taxiway");
   const crossing = terms.findIndex(field => field.kind === "cross");
@@ -132,7 +132,8 @@ function ordered(call: ParsedCall) {
     (field.kind === "holdShort" && i !== terms.length - 1)
   )) return false;
   if (crossing < 0 || firstRoute < 0) return true;
-  if (firstRoute > crossing) return false;
+  // At the new west stop G3 can start with the crossing itself.
+  if (firstRoute > crossing) return revision === clearances.G3.revision;
   // "Alpha, Bravo. Cross 18" lists the route. "Bravo THEN cross 18"
   // puts the crossing after a turn that can only happen once clear.
   const bravo = terms.find(field => field.kind === "taxiway" && field.value === "B");
@@ -179,7 +180,7 @@ export function compareReadback(
   }
   if (heard.status !== "received" || heard.instruction.revision !== turn.revision
     || (turn.transmission ?? 1) !== receipt.transmission
-    || (turn.revision !== G1.revision && turn.revision !== G2.revision)) return result("withheld");
+    || ![G1, G2, clearances.G3, clearances.charlieStop].some(s => s.revision === turn.revision)) return result("withheld");
 
   if (call.aircraft && call.aircraft !== heard.instruction.aircraft) {
     fields = [{ field: "aircraft", status: "conflicting", spans: call.fields.filter(f => f.kind === "aircraft") }];
@@ -201,7 +202,7 @@ export function compareReadback(
 
   const expected = groundDetails(heard.instruction);
   fields = readbackFields(expected, call);
-  if (!ordered(call)) fields.push({ field: "order", status: "conflicting", spans: call.fields });
+  if (!ordered(call, turn.revision)) fields.push({ field: "order", status: "conflicting", spans: call.fields });
   const needed = new Set(expected.map(f => f.kind).filter(required));
   const unexpected = fields.some(f => !expected.some(term => term.kind === f.field));
   const uncertain = fields.some(f => f.status === "uncertain");

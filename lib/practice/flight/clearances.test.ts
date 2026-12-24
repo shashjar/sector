@@ -265,3 +265,59 @@ describe("isolated Tower actions", () => {
     expect(consume(used, instruction, action)).toBe(used);
   });
 });
+
+describe("a separate post-crossing amendment", () => {
+  const { charlieStop } = clearances;
+  const clear = consume(west, G1, cross);
+  const pose = { eastM: 100, northM: -260, headingTrueDeg: 90, speedMps: 4 };
+  const fork: ClearanceAction = { kind: "taxi", runway: "27", at: "A", from: "clear", limit: "east" };
+  const charlie: ClearanceAction = { kind: "taxi", runway: "27", at: "C", from: "east", limit: "c" };
+
+  it("requires both the consumed crossing on G1 and an independent physical observation", () => {
+    for (const state of [parked, west, accepted(west, G2), consume(clear, G1, G1.actions[2])]) {
+      expect(issue(state, charlieStop, pose)).toBe(state);
+    }
+    expect(issue(clear, charlieStop)).toBe(clear);
+    expect(issue(clear, charlieStop, pose)).toHaveLength(2);
+    expect(issue(clear, G2)).toBe(clear);
+  });
+
+  it.each([
+    { eastM: 66.2 }, { eastM: 70 }, { eastM: 99.99 }, { eastM: 252.8 }, { eastM: 278, speedMps: 0 },
+    { eastM: 280 }, { eastM: 300 }, { eastM: Infinity }, { headingTrueDeg: 270 }, { headingTrueDeg: 89 },
+    { northM: -259 }, { speedMps: 4.1 }, { speedMps: -1 }, { speedMps: NaN },
+  ])("withholds a turn for unsafe or unsupported evidence %o", patch => {
+    expect(issue(clear, charlieStop, { ...pose, ...patch })).toBe(clear);
+  });
+
+  it("protects the nose, five seconds of notice, a sample and braking before the 280 m turn", () => {
+    // 252.79 + 2 + 20 + 0.20 + 5 = 279.99 m. Exactly 280 is too late.
+    expect(issue(clear, charlieStop, { ...pose, eastM: 252.79 })).toHaveLength(2);
+    expect(issue(clear, charlieStop, { ...pose, speedMps: 0, eastM: 277.99 })).toHaveLength(2);
+  });
+
+  it("retires Bravo even if unheard. Only the new Alpha fork, Charlie and stop remain after repair", () => {
+    const previous = accepted(clear, holdCharlie);
+    const changed = issue(previous, charlieStop, pose);
+    expect(changed[1]).toBe(previous[1]);
+    expect(changed[0]).toMatchObject({ next: 2, retiredBy: "charlieStop" });
+    const blocked = deliver(changed, charlieStop, "blocked");
+    expect(checkAction(blocked, G1, G1.actions[2])).toBe("clarify");
+    const heard = deliver(blocked, charlieStop, "received", 2);
+    expect(checkAction(heard, charlieStop, fork)).toBe("readback");
+    const amended = acknowledge(heard, charlieStop);
+    expect(checkAction(amended, charlieStop, charlie)).toBe("out-of-order");
+    const turn = consume(amended, charlieStop, fork);
+    expect(checkAction(turn, charlieStop, charlie)).toBe("available");
+    const stopped = consume(turn, charlieStop, charlie);
+    expect(checkAction(stopped, charlieStop, charlieStop.actions[2])).toBe("restricted");
+    for (const state of [amended, turn, stopped]) {
+      for (const action of [cross, G1.actions[2], G1.actions[3]]) {
+        expect(checkAction(state, G1, action)).toBe("not-issued");
+        expect(checkAction(state, charlieStop, action)).toBe("not-issued");
+      }
+      expect(issue(state, G1)).toBe(state);
+      expect(issue(state, G3)).toBe(state);
+    }
+  });
+});

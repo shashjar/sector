@@ -96,3 +96,10 @@ Use [the input binding](../../../lib/practice/flight/input/README.md) with the p
 A separate restriction at Charlie survives these changes. A conflicting hold at Alpha disputes the old crossing even after the hold is withdrawn. The Tower examples compare line-up, takeoff and landing independently. Joining them to actual movement needs a separate controller and occupancy check.
 
 For a small independent replay, start with an empty ledger. At each state try each script, acknowledgment, action and next delivery (received or blocked, then one clear repeat). Deduplicate on ordered revisions, retirement, delivery, acknowledgment and cursor. This produced 11,247 states including the empty ledger and 23,474 transitions in revision 1. For every action check its addressee, order, current delivery, unresolved restrictions and previous use. Recheck the [instructional limits](evidence.md) before changing this vocabulary.
+
+### Continue after a changed stop
+
+- **Before 18**, G2 retires G1. Reaching the west stop consumes only the traveled part of Alpha. An acknowledged G2 with that completed segment can be replaced by G3. G3 must issue a fresh crossing of 18 at Alpha. Compare the crossing, onward route and separate Bravo hold. Never infer a new departure assignment from the hold.
+- **After 18**, the separate `charlieStop` branch requires the consumed crossing on G1 and a physical straight-ahead pose. Check [the trigger and stopping budget](field.md#check-the-stopping-room) before issuing it. At 4 m/s a nose reaching the turn tangent at x = 280 leaves no margin. This branch gives the remaining Alpha segment, the turn at Charlie and the hold there. It cannot restore a crossing or continue to Bravo.
+
+The second change is a replacement route. `holdCharlie` remains a separate restriction. The controller must still check live position on a delayed delivery or repeat. Acknowledging the right words alone cannot establish that the airplane is on the assigned segment.
