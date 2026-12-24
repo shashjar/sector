@@ -533,7 +533,7 @@ Own: lib/practice/flight/ground.ts lib/practice/flight/ground.test.ts app/practi
 - [x] Run focused Vitest and ATIS regressions. Provide before-and-after transcripts, resulting restrictions and desktop and phone captures of the isolated copy and clarification flow.
 
 ## SEC-047 Rehearse Tower’s departure sequence
-P2 | feature | radio | M | high | proposed | SEC-036 SEC-043 SEC-045
+P2 | feature | radio | M | high | ready | SEC-036 SEC-043 SEC-045
 
 Holding short with traffic ahead, a student calls Tower. Adapt the ready call in `lib/practice/lesson.ts` to the fictional field. Script branches with synthetic aircraft events. Defer controls, performance and abort criteria.
 
