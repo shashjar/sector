@@ -1,15 +1,23 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { simulatedReceiver } from "./clips";
+import { expect, test } from "./offlineMap";
 
 const call = "Cessna five four three two Lima, hold short runway 30.";
 const reply = "Holding short runway 30, Cessna five four three two Lima.";
 
-async function capturePair(page: Page) {
+async function capturePair(page: Page, heading?: { call: string; reply: string }) {
+  // Radio tests use the actual receiver controls and captures. Skip unrelated
+  // tile animation and regional chart geometry while the clips are processed.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/chart/*.geojson", route =>
+    route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
+  const instruction = heading?.call ?? call;
+  const response = heading?.reply ?? reply;
   let first = true;
   const emit = await simulatedReceiver(page, () => {
-    if (!first) return reply;
+    if (!first) return response;
     first = false;
-    return call;
+    return instruction;
   }, [{
     id: "abc123", callsign: "N5432L", type: "C172", registration: "N5432L",
     lat: 37.513, lon: -122.25, altitudeFt: 0, onGround: true, trackDeg: null,
@@ -17,11 +25,12 @@ async function capturePair(page: Page) {
   }]);
   await page.route("**/api/ground", route => {
     const { transcript } = route.request().postDataJSON();
-    const pilot = transcript === reply;
+    const pilot = transcript === response;
     return route.fulfill({ json: { transmissions: [{
       original: transcript, speaker: pilot ? "aircraft" : "controller", callsign: "N5432L", match: "matched",
       callsignQuote: "Cessna five four three two Lima", corrected: null, confidence: 0.95, runwayUnverified: false,
-      instructions: [{ type: pilot ? "readback" : "hold_short", runway: "30", headingDeg: null,
+      instructions: [{ type: pilot ? "readback" : heading ? "heading" : "hold_short",
+        runway: heading ? null : "30", headingDeg: heading ? 80 : null,
         altitudeFt: null, speedKt: null, squawk: null, frequencyMhz: null }],
     }] } });
   });
@@ -36,6 +45,63 @@ async function capturePair(page: Page) {
   return open;
 }
 
+const heading = {
+  call: "Cessna five four three two Lima, turn left heading 080.",
+  reply: "Right heading zero eight zero, Cessna five four three two Lima.",
+};
+
+test("reveal the original turns by keyboard and play each distinct clip", async ({ page }) => {
+  const open = await capturePair(page, heading);
+  await open.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Practice a readback" });
+  const comparison = dialog.getByRole("group", { name: "Original transcripts" });
+  await expect(dialog).not.toContainText("opposite turns");
+  await expect(dialog).not.toContainText(heading.reply);
+  await expect(dialog.locator("mark")).toHaveCount(0);
+  await dialog.getByText("Reveal pilot reply").press("Space");
+  await expect(comparison).toBeFocused();
+  await expect(comparison).toHaveAccessibleDescription(/transcripts show opposite turns/);
+  await expect(comparison.locator("mark")).toHaveText(["left", "Right"]);
+  expect(await comparison.locator("section p").allTextContents()).toEqual([heading.call, heading.reply]);
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByText("Play controller")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByText("Stop controller")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByText("Play pilot")).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(dialog.getByText("Stop pilot")).toBeVisible();
+  await expect(dialog.getByText("Play controller")).toBeVisible();
+  await dialog.screenshot({ path: test.info().outputPath("turns.png") });
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await open.press("Enter");
+  await expect(dialog).not.toContainText(heading.reply);
+});
+
+test.describe("touch review", () => {
+  test.use({ hasTouch: true });
+  test("both turns stay in reach after revealing on a small phone", async ({ page }) => {
+    const open = await capturePair(page, heading);
+    await open.tap();
+    const dialog = page.getByRole("dialog", { name: "Practice a readback" });
+    await page.setViewportSize({ width: 320, height: 570 });
+    await dialog.getByText("Reveal pilot reply").tap();
+    await expect(dialog.getByText(/opposite turns/)).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByText("Play controller")).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByText("Play pilot")).toBeInViewport({ ratio: 1 });
+    await dialog.getByText("Play pilot").tap();
+    await expect(dialog.getByText("Stop pilot")).toBeVisible();
+    await dialog.getByText("Play controller").tap();
+    await expect(dialog.getByText("Stop controller")).toBeVisible();
+    await expect(dialog.getByText("Play pilot")).toBeVisible();
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.screenshot({ path: test.info().outputPath("turns-320.png") });
+    await dialog.getByText("Close", { exact: true }).tap();
+    await expect(dialog).toHaveCount(0);
+  });
+});
+
 test("review a likely pair, play the two clips separately and unpair them by flagging one", async ({ page }) => {
   const open = await capturePair(page);
   await page.getByRole("button", { name: /Likely readback/ }).click();
@@ -47,6 +113,7 @@ test("review a likely pair, play the two clips separately and unpair them by fla
   await page.setViewportSize({ width: 320, height: 570 });
   await dialog.getByText("Reveal pilot reply").click();
   await expect(dialog).toContainText(reply);
+  await expect(dialog.locator("mark")).toHaveCount(0);
   await dialog.getByText("Play pilot").click();
   await expect(dialog.getByText("Stop pilot")).toBeVisible();
   await page.keyboard.press("Escape");

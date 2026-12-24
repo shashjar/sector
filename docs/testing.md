@@ -32,9 +32,11 @@ For execution, start with the same unset flags. Run `npm run agent:verify` on th
 
 Use [the offline map fixture](../tests/offlineMap.ts) for local map workflows. It requires a loopback server. Intercept the expected service requests on `page` before navigation. It blocks service workers, outside sockets and any unhandled traffic. The raster is a synthetic single-color tile. Keep tests of normal motion and chart layers separate from rapid airport data checks.
 
-Run `npm run test:browser -- tests/airport.spec.ts tests/map.spec.ts tests/map-link.spec.ts tests/map-recovery.spec.ts tests/map-pick.spec.ts tests/follow.spec.ts tests/receivers.spec.ts --workers=1`. The [delayed start](../tests/airport.spec.ts) holds both the airport directory and tiles, releases only the directory and verifies KSQL weather and search before completing the tile request. It does not depend on which request started first.
+Run `npm run test:browser -- tests/airport.spec.ts tests/map.spec.ts tests/map-link.spec.ts tests/map-recovery.spec.ts tests/map-pick.spec.ts tests/follow.spec.ts tests/receivers.spec.ts tests/readbacks.spec.ts --workers=1`. The [delayed start](../tests/airport.spec.ts) holds both the airport directory and tiles, releases only the directory and verifies KSQL weather and search before completing the tile request. It does not depend on which request started first.
 
 The marker tests wait for an interactive pointer, click once and check the actual details or follow state. A retrying click can toggle the selection off. The receiver case loads the airport directory and observes the primary and backup requests before waiting for a playable local clip. These focused scenarios omit regional chart geometry. Keep the full overlays in the separate map checks.
+
+The [readback cases](../tests/readbacks.spec.ts) use two synthetic clips and local transcript responses. Reveal the pilot reply, check that the original turn words are highlighted and play each clip. Compare left and right on the same heading. [Ambiguous words and abbreviated identifiers](../components/shell/readbacks.test.ts) get no cue. Pairing alone cannot confirm a readback.
 
 ## Pick checks by risk
 

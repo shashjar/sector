@@ -39,6 +39,12 @@ Run `npm test -- lib/practice/readback.test.ts components/shell/readbacks.test.t
 3. Call `verifyTransmissions` per clip with one proposal, verbatim quotes, confidence 0.98 and the indicated speaker. Use controller types `hold_short`, `heading`, `altitude`, `frequency_change` or `squawk`, and `readback` for the aircraft. Populate only the spoken field and any runway quote. Use heading values 80 or 8, frequency 118.65, and string code "0462" even for the clipped control to test improper completion.
 4. Give both results the same candidate aircraft ID. Keep the raw text intact in two completed entries. A single pair populates both keys in `readbackPairs`. This isolates the comparison from candidate selection and model quality.
 
+## Compare the original turn words
+
+In [the listening dialog](../../components/shell/ReadbackButton.tsx), try saying a readback before choosing **Reveal pilot reply**. If both original transcripts have a complete identifier, a single explicit turn and the same verified three-digit heading, opposite directions are now underlined. Listen to the controller and the pilot separately. Either transcript may be mistaken.
+
+[Replay checks](../../tests/readbacks.spec.ts) exercise keyboard and phone interactions with synthetic clips. The [pair tests](../../components/shell/readbacks.test.ts) include a short identifier, two possible directions, a second heading, noise and uncertainty. These still withhold the cue. Pairing rules, audio and original wording are unchanged. An unmarked pair leaves agreement unresolved.
+
 ## Cases for SEC-041 and SEC-043
 
 Parse before comparing. Keep each original turn, the exact words supporting each field and the order of actions. Bind conclusions to the aircraft, station, scenario branch and instruction revision. A **missing** field has no evidence. A **conflict** has clear contrary evidence. **Uncertain** means the words or their interpretation remain unresolved. A question, “unable” or “stand by” deserves its own response. None acknowledges the instruction. Retain the fields that agree through a repair of the same instruction. Never infer an omitted restriction, grant permission or move the airplane from pilot words.

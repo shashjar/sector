@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Replay } from "@/components/scope/useReplay";
-import type { Exchange } from "./readbacks";
+import { turnDifference, type Exchange } from "./readbacks";
 import { ReplyRecorder, useReplyRecorder } from "./ReplyRecorder";
 
 type Props = { pair: Exchange; replay: Replay };
@@ -22,9 +22,16 @@ export function ReadbackButton({ pair, replay, isReply }: Props & { isReply: boo
   );
 }
 
+function focusComparison(element: HTMLDivElement | null) {
+  element?.focus({ preventScroll: true });
+  element?.scrollIntoView({ block: "start" });
+}
+
 function ExchangeDialog({ pair, replay, dismiss }: Props & { dismiss: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [revealed, setRevealed] = useState(false);
+  const cue = useId();
+  const difference = revealed ? turnDifference(pair) : undefined;
   const voice = useReplyRecorder();
   const { setPracticing, player } = replay;
   const current = useRef(player);
@@ -38,18 +45,26 @@ function ExchangeDialog({ pair, replay, dismiss }: Props & { dismiss: () => void
     };
   }, [setPracticing]);
 
-  function side({ clip, turn }: Exchange["instruction"], label: string) {
+  function side(key: keyof Exchange, label: string) {
+    const { clip, turn: { original } } = pair[key];
+    const mark = difference?.[key];
     const playing = replay.playingId === clip.id;
     return (
       <section className="rounded-lg border border-border bg-bg p-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="label">{label}</h3>
           <button className={button + " disabled:opacity-50"} aria-pressed={playing} disabled={voice.busy}
             onClick={() => { voice.pause(); replay.toggle(clip); }}>
             {playing ? "Stop" : "Play"} {label.toLowerCase()}
           </button>
         </div>
-        <p className="mt-2 wrap-anywhere">{turn.original}</p>
+        <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{mark ? <>
+          {original.slice(0, mark.start)}
+          <mark className="rounded-sm bg-accent-wash font-semibold text-accent-bright underline decoration-dotted underline-offset-2">
+            {mark.word}
+          </mark>
+          {original.slice(mark.start + mark.word.length)}
+        </> : original}</p>
       </section>
     );
   }
@@ -63,14 +78,22 @@ function ExchangeDialog({ pair, replay, dismiss }: Props & { dismiss: () => void
       </div>
       <div className="space-y-3 p-4">
         <p className="text-xs text-text-dim">Live audio is muted here. Capture and transcription settings are unchanged.</p>
-        {side(pair.instruction, "Controller")}
-        <p>Say your readback aloud. Which details would you repeat?</p>
+        <div className="scroll-mt-16 space-y-2" role="group" aria-label="Original transcripts"
+          aria-describedby={difference ? cue : undefined} tabIndex={revealed ? -1 : undefined}
+          ref={revealed ? focusComparison : undefined}>
+          {difference && <p id={cue} className="text-sm text-accent-bright">
+            The transcripts show opposite turns. Listen for “{difference.instruction.word}” and “{difference.reply.word}”.
+          </p>}
+          {side("instruction", "Controller")}
+          {revealed && side("reply", "Pilot")}
+        </div>
+        {!revealed && <p>Say your readback aloud. Which details would you repeat?</p>}
         <ReplyRecorder voice={voice} pauseReplay={() => player?.pause()} />
         <p className="text-xs text-text-dim">
-          Likely pair for <strong className="font-mono text-text">{pair.instruction.turn.callsign}</strong> based on nearby calls and repeated details.
-          AI can mishear both. Check the audio before comparing.
+          Likely pair for <strong className="font-mono text-text">{pair.instruction.turn.callsign}</strong> based on timing and repeated details.
+          AI can mishear either call. Check both recordings for differences.
         </p>
-        {revealed ? side(pair.reply, "Pilot") : (
+        {!revealed && (
           <button className={button + " text-accent-bright"} onClick={() => setRevealed(true)}>Reveal pilot reply</button>
         )}
       </div>

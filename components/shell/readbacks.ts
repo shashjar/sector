@@ -1,5 +1,6 @@
 import type { Transmission } from "@/components/scope/useSegmenter";
 import type { TranscriptEntry, TranscriptTurn } from "@/components/scope/useTranscripts";
+import { registrationForms, spokenForms, spokenWords } from "@/lib/phonetics";
 
 interface Side {
   clip: Transmission;
@@ -9,6 +10,40 @@ interface Side {
 export interface Exchange {
   instruction: Side;
   reply: Side;
+}
+
+// A pair may include an abbreviated identifier. Highlight a difference only
+// with a full quote and one complete, unqualified heading phrase on each side.
+function turnWord({ clip, turn }: Side, heading: string) {
+  const { original, callsign, callsignQuote: quote } = turn;
+  if (!callsign || !quote || !/^[a-z0-9 -]+$/i.test(quote)) return;
+  const type = clip.candidates?.callsigns.find(c => c.callsign === callsign && c.aircraftId === turn.aircraftId)?.type;
+  const full = registrationForms(callsign, type)?.full ?? spokenForms(callsign, type);
+  const key = spokenWords(quote);
+  if (![...full].some(form => spokenWords(form) === key)) return;
+
+  const parts = original.trim().replace(/\.$/, "").split(quote);
+  if (parts.length !== 2) return;
+  const [before, after] = parts;
+  if (before && after) return;
+  const phrase = before ? before.replace(/,\s*$|\s+$/, "") : after.replace(/^(?:,\s*|\s+)/, "");
+  if (phrase === (before || after)) return; // Missing a word boundary at the identifier.
+  const match = /^(?:turn(?:ing)?\s+)?(left|right)(?:\s+to)?\s+heading\s+(\d{3}|[a-z]+\s+[a-z]+\s+[a-z]+)$/i.exec(phrase);
+  if (!match || spokenWords(match[2]) !== spokenWords(heading)) return;
+  return { start: original.indexOf(phrase) + phrase.indexOf(match[1]), word: match[1] };
+}
+
+/** Only for revealed pairs. An absent cue leaves agreement unresolved. */
+export function turnDifference(pair: Exchange) {
+  const [order] = pair.instruction.turn.instructions;
+  const heading = order.headingDeg;
+  if (order.type !== "heading" || !heading || heading !== pair.reply.turn.instructions[0].headingDeg) return;
+  const digits = String(heading).padStart(3, "0");
+  const instruction = turnWord(pair.instruction, digits);
+  const reply = turnWord(pair.reply, digits);
+  if (instruction && reply && instruction.word.toLowerCase() !== reply.word.toLowerCase()) {
+    return { instruction, reply };
+  }
 }
 
 const runwayActions = {

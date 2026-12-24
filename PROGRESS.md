@@ -14,6 +14,8 @@
 
 **Browser checks** · At `cecd8af`, editing the flight room alone could miss every flight case. The [selector](docs/testing.md#flight-preview) now includes the room and focused adapters. Independent list checks reached all 91 specs across 472 production paths after SEC-075. Listing cannot prove that a gated case ran.
 
+**Readback replay** · [Compare the opposite turn words](docs/experiments/readback-cases.md#compare-the-original-turn-words) after revealing a likely pair. Both original clips remain available. Ambiguous turns stay unmarked. Checked 720 opposing directions and 5,040 controls through the actual verifier and pair finder. Passed 260 focused tests, four selector checks and five keyboard and touch browser cases. No scoring or live requests.
+
 **Offline maps** · [A delayed directory and a held tile](tests/airport.spec.ts) now check that search and KSQL weather recover before the first map image arrives. Eleven airport, layer, link and recovery cases passed in focused Chromium runs. [The fixture](tests/offlineMap.ts) fails on unmocked requests. The two rapid data sweeps disable motion and omit unrelated chart geometry.
 
 **Weather on startup** · A map could show no station while its airport tiles loaded. Sector now looks up stations in the local directory, requests the viewport and selection together and repaints the source when ready. A failed directory has a distinct retry message. Across 12 synthetic map loads each, including paired browsers and a delayed directory, median time from directory completion to the first weather request fell from 1.95 s to 0.40 s. These local timings are diagnostic, not a service guarantee. Independent review caught a duplicate startup poll. Remount and early map removal now have regression coverage.
