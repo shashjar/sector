@@ -133,16 +133,16 @@ Own: docs/product/radio.md
 - [ ] Split deterministic behavior from optional speech work. Include acceptance tests, privacy decisions and dependencies.
 
 ## SEC-013 Define how to compare readbacks
-P1 | research | radio | M | low | ready | -
+P1 | research | radio | M | low | done | -
 
 Start with the four fictional calls and listed field alternatives in `lib/practice/readback.ts` and its tests. Identify where equivalent or ambiguous responses need additional evidence. Compare `components/shell/readbacks.ts` with `app/api/ground/instructions.ts`. Do not loosen the live verifier or submit microphone audio.
 
 Give SEC-041 and SEC-043 a [paired example](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#prove-the-conversation-first) where the same reply fits the original instruction and conflicts with the amendment.
 
 Own: docs/experiments/readback-cases.md
-- [ ] Include equivalent phrasing, omitted hold, changed side, changed numbers, cancellation, similar identifiers and uncertain text.
-- [ ] Cover callsign, runway, heading, altitude, frequency and squawk with expected field-level feedback.
-- [ ] Independently trace a positive, negative and ambiguous example. Record uncertainties for instructor review.
+- [x] Include equivalent phrasing, omitted hold, changed side, changed numbers, cancellation, similar identifiers and uncertain text.
+- [x] Cover callsign, runway, heading, altitude, frequency and squawk with expected field-level feedback.
+- [x] Independently trace a positive, negative and ambiguous example. Record uncertainties for instructor review.
 
 ## SEC-014 Plan takeoff and landing cards
 P2 | planning | maneuvers | S | low | ready | -

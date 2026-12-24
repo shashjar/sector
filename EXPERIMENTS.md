@@ -9,6 +9,7 @@ Start with the [runner and cost boundaries](scripts/speech/README.md) and [resea
 | [Aircraft positions and device clocks](docs/experiments/traffic-positions.md) | Synthetic flights and clocks. Projecting by full report age removes the lag in straight flight but worsens old reports of continuous steep circling. A slow clock kept silent aircraft for minutes | Check response headers on the deployed CDN when hosted checks are authorized |
 | [Local traffic verification](docs/experiments/redis-local.md) | 28 tests passed, including four Redis integration cases with two handlers and synthetic traffic | [Local verification complete](https://github.com/shashjar/sector/issues/5). Plan hosted checks separately in SEC-006 |
 | [Traffic sharing](docs/experiments/traffic-sharing.md) | In a one-process simulation, shared areas plus a two-second hold cut refusals for 10 viewers in one metro from 44% to 0%. The grid alone did nothing for distant viewers | Choose whether to spend twice the provider calls on a 5-second refresh |
+| [Readback comparison](docs/experiments/readback-cases.md) | Five matching and four contradictory synthetic replies paired for listening. All 172 uncertain suffix cases required review in the field drill. | Compare action, object, addressee and current revision separately in the simulator |
 
 ## Questions to investigate
 
