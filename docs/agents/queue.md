@@ -1049,7 +1049,7 @@ Own: lib/practice/flight/faults app/practice/flight/faults tests/flight-faults.s
 - [ ] Replay both timings and an unrelated wrong-frequency case. Verify no reply from a dead radio, no silent restoration, no required call before control and no unsupported diagnosis in feedback.
 
 ## SEC-090 Connect loading and fuel assumptions to the flight brief
-P3 | feature | navlog | L | high | proposed | SEC-035 SEC-066
+P3 | feature | navlog | L | high | ready | SEC-035 SEC-066
 
 Add one fictional loading case, separate from the optional SEC-025 arithmetic worksheet. Require an approved instructional data set before scenarios use calculated effects. Never infer performance from personal aircraft notes.
 
