@@ -102,6 +102,44 @@ test("seated cold study · pause while cranking, choose a running example and mo
 
 test.describe("Keyboard and touch", () => {
   test.use({ viewport: { width: 320, height: 620 }, hasTouch: true, isMobile: true });
+  test("a slow frame offers manual timing without moving, resetting or resuming the aircraft", async ({ page, baseURL }) => {
+    const clean = await isolated(page, baseURL!);
+    const hit = (name: string) => button(page, name).tap();
+    const timer = page.getByRole("timer");
+    const settings = page.getByRole("button", { name: /^Pace and coaching/ });
+    await page.goto("/practice/flight");
+    await expect(page.getByRole("radio", { name: "First call" })).toBeChecked();
+    await page.getByText("Local flight", { exact: true }).tap();
+    await page.getByRole("radio", { name: "Cold cockpit" }).locator("..").tap();
+    await hit("Enter simulation");
+    await expect(page.locator("canvas").first()).toHaveAttribute("aria-busy", "false", { timeout: 45_000 });
+    const frames = await manualFrames(page);
+    await hit("Resume");
+    await frames(1_150);
+    await page.evaluate(() => Reflect.get(window, "stepFrames")(251, true));
+    await expect(page.getByText("Paused after delay")).toBeVisible();
+    await expect(timer).toHaveText("00:01");
+    await capture(page, "after-delay");
+    const hint = page.getByRole("status").filter({ hasText: "Pace → Text steps" });
+    await expect(hint).toBeInViewport({ ratio: 1 });
+    for (const option of [settings, button(page, "Resume"), button(page, "Stop")]) {
+      await expect(option).toBeInViewport({ ratio: 1 });
+    }
+    await settings.tap();
+    await page.getByRole("combobox", { name: "Pace", exact: true }).selectOption("steps");
+    await hit("Close");
+    await frames(3_000);
+    await expect(timer).toHaveText("00:01.15");
+    await expect(hint).toHaveCount(0);
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await hit("Resume");
+    await frames(1_000);
+    await expect(timer).toHaveText("00:01.15");
+    await hit("Advance");
+    await expect(timer).toHaveText("00:06.15");
+    await clean();
+  });
+
   test("End step · a late Space or touch release cannot start another minute", async ({ page, baseURL }) => {
     const { b, hit, select, clean } = await begin(page, baseURL!, "West ramp", false);
     const { number } = stepPilot(page, false);

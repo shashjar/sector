@@ -153,6 +153,10 @@ export function ReachDeck({ seat, settings, input, stack, initialLook, controlsB
     stack: radios,
     close() { select(null); explain(""); },
     clearNotice() { setMessage(null); },
+    graphicsLost() { input?.pause(); },
+    // Taxi and flight share live input with the main control strip.
+    // Keep that strip available in text while the aircraft is moving.
+    pauseToRetry: !!controlsBinding && !!input,
     settled() {
       if (message?.untilPaint) setMessage(null);
       if (radios?.waiting) radios.wait(false);

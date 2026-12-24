@@ -56,6 +56,7 @@ class BrowserSelection(unittest.TestCase):
                          "flight-complete", "flight-learn", "flight-stepped", "flight-diversion", "flight-voice", "flight-workload"}
         small.discard("flight-safety")
         small.discard("flight-cross-country")
+        small.discard("flight-performance")
         self.assertEqual(selection([clock], small), BASELINE | {"flight-room", "flight-ramp"})
         extended = SPECS | {"flight-outbound", "flight-controller-voice", "flight-review"}
         for path, name in {
@@ -146,6 +147,20 @@ class BrowserSelection(unittest.TestCase):
                      "app/practice/flight/stack/useStack.ts"):
             with self.subTest(path=path):
                 self.assertIn("flight-cross-country", selection([path], SPECS))
+
+    def test_performance(self):
+        self.assertIn("flight-ramp", selection(["tests/flight-fixture/taxi.ts"], SPECS))
+        self.assertIn("flight-complete", selection(["tests/flight-fixture/park.ts"], SPECS))
+        for path in ("lib/practice/flight/renderBudget/index.ts",
+                     "app/practice/flight/interior/Cockpit.tsx",
+                     "app/practice/flight/outside/presentation.ts",
+                     "app/practice/flight/reach/ReachDeck.tsx",
+                     "tests/flight-fixture/quality.ts",
+                     "tests/flight-fixture/taxi.ts",
+                     "app/practice/flight/room/Clock.tsx",
+                     "tests/flight-fixture/park.ts"):
+            with self.subTest(path=path):
+                self.assertIn("flight-performance", selection([path], SPECS))
 
     def test_shared_surfaces(self):
         offline = {"airport", "follow", "map", "map-link", "map-pick", "map-recovery", "readbacks", "receivers"}

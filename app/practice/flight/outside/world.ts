@@ -19,6 +19,7 @@ function atmosphere() {
     rangeM: { value: 0 },
     ceilingM: { value: 0 },
     overcast: { value: false },
+    decoration: { value: true },
   };
   const sky = new Mesh(new SphereGeometry(2, 32, 16), new ShaderMaterial({
     uniforms, side: DoubleSide, depthWrite: false, depthTest: false,
@@ -31,19 +32,20 @@ function atmosphere() {
     fragmentShader: `
       varying vec3 ray;
       uniform vec3 haze;
-      uniform bool overcast;
+      uniform bool overcast, decoration;
       void main() {
         vec3 d = normalize(ray);
         float h = max(d.y, 0.);
         vec3 blue = mix(vec3(.22, .48, .75), vec3(.052, .2, .4), h);
         vec3 daylight = overcast ? vec3(.48, .54, .57) : blue;
         float sun = max(dot(d, normalize(vec3(-.45, .6, -.9))), 0.);
-        if (!overcast) daylight += vec3(.55, .39, .23) * pow(sun, 12.);
+        if (decoration && !overcast) daylight += vec3(.55, .39, .23) * pow(sun, 12.);
         gl_FragColor = vec4(mix(haze, daylight, 1. - exp(-5. * h)), 1.);
         #include <colorspace_fragment>
       }`,
   }));
   sky.frustumCulled = false;
+  // Ground paints overlapping markings without writing depth. Draw sky first.
   sky.renderOrder = -2;
   return { uniforms, sky };
 }
@@ -143,12 +145,13 @@ export function createOutside(region?: Region) {
         uniform vec3 haze;
         uniform float rangeM, ceilingM;
         uniform sampler2D grain, atlas;
+        uniform bool decoration;
         void main() {
           float d = length(point - cameraPosition);
           if (d > rangeM || max(point.y, cameraPosition.y) >= ceilingM) discard;
           vec3 base = tint;
           #ifdef GROUND
-            float speckle = texture2D(grain, point.xz * .04).r;
+            float speckle = decoration ? texture2D(grain, point.xz * .04).r : .5;
             base *= .58 + .82 * speckle;
             base = mix(base, vec3(.17), .12 * smoothstep(.4, .75, base.r) * (.5 + speckle));
           #endif
@@ -204,5 +207,8 @@ export function createOutside(region?: Region) {
     grain.dispose();
     atlas.dispose();
   }
-  return { scene, update, dispose, hangar };
+  function decorate(on: boolean) {
+    uniforms.decoration.value = on;
+  }
+  return { scene, update, decorate, dispose, hangar };
 }

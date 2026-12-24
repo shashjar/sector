@@ -1001,16 +1001,16 @@ Own: tests/flight-access.spec.ts docs/experiments/flight-access.md
 - [x] Provide sanitized captures and a manual screen-reader and motion-comfort protocol. Separate real device results from emulation. Prioritize blocked tasks, propose focused reproductions and require retest.
 
 ## SEC-086 Keep a long practice session responsive on modest hardware
-P2 | quality | practice | L | medium | ready | SEC-082
+P2 | quality | practice | L | medium | done | SEC-082
 
 Use one repeatable local flight to quantify rendering and memory cost. Establish explicit device-specific budgets before measuring. Own adaptive presentation and fallback at the view boundary only. Do not change physics to improve a benchmark.
 
 Preserve [cockpit legibility](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#one-place-to-look-and-reach) and sight lines before landscape detail. Compare the same holding sign and radio setting across quality levels.
 
 Own: app/practice/flight/outside lib/practice/flight/renderBudget tests/flight-performance.spec.ts docs/experiments/flight-performance.md
-- [ ] Measure cold loading, input-to-display delay, frame intervals, time drift, memory growth and active resources across a full flight and repeated retries. Report device, browser, duration and high percentiles with pass criteria.
-- [ ] Exercise graphics unavailable, context loss, resizing and background suspension. Reduce decorative detail first. Preserve relevant aircraft, signs, runway geometry and text, or pause and offer a stable alternative.
-- [ ] Compare event traces before and after degradation. Reject auto-resume, hidden cue loss, growing queues and post-exit work. Confirm no simulator assets on the live map or unrelated practice routes.
+- [x] Measure cold loading, input-to-display delay, frame intervals, time drift, memory growth and active resources across a full flight and repeated retries. Report device, browser, duration and high percentiles with pass criteria.
+- [x] Exercise graphics unavailable, context loss, resizing and background suspension. Reduce decorative detail first. Preserve relevant aircraft, signs, runway geometry and text, or pause and offer a stable alternative.
+- [x] Compare event traces before and after degradation. Reject auto-resume, hidden cue loss, growing queues and post-exit work. Confirm no simulator assets on the live map or unrelated practice routes.
 
 ## SEC-087 Decide whether to open the reviewed lesson in Practice
 P2 | feature | practice | M | high | proposed | SEC-083 SEC-084 SEC-085 SEC-086

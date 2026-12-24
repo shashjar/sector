@@ -118,9 +118,15 @@ it("bounds a cold start at six visible seconds and fails a stalled driver once",
   surface.dispose();
 });
 
-it("allows a slow first image, then limits all later waits to 2.5 visible seconds", () => {
-  const { step, gl, surface, done, failed, submit } = driver();
+it("preserves cold allowance after an expired draw, then limits later waits to 2.5 visible seconds", () => {
+  const { step, gl, web, surface, done, failed, submit } = driver();
   submit();
+  gl.clientWaitSync.mockReturnValueOnce(gl.ALREADY_SIGNALED);
+  step(275);
+  expect(surface.discard(false)).toBe(false);
+  expect(web.render).not.toHaveBeenCalled();
+  done.mockClear();
+  expect(submit().samples).toBe(0);
   for (let i = 0; i < 36; i++) step(100);
   gl.clientWaitSync.mockReturnValueOnce(gl.ALREADY_SIGNALED);
   step();

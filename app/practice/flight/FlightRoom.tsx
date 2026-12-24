@@ -299,6 +299,11 @@ export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: Flight
                     {interruptions[attempt.reason]} Choose Stop to review this attempt, then Restart to begin again.
                   </p>
                 )}
+              {attempt?.reason === "lag" && attempt.timing && !stopped && !controls.steps &&
+                <p role="status" className="shrink-0 bg-surface px-3 py-1.5 text-sm text-text">
+                  Check controls before resuming. For manual timing without 3D, choose{" "}
+                  <strong className="font-medium text-accent-bright">{attempt.guidance?.coach.mode === "guided" ? "Guide" : "Pace"} → Text steps</strong>.
+                </p>}
               {attempt?.reason === "retry" && !stopped && controls.from && <RetryOrientation point={controls.from} />}
               {!Workspace && Instruments && <Slot name="Instruments"><Instruments seat={controls.seat} /></Slot>}
               {Workspace ? (

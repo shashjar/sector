@@ -92,6 +92,12 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
     (alternate ? alternateButton.current : canvas.current)?.focus();
   }, [alternate, unavailable, text]);
 
+  const graphicsLost = useEffectEvent(() => {
+    // Pausing can disable and blur a held switch before the text panel
+    // is measured. Remember only focus inside this cockpit.
+    rememberFocus();
+    reach?.graphicsLost();
+  });
   const withTraffic = !!traffic;
   const region = useContext(AdditionalRegion);
   const ready = useEffectEvent(() => {
@@ -100,11 +106,11 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
   useEffect(() => {
     const node = canvas.current!;
     const scene = attach(node, next => {
-      if (!next.visible) rememberFocus();
       setReading(last => last?.text === next.text && last.visible === next.visible && sameLens(last, next) ? last : next);
       if (node.ariaBusy === "false") ready();
     }, withTraffic, region);
     renderer.current = scene;
+    scene.onFailure(() => graphicsLost());
     return () => {
       scene.dispose();
       renderer.current = null;
@@ -315,18 +321,19 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
             ? "h-[clamp(136px,calc(100dvh-16rem),145vw)] max-sm:h-[clamp(136px,calc(100dvh-18rem),145vw)]"
             : "h-[clamp(180px,calc(100dvh-7rem),68vw)] max-md:h-[clamp(180px,calc(100dvh-12rem),150vw)]")}
           {...surface} />
-        <span aria-hidden="true" className="pointer-events-none invisible absolute right-2 bottom-2 rounded bg-bg/90 px-2 py-1 text-xs text-text peer-aria-busy:visible peer-aria-busy:transition-[visibility] peer-aria-busy:delay-500 peer-aria-busy:duration-0">
+        <span aria-hidden="true" className={"pointer-events-none invisible absolute right-2 bottom-2 rounded bg-bg/90 px-2 py-1 text-xs text-text peer-aria-busy:visible peer-aria-busy:transition-[visibility] peer-aria-busy:duration-0 "
+          + (reading ? "peer-aria-busy:delay-[250ms]" : "peer-aria-busy:delay-500")}>
           {reading ? "Updating view…" : "Loading cockpit…"}
         </span>
       </div>
       {unavailable && (
         <div className="flex flex-wrap items-center justify-center gap-2 border-b border-border p-2 text-sm">
           <p role="status">3D view unavailable. Your current readings are below. {reading.issue}</p>
-          <button type="button" ref={alternateButton} className={primary} onClick={() => {
+          <button type="button" ref={alternateButton} className={primary} disabled={reach?.pauseToRetry} onClick={() => {
             setReading(null);
             presentText(false);
             retry(n => n + 1);
-          }}>Retry 3D</button>
+          }}>{reach?.pauseToRetry ? "Pause to retry 3D" : "Retry 3D"}</button>
         </div>
       )}
       {!alternate && detail && !reaching && !unit && (

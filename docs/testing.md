@@ -24,6 +24,8 @@ The [selector](../scripts/verify.py) chooses files independently of preview flag
 
 [Access under workload](experiments/flight-access.md) covers a correction with reduced keyboard space, simultaneous pedal inputs, captions, forced colors, doubled text and a go-around over a draft. Repeat the real-device checks separately.
 
+[Rendering and recovery](experiments/flight-performance.md) compares two full flights and ten retries under controlled frame delivery. The optional `SECTOR_FLIGHT_PROFILE=1` wall-clock cases must run separately on a quiet host. Check actual delays and interrupted windows alongside the deterministic tests. Use a physical device before making any responsiveness claim.
+
 [Cross-country](../tests/flight-cross-country.spec.ts) exercises both fields from cruise to shutdown, a conflicting reporting point, the go-around decision under manual control and the banked cockpit. The [trace checks](../lib/practice/flight/crossCountry/flight.test.ts) audit every sample and the [chart checks](../lib/practice/flight/crossCountry/navigation.test.ts) use independently calculated legs.
 
 [Workload review](../tests/flight-workload.spec.ts) compares the pre-contact interval, the pilot’s actual copies and the later Tower result. Recheck a same-tick ATIS revision, a traffic call in progress, a deferred old copy, banked retry suppression and a surviving reason on a second try. Exercise **Guide** and **Text steps** separately.

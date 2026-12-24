@@ -2,6 +2,7 @@ import {
   Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, SRGBColorSpace, WebGLRenderTarget,
   type WebGLRenderer,
 } from "three";
+import { renderBudget } from "@/lib/practice/flight/renderBudget";
 import type { Viewport } from "@/lib/practice/flight/projection";
 
 // A slow driver can block the browser compositor until every draw on the
@@ -21,8 +22,8 @@ export function presentation(renderer: WebGLRenderer, gl: WebGL2RenderingContext
   const stamp = () => Number(document.timeline?.currentTime ?? performance.now());
   let fence: WebGLSync | null = null;
   let poll: number | undefined;
-  let started = 0, last = -Infinity, quick = 0;
-  let simplify = false, checked = false;
+  const budget = renderBudget();
+  let started = 0, inspecting = false, checked = false, shown = false;
   const ratio = renderer.getPixelRatio();
 
   function cancel() {
@@ -34,14 +35,11 @@ export function presentation(renderer: WebGLRenderer, gl: WebGL2RenderingContext
 
   return {
     begin(w: number, h: number, area: Viewport, inspect = false) {
-      // Retain native pixels for legends and silhouettes. Drop only
-      // multisampling during sustained slow draws. A fresh inspection
-      // after an idle interval starts at full quality again.
+      // Preserve resolution and native legend pixels at every level.
       started = stamp();
-      if (started - last > 400) simplify = false;
-      // In a paused inspection there is time to resolve every engraved
-      // mark. Do not reset the live frame budget when the pilot leans.
-      const samples = simplify && !inspect ? 0 : quality;
+      inspecting = inspect;
+      const finish = budget.begin(started, inspect);
+      const samples = finish === "economy" ? 0 : quality;
       if (target.samples !== samples) {
         target.dispose();
         target.samples = samples;
@@ -60,6 +58,7 @@ export function presentation(renderer: WebGLRenderer, gl: WebGL2RenderingContext
         }
         checked = true;
       }
+      return finish;
     },
     submit(done: () => void, failed: (cause: "timeout" | "sync") => void) {
       renderer.setRenderTarget(null);
@@ -71,7 +70,7 @@ export function presentation(renderer: WebGLRenderer, gl: WebGL2RenderingContext
       // Never busy-wait, even across a hidden tab or driver loss.
       // Shader compilation can delay the first picture. Once any image
       // has been presented, even an idle restart uses the shorter budget.
-      const timeout = Number.isFinite(last) ? 2500 : 6000;
+      const timeout = shown ? 2500 : 6000;
       let elapsed = 0, previous = started;
       const check = () => {
         if (token !== fence) return;
@@ -94,20 +93,20 @@ export function presentation(renderer: WebGLRenderer, gl: WebGL2RenderingContext
       };
       poll = requestAnimationFrame(check);
     },
-    present(w: number, h: number) {
+    present(w: number, h: number, superseded = false) {
       const canvas = renderer.domElement;
       if (canvas.width !== target.width || canvas.height !== target.height) renderer.setSize(w, h, false);
       // WebGLRenderer floors the drawing size but rounds the viewport.
       // Use exactly one texel per output pixel, even at fractional DPR.
       renderer.setViewport(0, 0, target.width / ratio, target.height / ratio);
       renderer.render(screen, lens);
-      // A discarded frame may have spent minutes in a suspended tab.
-      // Only an actual presentation provides a timing sample.
-      last = stamp();
-      const duration = last - started;
-      quick = duration <= 25 ? quick + 1 : 0;
-      if (duration > 90) simplify = true;
-      else if (quick >= 45) simplify = false;
+      shown = true;
+      return budget.complete(started, stamp(), inspecting, superseded);
+    },
+    // Superseded on the same visible surface. Count the completed draw
+    // without copying it to the canvas or spending first-load allowance.
+    discard(paused: boolean) {
+      return budget.complete(started, stamp(), inspecting || paused, true);
     },
     cancel,
     dispose() {

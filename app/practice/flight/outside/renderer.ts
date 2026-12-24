@@ -31,6 +31,7 @@ const faults = {
   allocation: "The graphics buffer could not be created.",
   draw: "The scene could not be drawn.",
   timeout: "The graphics driver took too long.",
+  behind: "The view fell behind. Use the text panel or retry while paused.",
   sync: "The graphics driver did not confirm the image.",
   display: "The image could not be displayed.",
   context: "The browser lost its graphics context.",
@@ -48,7 +49,7 @@ function sameView(a: SeatLens, b: SeatLens) {
 }
 export type SeatOptics = Readonly<{
   camera: PerspectiveCamera; cabin: PerspectiveCamera; area: Viewport;
-  interior: Scene; outside: ReturnType<typeof createOutside>;
+  interior: Scene; outside: Pick<ReturnType<typeof createOutside>, "scene" | "hangar">;
 }>;
 // A moving exterior shares the lens, daylight and both occlusion passes.
 // The seat owns this layer. Its update may supply nonvisual observations
@@ -79,6 +80,15 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
   let display: ReturnType<typeof presentation> | undefined;
   let disabled = true, disposed = false, prepared = false;
   let issue: string | undefined;
+  let interrupt: (() => void) | undefined;
+  let reported = false;
+  function reportFailure() {
+    if (!issue || !interrupt || reported || disposed) return;
+    const pause = interrupt;
+    interrupt = undefined;
+    reported = true;
+    pause();
+  }
   function disable(reason: Fault) {
     disabled = true;
     issue ??= faults[renderer?.getContext().isContextLost() ? "context" : reason];
@@ -161,7 +171,8 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
     if (draw && renderer && submitted && outside) {
       let stage: Fault = "allocation";
       try {
-        submitted.begin(w, h, area, current.pausedInspection);
+        const finish = submitted.begin(w, h, area, current.pausedInspection);
+        outside.decorate(finish === "full");
         stage = "draw";
         renderer.clear();
         if (daylight) {
@@ -182,7 +193,8 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
     if (!draw || !submitted || disabled) {
       drawn = lens = undefined;
       syncBusy();
-      update(reading, current);
+      reportFailure();
+      if (!disposed) update(reading, current);
       return;
     }
     const version = generation;
@@ -199,10 +211,16 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
         // Even the first draw can lose power or guidance before its fence
         // signals. Discard it and queue the latest sample as usual.
         const expired = snapshot && instruments?.sameValidity?.(current, snapshot) === false;
-        if (!returned && !expired && !document.hidden && generation === version
-          && canvas.clientWidth === w && canvas.clientHeight === h) {
+        const sameSurface = !document.hidden && generation === version && canvas.isConnected
+          && canvas.clientWidth === w && canvas.clientHeight === h;
+        if (sameSurface && !returned && !expired) {
           try {
-            submitted.present(w, h);
+            // A still inspection queued behind this draw is a request for
+            // full quality, not further movement on a stale picture.
+            if (submitted.present(w, h, dirty && !snapshot?.pausedInspection)) {
+              lost("behind");
+              return;
+            }
           } catch {
             lost("display");
             return;
@@ -211,7 +229,12 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
           lens = current;
           syncBusy();
           update(reading, current);
-        } else dirty = true;
+        } else {
+          dirty = true;
+          // An expired radio or a cancelled glance can starve the picture
+          // just as a late presentation can. Ignore hidden time and resizes.
+          if (sameSurface && submitted.discard(!!snapshot?.pausedInspection)) return lost("behind");
+        }
         if (dirty) schedule();
       }, lost);
     } catch {
@@ -230,10 +253,14 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
     schedule();
   }
   function lost(reason: Fault) {
+    if (disposed || disabled) return;
     disable(reason);
     inFlight = false;
     display?.cancel();
     invalidate();
+    // A visible Radio or Card tab may hide just the canvas. Stop the
+    // clock now, before a host frame, even if no redraw is possible.
+    reportFailure();
   }
   const observer = new ResizeObserver(invalidate);
   observer.observe(canvas);
@@ -259,16 +286,25 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
     return hit && { hit, camera: cabin, area: drawn, origin: { x: rect.left, y: rect.top } };
   }
   return {
+    onFailure(pause: () => void) {
+      if (disposed || reported) return;
+      interrupt = pause;
+      // Installation itself may have failed before the host attached.
+      reportFailure();
+    },
     show(frame: T) {
       if (disposed) return;
       const modeChanged = snapshot?.textOnly !== frame.textOnly;
+      // The radio and lens may be identical on pause. Request full
+      // quality once even if the cabin has no physical change to draw.
+      const inspect = frame.pausedInspection && !snapshot?.pausedInspection && !frame.textOnly;
       snapshot = frame;
       // Keep the latest snapshot even when idle. A resize still draws it,
       // and a pending update that changes back must not show an older pose.
       if (modeChanged) invalidate();
       else {
         syncBusy();
-        if (layer || !instruments?.samePicture?.(frame)) schedule();
+        if (layer || inspect || !instruments?.samePicture?.(frame)) schedule();
       }
     },
     surface,
@@ -283,6 +319,7 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
     dispose() {
       if (disposed) return;
       disabled = disposed = true;
+      interrupt = undefined;
       snapshot = undefined;
       lens = preparedFrame = undefined;
       syncBusy();

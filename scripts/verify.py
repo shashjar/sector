@@ -66,7 +66,8 @@ FLIGHT_EDGES = {
     "airtime calls clearances ground groundlesson parkedlesson readback": "ground radio parked seat ramp preparation inbound",
     "com": "radio parked seat ramp preparation inbound",
     "firstcontact": "radio",
-    "rampphase rampradio": "ramp",
+    "rampphase rampradio taxi": "ramp",
+    "park": "complete",
     "outboundphase outbound": "outbound preparation inbound",
     "departureradio": "takeoff outbound inbound",
     "arrivalradio": "pattern parking inbound",
@@ -103,6 +104,10 @@ def flight_specs(section, available):
         names.add("safety")
     if "complete" in names or section in {"crosscountry", "arrivalprep", "stepped", "textsteps", "stack", "manualframes"}:
         names.add("cross-country")
+    if "complete" in names or section in {
+            "renderbudget", "performance", "quality", "taxi", "interior", "outside",
+            "reach", "textsteps", "manualframes", "isolation", "ramp"}:
+        names.add("performance")
     if "learn" in names or section in {"mount", "reach", "interior", "ramp"}:
         names.add("stepped")
     return {"flight-room"} | {f"flight-{name}" for name in names if f"flight-{name}" in available}

@@ -2,9 +2,13 @@ import { expect, type Page } from "@playwright/test";
 import { capture, enter, go, ready } from "./localFlight";
 
 type Flight = Awaited<ReturnType<typeof enter>>;
-export async function returnToField(page: Page, baseURL: string, trial = "normal",
-  change?: { departure: string; climb: (flight: Flight) => Promise<void>; information: "Alfa" | "Bravo" }) {
-  const flight = await enter(page, baseURL, change?.departure);
+type Change = { departure: string; climb: (flight: Flight) => Promise<void>; information: "Alfa" | "Bravo" };
+
+export async function returnToField(page: Page, baseURL: string, trial = "normal", change?: Change) {
+  return returnFromTower(page, await enter(page, baseURL, change?.departure), trial, change);
+}
+
+export async function returnFromTower(page: Page, flight: Flight, trial = "normal", change?: Change) {
   const { controls, advance, act, log, hit, call, tune, b, align } = flight;
   await act("Resume", 105_000);
   await tune();

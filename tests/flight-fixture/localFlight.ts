@@ -25,12 +25,20 @@ export async function enter(page: Page, baseURL: string, trial = "normal", touch
   await expect(b("Resume")).toBeEnabled();
   await hit("Continue to Tower");
   await expect(b("Resume")).toBeEnabled();
+  return atTower(page, clean, touch);
+}
+
+export async function atTower(page: Page, clean: () => Promise<void>, touch = false,
+  clock?: Awaited<ReturnType<typeof manualFrames>>) {
+  const b = (name: string) => button(page, name);
+  const hit = (name: string) => touch ? b(name).tap() : b(name).press("Enter");
+  const timer = page.getByRole("timer");
   const controls = page.getByRole("region", { name: "Flight controls", exact: true }).last();
   const deck = page.getByRole("region", { name: "Trainer A cockpit" });
   await expect(controls).toContainText("69.8");
   await expect(deck.locator("canvas").first()).toBeVisible({ timeout: 45_000 });
   await capture(page, "hold");
-  const advance = await manualFrames(page);
+  const advance = clock ?? await manualFrames(page);
   const act = async (name: string, ms = 50) => { await hit(name); await advance(ms); };
   const log = page.getByRole("log", { name: "Latest Tower channel receipt" });
   const call = async (text: string, ms = 10_000) => {

@@ -16,6 +16,8 @@ export type Reach = {
   stack?: StackBinding;
   close: () => void;
   clearNotice: () => void;
+  graphicsLost: () => void;
+  pauseToRetry: boolean;
   settled: () => void;
   start: (event: CanvasEvent, hit: Contact | "waiting", again: (x: number, y: number) => Contact | null) => void;
   dock: (view: Focus, tools?: ReactNode) => ReactNode;
