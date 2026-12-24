@@ -59,16 +59,16 @@ Own: app/api/traffic/redis.test.ts docs/experiments/redis-local.md
 - [x] Report commands, versions and gaps between the local adapter and production. Do not infer deployment status.
 
 ## SEC-006 Write a production traffic verification plan
-P1 | planning | traffic | S | low | ready | -
+P1 | planning | traffic | S | low | done | -
 
 Start from the local-only results in `docs/experiments/redis-local.md`. Read `app/api/traffic/shared.ts` and `docs/traffic-cache.md`. Design a low-volume procedure for an authorized operator. No configuration changes or production calls.
 
 A fast second response could come from the same process. State what extra evidence would extend the [local result](https://github.com/shashjar/sector/blob/master/docs/experiments/redis-local.md) across instances.
 
 Own: docs/traffic-verification.md
-- [ ] Distinguish CDN, process and shared-store hits using instance evidence, Redis metrics and preserved timestamps.
-- [ ] Specify prerequisites, caps, abort conditions, rollback and redactions. Never intentionally exhaust a provider quota.
-- [ ] Walk a synthetic hit and an inconclusive sample through the decision tree. Explain what still needs an operator.
+- [x] Distinguish CDN, process and shared-store hits using instance evidence, Redis metrics and preserved timestamps.
+- [x] Specify prerequisites, caps, abort conditions, rollback and redactions. Never intentionally exhaust a provider quota.
+- [x] Walk a synthetic hit and an inconclusive sample through the decision tree. Explain what still needs an operator.
 
 ## SEC-007 Audit the next chart changeover
 P1 | quality | data | S | low | done | -
