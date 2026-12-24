@@ -1001,7 +1001,7 @@ Own: tests/flight-access.spec.ts docs/experiments/flight-access.md
 - [ ] Provide sanitized captures and a manual screen-reader and motion-comfort protocol. Separate real device results from emulation. Prioritize blocked tasks, propose focused reproductions and require retest.
 
 ## SEC-086 Keep a long practice session responsive on modest hardware
-P2 | quality | practice | L | medium | proposed | SEC-082
+P2 | quality | practice | L | medium | ready | SEC-082
 
 Use one repeatable local flight to quantify rendering and memory cost. Establish explicit device-specific budgets before measuring. Own adaptive presentation and fallback at the view boundary only. Do not change physics to improve a benchmark.
 
