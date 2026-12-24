@@ -437,16 +437,16 @@ Own: lib/practice/flight/input app/practice/flight/ControlInput.tsx tests/flight
 - [ ] Check simultaneous steering and braking, typing a callsign, an interrupted drag and a missed key-up in unit and isolated browser tests at 320 px and desktop. Record accessible names and focus order.
 
 ## SEC-039 Keep weather, wind and visual cues in agreement
-P1 | feature | practice | M | high | ready | SEC-033 SEC-034
+P1 | feature | practice | M | high | done | SEC-033 SEC-034
 
 Drive the windsock, simulated reports, outside visibility and aircraft drift from one local weather snapshot. Compare the units in lib/practice/atis.ts and navlog.ts. No live conditions.
 
 Use a [reciprocal leg](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#can-two-teams-work-on-different-halves) to expose a reversed wind convention that could look plausible on a single heading.
 
 Own: lib/practice/flight/weather
-- [ ] Specify wind origin versus motion, true and magnetic conversion, elevation and pressure references, ceilings, visibility, time of day and which changes create a new broadcast revision.
-- [ ] Provide deterministic calm, crosswind and changing-condition fixtures. Preserve the report the learner actually copied. Flag unsupported weather or unavailable observations without inventing a default.
-- [ ] Verify cardinal directions, north wrap, zero versus unknown, gust bounds, midnight and a mid-call update. Check expected drift and sock direction against independent hand calculations.
+- [x] Specify wind origin versus motion, true and magnetic conversion, elevation and pressure references, ceilings, visibility, time of day and which changes create a new broadcast revision.
+- [x] Provide deterministic calm, crosswind and changing-condition fixtures. Preserve the report the learner actually copied. Flag unsupported weather or unavailable observations without inventing a default.
+- [x] Verify cardinal directions, north wrap, zero versus unknown, gust bounds, midnight and a mid-call update. Check expected drift and sock direction against independent hand calculations.
 
 ## SEC-040 Open an isolated flight rehearsal and leave it cleanly
 P1 | feature | practice | M | high | done | SEC-031 SEC-033 SEC-037

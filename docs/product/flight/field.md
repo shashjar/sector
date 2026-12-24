@@ -87,3 +87,13 @@ Starting on the headings above, integrate the seat path in increments ≤ 0.10 m
 [The lesson data](../../../lib/practice/flight/fixtures/localLesson/index.ts) names the seven ground paths and their checkpoint IDs. Keep `x18` and `fork` separate. The Charlie trace includes the earlier crossing in its history. The change at the fork cannot grant that crossing again.
 
 Run [`loadScenario(localLesson)`](../../../lib/practice/flight/scenario/index.ts) before opening the complete flight. Use the returned lesson, field and trainer only after a successful result. A failure carries a path, diagnostic and safe return to Practice. Keep the error for the author. Do not load a different flight. The version 1 manifest supports only the listed daylight, calm conditions and a parked, unassigned start. A route lists physical options. It provides no controller authority.
+
+## Read the windsock and copy the report
+
+[SEC-039 weather](../../../lib/practice/flight/weather/index.ts) uses the same tick and observation for the view, simulated ATIS and wind vector. An authored change to any field, including a loss or notice, needs a new issue. Reissuing an identical observation also advances the letter. Playing it back, retuning or letting time pass does not. Keep the issue received at the start of a copy alongside the pilot’s exact notes.
+
+- **Direction.** Wind is *from* true north clockwise. The simulated broadcast subtracts 3° east variation and rounds to the nearest 10° magnetic, using 360 for north. The sock extends downwind. A 10 kt wind from north contributes 5.144 m/s south. With airspeed 45 m/s and wind 5 m/s from west, flying west gives 40 m/s over the ground and flying east gives 50 m/s.
+- **Sight.** Use slant range in statute miles and one daylight layer. Broken and overcast bases in feet AGL make an opaque ceiling. Add the field’s 100 ft to express it in feet MSL. At the matching inHg setting the altimeter at ground level reads 100 ft. Missing data and mismatched settings give no inferred reading. Night is unsupported.
+- **Revision.** In the [changing fixture](../../../lib/practice/flight/weather/fixtures.ts), tick 19 still gives Alpha at 2359Z, calm, 10 SM, 29.92. At tick 20 the next UTC day begins with Bravo at 0000Z, 278° true at 12 gusting 18 kt (280° magnetic), 6 SM, broken at 2,200 ft AGL, 30.02 and a bird notice. The sock points 098° true. A half-written copy of Alpha stays with Alpha.
+
+These are practice conventions. Only calm starts the complete lesson. The other fixtures exercise individual components. A wind change, gust, missing wind or speed over 10 m/s suspends the steady airborne model. Wind alignment alone cannot select a runway or authorize movement.
