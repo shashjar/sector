@@ -4,6 +4,7 @@ import type { HomeReview, HomeView, RadioRecord } from "@/lib/practice/flight/ho
 import type { ArrivalReview } from "@/lib/practice/flight/inboundPhase";
 import type { Checkpoint, OutboundReview, OutboundSeat } from "@/lib/practice/flight/outboundPhase";
 import { field, key, primary } from "../../avionics/styles";
+import { DecisionView, LearningReview } from "../DecisionView";
 import { type FlightReview } from "../FlightRoom";
 import { FinalState } from "../home/FinalState";
 import { RampReview } from "../ramp/Review";
@@ -22,12 +23,12 @@ function Sample({ event }: { event: Checkpoint }) {
   </li>;
 }
 
-function Turn({ call, seat }: { call: RadioRecord; seat: OutboundSeat }) {
+function Turn({ call, seat, suppliedThrough = -1 }: { call: RadioRecord; seat: OutboundSeat; suppliedThrough?: number }) {
   const { speaker, status, addressedTo, tick, finished, revision } = call;
   const mark = speaker !== "You" && call.text && seat.notebook.addresses.find(a => a.tick === finished);
   return <li className="space-y-1">
     <p className="font-mono text-xs text-[#acf2ff]">
-      {time(tick)}{finished && "–" + time(finished)} · {mhz(call.channelKHz)} · {speaker} · {status}
+      {time(tick)}{finished && "–" + time(finished)} · {mhz(call.channelKHz)} · {speaker === "You" && tick <= suppliedThrough ? "Example pilot" : speaker} · {status}
     </p>
     {call.text && <p className="whitespace-pre-wrap wrap-anywhere">{call.text}</p>}
     {(addressedTo || speaker === "Traffic") && <p className="text-text-dim">
@@ -104,7 +105,7 @@ function Arrival({ record, seat, continued }: { record: ArrivalReview; seat: Out
   </section>;
 }
 
-function Evidence({ record, seat }: { record: OutboundReview; seat: OutboundSeat }) {
+function Evidence({ record, seat, suppliedThrough }: { record: OutboundReview; seat: OutboundSeat; suppliedThrough?: number }) {
   const { tower, events, unresolved, landmarks } = record;
   return <div className="space-y-5">
     <div className="space-y-2 rounded-lg border border-border bg-surface p-4">
@@ -123,7 +124,7 @@ function Evidence({ record, seat }: { record: OutboundReview; seat: OutboundSeat
         <h3 className="text-base font-semibold">Calls and reception</h3>
         <p className="mb-3 text-text-dim">Original pilot words and received captions. A script revision can change without being heard.</p>
         <ol className="space-y-4">
-          {tower.map((call, i) => <Turn key={i} call={call} seat={seat} />)}
+          {tower.map((call, i) => <Turn key={i} call={call} seat={seat} suppliedThrough={suppliedThrough} />)}
         </ol>
         {!tower.length && <p>No departure calls recorded.</p>}
       </section>
@@ -139,37 +140,42 @@ function Evidence({ record, seat }: { record: OutboundReview; seat: OutboundSeat
   </div>;
 }
 
-function FlightRecord({ seat, record, discussion }: { seat: OutboundSeat; record: HomeReview; discussion?: ReactNode }) {
-  const [text, change] = useState("");
+function FlightRecord({ seat, record, learning, explain, suppliedThrough, discussion }: {
+  discussion?: ReactNode;
+  suppliedThrough?: number;
+  seat?: OutboundSeat; record: HomeReview; learning?: Props["learning"]; explain?: Props["explain"];
+}) {
+  const [text, change] = useState(learning?.explanation ?? "");
   const [show, reveal] = useState(false);
-  const { notebook: book } = seat;
+  const book = seat?.notebook;
   return <section className="space-y-4 text-sm leading-5 wrap-anywhere">
-    {seat.limitation && <p className="text-accent-bright">{seat.limitation}</p>}
-    {book.climbBrief && <p className="whitespace-pre-wrap">Your climb brief · {book.climbBrief.text} · Shelf {book.climbBrief.shelfFt === null ? "unknown" : book.climbBrief.shelfFt + " ft MSL"}</p>}
-    {book.plan && <p className="whitespace-pre-wrap">Your return plan · {book.plan.text}</p>}
-    {seat.notes.length > 0 && <details>
+    {seat?.limitation && <p className="text-accent-bright">{seat.limitation}</p>}
+    {book?.climbBrief && <p className="whitespace-pre-wrap">Your climb brief · {book.climbBrief.text} · Shelf {book.climbBrief.shelfFt === null ? "unknown" : book.climbBrief.shelfFt + " ft MSL"}</p>}
+    {book?.plan && <p className="whitespace-pre-wrap">Your return plan · {book.plan.text}</p>}
+    {seat && seat.notes.length > 0 && <details>
       <summary className={disclosure}>Kneeboard ({seat.notes.length})</summary>
       {seat.notes.map((n, i) => <p key={i} className="pb-2 whitespace-pre-wrap">{time(n.tick)} · {n.text}</p>)}
     </details>}
     <div className="max-w-xl space-y-2">
       <label className="block font-medium">Which cue changed your plan, and what did you do?
         <textarea className={field + " mt-2 block py-2 font-normal"} rows={2} spellCheck={false}
-          readOnly={show} value={text} onChange={e => change(e.currentTarget.value)}
+          readOnly={show || (!explain && !!learning?.explanation)} value={text} onChange={e => change(e.currentTarget.value)}
           autoComplete="off" maxLength={600} />
       </label>
       <button className={show ? key : primary} disabled={!text.trim()} aria-expanded={show}
-        onClick={() => reveal(!show)}>{show ? "Hide flight record" : "Compare with flight record"}</button>
+        onClick={() => { if (!show) explain?.(text); reveal(!show); }}>{show ? "Hide flight record" : "Compare with flight record"}</button>
     </div>
     {show && discussion}
-    {show && (record.arrival ? <>
+    {show && learning && <LearningReview record={learning} />}
+    {show && seat && (record.arrival ? <>
       {record.home && <FinalState record={record.home}>
         {record.home.calls.map((call, i) => <Turn key={i} call={call} seat={seat} />)}
       </FinalState>}
       <Arrival record={record.arrival} seat={seat} continued={!!record.home} />
       <details><summary className={disclosure}>Departure and local exercise</summary>
-        <Evidence seat={seat} record={record} />
+        <Evidence seat={seat} record={record} suppliedThrough={suppliedThrough} />
       </details>
-    </> : <Evidence seat={seat} record={record} />)}
+    </> : <Evidence seat={seat} record={record} suppliedThrough={suppliedThrough} />)}
   </section>;
 }
 
@@ -177,22 +183,29 @@ export function Review(review: Props & { discussion?: ReactNode }) {
   const { comparison, seat, previous, tick, history, attemptNumber } = review;
   if (!comparison) return <p>Flight record unavailable.</p>;
   const groundEnd = seat.stage === "ramp" ? tick : seat.seat.beganAt - 1;
-  const taxi = <RampReview seat={comparison.ground} tick={groundEnd} attemptNumber={attemptNumber}
+  const taxi = comparison.supplied && review.learning
+    ? <p className="text-sm text-text-dim">The taxi, radio setup, notes and run-up at Bravo came with the example. Start from West ramp to try them yourself.</p>
+    : <RampReview seat={comparison.ground} tick={groundEnd} attemptNumber={attemptNumber}
     signal={review.signal} truncated={review.truncated} history={history.filter(e => e.tick <= groundEnd)}
     previous={previous.flatMap(p => p.seat.stage === "ramp"
       ? [{ seat: p.seat.seat, tick: p.tick, attemptNumber: p.attemptNumber }] : [])} />;
   return <div className="space-y-4">
     <h2 className="text-xl font-semibold">Local flight · Try {attemptNumber} · {time(tick)}</h2>
-    {comparison.supplied && <p className="text-sm text-[#acf2ff]">Taxi through the Bravo stop was supplied. Only decisions after the handoff are yours.</p>}
+    {review.learning && <DecisionView record={review.learning} />}
+    {comparison.supplied && !review.learning && <p className="text-sm text-[#acf2ff]">Taxi through the Bravo stop was supplied. Only decisions after the handoff are yours.</p>}
     {review.truncated > 0 && <p className="text-sm text-accent-bright">History incomplete · {review.truncated} omitted entries.</p>}
-    {seat.stage === "ramp" ? taxi : <>
-      <FlightRecord seat={seat.seat} record={comparison} discussion={review.discussion} />
+    {seat.stage === "ramp" ? <>
+      {review.learning && <FlightRecord record={comparison} discussion={review.discussion} learning={review.learning} explain={review.explain} />}
+      {taxi}
+    </> : <>
+      <FlightRecord seat={seat.seat} discussion={review.discussion} suppliedThrough={review.suppliedThrough} record={comparison} learning={review.learning} explain={review.explain} />
       <details><summary className={disclosure}>Taxi through Bravo</summary>{taxi}</details>
     </>}
-    {previous.toReversed().map(p => p.comparison && p.seat.stage !== "ramp" &&
+    {previous.toReversed().map(p => p.comparison && (p.learning || p.seat.stage !== "ramp") &&
       <details key={p.attemptNumber}>
-        <summary className={disclosure}>Earlier {p.comparison.arrival ? "flight" : "departure"} · Try {p.attemptNumber}</summary>
-        <FlightRecord seat={p.seat.seat} record={p.comparison} />
+        <summary className={disclosure}>Earlier {p.seat.stage === "ramp" ? "ground work" : p.comparison.arrival ? "flight" : "departure"} · Try {p.attemptNumber}</summary>
+        {p.learning && <DecisionView record={p.learning} />}
+        <FlightRecord suppliedThrough={p.suppliedThrough} seat={p.seat.stage === "ramp" ? undefined : p.seat.seat} record={p.comparison} learning={p.learning} />
       </details>)}
   </div>;
 }

@@ -953,16 +953,16 @@ Own: lib/practice/flight/offlineAdapter app/practice/flight/FlightVoice.tsx test
 - [ ] Demonstrate the isolated supported configuration, disabled case and revocation with approved synthetic inputs. Document remaining accuracy limits and instructor review. Keep public exposure separately gated.
 
 ## SEC-082 Connect coaching, accessible flight steps and review
-P2 | feature | practice | L | high | ready | SEC-071 SEC-073 SEC-074 SEC-105
+P2 | feature | practice | L | high | done | SEC-071 SEC-073 SEC-074 SEC-105
 
 Give the continuous lesson a complete learning loop, including a low-motion, nonvisual way to rehearse decisions. Connect existing coach, branch, evidence and pause controls. Keep voice independently optional.
 
 Start the continuous lesson in the [seated 3D cockpit](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#one-place-to-look-and-reach) by default, with a deliberate stepped alternative. Keep location, pending calls and unfinished work across the change.
 
 Own: app/practice/flight/FlightRoom.tsx app/practice/flight/DecisionView.tsx tests/flight-learn.spec.ts
-- [ ] Choose guided, independent or checkpoint entry. Describe the visible cues in instrument, landmark and clock-relative terms. Support stepwise control changes, reorientation, adjustable pace and explicit control takeover without exposing hidden traffic or reference answers.
-- [ ] Replay a moment, explain a decision, compare, retry and return to the original attempt. Show which actions were assisted, omitted or impossible to assess in the chosen representation.
-- [ ] Verify a cold start, radio setup and approach in one seated view with operable controls. Run a text-only flight, an assisted approach and an early stop at desktop and phone widths. Compare outcomes across presentations given identical commands. Confirm no microphone, live data, analytics or persistence.
+- [x] Choose guided, independent or checkpoint entry. Describe the visible cues in instrument, landmark and clock-relative terms. Support stepwise control changes, reorientation, adjustable pace and explicit control takeover without exposing hidden traffic or reference answers.
+- [x] Replay a moment, explain a decision, compare, retry and return to the original attempt. Show which actions were assisted, omitted or impossible to assess in the chosen representation.
+- [x] Verify a cold start, radio setup and approach in one seated view with operable controls. Run a text-only flight, an assisted approach and an early stop at desktop and phone widths. Compare outcomes across presentations given identical commands. Confirm no microphone, live data, analytics or persistence.
 
 ## SEC-083 Challenge the complete flight with conflicting evidence
 P2 | quality | practice | L | high | proposed | SEC-082

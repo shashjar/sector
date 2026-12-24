@@ -62,6 +62,67 @@ class Crew {
 
 afterEach(() => vi.useRealTimers());
 
+it("mounts the current receiver without replaying a receipt on that exact tick", () => {
+  const c = new Crew(true);
+  c.say();
+  expect(c.station.air.controller).toBeDefined();
+  const previous = c.state.signal!;
+  c.owner.abort();
+  const owner = new AbortController();
+  c.read = connectAdapters({ voice: c.voice.adapter }, { signal: owner.signal, run: c.flight.run, branch: 0 },
+    { world: c.flight.world!, tick: c.flight.tick })!;
+  expect(c.state.signal?.aborted).toBe(false);
+  expect(previous.aborted).toBe(true);
+  c.voice.listen();
+  c.feed();
+  c.leave();
+  const unmount = c.voice.mount(c.report);
+  expect(c.state.signal?.aborted).toBe(false);
+  expect(c.state.listening).toBe(false);
+  c.voice.listen();
+  c.feed();
+  expect(c.seen).toMatchObject({ spoken: [], captures: 0 });
+  c.say("Ground, N734KT, say again.");
+  expect(c.seen.spoken).toEqual([taxi]);
+  unmount();
+  owner.abort();
+});
+
+it("does not manufacture receiver power for a cold opening", () => {
+  const start = startHome("cold", { kind: "cold", trial: "normal" });
+  const { rig, probe } = syntheticRig();
+  const voice = voiceSession(rig);
+  const owner = new AbortController();
+  connectAdapters({ voice: voice.adapter }, { signal: owner.signal, run: start.run, branch: 0 },
+    { world: start.world!, tick: start.tick });
+  const report = vi.fn();
+  const leave = voice.mount(report);
+  expect(report).toHaveBeenCalledExactlyOnceWith({ signal: null, listening: false, status: "Radio off." });
+  voice.listen();
+  expect(probe.read()).toMatchObject({ spoken: [], captures: 0 });
+  leave();
+  owner.abort();
+});
+
+it("respects a busy, muted or suspended receiver on remount between steps", () => {
+  const c = new Crew(true);
+  c.leave();
+  c.step(110, { kind: "call", text: ask, turn: c.station.ground.turn });
+  expect(c.station.busy).toContain(121700);
+  const unmount = c.voice.mount(c.report);
+  expect(c.state.signal?.aborted).toBe(false);
+  expect(c.pad().start("switch")).toBe(false);
+  unmount();
+  c.step(1, { kind: "com", action: { kind: "volume", volume: 0 } });
+  const leave = c.voice.mount(c.report);
+  expect(c.state.signal).toBeNull();
+  expect(c.state.status).toMatch(/volume/);
+  leave();
+  c.owner.abort();
+  c.voice.mount(c.report);
+  expect(c.state).toEqual(initialVoice);
+});
+
 it("protects Ground on MON 1 for every occupied tick with MIC 2 on Tower", () => {
   const c = new Crew(true);
   c.step(108, { kind: "call", text: ask, turn: c.station.ground.turn });

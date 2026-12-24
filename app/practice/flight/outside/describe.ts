@@ -65,10 +65,17 @@ export function visibleCue(
   return screen;
 }
 
+// Clock bearings are relative to the airplane's nose, even during a glance.
+export function clockPosition(relativeDeg: number) {
+  const hour = (Math.round(relativeDeg / 30) % 12 + 12) % 12;
+  return (hour || 12) + " o’clock";
+}
+
 // A sparse description of apparent shapes, with identity only in review.
 // A projected center and size do not establish that a cue is identifiable.
 export function describe(
   weather: Weather, area: Viewport, camera: PerspectiveCamera, cabin: PerspectiveCamera, shell: Object3D, review: boolean,
+  headingTrueDeg?: number,
 ) {
   const vertical = new Vector3(0, 1, 0).transformDirection(camera.matrixWorldInverse);
   const height = 0.5 - area.focal * vertical.z / vertical.y / area.height;
@@ -105,7 +112,9 @@ export function describe(
     if (width * scale * front < 5 || size * scale < 3) continue;
     const ratio = (screen.x - area.left) / area.width;
     const side = ratio < 0.35 ? "Left" : ratio > 0.65 ? "Right" : "Center";
-    visible.add(side + " · " + (review ? name : description) + ".");
+    const where = headingTrueDeg === undefined ? side : clockPosition(
+      Math.atan2(point[0] - camera.position.x, point[1] + camera.position.z) * 180 / Math.PI - headingTrueDeg);
+    visible.add(where + " · " + (review ? name : description) + ".");
   }
   return [horizon, ...visible].join(" ");
 }

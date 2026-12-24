@@ -109,6 +109,13 @@ export function voiceSession(rig: VoiceRig) {
       return stop();
     }
     current.last = sample;
+    receiver(sample, previous);
+    if (current === run && reply) speaker?.update(voiceFrame(sample, current.origin), sample.com, sample.order);
+  }
+
+  // Radio ownership follows the displayed receiver. Opening a pane in
+  // Text steps must not need movement or replay the last delivery.
+  function receiver(sample: Observation, previous?: Observation) {
     if (!report || rig.controller.hidden()) {
       if (reply || speaker) stop();
       return;
@@ -135,7 +142,6 @@ export function voiceSession(rig: VoiceRig) {
       reply = new AbortController();
       publish(previous && !routeCom(previous.com).receive.length ? initialVoice.status : status);
     }
-    speaker?.update(voiceFrame(sample, current.origin), sample.com, sample.order);
   }
 
   const observer = adapter<World, Observation>(observeVoice, period => {
@@ -148,14 +154,22 @@ export function voiceSession(rig: VoiceRig) {
       stop();
     }
     period.signal.addEventListener("abort", dispose, { once: true });
-    return { read: (sample, tick) => read(current, sample, tick), dispose };
+    return {
+      current(sample, tick) {
+        if (sample.tick !== tick || current !== run || period.signal.aborted) return;
+        current.last = { ...sample, heard: null };
+        receiver(current.last);
+      },
+      read: (sample, tick) => read(current, sample, tick), dispose,
+    };
   });
 
   function mount(show: Panel) {
     if (report) throw new Error("Only one active radio pane");
     const owner: Panel = state => show(state);
     report = owner;
-    publish(initialVoice.status);
+    if (run?.last && !run.period.signal.aborted && !rig.controller.hidden()) receiver(run.last);
+    else publish(initialVoice.status);
     return () => {
       if (report !== owner) return;
       report = null;

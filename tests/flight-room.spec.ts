@@ -135,6 +135,27 @@ if (preview) {
 
   test.describe("phone", () => {
     test.use({ hasTouch: true, viewport: { width: 320, height: 600 } });
+    test("releasing Pause after an interruption cannot resume the flight", async ({ page, baseURL }) => {
+      const clean = await isolated(page, baseURL!);
+      await page.goto(path);
+      await enter(page).tap();
+      await button(page, "Resume").tap();
+      const pause = await button(page, "Pause").boundingBox();
+      if (!pause) throw Error("Pause is missing");
+      const touch = await page.context().newCDPSession(page);
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart",
+        touchPoints: [{ x: pause.x + pause.width / 2, y: pause.y + pause.height / 2 }] });
+      await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+      await expect(button(page, "Resume")).toBeVisible();
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await touch.detach();
+      await expect(button(page, "Resume")).toBeVisible({ timeout: 500 });
+      await expect(page.locator("header")).toContainText("Paused while away");
+      await button(page, "Resume").tap();
+      await expect(button(page, "Pause")).toBeVisible();
+      await clean();
+    });
+
     test("the same touch controls fit with standard and doubled text", async ({ page, baseURL }) => {
       const clean = await isolated(page, baseURL!);
       async function fits() {
@@ -152,6 +173,8 @@ if (preview) {
         await fits();
         await enter(page).tap();
         await fits();
+        await expect(page.locator("header").getByRole("status")).toHaveText("Paused");
+        await expect(page.locator("header").getByRole("status")).toBeInViewport({ ratio: 0.95 });
         await button(page, "Resume").tap();
         await button(page, "Pause").tap();
         await button(page, "Stop").tap();

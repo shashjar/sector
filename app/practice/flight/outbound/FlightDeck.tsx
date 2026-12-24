@@ -1,10 +1,11 @@
-import { lazy, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { OutboundSeat, Stage } from "@/lib/practice/flight/outboundPhase";
 import type { Exit, HomeCommand, HomeSeat } from "@/lib/practice/flight/homePhase";
 import type { InboundSeat } from "@/lib/practice/flight/inboundPhase";
 import { AfterLanding, Brake, SurfaceChart, phaseTitle } from "../Finish";
 import { ArrivalStrip, StandbyPriority } from "../Inbound";
-import { useControlInput } from "../ControlInput";
+import { usePilotControls } from "../stepped/binding";
+import { Deck } from "../stepped/Deck";
 import { clock, Slot, type FlightControls } from "../FlightRoom";
 import { useRadioStack } from "../stack/entry";
 import styles from "../ramp/ramp.module.css";
@@ -18,7 +19,6 @@ export type Controls = FlightControls<OutboundSeat, HomeCommand> & (
 );
 export type HomeControls = FlightControls<HomeSeat, HomeCommand> & { stage: "home"; planned: Exit };
 export type Station = Controls | HomeControls;
-const Deck = lazy(() => import("../reach/ReachDeck").then(m => ({ default: m.ReachDeck })));
 const tabs = ["Radio", "Chart", "Card"] as const;
 type Tab = typeof tabs[number];
 const tab = "min-h-11 min-w-11 flex-1 rounded-md border border-transparent text-sm text-text-dim aria-pressed:border-border-strong aria-pressed:bg-surface-2 aria-pressed:text-text";
@@ -79,10 +79,7 @@ export function FlightDeck(controls: Station & { voice?: (cockpit: boolean) => R
   const [front, show] = useState(true);
   const editing = controls.editing && !editor;
   const view = front && !editing;
-  const binding = useControlInput({
-    active: !!input, signal: input?.signal,
-    send: frame => input?.enqueue({ kind: "control", frame }) ?? false, pause: () => input?.pause(),
-  });
+  const binding = usePilotControls(controls);
   function open(name: Tab) { show(false); select(name); }
   function buttons(small: boolean) {
     return <>
@@ -94,7 +91,7 @@ export function FlightDeck(controls: Station & { voice?: (cockpit: boolean) => R
   function pane(name: Tab) {
     return (name === selected ? "min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-3" : "hidden");
   }
-  return <div className={styles.room + " [--controls-min:264px]"} onKeyDown={e => {
+  return <div data-steps={controls.steps ? "" : undefined} className={styles.room + " [--controls-min:264px]"} onKeyDown={e => {
     if (e.repeat && e.key === "Enter" && e.target instanceof HTMLButtonElement) e.preventDefault();
   }}>
     {editor}
@@ -105,6 +102,10 @@ export function FlightDeck(controls: Station & { voice?: (cockpit: boolean) => R
         <Slot name="Cockpit">
           {seat.picture ?
             <Deck seat={seat.picture} settings={seat.settings} input={input} stack={stack}
+              holdTicks={controls.steps?.ticks}
+              assistance={controls.stage === "home" ? undefined
+                : controls.stage === "inbound" && controls.seat.arrival.guide !== "off" ? "leg"
+                : controls.seat.turning ? "turn" : controls.seat.leveling ? "level" : undefined}
               controlsBinding={binding} initialLook={{ eyeM: [-.06, -.28, 1.66], yawDeg: 0, downDeg: 26 }}
               traffic={seat.targets} handling={controls.stage === "home" ? controls.seat.endChecks ? "shutdown" : "surface"
                 : controls.stage === "inbound" ? "approach" : mode(controls)} />

@@ -40,6 +40,7 @@ function Decisions({ data }: { data: Plan["record"] }) {
 }
 
 export function Discussion({ attempts }: { attempts: readonly Attempt[] }) {
+  if (!attempts.some(({ comparison }) => comparison?.record.releaseAt != null)) return null;
   return <section aria-label="Changing plan comparison" className="space-y-3 border-y border-border py-4">
     <h3 className="text-base font-semibold">When did you change plans?</h3>
     <p className="text-text-dim">Compare return decisions from liftoff. Timing here applies to this simulation only.</p>

@@ -11,6 +11,8 @@ export type Observation = Readonly<{
   traffic: boolean;
   radio: boolean;
   editing: boolean;
+  /** Quiet between explicit visits when the instructor is on demand. */
+  closed?: boolean;
 }>;
 export type Mode = "independent" | "guided";
 export type Choice = Mode | "defer" | "unable" | "return" | "decline" | "hint" | "example";
@@ -44,6 +46,7 @@ export type Coach = Readonly<{
 }>;
 
 export function workload(o: Observation) {
+  if (o.closed) return "closed";
   if (o.handling) return "handling";
   if (o.traffic) return "traffic";
   if (o.radio) return "radio";
@@ -120,7 +123,7 @@ const phrases = {
 };
 const priorStage = (c: Coach) => c.attempt === null ? "observe" : "attempt";
 const interruption = {
-  handling: "Instructor paused for aircraft control", traffic: "Instructor paused for traffic",
+  closed: "Instructor closed", handling: "Instructor paused for aircraft control", traffic: "Instructor paused for traffic",
   radio: "Instructor paused for the radio", editing: "Instructor paused while you wrote",
 };
 

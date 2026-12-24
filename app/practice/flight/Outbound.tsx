@@ -6,6 +6,11 @@ import {
   type HomeCommand, type HomeView, type World,
 } from "@/lib/practice/flight/homePhase";
 import type { Adapters } from "@/lib/practice/flight/session/adapters";
+import type { Mode } from "@/lib/practice/flight/coach";
+import { prepareCruise } from "@/lib/practice/flight/learning/cruise";
+import { scanHome } from "@/lib/practice/flight/learning/home";
+import { Setup } from "./room/Clock";
+import { initial, type Pace } from "./room/pace";
 import type { DepartureTrial } from "@/lib/practice/flight/outboundPhase";
 import { Brake } from "./Finish";
 import { GoAround } from "./Inbound";
@@ -23,7 +28,7 @@ import { Review } from "./outbound/Review";
 type Voice = { adapter: NonNullable<Adapters<World>["voice"]>; panel: (cockpit: boolean) => ReactNode };
 const Trial = createContext<{ trial: DepartureTrial; voice?: Voice["panel"] }>({ trial: "normal" });
 const entries = [
-  ["bravo", "Bravo example"], ["ready", "West ramp"], ["cold", "Cold cockpit"],
+  ["bravo", "Bravo example"], ["cruise", "Cruise example"], ["ready", "West ramp"], ["cold", "Cold cockpit"],
 ] as const;
 type Entry = typeof entries[number][0];
 
@@ -57,28 +62,32 @@ function Station(controls: FlightControls<HomeView, HomeCommand>) {
 export default function Outbound({ chooser, voice }: { chooser: ReactNode; voice?: Voice }) {
   const [entry, startAt] = useState<Entry>("bravo");
   const [trial, select] = useState<DepartureTrial | "plan">("normal");
-  const changing = !voice && trial === "plan";
+  const changing = !voice && (entry === "ready" || entry === "bravo") && trial === "plan";
   const [amend, setAmend] = useState(false);
-  const supplied = entry === "bravo";
+  const [mode, setMode] = useState<Mode>("independent");
+  const [pace, setPace] = useState<Pace>("live");
+  const supplied = entry === "cruise" ? "Supplied taxi, departure and climb" : entry === "bravo" ? "Supplied taxi to Bravo" : undefined;
   const sight = useRef<ReadSight>(null);
   // Only the private local bench accepts the synthetic radio adapter.
   return <Trial value={{ trial: trial === "plan" ? "normal" : trial, voice: voice?.panel }}><Sight value={sight}>
     <LocalRoom enabled={changing} lesson={{
       title: "Beyond the pattern",
+      timing: { ...initial, pace }, learning: { mode, scan: scanHome, supplied },
       briefing: "Work Tower, fly west and find the bridge and dam. Practice a climb or return early. Call inbound, sequence behind traffic and decide whether to land.",
       chooser: <>
         {chooser}
         <fieldset className="my-4">
           <legend className="mb-2 text-sm text-text-dim">Start from</legend>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-1.5">
             {entries.map(([value, name]) => <label key={value}
               className="flex min-h-11 min-w-24 flex-1 cursor-pointer items-center justify-center rounded-md border border-border p-1 text-center text-sm text-text-dim has-checked:border-[#76cfd8] has-checked:bg-[#103339] has-checked:text-[#a8f4fb] has-focus-visible:outline-2 has-focus-visible:outline-accent-bright">
               <input type="radio" name="entry" checked={entry === value} className="sr-only"
-                onChange={() => { startAt(value); if (value === "cold" && changing) select("normal"); }} />{name}
+                onChange={() => { startAt(value); if ((value === "cold" || value === "cruise") && trial === "plan") select("normal"); }} />{name}
             </label>)}
           </div>
           <p className="mt-2 text-sm leading-5 text-text-dim">
-            {supplied ? "Start paused at the hold. The taxi, run-up, calls, notes and elapsed time are a supplied example."
+            {entry === "cruise" ? "Paused westbound near the bridge. The taxi, departure and climb are supplied. Use Card to shorten the exercise and plan your return."
+              : supplied ? "Start paused at the hold. The taxi, run-up, calls, notes and elapsed time are a supplied example."
               : entry === "cold" ? "Explore the interrupted start. A disputed item prevents starting. Use the separate running example to taxi."
               : "Copy ATIS, work Ground and stop at the Bravo pad for the run-up exercise before taxiing to the hold."}
           </p>
@@ -87,7 +96,7 @@ export default function Outbound({ chooser, voice }: { chooser: ReactNode; voice
             Include a taxi amendment
           </label>}
         </fieldset>
-        <label className="flex flex-wrap items-center gap-2 text-sm text-text-dim">Departure
+        {entry !== "cruise" && <label className="flex flex-wrap items-center gap-2 text-sm text-text-dim">Departure
           <select className="min-h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 text-text"
             value={trial} onChange={event => select(event.currentTarget.value as typeof trial)}>
             <option value="normal">Local flight</option>
@@ -95,8 +104,9 @@ export default function Outbound({ chooser, voice }: { chooser: ReactNode; voice
             <option value="cancel">Tower cancels</option>
             <option value="power">Power reduction</option>
           </select>
-        </label>
+        </label>}
         {changing && <Brief />}
+        <Setup mode={mode} onMode={setMode} pace={pace} onPace={setPace} />
       </>,
       illustration: <div className="space-y-4 text-sm leading-relaxed">
         <p className="font-mono text-xs tracking-wider text-[#a8f4fb]">N734KT · Alder Bend · Trainer A</p>
@@ -105,8 +115,9 @@ export default function Outbound({ chooser, voice }: { chooser: ReactNode; voice
         <p>Set up the airplane yourself. A call can’t move it. Check the controls before resuming. Typing pauses the clock.</p>
         <p className="text-text-dim">Fictional Trainer A. On return, you can ask a simulated pilot to fly one leg at a time. You own the radio, route and landing decision. End at touchdown or use Card on return to plan an assisted exit, taxi and shutdown.</p>
       </div>,
-      start: id => entry === "bravo" ? startHomeBravo(id) : startHome(id, { kind: entry, trial: entry === "ready" && amend ? "holdBefore18" : "normal" }),
-      replay: supplied ? { label: "Replaying the example taxi…", prepare: prepareHomeBravo } : undefined,
+      start: id => entry === "bravo" || entry === "cruise" ? startHomeBravo(id) : startHome(id, { kind: entry, trial: entry === "ready" && amend ? "holdBefore18" : "normal" }),
+      replay: entry === "cruise" ? { label: "Replaying taxi, departure and climb…", prepare: prepareCruise }
+        : supplied ? { label: "Replaying the example taxi…", prepare: prepareHomeBravo } : undefined,
       prepare: enter => <PreflightLink enabled={entry === "cold"} onCold={preflight =>
         enter(id => startHome(id, { kind: "cold", trial: "normal", preflight }))} />,
       observe: observeHome, compare: reviewHome, practicePoint: practiceHome,

@@ -52,7 +52,8 @@ class BrowserSelection(unittest.TestCase):
     def test_optional_consumers_follow_checkout_inventory(self):
         # A helper may land before a feature or survive removal of its spec.
         clock = "tests/flight-fixture/manualFrames.ts"
-        small = SPECS - {"flight-outbound", "flight-controller-voice", "flight-preparation", "flight-inbound", "flight-complete"}
+        small = SPECS - {"flight-outbound", "flight-controller-voice", "flight-preparation", "flight-inbound",
+                         "flight-complete", "flight-learn", "flight-stepped", "flight-diversion", "flight-voice"}
         self.assertEqual(selection([clock], small), BASELINE | {"flight-room", "flight-ramp"})
         extended = SPECS | {"flight-outbound", "flight-controller-voice", "flight-review"}
         for path, name in {
@@ -69,6 +70,26 @@ class BrowserSelection(unittest.TestCase):
             self.assertTrue({f"flight-{name}" for name in targets.split()} <= extended)
         with self.assertRaisesRegex(ValueError, "flight-room"):
             selection([clock], SPECS - {"flight-room"})
+
+    def test_private_voice_consumers(self):
+        for path in ("app/practice/flight/FlightVoice.tsx", "lib/practice/flight/voiceSession/index.ts",
+                     "lib/practice/flight/controllerSpeech/index.ts", "app/practice/flight/room/attempt.ts",
+                     "lib/practice/flight/session/adapters.ts", "tests/flight-fixture/mount.ts",
+                     "app/practice/flight/outbound/Radio.tsx", "tests/flight-fixture/manualFrames.ts"):
+            with self.subTest(path=path):
+                self.assertIn("flight-voice", selection([path], SPECS))
+        self.assertTrue({"flight-voice", "flight-ptt"} <= selection(["app/practice/flight/PushToTalk.tsx"], SPECS))
+
+    def test_clock_and_seat_consumers(self):
+        available = SPECS | {"flight-stepped", "flight-diversion"}
+        for path in ("app/practice/flight/room/attempt.ts", "tests/flight-fixture/manualFrames.ts",
+                     "lib/practice/flight/inboundPhase/index.ts", "app/practice/flight/outbound/Book.tsx"):
+            with self.subTest(path=path):
+                self.assertTrue({"flight-learn", "flight-stepped", "flight-diversion"} <= selection([path], available))
+        for path in ("lib/practice/flight/learning/index.ts", "app/practice/flight/stepped/Deck.tsx",
+                     "app/practice/flight/DecisionView.tsx"):
+            with self.subTest(path=path):
+                self.assertTrue({"flight-learn", "flight-stepped"} <= selection([path], available))
 
     def test_arrival_decisions_and_sight(self):
         for path in ("app/practice/flight/FlightRoom.tsx", "lib/practice/flight/inboundPhase/index.ts",

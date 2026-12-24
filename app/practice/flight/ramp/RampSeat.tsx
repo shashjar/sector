@@ -1,7 +1,8 @@
-import { lazy, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { services } from "@/lib/practice/flight/fixtures/localLesson";
 import { clock, Slot } from "../FlightRoom";
-import { useControlInput } from "../ControlInput";
+import { usePilotControls } from "../stepped/binding";
+import { Deck } from "../stepped/Deck";
 import { useRadioStack } from "../stack/entry";
 import { ParkedRadio } from "../ParkedLesson";
 import { key } from "../../avionics/styles";
@@ -11,7 +12,6 @@ import { Chart } from "./Chart";
 import { Checks } from "./Checks";
 import styles from "./ramp.module.css";
 
-const Deck = lazy(() => import("../reach/ReachDeck").then(m => ({ default: m.ReachDeck })));
 const tabs = ["Radio", "Diagram", "Checks"] as const;
 type Tab = (typeof tabs)[number];
 const tab = "min-h-[44px] min-w-[44px] flex-1 rounded-md border border-transparent text-sm text-text-dim aria-pressed:border-border-strong aria-pressed:bg-surface-2 aria-pressed:text-text";
@@ -68,10 +68,7 @@ export function RampSeat(controls: Props) {
   const [selected, select] = useState<Tab>(seat.phase === "cold" ? "Checks" : "Radio");
   const [cockpit, show] = useState(true);
   const editing = controls.editing && !editor;
-  const binding = useControlInput({
-    active: !!input, signal: input?.signal, send: frame => input?.enqueue({ kind: "control", frame }) ?? false,
-    pause: () => input?.pause(),
-  });
+  const binding = usePilotControls(controls);
   const map = useRef<HTMLDivElement>(null);
   // A hidden scroll container ignores scrollTo. Recenter when the chart
   // becomes visible, and when the pilot requests it again from a drawing.
@@ -108,6 +105,7 @@ export function RampSeat(controls: Props) {
         <div className={styles.view + " h-full min-h-0 overflow-y-auto" + (view ? "" : " max-lg:hidden")}>
           <Slot name="Cockpit">
             {seat.picture ? <Deck seat={seat.picture} settings={seat.settings} input={input} stack={stack}
+              holdTicks={controls.steps?.ticks} assistance={seat.turning ? "turn" : undefined}
               controlsBinding={binding} initialLook={{ eyeM: [-0.06, -0.28, 1.66], yawDeg: 0, downDeg: 26 }} /> :
               <p role="status">Cockpit unavailable. Use Diagram for the overhead view.</p>}
           </Slot>

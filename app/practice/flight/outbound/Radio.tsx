@@ -139,9 +139,10 @@ export function Radio({ controls, stack }: { controls: Station; stack: StackConn
         </p>)}
       </details>}
       {pilot.length > 0 && <details>
-        <summary className="min-h-11 cursor-pointer py-2 text-sm text-text-dim">My submitted calls ({pilot.length})</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm text-text-dim">Pilot calls ({pilot.length})</summary>
         {pilot.slice().reverse().map(e => <p key={e.id} className="mb-2 text-sm whitespace-pre-wrap wrap-anywhere">
-          <span className="font-mono text-xs text-text-dim">{clock(e.tick)} </span>{e.text}
+          <span className="font-mono text-xs text-text-dim">{clock(e.tick)}
+            {e.tick <= (controls.suppliedThrough ?? -1) && " · Supplied"} </span>{e.text}
         </p>)}
       </details>}
     </>}

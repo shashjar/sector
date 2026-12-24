@@ -153,6 +153,12 @@ In the **Following traffic** return, use **Card → At touchdown** to choose **E
 
 The [browser checks](../flight-complete.spec.ts) exercise the seated return and a phone interruption. The [continuity checks](../../lib/practice/flight/homePhase/continuity.test.ts) start with an engine-off test fixture. They include a test-only start state while the normal cold-start exercise remains withheld. These are fictional simulation tests, not a shutdown checklist for any real aircraft.
 
+## Start in cruise and replay a decision
+
+Enter **Local flight → Cruise example → Text steps**. Choose **Guided** for optional questions. Open **Guide** and try **Later**, revisit the question and answer it before looking at a hint. **Resume** enables the controls. Use **Advance** to move time. Choose **Radio**, start a call and open the pace control again. Switch to **Seated · ½×**. The draft, station and aircraft should still be there. Continue at your pace.
+
+After stopping, use **Replay a moment → Key moments**. Read the receipt time separately from the instrument sample. Explain your decision, compare assistance and try a different plan. **Return to original** offers the state from a voluntary stop when it can be continued safely in the model. Restart and exit both clear the attempts. The [learning loop](../../lib/practice/flight/learning/README.md) describes timing, gaps and how to compare the [browser traces](../flight-learn.spec.ts).
+
 ## Reconsider the climb
 
 In **Local flight**, start at **Bravo example** or **West ramp**. Choose **Changing plan** under Departure. After liftoff, use **Card → Request update** once with only Tower selected. Try again after tuning and monitoring 124.600 on the other radio. A request watches the next broadcast cycle. It never changes the receiver for you. Check the time and the words that arrived before deciding how much airwork to keep.

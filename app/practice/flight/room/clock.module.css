@@ -1,0 +1,35 @@
+/* Leave the flight itself reachable below the clock, including when the
+   on-screen keyboard narrows a 320px station at double text size. */
+.bar {
+  container: clock / inline-size;
+}
+
+@container clock (width < 18rem) {
+  .identity {
+    gap: 4px;
+  }
+
+  .identity > span {
+    padding: 2px 4px;
+  }
+
+  .identity > button {
+    padding: 0 3px;
+  }
+
+  .actions {
+    gap: 4px;
+  }
+
+  .actions > button {
+    padding: 3px 5px;
+    font-size: 0.75rem;
+  }
+}
+
+/* The step strip scrolls with the station on a very short screen.
+   Pause and the priority actions stay above that scroller. */
+.steps button {
+  min-height: 44px;
+  padding-block: 2px;
+}

@@ -16,6 +16,14 @@
   overscroll-behavior: contain;
 }
 
+/* The step clock takes a row. Leave room to read the working card
+   while keeping the frequency, assistance and top scan in reach. */
+@container ramp (18rem <= width < 32rem) and (height >= 22rem) {
+  .room[data-steps] > .tools {
+    max-height: min(46dvh, 52cqh);
+  }
+}
+
 .radio {
   max-height: 15dvh;
   overflow-y: auto;
@@ -25,7 +33,8 @@
   container-type: size;
 }
 
-.view canvas {
+.view canvas,
+.view .fieldSize {
   height: clamp(144px, calc(100cqh - 54px), 140vw);
 }
 
@@ -35,6 +44,13 @@
   .tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .tabs > button {
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 
@@ -54,7 +70,8 @@
 /* Leave the bottom row of controls visible beside a wide panel. An
    inspected radio still needs room for its own keyboard controls. */
 @media (min-width: 64rem) {
-  .view canvas {
+  .view canvas,
+  .view .fieldSize {
     height: clamp(160px, calc(100cqh - 108px), 85cqw);
   }
 }
@@ -80,7 +97,8 @@
     max-height: none;
   }
 
-  .view canvas {
+  .view canvas,
+  .view .fieldSize {
     height: max(136px, 100cqh);
   }
 }

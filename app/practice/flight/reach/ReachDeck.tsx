@@ -35,7 +35,7 @@ const groups: ReadonlyArray<{ id: Place; label: string; controls: readonly Selec
   { id: "pedestal", label: "Floor", controls: ["trim", "fuelValve"] },
 ];
 
-function available(control: Selection, mode: Props["handling"]) {
+export function available(control: Selection, mode: Props["handling"]) {
   if (mode === "surface") return false;
   if (mode === "shutdown") return control !== "yoke" && control !== "transmit" && control !== "throttle"
     && control !== "leftPedal" && control !== "rightPedal";
@@ -78,7 +78,7 @@ function read(id: Selection, { controls: c, indications: p }: SeatSnapshot, tran
 }
 
 type EquivalentProps = { id: Selection; binding: Binding; seat: SeatSnapshot; assisted: boolean; shutdown?: boolean };
-function Equivalent({ id, binding, seat: { controls: c }, assisted, shutdown }: EquivalentProps) {
+export function Equivalent({ id, binding, seat: { controls: c }, assisted, shutdown }: EquivalentProps) {
   const command = (title: string, action: Actuation, selected: boolean) =>
     <button {...binding.button(action, keys)} aria-pressed={selected} className={latch + " px-3"}>{title}</button>;
   switch (id) {

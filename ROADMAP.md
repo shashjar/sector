@@ -31,7 +31,10 @@ The [chair-flight proposal](docs/product/chair-flight.md) connects milestones 2�
 | SEC-068 · Moving | The route brief, permission, signs, airplane and actual ground track can disagree in ways the student can see and recover from. |
 | SEC-069 · Outbound | [Work Tower from the hold](tests/flight-fixture/README.md#fly-beyond-the-hold), depart or reject, navigate, fly or skip a climb and plan the return. The running setup remains independent of the cold study. |
 | SEC-070 → 071 · Return | [Call inbound](tests/flight-fixture/README.md#return-to-alder-bend), land or go around and [continue through shutdown](tests/flight-fixture/README.md#continue-through-shutdown). Rollout and taxi back are assisted. A disputed pre-start check still blocks the learner's cold start. |
-| SEC-082 → 087 · Reviewed | Revisit one decision with the evidence available at the time. Demonstrate accessibility, device limits, independent checks, qualified review and rollback before any release decision. |
+| SEC-080 · Private listening | [Compare a silent receiver test](lib/practice/flight/voiceSession/README.md) with a typed flight. Preserve captions and learner intent when a call interrupts a private reply. |
+| SEC-082 · Learning loop | [Change pace, retry a decision and return to the original](lib/practice/flight/learning/README.md). Keep each receipt on the aircraft clock. |
+| SEC-083 → 087 · Review | Demonstrate accessibility, device limits, independent checks, qualified review and rollback before any release decision. |
+| SEC-088 · Changing plan | [Request an update](tests/flight-fixture/README.md#reconsider-the-climb), compare the broadcast with earlier notes and change or discontinue the lesson. |
 
 Prioritize a [believable cockpit and real control interactions](docs/product/cockpit.md) over scenery detail. Keep the exterior cues needed to fly. A student heading out for landing practice should be able to prepare in cruise before the app asks, handle an interruption and revisit the plan when conditions change.
 

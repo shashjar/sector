@@ -34,6 +34,7 @@ function changing(lesson: Base): Plan {
   const { replay, prepare, start, chooser, illustration, priority, measure, reportsConflict, retryFromEntry } = lesson;
   return {
     title: exercise.title, briefing: exercise.event + " Use Card to request an update or stop to discuss.",
+    timing: lesson.timing, learning: lesson.learning,
     chooser, illustration, priority: priority && Priority, measure, reportsConflict, retryFromEntry,
     start: id => changingPlan(start(id)),
     replay: replay && { label: replay.label, *prepare(id) { return changingPlan(yield* replay.prepare(id)); } },

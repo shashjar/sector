@@ -4,7 +4,7 @@ export const stepMs = 50;
 // Reserve separate capacity for pilot actions even when the schedule is full.
 export const queueLimit = 64;
 export const historyLimit = 1024;
-const maxFrameMs = 250;
+export const maxFrameMs = 250;
 
 export type Evidence = Readonly<{
   source: "pilot" | "controller" | "radio" | "aircraft" | "coach" | "session";

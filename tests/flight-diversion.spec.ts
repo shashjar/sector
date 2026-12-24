@@ -119,5 +119,16 @@ test("request a report, make an early return, then reconsider from the saved cli
   await expect(record).toContainText("Scenario boundary · Runway 27 closes at 1831Z");
   await expect(record).toContainText("No supported landing.");
   await capture(page, "comparison");
+
+  // Entry is the supplied ramp stop, even after a later closure in the air.
+  await hit("Try again");
+  await expect(b("Continue to Tower")).toBeEnabled();
+  await hit("Stop");
+  await expect(record).toHaveCount(0);
+  await page.getByRole("textbox", { name: /Which cue/ }).first().fill("Check my radio setup at Bravo.");
+  await hit("Compare with flight record");
+  await expect(record).toContainText("Try 1 · Return planned");
+  await expect(record).toContainText("Scenario boundary · Runway 27 closes at 1831Z");
+  await expect(record).not.toContainText("Try 4");
   await clean();
 });

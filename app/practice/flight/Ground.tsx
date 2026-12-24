@@ -51,6 +51,11 @@ export function keepFieldVisible(editor: HTMLFormElement) {
   fit();
   const observer = new ResizeObserver(fit);
   observer.observe(editor);
+  // The phone keyboard can resize the kneeboard's scrolling pane without
+  // changing this form. Recheck after the pane has its final dimensions.
+  for (let node = editor.parentElement; node; node = node.parentElement) {
+    if (["auto", "scroll"].includes(getComputedStyle(node).overflowY)) observer.observe(node);
+  }
   window.visualViewport?.addEventListener("resize", fit);
   return () => {
     window.visualViewport?.removeEventListener("resize", fit);

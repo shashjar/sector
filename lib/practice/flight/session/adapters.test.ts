@@ -83,6 +83,27 @@ describe("optional session observers", () => {
     expect(dispose).toHaveBeenCalledTimes(2);
   });
 
+  it("projects the opening state only to a synchronous opt-in, apart from later deliveries", async () => {
+    const scope = interval();
+    const { samples: [before, after] } = sampleFrame(resume(create(), 0), 100);
+    const current = vi.fn<(copy: World["radio"], tick: number) => void>();
+    const delayed = vi.fn(), record = vi.fn();
+    const deliver = connectAdapters({
+      voice: adapter(read, () => ({ current, read: record, dispose: vi.fn() })),
+      variant: adapter(read, async () => ({ current: delayed, read: record, dispose: vi.fn() })),
+    }, scope, before)!;
+    await Promise.resolve();
+    expect(current).toHaveBeenCalledExactlyOnceWith({ heard: [1] }, 1);
+    current.mock.calls[0][0].heard.length = 0;
+    expect(before.world.radio.heard).toEqual([1]);
+    expect(delayed).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+    deliver([after]);
+    expect(record).toHaveBeenCalledTimes(2);
+    expect(record).toHaveBeenCalledWith({ heard: [1, 2] }, 2);
+    scope.end();
+  });
+
   it("checks ownership again when selecting a sample loses focus", () => {
     const scope = interval(), receive = vi.fn(), dispose = vi.fn();
     const { samples } = sampleFrame(resume(create(), 0), 50);

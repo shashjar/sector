@@ -80,9 +80,11 @@ Each outcome should work as a short rehearsal and as part of a continuous flight
 - [x] [Call inbound from the quarry](tests/flight-fixture/README.md#return-to-alder-bend), fly a revised pattern entry, sequence behind traffic and decide whether to land or go around ([SEC-070](https://github.com/shashjar/sector/issues/73)).
 - [x] [Choose an exit before touchdown](tests/flight-fixture/README.md#continue-through-shutdown). Carry speed, traffic and fuel through assisted rollout. Call Ground, repair the taxi route, park and secure the same airplane ([SEC-071](https://github.com/shashjar/sector/issues/74)).
 - [x] [Return to West ramp after the taxi readback](tests/flight-fixture/README.md#work-a-busy-channel). Compare what I really heard when I stayed on frequency or tuned away ([SEC-072](https://github.com/shashjar/sector/issues/75), [SEC-073](https://github.com/shashjar/sector/issues/76)).
-- [ ] Compare what I heard, what I intended and what I did across a full flight. Retry a moment with accessible controls and bring a question to my instructor ([SEC-082](https://github.com/shashjar/sector/issues/83)).
+- [x] [Compare an interrupted radio exchange against a typed flight](lib/practice/flight/voiceSession/README.md). Verify that a private reply never counts as a call ([SEC-080](https://github.com/shashjar/sector/issues/82)). Silent test devices only.
+- [x] [Compare what I heard, what I intended and what I did](lib/practice/flight/learning/README.md) across a full flight. Retry a moment with accessible controls and bring a question to my instructor ([SEC-082](https://github.com/shashjar/sector/issues/83)).
 - [x] [Rehearse a load change before starting](lib/practice/flight/loading/README.md). Compare the unrounded moment and observed burn against a fictional paper plan. Keep effects separate from the aircraft pending approved data ([SEC-090](https://github.com/shashjar/sector/issues/93)).
-- [ ] Build another flight from reviewed segments. Vary weather, workload, aircraft loading, destinations or services without abandoning the original lesson ([SEC-088–094](docs/product/flight-queue.md#extend-the-kinds-of-flight)).
+- [x] [Reconsider the climb](tests/flight-fixture/README.md#reconsider-the-climb) after a new report. Compare an early return with a later one using only the evidence available at each decision ([SEC-088](https://github.com/shashjar/sector/issues/91)).
+- [ ] Build another flight from reviewed segments. Vary workload, destinations or services without abandoning the original lesson ([SEC-089–094](docs/product/flight-queue.md#extend-the-kinds-of-flight)).
 
 ### Chair-fly the cockpit and maneuvers
 

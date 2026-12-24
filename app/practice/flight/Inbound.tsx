@@ -111,7 +111,7 @@ export function PatternCard({ controls, plan }: { controls: Arrival; plan: () =>
       <legend>Which runway do you see?</legend>
       <div className="flex flex-wrap items-center gap-1">
         {(["09", "18", "27", "36", null] as const).map(runway =>
-          <button key={runway ?? "unknown"} className={key + " flex-1 aria-pressed:border-accent-bright aria-pressed:text-accent-bright"}
+          <button key={runway ?? "unknown"} className={key + " min-w-fit flex-1 aria-pressed:border-accent-bright aria-pressed:text-accent-bright"}
             aria-pressed={runway === null ? arrival.unsure : runway === identified}
             onClick={() => input?.enqueue({ kind: "identify", runway })}>{runway ?? "Unsure"}</button>)}
       </div>

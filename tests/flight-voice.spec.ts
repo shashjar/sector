@@ -3,6 +3,7 @@ import { fixtureTest as test } from "./flight-fixture/isolation";
 import { button, ready } from "./flight-fixture/localFlight";
 import { manualFrames } from "./flight-fixture/manualFrames";
 import { mountFlight } from "./flight-fixture/mount";
+import { stepPilot } from "./flight-fixture/textSteps";
 
 test.describe.configure({ timeout: 180_000 });
 const request = "Alder Bend Ground, Skyhawk 734KT at West ramp, request taxi with Alfa.";
@@ -12,7 +13,38 @@ const ask = "Ground, N734KT, say again.";
 const taxi = "Skyhawk seven tree four Kilo Tango, Runway two seven, taxi via Alpha, Bravo. Cross Runway one eight at Alpha. Hold short of Runway two seven.";
 const read = (page: Page) => page.evaluate(() => window.flightVoiceProbe.read());
 const released = { pending: false, speaking: false, clips: 0, players: 0 };
-const capture = (page: Page, name: string) => page.screenshot({ path: test.info().outputPath(name + ".png") });
+async function presented(page: Page) {
+  const cockpit = page.getByRole("region", { name: "Trainer A cockpit" });
+  const drawn = cockpit.locator('canvas[aria-busy="false"]');
+  const retry = cockpit.getByRole("button", { name: "Retry 3D" });
+  await expect(drawn.or(retry)).toBeVisible({ timeout: 30_000 });
+  if (await retry.isVisible()) {
+    const panel = cockpit.getByRole("region", { name: "Text panel" });
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText("100 ft MSL");
+    await expect(panel).toContainText("COM 1 121.700 active");
+    return null;
+  }
+  return drawn;
+}
+async function capture(page: Page, name: string) {
+  const canvas = name.startsWith("desktop") ? await presented(page) : null;
+  const box = await canvas?.boundingBox();
+  const shot = await page.screenshot({ scale: "css", path: test.info().outputPath(name + ".png") });
+  if (!canvas) return;
+  if (!box) throw new Error("Cockpit disappeared during capture");
+  // The daylight West ramp fills the upper middle of the seated view.
+  // Check actual screenshot pixels, independently of hardware readiness.
+  const lit = await page.evaluate(async ({ png, x, y, width, height }) => {
+    const bytes = Uint8Array.from(atob(png), c => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const context = new OffscreenCanvas(1, 1).getContext("2d")!;
+    context.drawImage(image, x + width * .4, y + height * .1, width * .2, height * .15, 0, 0, 1, 1);
+    image.close();
+    return context.getImageData(0, 0, 1, 1).data[1];
+  }, { png: shot.toString("base64"), ...box });
+  expect(lit).toBeGreaterThan(40);
+}
 
 async function enter(page: Page, phone = false, tower = false) {
   page.setDefaultTimeout(12_000);
@@ -32,6 +64,9 @@ async function enter(page: Page, phone = false, tower = false) {
   } else {
     await expect(page.getByRole("region", { name: "Taxi controls" })).toContainText("West ramp");
   }
+  // The initial cockpit is visible on phone until Radio is selected.
+  // Let its first real draw complete before substituting the pilot clock.
+  await presented(page);
   const advance = await manualFrames(page);
   const act = async (name: string) => { await hit(name); await advance(50); };
   await act("Resume");
@@ -206,6 +241,54 @@ for (const phone of [false, true]) test.describe(phone ? "Touch release" : "Keyb
 
 test.describe("narrow touch radio", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 700 } });
+  test("text steps can enable a visible radio without moving time or replaying the last call", async ({ page }) => {
+    await mountFlight(page, "tests/flight-fixture/voice.tsx");
+    expect(await page.evaluate(() => innerWidth)).toBe(320);
+    const { b, hit, act, timer: clock, advance } = stepPilot(page, true);
+    await page.getByText("West ramp", { exact: true }).tap();
+    await page.getByRole("combobox", { name: "Pace", exact: true }).selectOption("steps");
+    await hit("Enter simulation");
+    await hit("Resume");
+    await hit("Radio");
+    const enable = b("Enable listening");
+    await expect(clock).toHaveText("00:00.00");
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(enable).toBeEnabled();
+    await hit("Enable listening");
+    await advance(0.05);
+    await hit("Diagram");
+    await expect(page.getByRole("region", { name: "Voice rehearsal" })).toHaveCount(0);
+    await hit("Radio");
+    await expect(clock).toHaveText("00:00.05");
+    await expect(enable).toBeEnabled();
+    await hit("Tune radios");
+    await act("Transfer COM 2");
+    await page.getByRole("checkbox", { name: "MON 2" }).tap();
+    await hit("Hide radios");
+    await expect(clock).toHaveText("00:00.15");
+    await advance(30);
+    await expect(page.getByRole("log", { name: "ATIS caption" })).toContainText("information Alfa");
+
+    await hit("Your call");
+    await page.getByRole("textbox", { name: "Your call" }).fill(request);
+    await act("Send and resume");
+    await hit("Enable listening");
+    await advance(20);
+    await expect(page.getByRole("log", { name: "Ground caption" })).toContainText("Cross Runway 18");
+    expect(await read(page)).toMatchObject({ ...released, spoken: [taxi] });
+    const at = await clock.innerText();
+    await hit("Diagram");
+    await hit("Radio");
+    await hit("Enable listening");
+    await hit("Pause");
+    await expect(enable).toBeDisabled();
+    await hit("Resume");
+    await hit("Enable listening");
+    await expect(clock).toHaveText(at);
+    expect(await read(page)).toMatchObject({ ...released, spoken: [taxi] });
+    await hit("Stop");
+  });
+
   test("a private playback leaves exactly the same hold repair as the typed run", async ({ page }) => {
     const observed = await compare(page, true, false);
     expect(observed).toEqual(await compare(page, true, true));

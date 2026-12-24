@@ -48,14 +48,15 @@ GROUPS = {
 # The host guard and its private example run even when the preview is closed.
 # Exact feature names handle leaf changes. Keep shared, lazy and renamed edges
 # explicit here instead of matching unrelated words like "radio" and "traffic".
-ROUTES = "radio parked seat ramp outbound preparation inbound complete"
+ROUTES = "radio parked seat ramp outbound preparation inbound complete learn"
 FLIGHT_EDGES = {
-    "page preview flightroom session": ROUTES + " held",
+    "page preview flightroom room session": ROUTES + " held",
     "isolation": ROUTES + " held controller-voice",
     "radio review": ROUTES,
     "mount": "input held outside",
-    "manualframes": "ramp outbound preparation inbound",
-    "localflight": "outbound inbound",
+    "manualframes": "ramp outbound preparation inbound learn",
+    "localflight": "outbound inbound learn",
+    "stepped learning coach decisionview textsteps": "learn",
     "sight arrivalsight": "visibility",
     "inboundphase inbound arrival": "inbound",
     "homephase home finish parking reach inbound arrival": "complete",
@@ -80,6 +81,8 @@ FLIGHT_EDGES = {
     "weather": "outside instruments pilotage",
     "fixtures scenario": "ground outside pilotage",
     "controllerspeech usecontrollervoice": "controller-voice",
+    "flightvoice voicesession controllerspeech ptt pushtotalk session room flightroom mount isolation manualframes localflight": "voice",
+    "pushtotalk": "ptt",
 }
 
 
@@ -91,6 +94,10 @@ def flight_specs(section, available):
     # The continuous flight flies the same departure, arrival and radio stack.
     if "inbound" in names:
         names.add("complete")
+    if "complete" in names:
+        names.update({"diversion", "learn", "voice"})
+    if "learn" in names or section in {"mount", "reach", "interior", "ramp"}:
+        names.add("stepped")
     return {"flight-room"} | {f"flight-{name}" for name in names if f"flight-{name}" in available}
 
 

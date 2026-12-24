@@ -20,6 +20,8 @@ When adding a lesson, check [registration and direct access](product/registratio
 
 The [selector](../scripts/verify.py) chooses files independently of preview flags. Flight changes include the room guard and the matching adapter where available. Shared changes use representative checks. Keep lazy imports such as Radio → GroundLesson and Seat → ReachDeck in `FLIGHT_EDGES`. Use `--full` for all [private mounts](../tests/flight-fixture/README.md) after broad fixture changes.
 
+Clock changes also affect [step timing and view parity](../tests/flight-stepped.spec.ts), [the continuous learning loop](../tests/flight-learn.spec.ts), [weather decisions](../tests/flight-diversion.spec.ts) and the [synthetic listening adapter](../tests/flight-voice.spec.ts). Check a paused handoff and a radio receipt between samples. Software WebGL under contention can fall back to the text panel. For cockpit assertions, wait for a presented picture and confirm the same canvas stays active. A radio-only assertion can also exercise the explicit fallback, provided usable readings remain visible.
+
 Compare registration without starting a browser. Playwright can list skipped cases and omit entire gated suites.
 
 ```sh
