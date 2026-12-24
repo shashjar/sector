@@ -341,16 +341,16 @@ Own: app/practice/plan/PlanBuilder.tsx app/practice/plan/Worksheet.tsx app/pract
 - [ ] Run plan unit and browser cases with a positive match, an excluded topic and an unrelated draft. Confirm a rebuilt or reopened plan clears answers and that saving, printing and navigation never carry them. Test keyboard and narrow-screen return to the worksheet.
 
 ## SEC-031 Walk through a first chair flight on paper
-P1 | planning | practice | S | low | ready | -
+P1 | planning | practice | S | low | done | -
 
 A student wants to rehearse a local lesson before meeting an instructor. Use docs/product/chair-flight.md and compare PracticeRoom, the ATIS self-check and the taxi preview. Produce annotated interaction frames only.
 
 Sketch the [seated view](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#one-place-to-look-and-reach) at the fork with the kneeboard open. Keep the sign, brakes and pause reachable from the same three-dimensional cockpit.
 
 Own: docs/product/flight/experience.md
-- [ ] Trace setup, a first Ground exchange, an interruption, return, shutdown and debrief. Show the minimum visible controls, outside cues, pauses and exits for each.
-- [ ] Contrast coached, independent and observer starts. Preserve the learner’s attempt and show when a hint changes the evidence. Include a five-minute restart at a known state.
-- [ ] Walk the frames with text only, keyboard only and at 320 px. Identify unresolved points for pilot review, including visual tasks a text alternative cannot evaluate.
+- [x] Trace setup, a first Ground exchange, an interruption, return, shutdown and debrief. Show the minimum visible controls, outside cues, pauses and exits for each.
+- [x] Contrast coached, independent and observer starts. Preserve the learner’s attempt and show when a hint changes the evidence. Include a five-minute restart at a known state.
+- [x] Walk the frames with text only, keyboard only and at 320 px. Identify unresolved points for pilot review, including visual tasks a text alternative cannot evaluate.
 
 ## SEC-032 Set the limits of instruction and record source rights
 P1 | planning | practice | M | high | done | -

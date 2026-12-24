@@ -22,6 +22,7 @@ These checks use fictional inputs unless noted. Follow the issue links for teste
 | --- | --- | --- |
 | [SEC-032](https://github.com/shashjar/sector/issues/35) | [Instruction and rights register](docs/product/flight/evidence.md) · Checked the separate crossing and stop against the original excerpt and graph. Walked the conflicting checklist, blocked amendment and missing license. | The cited AIM edition, specific script, placement and illustrations still need qualified review. |
 | [SEC-033](https://github.com/shashjar/sector/issues/36) | [Event contract](docs/product/flight/contracts.md) · Replayed the repaired turn on paper. At 2 m/s the leading point travels 0.20 m over two steps, reaching the line as the replacement takes effect. | A blocked change must suspend progression without revealing the new words. Verify again in the clock and controller. |
+| [SEC-031](https://github.com/shashjar/sector/issues/34) | [Left-seat walkthrough](docs/product/flight/experience.md) · Traced the four radio turns and retry against the event contract and inspected the existing ATIS, avionics and taxi interfaces at 1280 and 320 px. | Paper frames only. Verify cues, keyboard focus and stopping room in the integrated lesson. |
 
 ## Completed assignments
 
