@@ -5,8 +5,16 @@ import { checkpoint, exit, fork, frame, pause, resume, stepMs, submit, type Jour
 
 type Snapshot<S> = Readonly<{ seat: S; tick: number; attemptNumber: number }>;
 type Observation<S> = Snapshot<S> & Readonly<{ signal: AbortSignal }>;
+// One span of continuous, synchronous pilot input. A radio turn may end
+// during a hold. Pausing or replacing the seat always ends this binding.
+type PilotInput<C> = Readonly<{
+  signal: AbortSignal;
+  enqueue: (command: C) => boolean;
+  pause: () => void;
+}>;
 export type FlightControls<S, C> = Observation<S> & Readonly<{
   running: boolean;
+  input: PilotInput<C> | null;
   editing: boolean;
   submitting: boolean;
   edit: () => void;
@@ -53,13 +61,47 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
   let previous: readonly Snapshot<S>[] = [];
   const lifetime = new AbortController();
   let turn = new AbortController();
+  let device: { owner: AbortController; input: PilotInput<C> } | null = null;
   let animation: number | undefined;
   let editing = false;
   let stopped = false;
 
+  function connect() {
+    const owner = new AbortController();
+    const { signal } = owner;
+    const current = () => device?.owner === owner && !signal.aborted && !lifetime.signal.aborted;
+    const input: PilotInput<C> = {
+      signal,
+      enqueue(command) {
+        if (!current() || document.hidden || stopped || session.status !== "running") return false;
+        // Each originating gesture gets one ticket, even when several
+        // pointers move before React commits or the lesson ticks.
+        const result = submit(session, session.ticket, command);
+        if (!result.session) {
+          publish(pause(session, "input-limit"));
+          return false;
+        }
+        // The next tick publishes the result. Movement itself neither
+        // changes the radio turn nor sets its pending submission indicator.
+        session = result.session;
+        return true;
+      },
+      pause() { if (current()) interrupt("manual"); },
+    };
+    return { owner, input };
+  }
+
+  function disconnect() {
+    const expired = device?.owner;
+    device = null;
+    if (animation !== undefined) cancelAnimationFrame(animation);
+    animation = undefined;
+    return expired;
+  }
+
   function schedule() {
-    if (animation === undefined && session.status === "running") {
-      const { signal } = turn;
+    if (animation === undefined && device) {
+      const { signal } = device.input;
       animation = requestAnimationFrame(() => {
         if (signal.aborted) return;
         animation = undefined;
@@ -75,21 +117,21 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
   }
 
   function publish(next: typeof session, invalidate = true) {
-    if (invalidate) {
-      turn.abort();
-      turn = new AbortController();
-      if (animation !== undefined) cancelAnimationFrame(animation);
-      animation = undefined;
-    }
+    if (lifetime.signal.aborted || next.world === null) return;
+    const endedInput = next.status !== "running" ? disconnect() : null;
+    if (next.status === "running") device ??= connect();
+    const endedTurn = invalidate ? turn : null;
+    if (invalidate) turn = new AbortController();
     session = next;
-    if (session.world === null) return;
     const { signal } = turn;
-    const snapshot = { seat: lesson.observe(session.world), tick: session.tick, attemptNumber: session.branch + 1 };
+    const snapshot = { seat: lesson.observe(next.world), tick: session.tick, attemptNumber: session.branch + 1 };
     const observation = { ...snapshot, signal };
-    const available = () => !signal.aborted && !document.hidden && !stopped;
+    const current = () => turn.signal === signal && !signal.aborted && !lifetime.signal.aborted;
+    const available = () => current() && !document.hidden && !stopped;
     const canAct = () => available() && !blocked(session.reason);
     const controls: FlightControls<S, C> = {
-      ...observation, running: session.status === "running", editing, submitting: !!session.commands.length,
+      ...observation, running: session.status === "running", input: device?.input ?? null,
+      editing, submitting: !!session.commands.length,
       edit() {
         if (!canAct() || editing) return;
         editing = true;
@@ -101,7 +143,7 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
         publish(session);
       },
       resume() {
-        if (!canAct()) return;
+        if (!canAct() || session.status !== "paused") return;
         editing = false;
         publish(resume(session, performance.now()));
       },
@@ -120,7 +162,7 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
         interrupt("manual");
       },
       retry: entry ? () => {
-        if (signal.aborted || document.hidden || session.world === null) return;
+        if (!current() || document.hidden || session.world === null) return;
         const next = fork(pause(session), entry);
         if (!next) return;
         // Capture only the last committed pilot view. No commands, drafts,
@@ -135,9 +177,13 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
     render({
       run: session.run + "/" + session.branch, reason: session.reason, controls,
       review: stopped ? { ...observation, history: session.history, truncated: session.truncated, previous } : null,
-      pause: () => { if (!signal.aborted) interrupt("manual"); },
+      pause: () => { if (current()) interrupt("manual"); },
     });
     schedule();
+    // Abort listeners run synchronously. A release may itself pause the
+    // current input, so never overwrite state after notifying listeners.
+    endedInput?.abort();
+    endedTurn?.abort();
   }
 
   const { signal } = lifetime;
@@ -148,9 +194,9 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
   publish(session);
   return () => {
     lifetime.abort();
+    disconnect()?.abort();
     turn.abort();
     previous = [];
-    if (animation !== undefined) cancelAnimationFrame(animation);
     session = exit(session);
   };
 }
@@ -190,6 +236,7 @@ function message<S, C>({ controls, reason, review }: Attempt<S, C>) {
   if (controls.editing) return "Paused to type";
   if (reason === "hidden" || reason === "blur") return "Paused while away";
   if (reason === "lag") return "Paused after delay";
+  if (reason === "input-limit") return "Paused · too many inputs, pending changes cancelled";
   if (blocked(reason)) return "Paused for review";
   return "Paused";
 }
@@ -200,6 +247,8 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
   const dispose = useRef<(() => void) | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const restoreToggle = useRef(false);
   const { slots, instruments: Instruments } = lesson;
   const { controls, review, run } = attempt ?? {};
   const stopped = !!review;
@@ -233,6 +282,11 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
   }, [confirm]);
 
   useLayoutEffect(() => {
+    if (restoreToggle.current) toggle.current?.focus({ preventScroll: true });
+    restoreToggle.current = false;
+  }, [controls?.running]);
+
+  useLayoutEffect(() => {
     if (!run) return;
     title.current?.focus({ preventScroll: true });
     title.current?.scrollIntoView({ block: "start" });
@@ -261,8 +315,16 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
               <div className="ml-auto flex flex-wrap gap-1 sm:ml-0">
                 {review ? <button className={key} onClick={() => request("restart")}>Restart</button> : (
                   <>
-                    <button className={key + " disabled:cursor-auto disabled:opacity-60"} disabled={controls.editing || blocked(attempt.reason)}
-                      onClick={controls.running ? attempt.pause : controls.resume}>{controls.running ? "Pause" : "Resume"}</button>
+                    {/* Losing a held key on pointer down can pause the flight.
+                        Never send the ensuing click to the new Resume button. */}
+                    <button key={controls.running ? "pause" : "resume"} ref={toggle}
+                      className={key + " disabled:cursor-auto disabled:opacity-60"} disabled={controls.editing || blocked(attempt.reason)}
+                      onKeyDown={event => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}
+                      onClick={event => {
+                        restoreToggle.current = event.detail === 0;
+                        if (controls.running) attempt.pause();
+                        else controls.resume();
+                      }}>{controls.running ? "Pause" : "Resume"}</button>
                     <button className={key} onClick={controls.review}>Stop</button>
                   </>
                 )}

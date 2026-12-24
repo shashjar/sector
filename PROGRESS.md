@@ -18,6 +18,8 @@
 
 **Flight preview** · Set `SECTOR_FLIGHT_PREVIEW=1` for a [local review](tests/flight-fixture/README.md). Open `/practice/flight` directly. Use **Your call** to pause for text. **Stop** reviews a partial exchange. **Try again** keeps the previous attempts in memory. **Restart** discards them. The default build returns 404. A production-configured local check caught a request for the analytics script. The preview now omits it across route changes. No deployment.
 
+**Held controls** · A continuous brake or yoke input now survives a radio turn. The [interruption test](tests/flight-held.spec.ts) covers losing a key on Pause, synchronous cleanup, several gestures before one step, a full queue and callbacks after retry. The desk radio exercises remain stationary.
+
 **Readback repair** · “Stand by, cross 19 on Charlie” could leave the earlier crossing of 18 credited. [The browser case](tests/flight-radio.spec.ts) now requires the pilot to settle both the disputed crossing and the missed hold. A plain pause and a different identified pilot stay separate. Checked 1,200 mixed requests, 431 flight tests and five browser conversations.
 
 **Taxi preview** · SEC-009–011 are complete. Keep this independent exercise disabled in normal builds pending [instructor review](docs/product/taxi.md#release-checks). KSQL taxi remains verbal.

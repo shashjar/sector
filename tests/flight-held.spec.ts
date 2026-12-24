@@ -1,0 +1,112 @@
+import { expect } from "@playwright/test";
+import { fixtureTest as test } from "./flight-fixture/isolation";
+import { mountFlight } from "./flight-fixture/mount";
+
+test("holds survive other turns but never cross a pause, full queue, retry or exit", async ({ page }) => {
+  const time = new Date("2026-12-24T17:00:00Z");
+  await page.clock.install({ time });
+  await mountFlight(page, "tests/flight-fixture/held.tsx");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const press = (name: string) => button(name).press("Enter");
+  const seat = (message: string) => expect(page.getByText(message, { exact: true })).toBeVisible();
+  const step = () => page.clock.runFor(64);
+  await press("Enter simulation");
+  await page.clock.pauseAt(new Date(time.getTime() + 60_000));
+  await press("Resume");
+  await expect(button("Pause")).toBeFocused();
+  await press("Capture input");
+  await button("Brake").focus();
+  await page.keyboard.down("Space");
+  await page.keyboard.down("t");
+  await seat("Not sending");
+  await step();
+  await seat("2 changes · braking · keyed");
+  await seat("Turn open");
+  await step();
+  await seat("Turn ended");
+  await page.keyboard.up("t");
+  await step();
+  await seat("3 changes · braking · quiet");
+  await page.keyboard.up("Space");
+  await step();
+  await seat("4 changes · released · quiet");
+
+  await press("Type");
+  await press("Close draft");
+  await press("Late event");
+  await step();
+  await expect(button("Pause")).toBeVisible();
+  await press("Capture input");
+  await button("Brake").focus();
+  await page.keyboard.down("Space");
+  await step();
+  await seat("5 changes · braking · quiet");
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await seat("5 changes · released · quiet");
+  await press("Resume");
+  await page.keyboard.up("Space");
+  await press("Late event");
+  await step();
+  await seat("5 changes · released · quiet");
+
+  // Mouse-down moves focus off a held control, which pauses the
+  // session. The same mouse-up must never click the new Resume button.
+  await button("Brake").focus();
+  await page.keyboard.down("Space");
+  await step();
+  await seat("6 changes · braking · quiet");
+  const box = (await button("Pause").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await seat("6 changes · released · quiet");
+  await page.mouse.up();
+  await page.keyboard.up("Space");
+  await step();
+  await expect(button("Resume")).toBeVisible();
+  await press("Resume");
+
+  await press("Capture input");
+  await press("Saturate");
+  await seat("Paused · too many inputs, pending changes cancelled");
+  await seat("6 changes · released · quiet");
+  await expect(button("Resume")).toBeVisible();
+  await press("Late event");
+  await press("Resume");
+  await press("Capture input");
+  await press("Stop");
+  await press("Try again");
+  await press("Resume");
+  await press("Late event");
+  await step();
+  await seat("0 changes · released · quiet");
+  await press("Capture input");
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await press("Enter simulation");
+  await press("Late event");
+  await expect(button("Resume")).toBeVisible();
+
+  // An adapter releases the controls synchronously when its turn expires.
+  // The input owner and the displayed clock must agree about the pause.
+  await press("Resume");
+  await press("Pause on turn");
+  await button("Brake").focus();
+  await page.keyboard.down("Space");
+  await step();
+  await seat("1 changes · braking · quiet");
+  await step();
+  await seat("1 changes · released · quiet");
+  await expect(button("Resume")).toBeVisible();
+  await page.keyboard.up("Space");
+  await button("Resume").focus();
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(button("Pause")).toBeFocused();
+  await button("Brake").focus();
+  await page.keyboard.down("Space");
+  await step();
+  await seat("2 changes · braking · quiet");
+  await page.keyboard.up("Space");
+  await step();
+  await seat("3 changes · released · quiet");
+});

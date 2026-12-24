@@ -13,7 +13,8 @@ SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- tests/flight-room.spec.ts --work
 
 - Register `view`, `panel`, `radio`, `coach` and `voice` independently in `slots`. Use a module-level `lazy(() => import("./Editor"))` for optional components. Each has a loading state and an unavailable fallback. Keep module initialization free of side effects.
 - Call `edit()` to pause for a draft. `cancel()` closes editing and leaves time paused. For **Discard and resume**, clear the draft and call `resume()`. For **Send and resume**, call `send(command)` once. A true result means queued. Clear the draft only after observing the committed turn. Hiding or losing focus before the next step cancels uncommitted input.
-- Render from the supplied seat and tick. Use the supplied abort signal to release inputs, listeners and pending work when that turn ends. Clean up on unmount too. The clock pauses on blur, hide or lag. No background time is applied on resume.
+- Render from the supplied seat and tick. Use `controls.signal` to discard pending work for the current radio turn. Clean up on unmount too. The clock pauses on blur, hide or lag. No background time is applied on resume.
+- Bind [held controls](held.tsx) to `controls.input` while running. It survives radio turns. Pass its own `input.signal` to the binding, call `input.enqueue(frame)` once per synchronous gesture and call `input.pause()` on lost ownership. Never retain the binding for deferred events. Pausing cancels all uncommitted commands and releases held inputs through the model’s `release` function. Entering a new attempt requires a fresh binding.
 - **Stop** freezes submitted turns and opens `review` with read-only history and the count of omitted events. It has no command channel. **Restart** and **All practice** ask before discarding. Restart creates a fresh run. Leaving the page clears the session.
 
 ## Mount a component privately

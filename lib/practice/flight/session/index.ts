@@ -51,7 +51,7 @@ export type Model<W, C = never, D = never> = Readonly<{
   change: (world: W, action: Action<C, D>, tick: number, draw: () => number) => Change<W, D>;
 }>;
 
-type Interruption = "typing" | "manual" | "hidden" | "blur";
+type Interruption = "typing" | "manual" | "hidden" | "blur" | "input-limit";
 type Reason = Interruption | "ready" | "lag" | "retry" | "step" | "conflict" | "invalid" | "full";
 type Ticket = Readonly<{ sequence: number }>;
 export type Session<W, C = never, D = never> = Readonly<{
