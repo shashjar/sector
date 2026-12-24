@@ -25,6 +25,12 @@ The [session clock](../lib/practice/flight/session/index.ts) keeps simulated eve
 
 The [flight room](../app/practice/flight/FlightRoom.tsx) owns each rehearsal from explicit entry to exit. Register the local lesson and optional adapters at the [client boundary](../app/practice/flight/Radio.tsx). Live adapters receive only a pilot-visible projection. Review gets history with no command channel. Follow the [isolated mount example](../tests/flight-fixture/README.md) for synthetic variants. The in-memory bundler is a test dependency only.
 
+### Looking through the windshield
+
+[OutsideView](../app/practice/flight/outside/OutsideView.tsx) draws an immutable pose and weather snapshot on demand. The [field camera and cabin camera](../lib/practice/flight/projection/index.ts) share the same lens and moving eye. Change depth ranges between passes so distant terrain and nearby controls both remain stable. The cabin blocks the field. A projected center tests geometry only. [Field recognition](product/flight/field.md#check-the-stopping-room) still depends on apparent size, contrast, visibility and occlusion.
+
+The original scene uses [Three.js](https://github.com/mrdoob/three.js/blob/r188/LICENSE), an MIT-licensed WebGL renderer. Pin the renderer and types together so geometry, shaders and context cleanup can be checked at each update. Keep it behind an optional client import. The current [fixture](../tests/flight-fixture/outside.tsx) bundles it only in the browser test. No map tiles, screen images or member aircraft assets enter the scene. Keep keyboard and text controls available on graphics failure.
+
 ## Parallel work
 
 Reserve exact files or directories in the brief. Separate validator and UI contracts before dispatch. One integrator owns shared navigation, analytics decisions and provider documentation for a group of related changes. Coordinate Cockpit, Scope, TranscriptPanel, TransmissionCard and global CSS explicitly. Keep generated releases and lockfile changes in dedicated assignments.

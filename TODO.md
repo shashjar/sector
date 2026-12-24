@@ -86,7 +86,8 @@ Each outcome should work as a short rehearsal and as part of a continuous flight
 - [ ] Have an instructor verify the [script, diagram and feedback](docs/product/taxi.md#release-checks) before making Taxi route available to learners.
 - [ ] Change my taxi route on the diagram after amended instructions or a missed turn. Include unfamiliar signs, markings and hot spots, and let me follow progressive taxi instructions. SEC-046, 056 and 068 cover fictional amendments and recovery in the full flight.
 - [ ] Extend the KSQL runway 30 drawing exercise to other runways and airports. Let me rehearse left and right traffic, entries, departures, sequencing and runway changes.
-- [ ] Show a pilot's-eye view of landmarks, runway geometry and nearby terrain. Ask me to identify the airport, runway and traffic before revealing labels.
+- [x] Draw fictional Alder Bend and its landmarks from the [left seat](tests/flight-fixture/README.md#inspect-the-field). Keep identity labels in review.
+- [ ] Ask me to identify the airport, runway and traffic before revealing labels. Verify cue visibility at the actual viewing size first.
 - [ ] Review the published [traffic recall flow](tests/traffic-recall.spec.ts) for acceptance. Freeze a scenario, place hidden contacts from the calls, reveal the picture and replay the sequence.
 - [ ] Rehearse arrivals and departures at both towered and non-towered fields, including an unfamiliar airport at night
 

@@ -617,16 +617,16 @@ Own: app/practice/flight/cockpit
 - [ ] Check visible focus, readable values and unobstructed essential controls on desktop and narrow portrait and landscape phones. Supply interaction results and screenshots.
 
 ## SEC-054 Recognize the fictional field from the pilot seat
-P2 | feature | practice | L | medium | ready | SEC-036 SEC-039 SEC-040
+P2 | feature | practice | L | medium | done | SEC-036 SEC-039 SEC-040
 
 The landmark exercise in `TODO.md` needs a view that changes with aircraft pose. Render original field geometry, horizon, terrain, runway markings, signs and distinct landmarks from supplied snapshots. Provide pilot eye position, left and right look and recenter. Exclude external imagery, traffic logic and motion updates.
 
 Prioritize [sight lines through the windshield](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#one-place-to-look-and-reach) over landscape detail. Translate the eye sideways at fixed heading. Of two objects on the same forward bearing, the nearer one should shift more.
 
 Own: lib/practice/flight/projection app/practice/flight/outside
-- [ ] Check synthetic ramp, threshold, downwind and final poses against independently computed landmark bearings, runway orientation and horizon movement with pitch and bank.
-- [ ] Verify visibility limits and clipping for distant and behind-camera objects. Keep identification labels hidden until review and offer a nonvisual description without revealing answers.
-- [ ] Exercise keyboard and touch look controls, resize and reduced motion. Attach projection tests, phone and desktop captures and measured rendering cost for a repeatable approach.
+- [x] Check synthetic ramp, threshold, downwind and final poses against independently computed landmark bearings, runway orientation and horizon movement with pitch and bank.
+- [x] Verify visibility limits and clipping for distant and behind-camera objects. Keep identification labels hidden until review and offer a nonvisual description without revealing answers.
+- [x] Exercise keyboard and touch look controls, resize and reduced motion. Attach projection tests, phone and desktop captures and measured rendering cost for a repeatable approach.
 
 ## SEC-055 Steer, brake and stop on the surface
 P2 | feature | taxi | M | high | proposed | SEC-034 SEC-051

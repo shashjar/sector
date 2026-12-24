@@ -47,3 +47,16 @@ The [COM bench](com.tsx) lets you start and finish each call by hand. The [brows
 3. Try transferring away and back during a call. A receiver must stay on the frequency from start to finish. If both radios hear it, deliver it once. A **Cruise setup** exercise starts with separate COM 1 transmit and COM 2 weather tuning.
 
 Capture `routeCom` at the start of a transmission. The host verifies the run and turn, coverage, overlap and delivery before passing words to the handoff model. Only fully received words belong in the transcript. See [COM routing](../../lib/practice/flight/com.ts) and [flight timing](../../docs/product/flight/contracts.md).
+
+## Inspect the field
+
+Run `npm run test:browser -- tests/flight-outside.spec.ts --workers=1` against a current build. The [private entry](outside.tsx) supplies poses, weather and a review toggle. Use the arrows to look, Shift and arrows to lean, Page Up / Page Down to move forward or back, and Home to recenter. Try **Fork** and glance left before magnifying. At **Stop**, look 10° down to inspect the solid and dashed lines. A cue too small to resolve cannot count toward recognition. Compare to the [sight lines](../../docs/product/flight/flight-deck.md#rays-to-test-from-the-seat).
+
+The initial performance check used 20 supplied approach frames at pitch 4.8°, moving from 2,700 m to 170 m before the threshold in 110 m steps, with four warmups. The height in meters is `12 + distance * tan(3°)`. At device pixel ratio 1 each frame used 8 draws and 28,830 triangles. These are shared Linux Chromium software WebGL measurements in milliseconds. Forced pixel readback includes waiting for drawing to complete.
+
+| Drawing area | Median / p95 JS submission | Median / p95 input to readback |
+| --- | ---: | ---: |
+| 1280 × 720 | 0.2 / 0.6 | 272.7 / 865.3 |
+| 320 × 329 | 0.3 / 0.7 | 96.9 / 197.6 |
+
+This checks snapshots. Measure sustained frame time, controls and thermal behavior on target devices before relying on continuous motion. Browser tests also cover loss of the graphics context, unmount, a fresh mount and the descriptive alternative.
