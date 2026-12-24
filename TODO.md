@@ -54,7 +54,7 @@ The [roadmap](ROADMAP.md) groups later exercises by milestone. Start with one le
 ## Transcription and Callsign Matching
 
 - [ ] Use the [blinded listening forms](docs/experiments/listening-review.md) for independent human review of the [provisional notes](scripts/speech/radio.ts). Test abbreviated callsigns beyond KAGC. Track wrong links separately from correct links withheld for low confidence.
-- [ ] Test and deploy a successor before [GPT-4o Transcribe retires on February 26, 2027](https://developers.openai.com/api/docs/deprecations). Include parallel runways and clipped callsigns.
+- [ ] Prepare replay-only fallback by February 12. Use the [paired comparison and rejection rules](docs/experiments/speech-migration.md) before [GPT-4o Transcribe retires on February 26, 2027](https://developers.openai.com/api/docs/deprecations). Require approval for licensed inputs, spend and any release.
 - [ ] If Vercel AI Gateway credits run out, evaluate using OpenAI directly for transcription and Anthropic directly for callsign matching and instruction extraction.
   - The $200/month personal plans for [ChatGPT Pro](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions) and [Claude Ultra](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans) each offer eligible subscribers $200 in monthly API credits. Claim each benefit separately and confirm the linked API organization's balance and model coverage before switching.
 

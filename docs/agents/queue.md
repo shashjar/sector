@@ -25,16 +25,16 @@ Own: docs/experiments/listening-review.md
 - [x] Walk through two synthetic disagreements. Show that disputed fields can be omitted independently and never claim human review occurred.
 
 ## SEC-003 Define the speech migration decision
-P1 | research | speech | M | low | ready | -
+P1 | research | speech | M | low | done | -
 
 Use `scripts/speech/comparison.md`, `follow-up.md` and the route tests to design a paired evaluation. Recheck the recorded retirement date against public provider documentation. Change no model settings.
 
 Apply the [paired comparison rule](https://github.com/shashjar/sector/blob/master/docs/decisions/010-models.md) to a candidate that improves overall recall but introduces a new runway-side error.
 
 Own: docs/experiments/speech-migration.md
-- [ ] Specify fixed and held-out cohorts, repeated noisy parallel runways, clipped callsigns, silence and readback controls.
-- [ ] Define go/no-go criteria for new errors, withholding, latency and cost. Include a request ceiling with retries and an approval step before spending.
-- [ ] Trace one historical wrong-side example through the rule. Include rollback and replay-only fallback if no candidate qualifies.
+- [x] Specify fixed and held-out cohorts, repeated noisy parallel runways, clipped callsigns, silence and readback controls.
+- [x] Define go/no-go criteria for new errors, withholding, latency and cost. Include a request ceiling with retries and an approval step before spending.
+- [x] Trace one historical wrong-side example through the rule. Include rollback and replay-only fallback if no candidate qualifies.
 
 ## SEC-004 Classify missing aircraft links
 P1 | research | speech | M | low | ready | -
