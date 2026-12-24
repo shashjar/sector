@@ -377,7 +377,7 @@ Own: docs/product/flight/contracts.md
 - [x] Define a minimal parked fixture and crew, radio, view, input, review and phase interfaces, including type-to-pause and resuming from a pending turn. Show that journal replay and rendering cannot themselves issue commands. No framework or production schema changes.
 
 ## SEC-034 Lay out one fictional airport and its practice area
-P1 | planning | taxi | M | high | proposed | SEC-032 SEC-033
+P1 | planning | taxi | M | high | ready | SEC-032 SEC-033
 
 Draw a dimensioned reference plan for the rehearsal. Retain the West ramp teaching problem from lib/practice/taxi without treating SVG pixels as ground distance. Use original geometry only.
 
@@ -389,7 +389,7 @@ Own: docs/product/flight/field.md
 - [ ] Independently trace a footprint across 18, stopping before 27, and a complete exit and return. Check opposite headings, intersection occupancy, chart scale, blind spots and missing paths. Flag review needs.
 
 ## SEC-035 Define the fictional trainer and its useful limits
-P1 | planning | practice | M | high | proposed | SEC-032 SEC-033
+P1 | planning | practice | M | high | ready | SEC-032 SEC-033
 
 Choose one original, simplified fixed-gear piston trainer. Existing Controls.tsx illustrations and personal aircraft references cannot supply performance data. Produce a scoped training model specification with no user data.
 
