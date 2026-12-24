@@ -521,7 +521,7 @@ Own: lib/practice/flight/com.ts lib/practice/flight/com.test.ts app/practice/fli
 - [x] Run focused Vitest and avionics regressions. Demonstrate stale replies dropped on retune. Capture keyboard and touch use of the isolated controls at desktop and 320 px.
 
 ## SEC-046 Carry ATIS into an amended Ground exchange
-P1 | feature | radio | L | high | proposed | SEC-036 SEC-039 SEC-044 SEC-045
+P1 | feature | radio | L | high | ready | SEC-036 SEC-039 SEC-044 SEC-045
 
 A student at West ramp requests taxi and needs help after a change. Adapt `lib/practice/atis.ts` to the fictional field’s weather and route. Use local scenario events only. Leave standalone taxi practice unchanged.
 
