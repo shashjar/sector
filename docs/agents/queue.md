@@ -509,16 +509,16 @@ Own: app/practice/flight/Radio.tsx lib/practice/flight/firstContact.ts lib/pract
 - [x] Run Vitest and Playwright with keyboard and touch at desktop and 320 px. Capture both a repair and success. Assert no microphone, provider, analytics, storage or URL writes.
 
 ## SEC-045 Tune the next station and check in
-P1 | feature | radio | M | medium | ready | SEC-037 SEC-040 SEC-041
+P1 | feature | radio | M | medium | done | SEC-037 SEC-040 SEC-041
 
 The learner sets Tower in standby and calls while Ground is still active. Reuse the integer channels and swap behavior of `lib/practice/avionics.ts`. Supply simulated COM controls and routing for the flight shell. Use only fictional stations. Never tune a live receiver.
 
 During [cruise preparation](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane), let the learner monitor destination weather while checking which radio would transmit. Respect the modeled receiver limits.
 
 Own: lib/practice/flight/com.ts lib/practice/flight/com.test.ts app/practice/flight/Com.tsx
-- [ ] Show active and standby MHz, selected transmitter and monitored channels. Reject invalid input without rounding. Tuning standby leaves reception and transmission unchanged.
-- [ ] Trace an addressed handoff through acknowledgment, manual swap and check-in. Distinguish contact from monitor. Wrong frequency earns no reply from the intended station. Recover without resetting the lesson.
-- [ ] Run focused Vitest and avionics regressions. Demonstrate stale replies dropped on retune. Capture keyboard and touch use of the isolated controls at desktop and 320 px.
+- [x] Show active and standby MHz, selected transmitter and monitored channels. Reject invalid input without rounding. Tuning standby leaves reception and transmission unchanged.
+- [x] Trace an addressed handoff through acknowledgment, manual swap and check-in. Distinguish contact from monitor. Wrong frequency earns no reply from the intended station. Recover without resetting the lesson.
+- [x] Run focused Vitest and avionics regressions. Demonstrate stale replies dropped on retune. Capture keyboard and touch use of the isolated controls at desktop and 320 px.
 
 ## SEC-046 Carry ATIS into an amended Ground exchange
 P1 | feature | radio | L | high | proposed | SEC-036 SEC-039 SEC-044 SEC-045

@@ -1,6 +1,6 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, test as base, type Page } from "@playwright/test";
 
-export async function isolated(page: Page, baseURL: string) {
+export async function isolated(page: Page, baseURL: string, fixtureOnly = false) {
   const failures: string[] = [];
   page.on("pageerror", error => failures.push(error.message));
   page.on("framenavigated", frame => {
@@ -9,7 +9,7 @@ export async function isolated(page: Page, baseURL: string) {
   await page.route("**/*", route => {
     const { origin, pathname } = new URL(route.request().url());
     if (origin === new URL(baseURL).origin && route.request().method() === "GET"
-      && (pathname.startsWith("/_next/") || ["/practice", "/practice/flight", "/favicon.ico", "/icon.png"].includes(pathname))) {
+      && (pathname.startsWith("/_next/") || !fixtureOnly && ["/practice", "/practice/flight", "/favicon.ico", "/icon.png"].includes(pathname))) {
       return route.continue();
     }
     failures.push(pathname);
@@ -37,3 +37,13 @@ export async function isolated(page: Page, baseURL: string) {
     ])).toEqual([undefined, 0, 0, "", ""]);
   };
 }
+
+// Private component mounts supply their own synthetic document. Only the
+// compiled styles and fonts may reach the local server from inside that page.
+export const fixtureTest = base.extend({
+  page: async ({ page, baseURL }, run) => {
+    const clean = await isolated(page, baseURL!, true);
+    await run(page);
+    await clean();
+  },
+});

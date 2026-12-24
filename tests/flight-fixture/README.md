@@ -37,3 +37,13 @@ SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- tests/flight-room.spec.ts tests/
 ```
 
 The 320 px test shortens the viewport with a draft open to approximate a touch keyboard. Recheck input methods, announcements and keyboard obstruction on physical devices before release.
+
+## Check a radio transfer
+
+The [COM bench](com.tsx) lets you start and finish each call by hand. The [browser test](../flight-com.spec.ts) uses `fixtureTest` for network, URL, media and storage checks around a private mount. It stays separate from the parked West ramp lesson.
+
+1. At the 27 hold, begin and finish the Ground call. Acknowledge with “Contact Tower 119.85, Skyhawk 734KT.”
+2. Enter 119.850 in COM 1 standby. With 121.700 still active, “Alder Bend Tower, N734KT holding short of 27” gets no response. Transfer and try again. A checked-in call grants no runway access. For a **monitor** instruction, switch and listen.
+3. Try transferring away and back during a call. A receiver must stay on the frequency from start to finish. If both radios hear it, deliver it once. A **Cruise setup** exercise starts with separate COM 1 transmit and COM 2 weather tuning.
+
+Capture `routeCom` at the start of a transmission. The host verifies the run and turn, coverage, overlap and delivery before passing words to the handoff model. Only fully received words belong in the transcript. See [COM routing](../../lib/practice/flight/com.ts) and [flight timing](../../docs/product/flight/contracts.md).
