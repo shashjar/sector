@@ -129,6 +129,12 @@ The initial performance check used 20 supplied approach frames at pitch 4.8°, m
 
 This checks snapshots. Measure sustained frame time, controls and thermal behavior on target devices before relying on continuous motion. Browser tests also cover loss of the graphics context, unmount, a fresh mount and the descriptive alternative.
 
+## Fly the pattern
+
+Use the [private pattern study](../../lib/practice/flight/pattern/README.md) and run `npm run test:browser -- tests/flight-pattern.spec.ts --workers=1`. Try an early go-around during a withdrawal and a late one just before contact. Compare the indicated climb with the changing outside view. Keep the pilot’s runway report, landing authority and the measured path separate.
+
+The [browser workflow](../flight-pattern.spec.ts) saves the circuit, contact and phone decision views. A supplied clearance never turns the airplane. The narrow transfer case requires level wings, exact alignment, supported sink rate and clear traffic. This exercise stops at contact or an established climb.
+
 ## Check the traffic report
 
 Run `npm run test:browser -- tests/flight-visibility.spec.ts --workers=1` for the [private traffic study](trafficView.tsx). Each observer uses the same [neighbor tracks](../../lib/practice/flight/trafficView/README.md) and a separate frozen seat.

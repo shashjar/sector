@@ -725,16 +725,16 @@ Own: lib/practice/flight/airwork app/practice/flight/airwork
 - [x] Compare early and delayed level-off with speed, heading and altitude trends through recovery. Attach repeatable traces and a phone review capture without issuing proficiency grades.
 
 ## SEC-063 Fly the pattern and choose landing or go-around
-P2 | feature | maneuvers | L | high | ready | SEC-040 SEC-042 SEC-058
+P2 | feature | maneuvers | L | high | done | SEC-040 SEC-042 SEC-058
 
 Translate one pattern from the drawing vocabulary in `lib/practice/lesson.ts` into a standalone fictional arrival. Derive progress from motion and runway geometry. Accept supplied authority and produce a touchdown or climb snapshot for downstream drills. Exclude radio generation, traffic sequencing and rollout.
 
 Use the [go-around branch](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#the-continuous-flight) to show how SEC-070 can start another circuit from the actual climb position without snapping to final.
 
 Own: lib/practice/flight/pattern app/practice/flight/pattern
-- [ ] Exercise synthetic entry, downwind, base and final. Detect wrong-side entry and overshoot from the track without auto-correcting the learner’s path.
-- [ ] Compare aligned and unstable finals, a withdrawn landing clearance and a learner-initiated go-around. Verify climb continuation never issues touchdown or preserves obsolete clearance.
-- [ ] Model the flare through first contact within declared limits. Test runway bounds, unsupported contact and ground velocity and fuel transfer without a skipped or double-counted tick. Attach approach traces and phone and desktop decision captures.
+- [x] Exercise synthetic entry, downwind, base and final. Detect wrong-side entry and overshoot from the track without auto-correcting the learner’s path.
+- [x] Compare aligned and unstable finals, a withdrawn landing clearance and a learner-initiated go-around. Verify climb continuation never issues touchdown or preserves obsolete clearance.
+- [x] Model the flare through first contact within declared limits. Test runway bounds, unsupported contact and ground velocity and fuel transfer without a skipped or double-counted tick. Attach approach traces and phone and desktop decision captures.
 
 ## SEC-064 Clear the runway and park the trainer
 P2 | feature | taxi | L | high | ready | SEC-052 SEC-056
