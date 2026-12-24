@@ -929,7 +929,7 @@ Own: lib/practice/flight/recognition app/practice/flight/TranscriptDraft.tsx tes
 - [x] Exercise uncertain sides, missing holds, engine noise and spoofed playback with synthetic fixtures. Report fallback and cleanup traces, including latency limits. State what mocks cannot establish about accuracy or fairness.
 
 ## SEC-080 Fly the complete lesson with optional voice
-P2 | feature | audio | L | high | proposed | SEC-071 SEC-075 SEC-076
+P2 | feature | audio | L | high | ready | SEC-071 SEC-075 SEC-076
 
 A student keeps flying through radio interruptions. Connect hands-free listening and push-to-talk to the typed lesson. Leave a disabled hook for confirmed transcript input. SEC-079 alone cannot enable recognition. Use synthetic events and stub devices only.
 
@@ -953,7 +953,7 @@ Own: lib/practice/flight/offlineAdapter app/practice/flight/FlightVoice.tsx test
 - [ ] Demonstrate the isolated supported configuration, disabled case and revocation with approved synthetic inputs. Document remaining accuracy limits and instructor review. Keep public exposure separately gated.
 
 ## SEC-082 Connect coaching, accessible flight steps and review
-P2 | feature | practice | L | high | proposed | SEC-071 SEC-073 SEC-074 SEC-105
+P2 | feature | practice | L | high | ready | SEC-071 SEC-073 SEC-074 SEC-105
 
 Give the continuous lesson a complete learning loop, including a low-motion, nonvisual way to rehearse decisions. Connect existing coach, branch, evidence and pause controls. Keep voice independently optional.
 
@@ -1025,7 +1025,7 @@ Own: app/practice/page.tsx app/practice/flight/preview.ts app/practice/flight/pa
 - [ ] Prove default-off, approved-fixture and rollback paths with Practice, KSQL history, taxi, live receiver isolation and the full suite. Record how to withdraw a scenario safely. No deployment or production configuration.
 
 ## SEC-088 Decide when to abandon a plan
-P3 | feature | scenarios | M | high | proposed | SEC-071
+P3 | feature | scenarios | M | high | ready | SEC-071
 
 Use one deterministic weather change or destination closure in the local lesson. Build on lib/practice/scenarioExamples.ts. Test the decision process without predicting real conditions.
 
