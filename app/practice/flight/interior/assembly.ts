@@ -2,6 +2,7 @@ import { AmbientLight, DirectionalLight, type Object3D, type Scene } from "three
 import { parts } from "@/lib/practice/flight/interior/inspection";
 import type { SeatSnapshot } from "@/lib/practice/flight/interior/seat";
 import type { SeatFrame } from "../outside/renderer";
+import { sameControls, samePicture } from "./appearance";
 import { createEnclosure } from "./enclosure";
 import { createHardware } from "./hardware";
 import { createInstruments } from "./instruments";
@@ -12,7 +13,7 @@ export function installCabin(scene: Scene) {
   const interior = createEnclosure();
   const controls = createHardware();
   const instruments = createInstruments();
-  let previous: SeatSnapshot | undefined;
+  let previous: DeckFrame | undefined;
   interior.panel.add(instruments.group);
   const ambient = new AmbientLight(0xffffff, 1.2);
   const light = new DirectionalLight(0xffffff, 2.2);
@@ -20,8 +21,10 @@ export function installCabin(scene: Scene) {
   scene.add(interior.group, controls.group, ambient, light);
   return {
     sameHardware(next: DeckFrame) {
-      const before = previous?.controls;
-      return !!before && (Object.keys(before) as (keyof typeof before)[]).every(key => before[key] === next.controls[key]);
+      return !!previous && sameControls(previous.controls, next.controls);
+    },
+    samePicture(next: DeckFrame) {
+      return !!previous && samePicture(previous, next);
     },
     update(seat: DeckFrame) {
       if (previous?.controls !== seat.controls) controls.update(seat.controls);

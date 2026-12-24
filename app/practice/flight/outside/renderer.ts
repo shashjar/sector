@@ -14,7 +14,12 @@ export type SeatFrame = Readonly<{
   focalPx?: number;
 }>;
 export type SeatReading = { text: string; visible: boolean; review: boolean };
-type Interior<T> = { update: (frame: T) => void; dispose: () => void; sameHardware?: (next: T) => boolean };
+type Interior<T> = {
+  update: (frame: T) => void;
+  dispose: () => void;
+  sameHardware?: (next: T) => boolean;
+  samePicture?: (next: T) => boolean;
+};
 
 // One canvas and one shell. Draw the field first. Keep the same eye and
 // lens when resetting depth for nearby hardware, even during inspection.
@@ -125,7 +130,9 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
     show(frame: T) {
       if (disposed) return;
       snapshot = frame;
-      schedule();
+      // Keep the latest snapshot even when idle. A resize still draws it,
+      // and a pending update that changes back must not show an older pose.
+      if (!instruments?.samePicture?.(frame)) schedule();
     },
     surface,
     pick(clientX: number, clientY: number) {

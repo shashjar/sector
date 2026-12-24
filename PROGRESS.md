@@ -20,6 +20,8 @@
 
 **Reviewing your copy** · [Busy channel](tests/flight-fixture/README.md#work-a-busy-channel) compares a saved note to the complete report received when the pilot began that draft. A later loop cannot fill an earlier gap. On a short screen the weather field keeps its label when the keyboard opens. The whole stop question fits with two lines of writing at 320 × 380 and doubled type. Interrupting a save keeps the edit separate from the last committed note. A 350 ms stall and a lost-focus case now require an explicit second save. Rechecked 96 focused tests, all seven busy-channel browser cases and nine enlarged views.
 
+**Stationary cockpit** · The [renderer check](tests/flight-fixture/README.md#measurement-limits) counted 5,680 fewer redundant WebGL draws across 40 settled observations. The controls, text, clock and physical samples stay live. Movement and gaze still need an on-device latency check.
+
 **Held controls** · A continuous brake or yoke input now survives a radio turn. The [interruption test](tests/flight-held.spec.ts) covers losing a key on Pause, synchronous cleanup, several gestures before one step, a full queue and callbacks after retry. The desk radio exercises remain stationary.
 
 **Readback repair** · “Stand by, cross 19 on Charlie” could leave the earlier crossing of 18 credited. [The browser case](tests/flight-radio.spec.ts) now requires the pilot to settle both the disputed crossing and the missed hold. A plain pause and a different identified pilot stay separate. Checked 1,200 mixed requests, 431 flight tests and five browser conversations.

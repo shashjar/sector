@@ -131,4 +131,6 @@ Shared Linux Chromium with software WebGL took 2.96 s from document start throug
 
 The seated view uses the same geometry for sightlines and picking. Calculating local bounding boxes once lets the raycaster reject distant faces. In three paired 60-view runs, average time computing descriptions fell from 42–47 ms to 2–5 ms. A separate 93-view comparison across approach, ramp and bank found identical text.
 
+A [stationary check](interior/idle.ts) counts actual WebGL draw calls. On an 800 × 486 drawing area, 20 repeated frames and 20 idling fuel updates once submitted 5,680 draws. The same 40 observations now reuse the picture. Throttle, a visible indication, 1 cm of taxi, gaze and resize still redraw. Only settled fuel, oil and rpm have a small [display tolerance](../../app/practice/flight/interior/appearance.ts) relative to the last picture. Text, numerical evidence and simulation steps keep their original precision and cadence.
+
 The [geometry check](interior/measure.ts) inspects actual hands, cards, the attitude sphere and flags in the browser. Two additional WebGL mount checks each tracked 359 unique resources. Each was released once. Both runs ended with zero renderer geometries or textures, and no remaining cabin meshes or lights. Also test context loss, focus and the fallback on target hardware.

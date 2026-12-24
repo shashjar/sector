@@ -169,3 +169,14 @@ test("physical cards and pointers follow indications and every material is relea
   expect(result.releasedOnce).toBe(true);
   expect(result.children).toBe(0);
 });
+
+test("the settled ramp skips redundant 3D draws and still responds to control travel and resize", async ({ page }) => {
+  await mountFlight(page, "tests/flight-fixture/interior/idle.ts");
+  const root = page.locator("#fixture");
+  await expect(root).toContainText("resized", { timeout: 30000 });
+  const { initial, idle, moved, resized } = JSON.parse(await root.innerText());
+  expect(initial).toBeGreaterThan(0);
+  expect(idle).toBe(initial);
+  expect(moved).toBe(idle + 1);
+  expect(resized).toBeGreaterThan(moved);
+});
