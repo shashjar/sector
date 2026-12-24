@@ -17,6 +17,16 @@ The primary experience cannot be satisfied by a dashboard of buttons, a flat pan
 
 **Minimum outside world.** Keep horizon, runway perspective, traffic, signs, terrain references, wind cues and essential landmarks consistent with the pilot eye point and aircraft motion. Simplify scenery first on modest hardware. If a necessary cue is unavailable, pause the affected exercise.
 
+## Optional headsets
+
+**Backlog only · [SEC-111](../agents/queue.md#sec-111-explore-optional-vr-for-chair-flying-across-headsets).** The entire lesson must stand on its own in a desktop or phone browser. Keep the seated cockpit, outside cues, avionics, two-way radio, rehearsal, retry and debrief available without a headset. Preserve keyboard and touch operation, captions, enlarged instruments and Text steps. No headset prompt, extra download or headset-only objective on the ordinary path.
+
+Consider the Meta Quest 3S first. A pilot at West ramp should be able to lean around the yoke, see the pavement shift against the window frame and use a handheld controller to turn the inner COM 2 knob, transfer the frequency and check the active display. Turning to look outside changes the view only. A glance never moves the airplane, changes the radio or proves the pilot spotted traffic.
+
+Investigate standards such as WebXR and capability-based input bindings. Compare an older headset with limited tracking, a different vendor’s controllers and an unknown future device. Record what each can display and operate safely. A device with rotation only cannot demonstrate the view gained by leaning. Keep hand tracking optional. Avoid assuming that a vendor name, a newer model or stereo output implies readable gauges, safe reach or adequate frame timing.
+
+Plan for seated recentering and a quick exit. With lost tracking or input, stop time, release held controls and keep latched settings and the current attempt. Restore the same flight paused in the browser and require a fresh action to continue. Keep head and controller motion local and transient. Assess visual comfort, motion latency, scale and readability on actual hardware before making compatibility claims.
+
 ## Aircraft reference and limits
 
 Use the San Carlos Flight Center **N458SP Cessna 172S** as the first candidate for aircraft-specific visual and procedural research. Keep the generic trainer available independently.

@@ -10,6 +10,8 @@
 
 **Tracking** · The starting comparison matched all 110 briefs to GitHub, including 11 completed issues. Use the primary checkout for reservations and [hosted updates](docs/agents/github.md). The report now honors the system HTTPS proxy. Paginated GitHub CLI data passed the same comparison independently. Project 2 still denied access. With board permission, [compare each card](https://github.com/users/shashjar/projects/2/views/1) to its issue, attach missing issues and correct Status, including earlier Inbox imports and closed cards.
 
+**Future headset support** · [SEC-111](https://github.com/shashjar/sector/issues/114) adds one research proposal beyond the original 110 assignments. [The evaluation plan](docs/product/cockpit.md#optional-headsets) starts with Meta Quest 3S, compares older and future devices, and keeps the complete browser lesson independent of a headset. No VR implementation or device testing is underway.
+
 **Review records** · Publishing the checked brief before recording the final review previously prevented that local update. Independent checks reproduced the failure and verified that a pending handoff can now record the evidence once. A completed task stays closed.
 
 **Browser checks** · At `cecd8af`, editing the flight room alone could miss every flight case. The [selector](docs/testing.md#flight-preview) now includes the room and focused adapters. Independent list checks reached all 91 specs across 472 production paths after SEC-075. Listing cannot prove that a gated case ran.

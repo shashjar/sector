@@ -1285,3 +1285,15 @@ Own: lib/practice/flight/aircraftVariants/n458sp tests/flight-configuration.spec
 - [ ] Compare configuration-specific locations, control motions, power paths, indications, avionics modes, checklist applicability and sight pictures with the dated evidence register. Document differences from the generic trainer and suppress unsupported actions.
 - [ ] Exercise start, tune and monitor, interrupted flow, approach and shutdown. Record mismatches from a pilot’s viewpoint. Verify changed revisions invalidate affected evidence and a missing profile never silently substitutes another airplane.
 - [ ] Provide a reproducible expert walkthrough, review status and withdrawal criteria. Keep the profile private and clearly provisional until actual qualified review and separate release authorization. No member files or personal flight details.
+
+## SEC-111 Explore optional VR for chair flying across headsets
+P4 | research | practice | M | medium | proposed | SEC-085 SEC-086 SEC-105
+
+A seated student wants to lean past the yoke, glance through the side window and reach for a radio knob without leaving the flight. Evaluate the Meta Quest 3S first. The [ordinary browser lesson](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#optional-headsets) must remain complete on desktop and phone without a headset. Include older hardware and an upgrade path for different or future devices.
+
+Write a feasibility note using public platform documentation and the existing fictional Trainer A exercises. Investigate WebXR as a candidate. Compare capabilities and input profiles independently of brand. Record uncertainty and the physical tests still needed. This proposal covers research only. No implementation, device access, dependencies, tracking collection, paid services or release.
+
+Own: docs/experiments/flight-headsets.md
+- [ ] Trace a seated scan, lean, COM 2 tune and transfer while monitoring COM 1, and return to the outside view. Describe how head movement, a handheld controller and an accessible alternative would use the same aircraft state and visible controls. Looking alone must never actuate a control.
+- [ ] Compare Quest 3S, an older or less capable headset, another vendor’s device and an unknown future device. Distinguish stereo display, position and orientation tracking, controller bindings, recentering and optional hand input. Separate documented support from measured behavior and unverified assumptions. Specify safe behavior for missing capabilities and permission refusal.
+- [ ] Specify how to pause, release held inputs and resume deliberately after tracking loss, headset removal or exit. Preserve the flight, draft, frequency, position and lesson clock. Define checks for comfort, legibility, latency and privacy. Include an end-to-end desktop and phone comparison covering keyboard, touch, captions, text steps, retry and debrief without VR, extra downloads or headset prompts.

@@ -2,7 +2,7 @@
 
 [Product proposal](chair-flight.md) · [Verification plan](flight-verification.md) · [Canonical briefs and dependencies](../agents/queue.md) · [Dispatch rules](../agents/workflow.md)
 
-**80 assignments.** Use the headings to find a learner outcome. Select a Sector ID for its full brief or an issue number for GitHub. The order below groups related work. Check the current prerequisites and owner approval in the queue before dispatch.
+**81 assignments.** Use the headings to find a learner outcome. Select a Sector ID for its full brief or an issue number for GitHub. The order below groups related work. Check the current prerequisites and owner approval in the queue before dispatch.
 
 ## Where to begin
 
@@ -62,6 +62,9 @@ Read [the cockpit design](cockpit.md). Develop the generic trainer from the insi
 | [SEC-104](../agents/queue.md#sec-104-manipulate-physical-controls-where-they-sit) | Manipulate physical controls where they sit | [#108](https://github.com/shashjar/sector/issues/108) |
 | [SEC-105](../agents/queue.md#sec-105-use-the-radio-and-navigation-stack-in-place) | Use the radio and navigation stack in place | [#109](https://github.com/shashjar/sector/issues/109) |
 | [SEC-110](../agents/queue.md#sec-110-validate-an-aircraft-specific-cockpit-variant) | Validate an aircraft-specific cockpit variant | [#113](https://github.com/shashjar/sector/issues/113) |
+| [SEC-111](../agents/queue.md#sec-111-explore-optional-vr-for-chair-flying-across-headsets) | Explore optional VR for chair flying across headsets | [#114](https://github.com/shashjar/sector/issues/114) |
+
+[Headset research](cockpit.md#optional-headsets) is an optional future exploration. The rest of the lesson has no headset prerequisite.
 
 ## Practice getting ahead of the airplane
 

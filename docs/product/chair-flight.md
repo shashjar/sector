@@ -6,6 +6,8 @@
 
 A student should be able to sit down the evening before a lesson, make the calls in their own words, fly the airplane while the frequency is busy, and return with a specific question for their instructor. A useful first question is *“I read the taxi amendment back correctly. What made me steer toward the old route?”* Sector should be able to show the words, the line the student drew and the view out of the window at that moment.
 
+Keep every lesson usable in a desktop or phone browser. [Optional headset research](cockpit.md#optional-headsets) is a separate proposal for the same cockpit, controls and flight state.
+
 ## What to build toward
 
 Start with **one continuous daylight flight under visual flight rules (VFR)** at a fictional US towered field. Use an original fixed-gear piston trainer, an identifiable practice area, one climb and level-off exercise and a full-stop return. A small, consistent world makes it possible to check a sign against the chart, a radio call against the traffic outside and an instrument reading against motion. All three should still agree on a second attempt with a different wind.
