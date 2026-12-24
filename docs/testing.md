@@ -16,6 +16,8 @@ For [taxi practice](product/taxi.md#run-a-local-review), verify both builds. Wit
 
 ### Flight preview
 
+When adding a lesson, check [registration and direct access](product/registration.md) separately. Include keyboard return, enlarged text and page view filtering. A successful static build lists preview routes even when they return 404.
+
 The [selector](../scripts/verify.py) chooses files independently of preview flags. Flight changes include the room guard and the matching adapter where available. Shared changes use representative checks. Keep lazy imports such as Radio → GroundLesson and Seat → ReachDeck in `FLIGHT_EDGES`. Use `--full` for all [private mounts](../tests/flight-fixture/README.md) after broad fixture changes.
 
 Compare registration without starting a browser. Playwright can list skipped cases and omit entire gated suites.

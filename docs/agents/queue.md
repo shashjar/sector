@@ -169,16 +169,16 @@ Own: docs/experiments/mobile-practice.md
 - [x] Rank reproducible issues by user impact with sanitized screenshots or report the clean paths checked. Propose focused regressions.
 
 ## SEC-016 Investigate exercise registration
-P2 | planning | practice | S | low | ready | -
+P2 | planning | practice | S | low | done | -
 
 Trace adding an exercise through `app/practice/page.tsx`, `lib/pageView.ts`, browser navigation and data-flow docs. Use the ATIS and traffic recall additions as concrete examples. Evaluate contention before proposing a refactor.
 
 Use a gated rehearsal as one example. Check direct entry separately from home navigation against [current data flows](https://github.com/shashjar/sector/blob/master/docs/providers.md#what-leaves-the-browser).
 
 Own: docs/product/registration.md
-- [ ] Compare current integration with a minimal alternative using two concurrent exercise examples. Count shared edits.
-- [ ] Preserve explicit analytics selection, static routes, accessibility and test coverage.
-- [ ] Recommend the smallest justified change, or deferral. Verify against the actual exercise list and tests.
+- [x] Compare current integration with a minimal alternative using two concurrent exercise examples. Count shared edits.
+- [x] Preserve explicit analytics selection, static routes, accessibility and test coverage.
+- [x] Recommend the smallest justified change, or deferral. Verify against the actual exercise list and tests.
 
 ## SEC-017 Audit saved practice compatibility
 P2 | quality | storage | M | low | done | -
