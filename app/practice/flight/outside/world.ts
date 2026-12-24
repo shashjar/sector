@@ -1,3 +1,4 @@
+import type { Region } from "./Region";
 import {
   Color, DataTexture, DoubleSide, FrontSide, LinearFilter, LinearMipmapLinearFilter, Mesh,
   RedFormat, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3,
@@ -116,10 +117,10 @@ function fixtures(g: Ground) {
 
 /** A static exterior layer for the supplied world camera. No animation loop,
  * lesson state or network. Dispose this instance when the view is removed. */
-export function createOutside() {
+export function createOutside(region?: Region) {
   const scene = new Scene();
   const { sky, uniforms } = atmosphere();
-  const { geometry, atlas } = signBoards();
+  const { geometry, atlas } = signBoards(region?.signs);
   const grain = noise();
   function surface(kind: "ground" | "board" | "solid") {
     return new ShaderMaterial({
@@ -165,16 +166,19 @@ export function createOutside() {
   }
   const g = new Ground();
   const solid = surface("solid");
-  const land = new Mesh(landscape(g), solid);
+  const land = new Mesh(landscape(g, region), solid);
   paintField(g);
   const hangar = new Mesh(buildings(g), solid);
   const objects = new Mesh(fixtures(g), solid);
   const floor = new Mesh(g.geometry(), surface("ground"));
   floor.renderOrder = -1;
   const boards = new Mesh(geometry, surface("board"));
-  const sock = new Mesh(sockMesh(), solid);
-  sock.position.copy(worldPoint([...field.landmarks.windsock, 6]));
-  const parts = [floor, land, hangar, objects, sock, boards, sky];
+  const socks = [field.landmarks.windsock, ...(region?.socks ?? [])].map(point => {
+    const sock = new Mesh(sockMesh(), solid);
+    sock.position.copy(worldPoint([...point, 6]));
+    return sock;
+  });
+  const parts = [floor, land, hangar, objects, ...socks, boards, sky];
   scene.add(...parts);
 
   function update({ view, sock: wind }: Weather) {
@@ -183,14 +187,14 @@ export function createOutside() {
     uniforms.rangeM.value = view.rangeM;
     uniforms.overcast.value = view.ceilingFtMsl !== null;
     uniforms.ceilingM.value = view.ceilingFtMsl === null ? 100000 : (view.ceilingFtMsl - field.elevationFtMsl) * 0.3048;
-    sock.visible = wind !== null;
+    for (const sock of socks) sock.visible = wind !== null;
     if (!wind) return;
     const axis = new Vector3(0, -1, 0);
     if (wind.kind === "directional") {
       const a = wind.towardTrueDeg * Math.PI / 180;
       axis.set(Math.sin(a), -1 / wind.speedKt, -Math.cos(a)).normalize();
     }
-    sock.quaternion.setFromUnitVectors(new Vector3(0, 0, -1), axis);
+    for (const sock of socks) sock.quaternion.setFromUnitVectors(new Vector3(0, 0, -1), axis);
   }
 
   function dispose() {

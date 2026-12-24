@@ -17,12 +17,16 @@ type Arrival = Extract<Controls, { stage: "inbound" }>;
 export function Brake({ seat, running, send }: Pick<HomeControls, "seat" | "running" | "send">) {
   const { phase, end } = seat.home;
   if (end || !motion.includes(phase)) return null;
-  return <button type="button" disabled={phase === "braking"}
+  return <StopAction braking={phase === "braking"} running={running} send={send} />;
+}
+
+export function StopAction({ braking, running, send }: Pick<HomeControls, "running" | "send"> & { braking: boolean }) {
+  return <button type="button" disabled={braking}
     className="min-h-[44px] rounded-md border border-[#cf8b5e] bg-[#3a241b] px-[10px] text-sm font-semibold text-[#ffcfac] hover:bg-[#503122]"
     onPointerDown={e => e.preventDefault()}
     onKeyDown={e => { if (e.key === "Enter" && e.repeat) e.preventDefault(); }}
     onClick={() => send({ kind: "surface", action: "brake" })}>
-    {phase === "braking" ? "Braking" : running ? "Brake to stop" : "Brake and resume"}
+    {braking ? "Braking" : running ? "Brake to stop" : "Brake and resume"}
   </button>;
 }
 

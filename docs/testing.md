@@ -24,6 +24,8 @@ The [selector](../scripts/verify.py) chooses files independently of preview flag
 
 [Access under workload](experiments/flight-access.md) covers a correction with reduced keyboard space, simultaneous pedal inputs, captions, forced colors, doubled text and a go-around over a draft. Repeat the real-device checks separately.
 
+[Cross-country](../tests/flight-cross-country.spec.ts) exercises both fields from cruise to shutdown, a conflicting reporting point, the go-around decision under manual control and the banked cockpit. The [trace checks](../lib/practice/flight/crossCountry/flight.test.ts) audit every sample and the [chart checks](../lib/practice/flight/crossCountry/navigation.test.ts) use independently calculated legs.
+
 [Workload review](../tests/flight-workload.spec.ts) compares the pre-contact interval, the pilot’s actual copies and the later Tower result. Recheck a same-tick ATIS revision, a traffic call in progress, a deferred old copy, banked retry suppression and a surviving reason on a second try. Exercise **Guide** and **Text steps** separately.
 
 Clock changes also affect [step timing and view parity](../tests/flight-stepped.spec.ts), [the continuous learning loop](../tests/flight-learn.spec.ts), [weather decisions](../tests/flight-diversion.spec.ts) and the [synthetic listening adapter](../tests/flight-voice.spec.ts). Check a paused handoff and a radio receipt between samples. Software WebGL under contention can fall back to the text panel. For cockpit assertions, wait for a presented picture and confirm the same canvas stays active. A radio-only assertion can also exercise the explicit fallback, provided usable readings remain visible.

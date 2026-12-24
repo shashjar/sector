@@ -14,7 +14,7 @@ type Props = FlightReview<HomeView, HomeReview>;
 const disclosure = "min-h-11 cursor-pointer py-3 text-sm text-[#acf2ff]";
 const fmt = (n: number | null) => n === null ? "—" : String(Math.round(n));
 
-function Sample({ event }: { event: Checkpoint }) {
+export function Sample({ event }: { event: Checkpoint }) {
   return <li className="space-y-1 border-l-2 border-[#3f6f7a] pl-3">
     <p><span className="mr-2 font-mono text-[#acf2ff]">{time(event.tick)}</span>{event.detail}</p>
     <p className="text-text-dim">Indicated {fmt(event.indicatedFtMsl)} ft MSL · {fmt(event.airspeedKt)} kt · {fmt(event.headingMagDeg)}°M</p>
@@ -23,7 +23,7 @@ function Sample({ event }: { event: Checkpoint }) {
   </li>;
 }
 
-function Turn({ call, seat, suppliedThrough = -1 }: { call: RadioRecord; seat: OutboundSeat; suppliedThrough?: number }) {
+export function Turn({ call, seat, suppliedThrough = -1 }: { call: RadioRecord; seat: OutboundSeat; suppliedThrough?: number }) {
   const { speaker, status, addressedTo, tick, finished, revision } = call;
   const mark = speaker !== "You" && call.text && seat.notebook.addresses.find(a => a.tick === finished);
   return <li className="space-y-1">
@@ -38,7 +38,7 @@ function Turn({ call, seat, suppliedThrough = -1 }: { call: RadioRecord; seat: O
   </li>;
 }
 
-function Arrival({ record, seat, continued }: { record: ArrivalReview; seat: OutboundSeat; continued: boolean }) {
+export function Arrival({ record, seat, continued }: { record: ArrivalReview; seat: OutboundSeat; continued: boolean }) {
   const { information: info, touchdown, unresolved } = record;
   const at = (tick: number | null) => tick == null ? "Not recorded" : time(tick);
   const timeline = [

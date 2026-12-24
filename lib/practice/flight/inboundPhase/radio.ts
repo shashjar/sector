@@ -147,15 +147,16 @@ export function prepareRadio(r: Radio, c: Context): Radio {
   };
 }
 
-export function finishRadio(r: Radio, tick: number, com: ComState) {
-  return receive(r, tick, com).radio;
+export type Coverage = (tx: Transmission) => boolean;
+export function finishRadio(r: Radio, tick: number, com: ComState, coverage?: Coverage) {
+  return receive(r, tick, com, coverage).radio;
 }
 
 // A later Ground controller shares this receiver. One advance, even when
 // a broadcast, a pilot transmission and the new reply overlap.
-export function receive(r: Radio, tick: number, com: ComState) {
+export function receive(r: Radio, tick: number, com: ComState, coverage?: Coverage) {
   let { ground, turn, others, notice, tower, entryCall, lostAt, reports } = r;
-  const output = stepAirtime(connect(r.air, tower, com, r.origin), tick, com);
+  const output = stepAirtime(connect(r.air, tower, com, r.origin), tick, com, coverage);
   for (const { transmission: tx, receipt } of output.deliveries) {
     if (tx.arrival) {
       const before = tower;

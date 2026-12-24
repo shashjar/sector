@@ -123,8 +123,9 @@ Each outcome should work as a short rehearsal and as part of a continuous flight
 
 - [ ] Let me work out weight and balance, density altitude, takeoff and landing performance, and climb before revealing the steps and sources. Extend the navigation log's cruise fuel calculation to include start, taxi, climb, descent and reserves.
 - [ ] Change a passenger, baggage, fuel load, temperature or runway and show which margins changed. Flag inputs outside the published performance data.
-- [ ] Fly the route on the map with the ownship symbol hidden. Use landmarks, time and heading to estimate position, then compare with the simulated track. Start with one local leg in SEC-061, then a second field in SEC-091.
-- [ ] Introduce a stronger headwind, a lowering ceiling, a closed destination or a lost checkpoint. Have me choose when to turn back, divert or land and update the plan.
+- [x] [Fly to a second field](tests/flight-fixture/README.md#fly-to-a-second-field) with the aircraft symbol hidden in cruise. Use landmarks, time and heading to estimate position. Compare the estimate, actual track and fuel through shutdown ([SEC-091](https://github.com/shashjar/sector/issues/94)).
+- [x] [Divert after a closure](lib/practice/flight/crossCountry/README.md). Recalculate the alternate from the actual turn. Carry earlier notes as history and request another handoff.
+- [ ] Try a stronger headwind or lowering ceiling. Compare the decision to turn back, divert or discontinue with the calm-air closure.
 
 ### Practice judgment and emergencies
 

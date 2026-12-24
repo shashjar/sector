@@ -2,6 +2,7 @@ import { field, type Point } from "@/lib/practice/flight/fixtures/localLesson";
 import { worldPoint, type Position } from "@/lib/practice/flight/projection";
 import { Faces } from "./faces";
 import type { Ground } from "./ground";
+import type { Region } from "./Region";
 
 export function seeded(seed: number) {
   return () => {
@@ -10,7 +11,7 @@ export function seeded(seed: number) {
   };
 }
 
-function building(solids: Faces, bounds: readonly [number, number, number, number], h: number) {
+export function building(solids: Faces, bounds: readonly [number, number, number, number], h: number) {
   const [l, b, r, t] = bounds;
   solids.face(0x89949a, [l, b, 0], [l, b, h], [r, b, h], [r, b, 0]);
   solids.face(0x69818d, [l, t, 0], [l, t, h], [r, t, h], [r, t, 0]);
@@ -77,7 +78,7 @@ function landmarks(g: Ground, solids: Faces) {
 }
 
 // Reserved, low-detail farmland. Level outside the single fictional ridge.
-export function landscape(g: Ground) {
+export function landscape(g: Ground, region?: Region) {
   const solids = new Faces(worldPoint);
   const random = seeded(43);
   const greens = [0x7b8652, 0x7a8053, 0x919561, 0x969463, 0xb1a576, 0x8b945c, 0x89945b];
@@ -117,5 +118,6 @@ export function landscape(g: Ground) {
         [x + w * 1.9, y + w, 0], [x + w * 0.9, y + w * 1.45, 0], [x - w * 0.25, y + w, 0]);
     }
   }
+  region?.paint(g, solids);
   return solids.geometry();
 }

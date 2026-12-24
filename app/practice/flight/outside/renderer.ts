@@ -1,3 +1,4 @@
+import type { Region } from "./Region";
 import { Mesh, PerspectiveCamera, Scene, Vector2, WebGLRenderer } from "three";
 import { setCabinCamera, setCamera, viewport, type Look, type Pose, type Viewport } from "@/lib/practice/flight/projection";
 import { sightLimit, type Weather } from "@/lib/practice/flight/weather";
@@ -68,6 +69,7 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
   update: (reading: SeatReading, frame: T) => void,
   install?: (scene: Scene) => Interior<T>,
   layer?: SeatLayer<T>,
+  region?: Region,
 ) {
   const camera = new PerspectiveCamera(), cabin = new PerspectiveCamera();
   const shell = createShell({ backing: !install });
@@ -95,7 +97,7 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
       };
     } else disable("browser");
     if (context || layer) {
-      outside = createOutside();
+      outside = createOutside(region);
       instruments = install?.(interior);
       // Geometry stays rigid in local space. Tilted panels and the seats
       // have broad bounding spheres. Give the raycaster tight local boxes
@@ -173,7 +175,7 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
         disable(stage);
       }
     }
-    const text = daylight ? describe(weather, area, camera, cabin, interior, !!review)
+    const text = daylight ? describe(weather, area, camera, cabin, interior, !!review, undefined, region)
       : reason === "unsupported" ? "This view requires daylight." : "No outside view in these conditions.";
     const reading = { look, focalPx, magnification, text: (disabled ? "3D view unavailable. " : "") + text,
       visible: visible && !disabled, review: !!review, issue };

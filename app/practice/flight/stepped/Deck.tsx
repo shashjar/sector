@@ -8,7 +8,7 @@ const Stepped = lazy(() => import("./Station"));
 export type DeckProps = ComponentProps<typeof ReachDeck> & {
   controlsBinding: Binding;
   holdTicks?: number;
-  assistance?: "turn" | "level" | "leg";
+  assistance?: "turn" | "level" | "leg" | "heading";
 };
 
 // Only the pilot's view changes. The stack editor, kneeboard, incoming

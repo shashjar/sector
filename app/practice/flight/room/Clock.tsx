@@ -13,7 +13,7 @@ const labels = { live: "Seated · 1×", half: "Seated · ½×", steps: "Text ste
 const short = { live: "1×", half: "½×", steps: "Steps" } as const;
 const paces: Pace[] = ["live", "half", "steps"];
 
-function Speed({ value, onChange }: { value: Pace; onChange: (pace: Pace) => void }) {
+export function Speed({ value, onChange }: { value: Pace; onChange: (pace: Pace) => void }) {
   return <label className="grid min-w-0 gap-1">Pace
     <select className={field} value={value} onChange={e => onChange(e.currentTarget.value as Pace)}>
       {paces.map(p => <option value={p} key={p}>{labels[p]}</option>)}
@@ -21,7 +21,7 @@ function Speed({ value, onChange }: { value: Pace; onChange: (pace: Pace) => voi
   </label>;
 }
 
-function Instructions({ pace }: { pace: Pace }) {
+export function Instructions({ pace }: { pace: Pace }) {
   return pace === "steps"
     ? <p>Resume to enable the controls. Each action advances 0.05 s. When the guide says hold, set Hold and press once. Release adds 0.05 s. Advance to listen or let the airplane move. No visual credit.</p>
     : pace === "half" ? <p>The aircraft, radio and traffic all run at half speed.</p> : null;

@@ -32,22 +32,20 @@ export class Ground extends Faces {
   }
 }
 
-function holdMarkings(g: Ground) {
-  const half = field.taxiwayWidthM / 2;
-  for (const { line: [x, y], facingTrueDeg } of Object.values(field.holds)) {
-    const angle = facingTrueDeg * Math.PI / 180;
-    const at = (side: number, ahead: number): Point => [
-      x - Math.cos(angle) * side - Math.sin(angle) * ahead,
-      y + Math.sin(angle) * side - Math.cos(angle) * ahead,
-    ];
-    const across = (d: number) => [at(-half, d), at(half, d)];
-    g.stripe(0x282e32, 1.4, across(0));
-    // Two solid yellow lines face the approach to the protected area.
-    for (const d of [0.15, 0.45]) {
-      g.stripe(yellow, 0.15, across(-d));
-      for (let n = -7.8; n < half; n += 1.8) {
-        g.stripe(yellow, 0.15, [at(n, d), at(Math.min(half, n + 0.9), d)]);
-      }
+export function holdMarking(g: Ground, [x, y]: Point, facingTrueDeg: number, widthM: number) {
+  const half = widthM / 2;
+  const angle = facingTrueDeg * Math.PI / 180;
+  const at = (side: number, ahead: number): Point => [
+    x - Math.cos(angle) * side - Math.sin(angle) * ahead,
+    y + Math.sin(angle) * side - Math.cos(angle) * ahead,
+  ];
+  const across = (d: number) => [at(-half, d), at(half, d)];
+  g.stripe(0x282e32, 1.4, across(0));
+  // Two solid yellow lines face the approach to the protected area.
+  for (const d of [0.15, 0.45]) {
+    g.stripe(yellow, 0.15, across(-d));
+    for (let n = -half + 0.2; n < half; n += 1.8) {
+      g.stripe(yellow, 0.15, [at(n, d), at(Math.min(half, n + 0.9), d)]);
     }
   }
 }
@@ -63,7 +61,10 @@ const glyphs: Record<string, readonly (readonly Point[])[]> = {
   9: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0.5], [1, 0.5]]],
 };
 
-function runway(g: Ground, strip: typeof field.strips[keyof typeof field.strips]) {
+type End = { runway: string; threshold: Point; courseTrueDeg: number };
+export type Strip = { ends: readonly [End, End]; widthM: number };
+
+export function runway(g: Ground, strip: Strip) {
   const [first, last] = strip.ends;
   const length = Math.hypot(first.threshold[0] - last.threshold[0], first.threshold[1] - last.threshold[1]);
   const half = strip.widthM / 2;
@@ -118,7 +119,7 @@ export function paintField(g: Ground) {
 
   for (const path of pavement) g.stripe(0x393d3b, 0.3, path, 0, true);
   for (const path of pavement) g.stripe(yellow, 0.16, path, 0, true);
-  holdMarkings(g);
+  for (const hold of Object.values(field.holds)) holdMarking(g, hold.line, hold.facingTrueDeg, field.taxiwayWidthM);
   runway(g, field.strips.p18);
   runway(g, field.strips.p27);
 }

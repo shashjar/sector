@@ -41,7 +41,7 @@ function steer(s: AirSample, target: number) {
 
 // Support only the prepared calm lesson. Use the current airspeed, bank
 // and actual moving flap surfaces, not the positions just requested.
-function follow(flight: Flight, target: number, z: number, speed: number, flapsDeg: Input["flapsDeg"],
+export function follow(flight: Flight, target: number, z: number, speed: number, flapsDeg: Input["flapsDeg"],
   descent = 0, flare = false): Input {
   const { air, controls, systems } = flight;
   const v = air.airspeedMps;
@@ -84,7 +84,8 @@ export function armed(p: Pattern, choice: Mode) {
   }
 }
 
-export function guided(p: Pattern, choice: Exclude<Mode, "off">, passed: boolean, climb: Climb | null): Input {
+export function guided(p: Pattern, choice: Exclude<Mode, "off">, passed: boolean, climb: Climb | null,
+  entry?: "southbound"): Input {
   const f = p.flight;
   const s = f.air, [x, y, z] = s.positionM;
   const v = s.airspeedMps;
@@ -102,7 +103,10 @@ export function guided(p: Pattern, choice: Exclude<Mode, "off">, passed: boolean
   if (choice === "downwind" && waiting) {
     return follow(f, 180, height, 40, 0);
   }
-  const east = 90 + limit(Math.atan((y - south) / 300) / rad, 56);
+  // Copper approaches its reporting point southbound. Allow more north
+  // track on the initial intercept to leave room to level before midfield.
+  const intercept = entry === "southbound" && choice === "join" ? 68 : 56;
+  const east = 90 + limit(Math.atan((y - south) / 300) / rad, intercept);
   if (choice === "join" || choice === "downwind" || (choice === "base" && waiting)) {
     if (x < -900) return follow(f, east, height, 40, 0);
     if (x < 900) return follow(f, east, height, 35, v <= 41 ? 10 : 0);

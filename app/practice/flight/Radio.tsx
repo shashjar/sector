@@ -304,6 +304,7 @@ const west: FlightLesson<ContactWorld, ContactCommand, ContactEvent, ContactSeat
 const Outbound = lazy(() => import("./Outbound"));
 const GroundLesson = lazy(() => import("./GroundLesson"));
 const Preparation = lazy(() => import("./arrivalPrep"));
+const CrossCountry = lazy(() => import("./crossCountry"));
 
 const options = [
   { id: "west", name: "First call", cue: "Taxi request" },
@@ -312,6 +313,7 @@ const options = [
   { id: "ramp", name: "Ramp to hold", cue: "Taxi & run-up" },
   { id: "local", name: "Local flight", cue: "Depart & return" },
   { id: "prep", name: "Arrival prep", cue: "Weather & ATIS" },
+  { id: "cross", name: "Cross-country", cue: "Two fields · Change of plan" },
 ] as const;
 type Choice = typeof options[number]["id"];
 
@@ -336,7 +338,7 @@ function Picker({ choice, choose, restoreRef, waiting }: {
   return (
     <fieldset aria-label="Choose a lesson" className="mt-4 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-1.5">
       {options.map(({ id, name, cue }) => (
-        <label key={id} className="relative flex min-h-14 min-w-0 cursor-pointer flex-col justify-center rounded-md border border-border-strong bg-surface px-2.5 py-2 text-sm hover:bg-surface-2 has-checked:border-[#7fdce4] has-checked:bg-[#10323a] has-checked:text-[#acf2ff] has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent-bright">
+        <label key={id} className={(id === "cross" ? "col-span-full min-h-11! flex-row! flex-wrap items-center justify-start! gap-x-3 " : "") + "relative flex min-h-14 min-w-0 cursor-pointer flex-col justify-center rounded-md border border-border-strong bg-surface px-2.5 py-2 text-sm hover:bg-surface-2 has-checked:border-[#7fdce4] has-checked:bg-[#10323a] has-checked:text-[#acf2ff] has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent-bright"}>
           <input type="radio" name="lesson" className="sr-only" checked={choice === id}
             ref={choice === id ? selected : undefined}
             aria-labelledby={group + id} aria-describedby={group + id + "-cue"}
@@ -362,7 +364,7 @@ export function Rehearsal() {
   const restoreRef = useRef<"exit" | "lesson" | null>(null);
   const selection = { choice, choose, restoreRef };
   const chooser = <Picker {...selection} />;
-  const Lesson = choice === "local" ? Outbound : choice === "prep" ? Preparation : choice === "ramp" ? GroundLesson : null;
+  const Lesson = choice === "cross" ? CrossCountry : choice === "local" ? Outbound : choice === "prep" ? Preparation : choice === "ramp" ? GroundLesson : null;
   if (Lesson) {
     return <LessonFocus value={restoreRef}>
       <Slot key={choice} name={options.find(o => o.id === choice)!.name}

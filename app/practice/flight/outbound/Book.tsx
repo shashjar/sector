@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { briefLimit, noteVersions } from "@/lib/practice/flight/parkedLesson";
 import { field, key, primary } from "../../avionics/styles";
 import { clock } from "../FlightRoom";
@@ -55,6 +55,7 @@ const button = key + " w-full";
 export function Card({ controls }: { controls: Station }) {
   const { editing, seat, stage, submitting, input } = controls;
   const { notebook: book, notes } = seat;
+  const prompt = useId();
   const [editor, select] = useState<Editor>("note");
   const [text, change] = useState<Record<Editor, string>>({ note: "", plan: "", brief: "", descent: "" });
   const [floor, altitude] = useState("");
@@ -93,9 +94,9 @@ export function Card({ controls }: { controls: Station }) {
     discard={() => { update(""); if (editor === "brief") altitude(""); controls.resume(); }}>
     <p className="text-xs text-accent-bright">Paused for entry</p>
     <label className="mt-2 block text-sm">
-      <span className="font-semibold">{hints[editor][0]}</span>
-      <span className="my-1 block text-text-dim">{hints[editor][1]}</span>
-      <textarea className={field + " mb-3 block"} autoComplete="off" spellCheck={false} maxLength={briefLimit}
+      <span className="font-semibold" id={prompt}>{hints[editor][0]}</span>
+      <span className="my-1 block text-text-dim" id={prompt + "-hint"}>{hints[editor][1]}</span>
+      <textarea aria-labelledby={prompt} aria-describedby={prompt + "-hint"} className={field + " mb-3 block"} autoComplete="off" spellCheck={false} maxLength={briefLimit}
         onChange={e => update(e.currentTarget.value)} rows={3} value={text[editor]} />
     </label>
     {editor === "brief" && <label className="mb-3 block text-sm">Shelf floor · ft MSL

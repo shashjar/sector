@@ -8,6 +8,7 @@ import { touchdown } from "../pattern";
 import type { RampEntry } from "../rampPhase";
 import { createSession, type Evidence, type Model, type Session } from "../session";
 import { begin, command, neutral, type Approach } from "./approach";
+import type { Coverage } from "./radio";
 import { advance, failed } from "./step";
 import type { InboundCommand, InboundEvent, InboundReview, InboundView } from "./types";
 import { compare, view } from "./view";
@@ -23,6 +24,28 @@ function delegates(c: InboundCommand): c is OutboundCommand {
 function canReturn(previous: Previous) {
   const snapshot = returnSnapshot(previous);
   return !!snapshot && !snapshot.radio.tower.pending.pilot && !snapshot.radio.tower.pending.tower;
+}
+
+type Input = Parameters<Model<World, InboundCommand, InboundEvent>["change"]>[1];
+
+export function continueApproach<W extends Pick<World, "inbound">>(world: W, action: Input, tick: number, coverage?: Coverage) {
+  const { inbound } = world;
+  if (!inbound) return { world };
+  if (inbound.limitation || inbound.wheels) return { world, suspend: true };
+  if (action.source === "model" || (action.source === "pilot" && tick === inbound.beganAt)) return { world };
+  let next = action.source === "step" ? advance(inbound, tick, coverage) : command(inbound, action.command, tick);
+  if (next === inbound) return { world };
+  if (action.source === "pilot" && next.limitation) next = failed(next, next.limitation);
+  const evidence: Evidence[] = [];
+  if (action.source === "pilot" && action.command.kind !== "observe") {
+    const declined = next.parkingDecline;
+    evidence.push(declined && declined !== inbound.parkingDecline ? declined.evidence
+      : { source: "pilot", kind: action.command.kind, entity: "own" });
+  }
+  for (const event of next.events.slice(inbound.events.length)) {
+    evidence.push({ source: "aircraft", kind: "measurement", entity: event.detail, data: { observed: event.tick } });
+  }
+  return { world: { ...world, inbound: next }, evidence, suspend: !!next.limitation || !!next.wheels };
 }
 
 function wrap(s: OutboundSession): InboundSession {
@@ -52,21 +75,7 @@ function wrap(s: OutboundSession): InboundSession {
         const result = original.change(previous, delegated, tick, draw);
         return { ...result, world: result.world === previous ? world : { previous: result.world, inbound: null } };
       }
-      if (inbound.limitation || inbound.wheels) return { world, suspend: true };
-      if (action.source === "model" || (action.source === "pilot" && tick === inbound.beganAt)) return { world };
-      let next = action.source === "step" ? advance(inbound, tick) : command(inbound, action.command, tick);
-      if (next === inbound) return { world };
-      if (action.source === "pilot" && next.limitation) next = failed(next, next.limitation);
-      const evidence: Evidence[] = [];
-      if (action.source === "pilot" && action.command.kind !== "observe") {
-        const declined = next.parkingDecline;
-        evidence.push(declined && declined !== inbound.parkingDecline ? declined.evidence
-          : { source: "pilot", kind: action.command.kind, entity: "own" });
-      }
-      for (const event of next.events.slice(inbound.events.length)) {
-        evidence.push({ source: "aircraft", kind: "measurement", entity: event.detail, data: { observed: event.tick } });
-      }
-      return { world: { previous, inbound: next }, evidence, suspend: !!next.limitation || !!next.wheels };
+      return continueApproach(world, action, tick);
     },
   };
   return { ...createSession(s.run, model), history: s.history, randomState: s.randomState };
@@ -105,7 +114,7 @@ export function reviewInbound({ previous, inbound }: World): InboundReview {
 
 // SEC-071 takes the committed wheels, never another fractional step.
 // Keep the raw intersection with its prior indications for comparison.
-export function landingSnapshot({ inbound }: World) {
+export function landingSnapshot({ inbound }: Pick<World, "inbound">) {
   if (!inbound?.wheels || inbound.limitation || inbound.radio.tower.touchdown !== "authorized") return null;
   const contact = touchdown(inbound.pattern);
   return contact && {

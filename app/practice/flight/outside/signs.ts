@@ -4,12 +4,13 @@ import { worldPoint } from "@/lib/practice/flight/projection";
 import { Faces } from "./faces";
 
 const { signs, holds } = field;
-const faces = ["18-36", "36-18", "9-27", "27-9", "C", "B", "D", "E", "boundary", "back"];
+const basic = ["18-36", "36-18", "9-27", "27-9", "C", "B", "D", "E", "boundary", "back"];
+export type Board = { point: Point; facingTrueDeg: number; label: "9-27" | "L" };
 const black = "#191d20", yellow = "#ffcc29", red = "#bb2622";
 const width = 512, height = 128;
 
 // One local atlas. No fetched typeface or pre-printed images.
-function atlas() {
+function atlas(faces: readonly string[]) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height * faces.length;
@@ -63,7 +64,8 @@ function atlas() {
   return texture;
 }
 
-export function signBoards() {
+export function signBoards(extra: readonly Board[] = []) {
+  const faces = [...new Set([...basic, ...extra.map(s => s.label)])];
   const boards = new Faces(worldPoint), uv: number[] = [];
   function board(point: Point, facing: number, face: string, reverse: string) {
     const half = signs.widthM / 2, mid = signs.centerHeightM;
@@ -87,7 +89,10 @@ export function signBoards() {
     const { point, facingTrueDeg } = signs[name];
     board(point, facingTrueDeg, name, "back");
   }
+  for (const { point, facingTrueDeg, label } of extra) {
+    board(point, facingTrueDeg, label, label.includes("-") ? "boundary" : "back");
+  }
   const geometry = boards.geometry();
   geometry.setAttribute("uv", new Float32BufferAttribute(uv, 2));
-  return { geometry, atlas: atlas() };
+  return { geometry, atlas: atlas(faces) };
 }

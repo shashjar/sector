@@ -28,7 +28,7 @@ export type Command = CockpitCommand | Call
   | { kind: "copy"; draft: Draft; deferred: boolean; version: number }
   | { kind: "wingsLevel" };
 
-function initial(trial: Trial): Plane {
+export function airborneStart(trial: Trial): Plane {
   const flight = overDam();
   const { indications, indications: { stack } } = flight;
   const com = trial === "single" ? changeCom(stack.com, { kind: "receiver", com: 2, available: false }) : stack.com;
@@ -96,7 +96,7 @@ const change: Model<World, Command>["change"] = (world, action, tick) => {
 export function startPreparation(run: string, trial: Trial = "cruise") {
   return createSession<World, Command, never>(run, {
     scenario: "alder-bend", revision: 1, content: "arrival-prep-" + trial, contentRevision: 1, seed: 1,
-    world: { trial, plane: initial(trial), station: startStation(), notes: [], stop: null, wingsAt: null },
+    world: { trial, plane: airborneStart(trial), station: startStation(), notes: [], stop: null, wingsAt: null },
     release: w => ({ ...w, plane: release(w.plane) }), change,
   });
 }

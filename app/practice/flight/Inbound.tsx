@@ -8,7 +8,7 @@ import { clock, type FlightControls } from "./FlightRoom";
 import type { Controls } from "./outbound/FlightDeck";
 
 type Arrival = Extract<Controls, { stage: "inbound" }>;
-const assist: Record<Guide | "climb", string> = {
+export const assist: Record<Guide | "climb", string> = {
   off: "Manual", quarry: "Quarry", join: "Join", downwind: "Downwind",
   base: "Base", final: "Final", flare: "Flare", climb: "Climb", crosswind: "Crosswind",
 };
@@ -20,7 +20,7 @@ export function GoAround({ seat, running, send }: FlightControls<InboundView, In
   return <ClimbAction going={seat.seat.arrival.goingAround} running={running} send={send} />;
 }
 
-function ClimbAction({ running, send, going }: Pick<FlightControls<InboundView, InboundCommand>, "running" | "send"> & { going: boolean }) {
+export function ClimbAction({ running, send, going }: Pick<FlightControls<InboundView, InboundCommand>, "running" | "send"> & { going: boolean }) {
   return <button type="button" disabled={going}
     className="min-h-[44px] rounded-md border border-[#cf8b5e] bg-[#3a241b] px-[10px] text-sm font-semibold text-[#ffcfac] hover:bg-[#503122] disabled:opacity-75"
     onPointerDown={e => e.preventDefault()}

@@ -9,7 +9,7 @@ Take **Skyhawk N734KT** from Copper Lake to nearby Alder Bend for a full stop. D
 - **Handling.** Compare how a chosen aim point moves in the windshield on successive approaches. What would make you abandon an approach?
 - **Workload.** Prepare for arrival while tracking the working station, flight path and traffic. What could you leave unfinished? What would bring you back to it?
 
-Start parked or paused in cruise. The two-minute comparison below can be run as a desk check. The home field at Copper Lake and both legs connecting it to Alder Bend still need design and review. These fictional conditions set no operating or proficiency standard.
+Start parked or paused in cruise. The two-minute comparison below can be run as a desk check. The [cross-country exercise](../../../lib/practice/flight/crossCountry/README.md) starts at Dam and can reach either Alder Bend or [Copper Lake](copper.md). A full-stop circuit and return trip from West ramp remain separate work. Both fields await instructor review. These fictional conditions set no operating or proficiency standard.
 
 ## Follow the airplane
 
@@ -42,6 +42,8 @@ Follow the [50 ms clock](contracts.md#using-the-clock), tuning before reception.
 | [1101,1161), [1261,1341) | In this run the pilot reports traffic unseen on COM 1. The working station later reports it no longer a factor. Reconsider deferred work after that cue. |
 | [2161,2241), [2241,2321) | Receive a direction to contact Alder Bend Tower on 119.850. Acknowledge on the working channel. A blocked change or N743KT’s call leaves the handoff unresolved. |
 | 2341, 2401 | Transfer COM 1 deliberately, then attempt first contact. Expect MIC 1 on 119.850 with 122.450 standby. Check actual delivery separately. No arrival instruction follows from tuning or the attempt. |
+
+The separate two-field exercise uses a single caption per ATIS loop and a later first report over Quarry or Mill. Compare contact and workload within the same script.
 
 For [receiver tests](../../../lib/practice/flight/airtime.ts), schedule one ATIS transmission per row below, repeating every 400 ticks from tick 1. Give each a new transmission ID, retaining the [issue identity](field.md#read-the-windsock-and-copy-the-report). Use the exact intervals for synthetic captions. Visibility is in statute miles, pressure in inches of mercury.
 

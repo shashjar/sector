@@ -1,3 +1,4 @@
+import type { Region } from "../outside/Region";
 import { Mesh, PerspectiveCamera, Scene } from "three";
 import type { SeatSnapshot } from "@/lib/practice/flight/interior/seat";
 import { setCabinCamera, setCamera, viewport } from "@/lib/practice/flight/projection";
@@ -20,7 +21,7 @@ export function trafficText(scan: Scan | null) {
 
 /** Reuse the actual cabin and first-solid tests without drawing a frame.
  * There is deliberately no Sight provider, visual credit or review mode. */
-export function sightlines() {
+export function sightlines(region?: Region) {
   const camera = new PerspectiveCamera(), cabin = new PerspectiveCamera();
   const shell = createShell({ backing: false });
   const interior = new Scene().add(shell);
@@ -48,9 +49,9 @@ export function sightlines() {
     const frame = { ...seat, look };
     deck.update(frame);
     interior.updateMatrixWorld();
-    const field = describe(weather, area, camera, cabin, interior, false, pose.headingTrueDeg);
+    const field = describe(weather, area, camera, cabin, interior, false, pose.headingTrueDeg, region);
     if (!targets) return field;
-    outside ??= createOutside();
+    outside ??= createOutside(region);
     traffic ??= trafficLayer((_, sample) => { report = trafficText(sample); });
     outside.update(weather);
     report = "";

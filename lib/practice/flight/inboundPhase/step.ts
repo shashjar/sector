@@ -11,7 +11,7 @@ import { stepMs } from "../session";
 import type { Approach } from "./approach";
 import { overQuarry, position } from "./geometry";
 import { guided } from "./guide";
-import { authorized, finishRadio, prepareRadio } from "./radio";
+import { authorized, finishRadio, prepareRadio, type Coverage } from "./radio";
 import { moveTraffic } from "./traffic";
 import type { AuthorityRecord } from "./types";
 
@@ -63,7 +63,7 @@ const markNames = {
 /** Single 50 ms transaction. Use the old physical observation and this
  * interval's withdrawals and pilot decisions at contact. Only then may
  * a newly completed radio readback affect a subsequent interval. */
-export function advance(w: Approach, tick: number): Approach {
+export function advance(w: Approach, tick: number, coverage?: Coverage): Approach {
   const { pattern: old, trial, radio: prior } = w;
   const { air, indications } = old.flight;
   const [x, , z] = air.positionM;
@@ -121,7 +121,7 @@ export function advance(w: Approach, tick: number): Approach {
       changes.push("Positive climb after go-around");
     }
   }
-  const settled = finishRadio({ ...radio, tower: physical }, tick, com);
+  const settled = finishRadio({ ...radio, tower: physical }, tick, com, coverage);
   const controller = settled.tower;
   // At the first measured left departure from the settled downwind,
   // compare only words completed BEFORE this interval. A final word

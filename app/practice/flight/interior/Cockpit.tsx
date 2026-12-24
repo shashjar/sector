@@ -1,5 +1,7 @@
 "use client";
 
+import { AdditionalRegion, type Region } from "../outside/Region";
+
 import { useContext, useEffect, useEffectEvent, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { detailText, inspection, lowerControls, parts, returning, type Lens, type Target } from "@/lib/practice/flight/interior/inspection";
 import { instrumentLayout, navigationStatus, stackLayout, type StackId } from "@/lib/practice/flight/interior/panel";
@@ -29,13 +31,13 @@ const primary = key + " border-border-strong bg-surface-2 text-accent-bright";
 
 // Keep the same instrument pick surface when the flight has other
 // aircraft. Announce only the unlabeled shapes from this exact view.
-function attach(canvas: HTMLCanvasElement, update: (value: SeatReading) => void, withTraffic: boolean) {
-  if (!withTraffic) return mountSeat<DeckFrame>(canvas, update, installCabin);
+function attach(canvas: HTMLCanvasElement, update: (value: SeatReading) => void, withTraffic: boolean, region?: Region) {
+  if (!withTraffic) return mountSeat<DeckFrame>(canvas, update, installCabin, undefined, region);
   const layer = mountTraffic(canvas, (_, read) => {
     const traffic = read.cues === null ? "Traffic view unavailable."
       : read.cues.length ? read.cues.join(" ") : "No distinct aircraft shape in this view.";
     update({ ...read, text: read.text + " " + traffic });
-  });
+  }, region);
   return { ...layer, show(frame: DeckFrame, targets?: Targets) {
     if (targets) layer.show({ ...frame, targets });
   } };
@@ -91,6 +93,7 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
   }, [alternate, unavailable, text]);
 
   const withTraffic = !!traffic;
+  const region = useContext(AdditionalRegion);
   const ready = useEffectEvent(() => {
     if (!animation.current && !reach?.look) reach?.settled();
   });
@@ -100,13 +103,13 @@ export default function Cockpit({ seat, signal, reach, traffic, initialLook = sc
       if (!next.visible) rememberFocus();
       setReading(last => last?.text === next.text && last.visible === next.visible && sameLens(last, next) ? last : next);
       if (node.ariaBusy === "false") ready();
-    }, withTraffic);
+    }, withTraffic, region);
     renderer.current = scene;
     return () => {
       scene.dispose();
       renderer.current = null;
     };
-  }, [attempt, withTraffic]);
+  }, [attempt, withTraffic, region]);
   const glance = reach?.look ?? 0;
   const activeStudy = alternate ? null : study;
   const visible = useMemo<Lens & { magnification?: number }>(() => activeStudy ?? (glance

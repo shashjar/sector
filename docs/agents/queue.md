@@ -1061,16 +1061,16 @@ Own: lib/practice/flight/loading app/practice/flight/loading tests/flight-loadin
 - [x] Check two cases by hand, including boundary rounding, zero versus unknown and depleted fuel. Show evidence and questions for an instructor without a dispatch or safety verdict.
 
 ## SEC-091 Fly a second leg to a different fictional field
-P3 | feature | navlog | L | high | ready | SEC-071 SEC-088 SEC-090
+P3 | feature | navlog | L | high | done | SEC-071 SEC-088 SEC-090
 
 Extend the local return exercise to a short cross-country with one alternate. Reuse the shape of navlog.ts and route.ts with invented landmarks. Keep live airport searches and personal routes out of the exercise.
 
 Keep the [destination broadcast](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane) available before arrival, subject to simulated reception. A diversion must preserve the old notes without treating them as current for the new field.
 
 Own: lib/practice/flight/crossCountry app/practice/flight/crossCountry tests/flight-cross-country.spec.ts
-- [ ] Brief checkpoints, terrain, airspace, reporting points, fuel assumptions and alternate before starting. Let the learner estimate position from heading, clock and outside view with ownship hidden.
-- [ ] Change the headwind or close the destination. Permit a revised estimate and a diversion without teleporting, duplicating fuel, retaining a departed station’s authority or revealing a hidden checkpoint.
-- [ ] Compare planned versus observed progress on both legs against independent figures. Verify field-relative bearings, destination traffic, handover, missed checkpoint, landing and parking in a complete trace.
+- [x] Brief checkpoints, terrain, airspace, reporting points, fuel assumptions and alternate before starting. Let the learner estimate position from heading, clock and outside view with ownship hidden.
+- [x] Change the headwind or close the destination. Permit a revised estimate and a diversion without teleporting, duplicating fuel, retaining a departed station’s authority or revealing a hidden checkpoint.
+- [x] Compare planned versus observed progress on both legs against independent figures. Verify field-relative bearings, destination traffic, handover, missed checkpoint, landing and parking in a complete trace.
 
 ## SEC-092 Practice traffic advisories without a tower
 P3 | feature | radio | M | high | proposed | SEC-071

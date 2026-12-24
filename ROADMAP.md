@@ -36,6 +36,7 @@ The [chair-flight proposal](docs/product/chair-flight.md) connects milestones 2�
 | SEC-083 · Flight evidence | [Compare two identical taxi tracks](docs/experiments/flight-safety.md) with different receipts and challenge the radio and motion record through shutdown. |
 | SEC-084 → 087 · Review | [Correct a hold with the keyboard open and go around during a draft](docs/experiments/flight-access.md). Check real devices, assistive technology, independent evidence, qualified review and rollback before any release decision. |
 | SEC-088 · Changing plan | [Request an update](tests/flight-fixture/README.md#reconsider-the-climb), compare the broadcast with earlier notes and change or discontinue the lesson. |
+| SEC-091 · Cross-country | [Fly to one of two fields](tests/flight-fixture/README.md#fly-to-a-second-field). Estimate the turn, cope with a closure, obtain a fresh handoff and compare the flown track and fuel through shutdown. |
 | SEC-107 → 108 · Preparation | [Try two minutes over the dam](lib/practice/flight/workload/README.md). Compare when reception was possible, when traffic competed and what was left at the first Tower call. |
 
 Prioritize a [believable cockpit and real control interactions](docs/product/cockpit.md) over scenery detail. Keep the exterior cues needed to fly. A student heading out for landing practice should be able to prepare in cruise before the app asks, handle an interruption and revisit the plan when conditions change.

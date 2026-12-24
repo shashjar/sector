@@ -1,3 +1,4 @@
+import type { Region } from "../outside/Region";
 import { Mesh, type Vector2 } from "three";
 import { attitude, worldPoint } from "@/lib/practice/flight/projection";
 import { visualCues, type Scan, type Targets } from "@/lib/practice/flight/trafficView";
@@ -64,7 +65,7 @@ export function trafficLayer(record: (frame: TrafficFrame, scan: Scan | null, pi
 
 // Preserve the seat API, including physical surface picks. Never project a
 // previous camera's observations into a frame still waiting for the renderer.
-export function mountTraffic(canvas: HTMLCanvasElement, read: (frame: TrafficFrame, next: TrafficReading) => void) {
+export function mountTraffic(canvas: HTMLCanvasElement, read: (frame: TrafficFrame, next: TrafficReading) => void, region?: Region) {
   let sample: Scan | null = null;
   let measured: TrafficFrame | undefined, drawn: TrafficFrame | undefined, pending: TrafficFrame | undefined;
   let width = 0, height = 0;
@@ -85,7 +86,7 @@ export function mountTraffic(canvas: HTMLCanvasElement, read: (frame: TrafficFra
     // with the picture actually shown, never a newer request in the queue.
     drawn = frame === measured ? frame : undefined;
     read(frame, { ...next, cues: drawn ? visualCues(sample) : null });
-  }, installCabin, layer);
+  }, installCabin, layer, region);
   return {
     ...seat,
     show(frame: TrafficFrame) {

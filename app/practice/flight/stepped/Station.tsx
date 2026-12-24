@@ -11,6 +11,7 @@ import { Glance } from "./Glance";
 const summary = "min-h-11 cursor-pointer content-center font-medium text-[#acf2ff]";
 const group = "border-t border-border px-2.5 sm:px-4";
 const assist = {
+  heading: "Heading assistance can move power, trim and yoke. Release heading to fly manually.",
   leg: "Leg assistance can move power, trim, flaps and yoke. Use Take control in Leg assistance to fly manually.",
   turn: "Turn assist holds a pedal. Choose Cancel on the control strip to steer manually.",
   level: "Level wings is using the yoke. A manual bank input ends that assistance.",

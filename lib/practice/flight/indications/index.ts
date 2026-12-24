@@ -28,6 +28,17 @@ const powered = (on: boolean, previous: number) => on ? Math.min(startupTicks, p
 const status = (ticks: number) => ticks === 0 ? "off" : ticks < startupTicks ? "starting" : "ready";
 const darkRoute: readonly string[] = Object.freeze([]);
 
+/** Use world coordinates even when a maneuver is solved in a local frame. */
+export function passedCourse(previous: Indications | undefined, positionM: Point) {
+  // Passage belongs to the one physical course, even if the same pair
+  // appears in several slots. A draft, a loaded route or a starting
+  // position beyond the fix alone cannot establish passage.
+  return !!previous && (previous.quarryPassed || (
+    localLeg(previous.stack.gps, previous.stack.leg)
+      && segment(previous.positionM) === "within" && segment(positionM) === "past"
+  ));
+}
+
 function observe(frame: InstrumentFrame, stack: Stack, frozen: readonly FrozenGauge[], previous?: Indications): Indications {
   const { tick, systems, motion } = frame;
   const positionM: Point = motion.kind === "air" ? [motion.positionM[0], motion.positionM[1]] : [motion.eastM, motion.northM];
@@ -41,12 +52,7 @@ function observe(frame: InstrumentFrame, stack: Stack, frozen: readonly FrozenGa
     || (systems.avionicsPowered && !systems.mainPowered)) throw new RangeError("Invalid instrument frame");
   const mainTicks = powered(systems.mainPowered, previous?.mainTicks ?? startupTicks);
   const avionicsTicks = powered(systems.avionicsPowered, previous?.avionicsTicks ?? startupTicks);
-  // Passage belongs to the one physical course, even if the same pair
-  // appears in several slots. A draft, a loaded route or a starting
-  // position beyond the fix alone cannot establish passage.
-  const quarryPassed = !!previous && (previous.quarryPassed || (
-    localLeg(stack.gps, stack.leg) && segment(previous.positionM) === "within" && segment(positionM) === "past"
-  ));
+  const quarryPassed = passedCourse(previous, positionM);
   return {
     tick, mainTicks, avionicsTicks, positionM, quarryPassed, signal: frame.navSignal ? { ...frame.navSignal } : null,
     volts: systems.busV || null, warning: systems.mainPowered && systems.alternatorWarning === true,

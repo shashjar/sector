@@ -1,3 +1,4 @@
+import type { Region } from "./Region";
 import { Box3, PerspectiveCamera, Ray, Raycaster, Vector2, Vector3, type Object3D } from "three";
 import { field } from "@/lib/practice/flight/fixtures/localLesson";
 import { project, worldPoint, type Position, type Viewport } from "@/lib/practice/flight/projection";
@@ -6,7 +7,7 @@ import { sightLimit, type Weather } from "@/lib/practice/flight/weather";
 const { landmarks, strips, hangar } = field;
 const [w, s, e, n] = hangar.bounds;
 const wall = new Box3(worldPoint([w, n, 0]), worldPoint([e, s, hangar.heightM]));
-type Cue = readonly [
+export type Cue = readonly [
   point: Position, widthM: number, heightM: number, description: string, name: string,
   facingTrueDeg?: number,
 ];
@@ -53,13 +54,19 @@ export function firstSolid(cabin: PerspectiveCamera, shell: Object3D, ndc: Vecto
 
 export function visibleCue(
   point: Position, weather: Weather, area: Viewport, camera: PerspectiveCamera, cabin: PerspectiveCamera, shell: Object3D,
+  region?: Region,
 ) {
   const target = worldPoint(point);
   const screen = project(camera, area, target);
   if (!screen || sightLimit(weather, screen.rangeM, camera.position.y, point[2]) !== "possible") return null;
   const direction = target.clone().sub(camera.position).normalize();
-  const hit = new Ray(camera.position, direction).intersectBox(wall, new Vector3());
-  if (hit && hit.distanceTo(camera.position) < screen.rangeM - 1e-6) return null;
+  const ray = new Ray(camera.position, direction);
+  const { rangeM } = screen;
+  function blocked(box: Box3) {
+    const hit = ray.intersectBox(box, new Vector3());
+    return !!hit && hit.distanceTo(camera.position) < rangeM - 1e-6;
+  }
+  if (blocked(wall) || region?.walls.some(blocked)) return null;
   const ndc = new Vector2(2 * (screen.x - area.left) / area.width - 1, 1 - 2 * (screen.y - area.top) / area.height);
   if (firstSolid(cabin, shell, ndc, screen.rangeM)) return null;
   return screen;
@@ -75,7 +82,7 @@ export function clockPosition(relativeDeg: number) {
 // A projected center and size do not establish that a cue is identifiable.
 export function describe(
   weather: Weather, area: Viewport, camera: PerspectiveCamera, cabin: PerspectiveCamera, shell: Object3D, review: boolean,
-  headingTrueDeg?: number,
+  headingTrueDeg?: number, region?: Region,
 ) {
   const vertical = new Vector3(0, 1, 0).transformDirection(camera.matrixWorldInverse);
   const height = 0.5 - area.focal * vertical.z / vertical.y / area.height;
@@ -85,20 +92,23 @@ export function describe(
   const visible = new Set<string>();
   // A runway can be a distinct line from downwind even though neither
   // threshold marking subtends enough pixels to describe on its own.
-  const seen = (p: Position) => visibleCue(p, weather, area, camera, cabin, shell);
-  for (const { ends: [first, last], widthM } of Object.values(strips)) {
+  const seen = (p: Position) => visibleCue(p, weather, area, camera, cabin, shell, region);
+  for (const { ends: [first, last], widthM } of [...Object.values(strips), ...(region?.strips ?? [])]) {
     const a = seen([...first.threshold, 0]), b = seen([...last.threshold, 0]);
     if (!a || !b) continue;
     const x = b.x - a.x, y = b.y - a.y, span = Math.hypot(x, y);
     if (span < 10) continue;
-    const edge = (d: number) => seen(first.threshold[0] === 0 ? [d, 0, 0] : [0, d, 0]);
+    const [x1, y1] = first.threshold, [x2, y2] = last.threshold;
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    const edge = (d: number) => seen([(x1 + x2) / 2 + d * (y2 - y1) / length,
+      (y1 + y2) / 2 - d * (x2 - x1) / length, 0]);
     const l = edge(-widthM / 2), r = edge(widthM / 2);
     // Perpendicular apparent width, excluding grazing views from the ramp.
     if (!l || !r || Math.abs(x * (r.y - l.y) - y * (r.x - l.x)) / span < 1) continue;
     const name = review ? "Runway " + Number(first.runway) + "–" + Number(last.runway) : "A paved strip";
     visible.add(name + (Math.abs(x) > Math.abs(y) ? " crosses the view." : " extends ahead."));
   }
-  for (const [point, width, height, description, name, facing] of cues) {
+  for (const [point, width, height, description, name, facing] of (region ? [...cues, ...region.cues] : cues)) {
     if (name === "Windsock" && !weather.sock) continue;
     const screen = seen(point);
     if (!screen) continue;

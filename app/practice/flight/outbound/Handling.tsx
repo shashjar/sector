@@ -29,11 +29,12 @@ export function mode({ seat: { inFlight, motion } }: Controls) {
 }
 
 type FlightStrip = Pick<Controls["seat"], "reading" | "settings" | "leveling"> & {
+  guided?: boolean; approach?: boolean;
   tick: number; binding: Binding; level: (() => void) | null;
 };
 type Strip = FlightStrip & { departure?: Controls };
 
-function Scan({ tick, reading, settings, departure }: Strip) {
+function Scan({ tick, reading, settings, departure, approach }: Strip) {
   const { readings: r } = reading, { controls: c } = settings;
   const { surface, rollAt, releaseAt } = departure?.seat ?? {};
   const phase = departure && mode(departure);
@@ -51,7 +52,7 @@ function Scan({ tick, reading, settings, departure }: Strip) {
     ] : [
       ["PITCH", value(r.pitchDeg, 1), "°"], ["BANK", value(r.bankDeg, 1), "°"],
       ["TRIM", (setting > 0 ? "+" : "") + setting, ""],
-      ...(departure?.stage === "inbound" ? [["FLAPS", value(r.flapsDeg), "°"]] : []),
+      ...(approach || departure?.stage === "inbound" ? [["FLAPS", value(r.flapsDeg), "°"]] : []),
       ...(releaseAt && tick - releaseAt < 600 ? [["AIR", clock(tick - releaseAt), ""]] : []),
     ]),
   ];
@@ -80,7 +81,7 @@ function ControlStrip(props: Strip) {
   const taxi = phase === "taxi", flight = phase === "flight";
   // A fractional correction by the simulated pilot is visible on the
   // physical yoke. It does not mean a full-travel button is held down.
-  const guided = departure?.stage === "inbound" && departure.seat.arrival.guide !== "off";
+  const guided = props.guided || departure?.stage === "inbound" && departure.seat.arrival.guide !== "off";
   // Only the two persistent buttons own rotation shortcuts. Dropping a
   // focused brake or pedal on liftoff must never terminate a held pull.
   const shortcuts = flight ? airborne : taxi ? pedals : rotate;

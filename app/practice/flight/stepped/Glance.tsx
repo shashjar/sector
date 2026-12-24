@@ -1,4 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AdditionalRegion } from "../outside/Region";
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { forward } from "@/lib/practice/flight/projection";
 import { key } from "../cockpit/Handling";
 import { OutsideFocus, type FocusView } from "../interior/OutsideFocus";
@@ -13,6 +14,7 @@ type Direction = keyof typeof glances;
 type Picture = Pick<DeckProps, "seat" | "traffic" | "initialLook">;
 
 export function Glance({ seat, traffic, initialLook }: Picture) {
+  const region = useContext(AdditionalRegion);
   const measure = useRef<HTMLDivElement>(null);
   const reader = useRef<ReturnType<typeof sightlines> | null>(null);
   const closer = useRef<HTMLButtonElement>(null);
@@ -27,7 +29,7 @@ export function Glance({ seat, traffic, initialLook }: Picture) {
   useLayoutEffect(() => () => {
     reader.current?.dispose();
     reader.current = null;
-  }, []);
+  }, [region]);
   useLayoutEffect(() => {
     const box = measure.current!;
     let closed = false;
@@ -42,7 +44,7 @@ export function Glance({ seat, traffic, initialLook }: Picture) {
       if (!width || !height) return show(undefined);
       let text: string;
       try {
-        reader.current ??= sightlines();
+        reader.current ??= sightlines(region);
         text = reader.current.read(seat, lens, width, height, traffic);
       } catch {
         reader.current?.dispose();
@@ -55,7 +57,7 @@ export function Glance({ seat, traffic, initialLook }: Picture) {
     const resize = new ResizeObserver(read);
     resize.observe(box);
     return () => { closed = true; resize.disconnect(); };
-  }, [seat, traffic, lens]);
+  }, [seat, traffic, lens, region]);
 
   function close() {
     focus(null);

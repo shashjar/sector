@@ -44,11 +44,22 @@ export function begin(w: Sortie, trial: ArrivalTrial, tick: number): Approach | 
   if (!w.nav.book.plan || v.mode !== "air" || w.limitation || radio.tower.pending.pilot || radio.tower.pending.tower
     || v.sample.tick !== tick - 1 || radio.air.tick !== v.sample.tick || w.traffic.targets.tick !== v.sample.tick
     || !["normal", "amended", "occupied"].includes(trial)) return null;
+  return beginArrival(plane, returnRadio(radio), encounter(w.traffic, w.beganAt, v.sample.air, trial), w.nav.book, trial, tick);
+}
+
+// Enter from an actual committed aircraft and receiver, including a
+// supplied en-route start without a fabricated prior ramp or departure.
+export function beginArrival(plane: Plane, radio: Radio, traffic: Traffic, notebook: Notebook, trial: ArrivalTrial, tick: number): Approach | null {
+  const { vehicle: v } = plane;
+  if (v.mode !== "air" || v.sample.tick !== tick - 1 || v.sample.indications.tick !== tick - 1
+    || radio.air.tick !== tick - 1 || traffic.targets.tick !== tick - 1 || radio.tower.tick !== tick - 1
+    || radio.tower.phase !== "inbound" || radio.tower.ended || radio.tower.goAround
+    || radio.tower.pending.pilot || radio.tower.pending.tower || radio.queued
+    || radio.tower.ledger.some(r => !r.retiredBy && r.instruction.scope === "movement")) return null;
   const result = startPattern(v.sample, { authority: null, traffic: "unknown", withdrawn: false });
   if (!result.ok) return null;
   return {
-    beganAt: tick, trial, plane, radio: returnRadio(radio), notebook: w.nav.book,
-    traffic: encounter(w.traffic, w.beganAt, v.sample.air, trial), pattern: result.state, wheels: null,
+    beganAt: tick, trial, plane, radio, notebook, traffic, pattern: result.state, wheels: null,
     plans: [], identifications: [], help: false, assisted: plane.leveling,
     events: [stamp(plane, "Return handoff")], guide: "off", measured: null,
     permissions: [{ tick, circuit: 1, state: "open" }],

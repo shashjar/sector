@@ -101,6 +101,8 @@ def flight_specs(section, available):
         names.update({"diversion", "learn", "voice"})
     if "complete" in names or section in {"manualframes", "textsteps", "isolation", "clearances", "ramp", "rampphase"}:
         names.add("safety")
+    if "complete" in names or section in {"crosscountry", "arrivalprep", "stepped", "textsteps", "stack", "manualframes"}:
+        names.add("cross-country")
     if "learn" in names or section in {"mount", "reach", "interior", "ramp"}:
         names.add("stepped")
     return {"flight-room"} | {f"flight-{name}" for name in names if f"flight-{name}" in available}
