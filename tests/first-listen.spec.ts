@@ -32,12 +32,12 @@ test("guide waits for a tune, works through an offline receiver and leaves the c
   await airport.getByRole("button", { name: /KJFK Tower/ }).click();
   await expect(guide).toContainText("Receiver offline");
   expect(connections[0]).toContain("kjfk_twr");
-  const pick = guide.getByRole("button", { name: "Pick a target" });
-  await expect(async () => {
-    // A successful selection can finish between retries and remove the button.
-    if (await pick.isVisible()) await pick.click({ timeout: 500 });
-    await expect(guide).toContainText("4 / 4", { timeout: 500 });
-  }).toPass({ timeout: 8000 });
+  // A second click can mask a missed selection. Wait for one actionable
+  // control and check the resulting state within the same eight-second budget.
+  await test.step("Select one visible aircraft", async () => {
+    await guide.getByRole("button", { name: "Pick a target" }).click();
+    await expect(guide).toContainText("4 / 4");
+  }, { timeout: 8000 });
   const details = page.getByRole("region", { name: "Aircraft details" });
   await expect(details.getByRole("heading", { name: "N5432L" })).toBeVisible();
   await expect(details.getByText("Estimated map position", { exact: true })).toBeVisible();
