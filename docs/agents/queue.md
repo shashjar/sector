@@ -701,16 +701,16 @@ Own: lib/practice/flight/takeoff app/practice/flight/takeoff
 - [x] Inject poor acceleration before liftoff. Compare rejection and continuation with runway remaining, including an overrun case. Attach deterministic traces and decision captures without claiming real performance margins.
 
 ## SEC-061 Navigate a leg by landmarks and elapsed time
-P2 | feature | navlog | L | high | ready | SEC-040 SEC-058
+P2 | feature | navlog | L | high | done | SEC-040 SEC-058
 
 Connect the hidden-ownship request in `TODO.md` to one fictional leg using `lib/practice/navlog.ts` and `lib/practice/route.ts`. Provide a standalone chart, checkpoint estimate and after-attempt comparison using supplied flight traces. Exclude live charts, actual airspace guidance and full itinerary planning.
 
 On the [landmark leg](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#the-continuous-flight), compare predicted and observed crossing times before revealing the path so a learner can explain the drift.
 
 Own: lib/practice/flight/pilotage app/practice/flight/pilotage
-- [ ] Enter heading, elapsed time and estimated position using visible landmark cues. Hide ownship, answer labels and computed track until submission, including in accessible text.
-- [ ] Compare synthetic calm and crosswind legs against independent calculations with declared units and heading reference. Show time, along-track and cross-track differences and permit a revised estimate.
-- [ ] Test lateral and vertical limits of a fictional airspace shelf and a missed checkpoint. Attach boundary tests and phone and desktop before-and-after captures with a diversion decision.
+- [x] Enter heading, elapsed time and estimated position using visible landmark cues. Hide ownship, answer labels and computed track until submission, including in accessible text.
+- [x] Compare synthetic calm and crosswind legs against independent calculations with declared units and heading reference. Show time, along-track and cross-track differences and permit a revised estimate.
+- [x] Test lateral and vertical limits of a fictional airspace shelf and a missed checkpoint. Attach boundary tests and phone and desktop before-and-after captures with a diversion decision.
 
 ## SEC-062 Fly a straight climb and anticipate level-off
 P2 | feature | maneuvers | M | high | done | SEC-040 SEC-058
