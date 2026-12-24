@@ -1049,16 +1049,16 @@ Own: lib/practice/flight/faults app/practice/flight/faults tests/flight-faults.s
 - [ ] Replay both timings and an unrelated wrong-frequency case. Verify no reply from a dead radio, no silent restoration, no required call before control and no unsupported diagnosis in feedback.
 
 ## SEC-090 Connect loading and fuel assumptions to the flight brief
-P3 | feature | navlog | L | high | ready | SEC-035 SEC-066
+P3 | feature | navlog | L | high | done | SEC-035 SEC-066
 
 Add one fictional loading case, separate from the optional SEC-025 arithmetic worksheet. Require an approved instructional data set before scenarios use calculated effects. Never infer performance from personal aircraft notes.
 
 Use the [cruise calculation](https://github.com/shashjar/sector/blob/master/lib/practice/navlog.ts) to check where the loading exercise counts taxi fuel and how it avoids counting reserve as planned burn.
 
 Own: lib/practice/flight/loading app/practice/flight/loading tests/flight-loading.spec.ts
-- [ ] Let the learner estimate mass, moment, balance, usable fuel and reserve. Apply a changed passenger, baggage or wind input and invalidate earlier answers. Label units, reference datum and non-overlapping phases.
-- [ ] Distinguish planned quantities from observed burn. Compare density and runway assumptions using only covered conditions. Withhold extrapolations, unresolved units, unavailable curves and inconsistent limits.
-- [ ] Check two cases by hand, including boundary rounding, zero versus unknown and depleted fuel. Show evidence and questions for an instructor without a dispatch or safety verdict.
+- [x] Let the learner estimate mass, moment, balance, usable fuel and reserve. Apply a changed passenger, baggage or wind input and invalidate earlier answers. Label units, reference datum and non-overlapping phases.
+- [x] Distinguish planned quantities from observed burn. Compare density and runway assumptions using only covered conditions. Withhold extrapolations, unresolved units, unavailable curves and inconsistent limits.
+- [x] Check two cases by hand, including boundary rounding, zero versus unknown and depleted fuel. Show evidence and questions for an instructor without a dispatch or safety verdict.
 
 ## SEC-091 Fly a second leg to a different fictional field
 P3 | feature | navlog | L | high | proposed | SEC-071 SEC-088 SEC-090

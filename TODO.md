@@ -80,6 +80,7 @@ Each outcome should work as a short rehearsal and as part of a continuous flight
 - [ ] Carry the actual wheels, traffic and fuel through rollout. Exit, call Ground, taxi back and secure the same airplane ([SEC-071](https://github.com/shashjar/sector/issues/74)).
 - [x] [Return to West ramp after the taxi readback](tests/flight-fixture/README.md#work-a-busy-channel). Compare what I really heard when I stayed on frequency or tuned away ([SEC-072](https://github.com/shashjar/sector/issues/75), [SEC-073](https://github.com/shashjar/sector/issues/76)).
 - [ ] Compare what I heard, what I intended and what I did across a full flight. Retry a moment with accessible controls and bring a question to my instructor ([SEC-082](https://github.com/shashjar/sector/issues/83)).
+- [x] [Rehearse a load change before starting](lib/practice/flight/loading/README.md). Compare the unrounded moment and observed burn against a fictional paper plan. Keep effects separate from the aircraft pending approved data ([SEC-090](https://github.com/shashjar/sector/issues/93)).
 - [ ] Build another flight from reviewed segments. Vary weather, workload, aircraft loading, destinations or services without abandoning the original lesson ([SEC-088–094](docs/product/flight-queue.md#extend-the-kinds-of-flight)).
 
 ### Chair-fly the cockpit and maneuvers

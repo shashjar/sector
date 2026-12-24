@@ -174,6 +174,8 @@ Choose **Draft this take**. Replay the taxi reply and compare it with the tentat
 
 ## Decide whether to start
 
+At **Ramp to hold → Cold cockpit → Include preflight → Loading and fuel**, use the separate [P1 paper case](../../lib/practice/flight/loading/README.md). Estimate the load and fuel, add the heavier bag and check which side of the printed balance mark it lands on. Compare a 67 L burn with 68 L. Check missing and zero readings, reverse units and a wet field. Return to the brief and confirm the West ramp assumptions are unchanged. Run `npm run test:browser -- tests/flight-loading.spec.ts`.
+
 Run `npm run test:browser -- tests/flight-preflight.spec.ts` for the [private West ramp cases](../../lib/practice/flight/preflight/README.md). Brief the landing, including when to set a task aside. On Flight A, inspect the wheel, resolve the passenger interruption and try using the file for N743KT while retaining the original plan. Check the registration, revisit the changed notice and revise the decision. Flight B keeps an unresolved wheel query even after a missed mark. Cancel or postpone either flight. Opening the cold cockpit starts neither the engine nor the simulation clock.
 
 ## Resume a check

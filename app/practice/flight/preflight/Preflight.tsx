@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 import { noteLimit, observePreflight } from "@/lib/practice/flight/preflight";
 import { facts, fields, mission, notice, outcomes, prompts } from "@/lib/practice/flight/preflight/lesson";
 import { field, heading, key, label, primary } from "../../avionics/styles";
+import { LoadingStudy } from "../loading/LoadingStudy";
 import { Decide, Review, type Study } from "./Decision";
 import { Inspection } from "./Inspection";
 import { FullReview, Route } from "./Route";
@@ -40,6 +41,7 @@ function Brief({ state, dispatch }: Step) {
               onChange={event => dispatch({ kind: "note", field: name, text: event.currentTarget.value })} />
           </label>
         ))}
+        <LoadingStudy key={state.flight} />
         <div className={row}>
           <button type="button" className={primary} onClick={() => dispatch({ kind: "visit", phase: next })}>{nextStep[next]}</button>
           <button type="button" className={quiet} onClick={() => dispatch({ kind: "visit", phase: "decision" })}>Decide now</button>
