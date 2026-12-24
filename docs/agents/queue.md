@@ -545,16 +545,16 @@ Own: lib/practice/flight/departureRadio.ts lib/practice/flight/departureRadio.te
 - [x] Run focused Vitest. Provide timed normal and interrupted exchanges alongside permission changes. Show that a duplicate takeoff call cannot revive the canceled revision. Flag phrasing for instructor review.
 
 ## SEC-048 Call inbound and return to the ramp
-P2 | feature | radio | L | high | ready | SEC-036 SEC-043 SEC-045
+P2 | feature | radio | L | high | done | SEC-036 SEC-043 SEC-045
 
 An arriving student calls Tower, follows traffic and either lands or goes around. Use the sequence and taxi-back cases in `lib/practice/lesson.ts` as references for one fictional field. Consume synthetic position events without simulating flight or judging separation.
 
 In the [return sequence](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#the-continuous-flight), separate assigned traffic, the pilot’s sighting report and permission to land even when all refer to one approach.
 
 Own: lib/practice/flight/arrivalRadio.ts lib/practice/flight/arrivalRadio.test.ts
-- [ ] Handle inbound position and intent, assigned entry, reporting point, sequencing and traffic unseen. “Continue” and “number two” never imply landing clearance. Require the addressed runway-specific instruction.
-- [ ] Allow pilot or Tower to initiate a go-around. Retire landing permission, accept a later report and rehearse reentry. On landing, use runway-vacated evidence and an explicit handoff before the Ground taxi-back request.
-- [ ] Run focused Vitest. Provide both transcripts and resulting states. Verify premature runway-clear reports and replayed landing calls cannot skip a step.
+- [x] Handle inbound position and intent, assigned entry, reporting point, sequencing and traffic unseen. “Continue” and “number two” never imply landing clearance. Require the addressed runway-specific instruction.
+- [x] Allow pilot or Tower to initiate a go-around. Retire landing permission, accept a later report and rehearse reentry. On landing, use runway-vacated evidence and an explicit handoff before the Ground taxi-back request.
+- [x] Run focused Vitest. Provide both transcripts and resulting states. Verify premature runway-clear reports and replayed landing calls cannot skip a step.
 
 ## SEC-049 Hear a busy frequency without losing the thread
 P1 | feature | audio | M | medium | done | SEC-045

@@ -160,3 +160,50 @@ Use the [timed exchange](../../../lib/practice/flight/departureRadio.test.ts) at
 **Pilot rejection.** In the clear-runway case, the pilot rejects at 56 s, stops at 80 s and reports at 100 s. No radio reply is needed to slow or stop. At 105.15 s Tower asks for intentions. These are supplied observations for a radio test. No braking or performance inference follows.
 
 A movement host must verify the actual hold at handoff, preserve any independent restrictions, then apply withdrawals and traffic before testing `departureAuthority` at the instant of entry or roll. The [Tower model](../../../lib/practice/flight/departureRadio.ts) does not move the airplane. Use `observeDeparture` and received captions at the seat. Keep the controller journal for review. Bind each pending radio slot to its transmission by identity across retries.
+
+## Arrival on Tower
+
+The [arrival controller](../../../lib/practice/flight/arrivalRadio.ts) takes named position observations and traffic from the host. A spoken position cannot move the airplane. The [two traces](../../../lib/practice/flight/arrivalRadio.test.ts) below share an opening at fictional Alder Bend. Times mark the end of reception. COM 2 carries Tower on 119.850 MHz. The dialogue and the exercise’s readback requirements await instructor review.
+
+| Seconds | Received from | Original words |
+| ---: | --- | --- |
+| 5.80 | Pilot | Alder Bend Tower, Skyhawk 734KT, over the quarry, inbound for a full stop. |
+| 10.40 | Tower | Skyhawk 734KT, enter left downwind Runway 27, report midfield. |
+| 14.20 | Pilot | Left downwind Runway 27, report midfield, N734KT. |
+| 189.55 | Pilot | Midfield left downwind Runway 27, request full stop, N734KT. |
+| 195.35 | Tower | Skyhawk 734KT, number two, follow the Skyhawk on final. Report traffic in sight. |
+| 199.15 | Pilot | Traffic in sight, number two, will follow, N734KT. |
+| 200.95 | Tower | Skyhawk 734KT, continue. |
+
+At 185 s the airplane reaches midfield. The assignment identifies N743KT. A claim of visual contact and a continuous observation of the assigned target are separate evidence. Supply a sighting sample before each 50 ms step’s input and delivery. A gap or loss during the call withholds support. Preserve what the pilot said. A fresh report or an explicit release from following traffic can resolve the sequence. This model cannot assess a real sighting or separation.
+
+### Full stop and handoff
+
+The airplane reaches final and preceding traffic clears at 315 s. The student still needs a landing instruction. The exercise also requires a complete readback.
+
+| Seconds | Received from | Original words |
+| ---: | --- | --- |
+| 318.75 | Tower | Skyhawk 734KT, Runway 27, cleared to land. |
+| 322.15 | Pilot | Runway 27, cleared to land, N734KT. |
+| 488.75 | Pilot | Clear of Runway 27 at Delta, N734KT. |
+| 492.55 | Tower | Skyhawk 734KT, contact Ground 121.700. |
+| 494.75 | Pilot | Over to Ground, N734KT. |
+| 502.15 | Pilot | Alder Bend Ground, Skyhawk 734KT, clear of Runway 27 at Delta, request taxi to West ramp. |
+
+Touchdown at 410 s spends the clearance once. At 485 s the trainer stops with the entire footprint clear at Delta. Use committed `surfaceAt` samples during rollout and after stopping. Renewed movement invalidates the handoff. The pilot changes to COM 1 manually. The Ground request ends this exchange. A return route still needs an instruction.
+
+### Go around and rejoin
+
+After the same “continue” the runway remains occupied. The pilot begins a climb at 342.50 s and reports later, when workload permits.
+
+| Seconds | Received from | Original words |
+| ---: | --- | --- |
+| 375.85 | Pilot | Tower, N734KT, going around Runway 27. |
+| 380.85 | Tower | Skyhawk 734KT, make left traffic Runway 27, report midfield downwind. |
+| 385.05 | Pilot | Left traffic Runway 27, report midfield downwind, N734KT. |
+| 529.55 | Pilot | Midfield left downwind Runway 27, request full stop, N734KT. |
+| 531.35 | Tower | Skyhawk 734KT, continue. |
+| 658.75 | Tower | Skyhawk 734KT, Runway 27, cleared to land. |
+| 662.15 | Pilot | Runway 27, cleared to land, N734KT. |
+
+The new circuit has its own reporting point and clearance. Touchdown is at 750 s. In a separate test a blocked Tower go-around retires even an acknowledged landing clearance immediately. A repeat cannot revive an earlier grant. Always process withdrawals before reception and touchdown. Keep pending transmissions and controller records private. Pair `observeArrival` with the original audible captions. Only the disconnected review may inspect the full journal.
