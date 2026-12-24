@@ -38,9 +38,20 @@ async function enter(page: Page, baseURL: string, touch: boolean, partialCopy = 
     if (edit) await expect(pad).toHaveValue(firstNote);
     await pad.fill(text);
     await press("Save and resume");
+    if (touch && edit) {
+      await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+      await expect(page.getByText("Changes unsaved")).toBeVisible();
+      await expect(by("Continue taxi notes")).toBeFocused();
+      await expect(page.getByText(firstNote, { exact: true })).toBeVisible();
+      await expect(page.getByText(text, { exact: true })).toHaveCount(0);
+      await press("Continue taxi notes");
+      await expect(pad).toHaveValue(text);
+      await press("Save and resume");
+    }
     await run(100);
     await expect(page.getByText(text, { exact: true })).toBeVisible();
     await expect(by("Edit taxi notes")).toBeFocused();
+    await expect(page.getByText("Changes unsaved")).toHaveCount(0);
   };
   await expect(page.getByRole("radio", { name: "First call" })).toBeChecked();
   await page.clock.pauseAt(new Date(time.getTime() + 60000));
@@ -170,6 +181,20 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
           await zoom.evaluate(element => element.parentNode?.removeChild(element));
         }
         await press("Save and review");
+        if (!touch) {
+          // The next frame is too late to commit. Do not review a draft, or
+          // submit it on Resume without the pilot asking again.
+          await page.clock.fastForward(350);
+          await expect(page.getByText("Paused after delay")).toBeVisible();
+          await expect(page.getByText("Stop brief unsaved")).toBeVisible();
+          await expect(by("Continue stop brief")).toBeFocused();
+          await press("Resume");
+          await run(1200);
+          await expect(by("Show comparison")).toHaveCount(0);
+          await press("Continue stop brief");
+          await expect(brief).toHaveValue(reasoning);
+          await press("Save and review");
+        }
         await run(100);
         if (touch) await page.setViewportSize({ width: 320, height: 600 });
         for (const text of [original, revised, firstNote, nextNote, "2991", reasoning]) {
@@ -178,6 +203,7 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
         await expect(page.getByText(/replaced the entire route/)).toHaveCount(0);
         const comparison = page.getByRole("note", { name: "ATIS comparison" });
         await expect(comparison).toHaveCount(0);
+        await expect(page.getByText("Stop brief unsaved")).toHaveCount(0);
         await press("Show comparison");
         await expect(page.getByText(/replaced the entire route/)).toBeVisible();
         if (touch) {
@@ -190,6 +216,7 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
         await expect(page.getByText("2991", { exact: true })).toBeVisible();
         await press("Hide comparison");
         await expect(comparison).toHaveCount(0);
+        await expect(page.getByText("Stop brief unsaved")).toHaveCount(0);
         await expect(by("Resume")).toHaveCount(0);
         const end = await timer.textContent();
         await run(3000);

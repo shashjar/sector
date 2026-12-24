@@ -49,6 +49,8 @@ Select **Busy channel** before entering. Stay parked at West ramp in fictional N
 4. **Brief the stop** in your own words. **Save and review** preserves that explanation. Compare your original and amended notes with the received calls before choosing **Show comparison**. Check your ATIS notes against the complete report linked to that copy. A fragment stays unlinked, even after a complete report arrives. A successful readback says nothing about the accuracy of a copied altimeter.
 5. **Try again** with the wrong microphone selected. Check the TX channel, recover and try deliberately missing an entire amendment. A change you missed can still retire a route. Returning to an earlier draft requires the same check after a quiet interval or a missed call.
 
+If the browser pauses between saving and the next 50 ms step, your last saved note stays visible. Use **Continue taxi notes** or **Continue stop brief** to recover the edit and save it explicitly. Resume alone cannot send it.
+
 One [test replay](../flight-parked.spec.ts) follows this sequence. The ticks below describe a single recorded run, with one step per 50 ms. Human timing can differ.
 
 | Tick | What reached the seat or changed |

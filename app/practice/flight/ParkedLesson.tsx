@@ -123,6 +123,7 @@ function ParkedRadio(controls: Controls) {
   const [scratch, jot] = useState<{ after: number; text: string } | null>(null);
   const lastNote = seat.notes.at(-1);
   const notation = scratch?.after === seat.notes.length ? scratch.text : lastNote?.text ?? "";
+  const unsavedNote = notation !== (lastNote?.text ?? "");
   const noteButton = useRef<HTMLButtonElement>(null);
   const tuningId = editing && typeof editor === "number" ? editor : null;
   const tuning = tuningId && standby?.radio === com.radio[tuningId] ? standby.text : "";
@@ -231,10 +232,11 @@ function ParkedRadio(controls: Controls) {
               {lastNote ? (
                 <p className="min-w-0 whitespace-pre-wrap font-mono text-sm wrap-anywhere">{lastNote.text}</p>
               ) : <span className="text-sm text-text-dim">Taxi notes · Private</span>}
+              {unsavedNote && !submitting && <span role="status" className="text-sm text-accent-bright">Changes unsaved</span>}
               {seat.notes.length >= noteVersions ? <p className="text-sm">Notebook full</p>
                 : <button ref={noteButton} className={key + " text-[#b9f4f2]"} disabled={editing || submitting}
                   onClick={() => open("note")}>
-                  {lastNote ? "Edit taxi notes" : "Add taxi notes"}
+                  {unsavedNote ? "Continue taxi notes" : lastNote ? "Edit taxi notes" : "Add taxi notes"}
                 </button>}
             </div>
           )}
@@ -250,8 +252,9 @@ function ParkedRadio(controls: Controls) {
             </Draft>
           ) : (
             <div className="border-t border-border p-3">
+              {brief && !submitting && <p role="status" className="mb-2 text-sm text-accent-bright">Stop brief unsaved</p>}
               <button ref={briefButton} className={primary} disabled={editing || submitting}
-                onClick={() => open("brief")}>Brief the stop</button>
+                onClick={() => open("brief")}>{brief ? "Continue stop brief" : "Brief the stop"}</button>
             </div>
           ))}
         </section>
