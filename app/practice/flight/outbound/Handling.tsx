@@ -24,10 +24,15 @@ export function mode({ seat: { inFlight, motion } }: Controls) {
   return motion === "taxi" ? "taxi" : "roll";
 }
 
-function Scan({ controls }: { controls: Controls }) {
-  const { tick, seat } = controls;
-  const { reading: { readings: r }, settings: { controls: c }, surface, rollAt, releaseAt } = seat;
-  const phase = mode(controls);
+type FlightStrip = Pick<Controls["seat"], "reading" | "settings" | "leveling"> & {
+  tick: number; binding: Binding; level: (() => void) | null;
+};
+type Strip = FlightStrip & { departure?: Controls };
+
+function Scan({ tick, reading, settings, departure }: Strip) {
+  const { readings: r } = reading, { controls: c } = settings;
+  const { surface, rollAt, releaseAt } = departure?.seat ?? {};
+  const phase = departure && mode(departure);
   const heading = r.headingMagDeg === null ? "—" : String(Math.round(r.headingMagDeg) % 360).padStart(3, "0");
   const setting = Math.round(c.trim * 24);
   // Use the actual instrument outputs, including loss and lag. The surface
@@ -55,16 +60,25 @@ function Scan({ controls }: { controls: Controls }) {
 }
 
 export function Handling({ controls, binding }: { controls: Controls; binding: Binding }) {
-  const { seat, input, stage } = controls;
-  const { controls: c } = seat.settings;
-  const phase = mode(controls);
+  const { seat, input, tick } = controls;
+  return <ControlStrip departure={controls} tick={tick} binding={binding} reading={seat.reading}
+    settings={seat.settings} leveling={seat.leveling} level={input && (() => input.enqueue({ kind: "wingsLevel" }))} />;
+}
+
+export function AirborneHandling(props: FlightStrip) {
+  return <ControlStrip {...props} />;
+}
+
+function ControlStrip(props: Strip) {
+  const { binding, leveling, level, settings: { controls: c }, departure } = props;
+  const phase = departure ? mode(departure) : "flight";
   const taxi = phase === "taxi", flight = phase === "flight";
   // Only the two persistent buttons own rotation shortcuts. Dropping a
   // focused brake or pedal on liftoff must never terminate a held pull.
   const shortcuts = flight ? airborne : taxi ? pedals : rotate;
   const latches = taxi ? [0, 10, 30] : flight ? [100, 50, 85] : [100, 0];
   return <section aria-label="Flight controls" className="@container space-y-1 bg-[#0d171f] p-1.5">
-    <Scan controls={controls} />
+    <Scan {...props} />
     <div className={grid + (flight ? " @min-[46rem]:grid-cols-12" : " @min-[34rem]:grid-cols-8")}>
       {latches.map(n => <button key={"p" + n} {...binding.button(power(n), !flight && !n ? pedals : shortcuts)}
         aria-label={"Throttle " + (n ? n + "%" : "idle")} aria-pressed={c.throttle === n / 100} className={latch + " text-xs!"}>
@@ -73,18 +87,19 @@ export function Handling({ controls, binding }: { controls: Controls; binding: B
       {/* Preserve this physical button and its pointer capture over liftoff. */}
       {!taxi && <button key="yoke" {...binding.button(yoke, shortcuts)}
         aria-pressed={c.pitch === 1} className={button}>Full pull</button>}
-      {!flight && <>
+      {!flight && departure && <>
         <button {...binding.button({ kind: "set", control: "parkingBrake", value: !c.parkingBrake }, pedals)}
           aria-pressed={c.parkingBrake} aria-label="Parking brake" className={button}>{c.parkingBrake ? "Park set" : "Park off"}</button>
         <button {...binding.button(pedals.ArrowLeft, pedals)} className={button} aria-pressed={c.rudder < 0}>Left</button>
         <button {...binding.button(pedals.b, pedals)} className={button} aria-pressed={c.brake > 0}>Brake</button>
         <button {...binding.button(pedals.ArrowRight, pedals)} className={button} aria-pressed={c.rudder > 0}>Right</button>
-        {taxi ? <button className={button} disabled={!input || !(seat.turning || seat.canTurn)} aria-pressed={seat.turning}
-          onClick={() => input?.enqueue({ kind: "turn", active: !seat.turning })}>{seat.turning ? "Cancel" : "Left to W"}</button>
+        {taxi ? <button className={button} disabled={!departure.input || !(departure.seat.turning || departure.seat.canTurn)}
+          aria-pressed={departure.seat.turning} onClick={() => departure.input?.enqueue({ kind: "turn", active: !departure.seat.turning })}>
+          {departure.seat.turning ? "Cancel" : "Left to W"}</button>
           : <button type="button" className={button + " border-[#aa6c51]! bg-[#381e17]! text-[#ffd4b8]!"}
             onPointerDown={event => event.preventDefault()}
-            disabled={!input || stage !== "rolling"} onClick={() => input?.enqueue({ kind: "reject" })}>
-            {stage === "rejecting" ? "Rejecting" : "Reject"}
+            disabled={!departure.input || departure.stage !== "rolling"} onClick={() => departure.input?.enqueue({ kind: "reject" })}>
+            {departure.stage === "rejecting" ? "Rejecting" : "Reject"}
           </button>}
       </>}
       {flight && <>
@@ -94,10 +109,10 @@ export function Handling({ controls, binding }: { controls: Controls; binding: B
         <button {...binding.button(airborne.ArrowRight, shortcuts)} aria-pressed={c.roll > 0} className={button}>Bank R</button>
         {[0, 14, 21].map(n => <button key={n} {...binding.button(trim(n), shortcuts)}
           aria-pressed={c.trim === n / 24} className={button}>Trim {n ? "+" + n : "0"}</button>)}
-        <button className={button} disabled={!input || seat.leveling} aria-pressed={seat.leveling}
+        <button className={button} disabled={!level || leveling} aria-pressed={leveling}
           onPointerDown={event => event.preventDefault()}
           title="Assist roll to zero bank. You choose when to roll out."
-          onClick={() => input?.enqueue({ kind: "wingsLevel" })}>{seat.leveling ? "Leveling" : "Level wings"}</button>
+          onClick={() => level?.()}>{leveling ? "Leveling" : "Level wings"}</button>
       </>}
     </div>
   </section>;

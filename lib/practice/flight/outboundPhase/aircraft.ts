@@ -65,7 +65,7 @@ export function adjust(p: Plane, action: InstrumentCommand): Plane {
   return { ...p, vehicle };
 }
 
-export function pilotControl(p: Plane, command: CockpitCommand) {
+export function pilotControl(p: Plane, command: CockpitCommand, options?: { inboundFlaps: true }) {
   const vehicle = p.vehicle, surface = onSurface(p);
   const next = commandCockpit(hardware(p), command, surface?.speedMps ?? 1);
   if (!next) return null;
@@ -75,6 +75,7 @@ export function pilotControl(p: Plane, command: CockpitCommand) {
   // function can never leave a spring held. Releases are always accepted.
   for (const a of command.frame.actions) {
     if (a.kind === "hold" && (a.control === "start" || (!surface && ["brake", "rudder"].includes(a.control)))) return p;
+    if (a.kind === "set" && a.control === "flapsDeg" && vehicle.mode === "air" && options?.inboundFlaps === true) continue;
     if (a.kind === "set" && a.control !== "throttle" && a.control !== "trim"
       && !(surface && a.control === "parkingBrake") && vehicle.mode !== "taxi") return p;
     if (!surface && a.kind === "set" && a.control === "parkingBrake") return p;
@@ -227,18 +228,25 @@ export function roll(p: Plane, old: Takeoff, tower: Departure, reduced: boolean)
 // Use the same physical sample through transit, the local exercise and
 // recovery. Only the practice step has the bounded practice-area envelope.
 export function fly(p: Plane, old: Flight, tower: Departure, exercise: boolean): Result {
+  return { ...stepAirborne(p, old, exercise), tower, events: [] };
+}
+
+// The cruise fixture shares the flight model without inheriting a fictional
+// departure clearance or a second station. Both phases use flaps up.
+type AirStep = Pick<Result, "plane" | "limit">;
+export function stepAirborne(p: Plane, old: Flight, exercise: boolean): AirStep {
   const { pitch, trim } = p.manual;
   // Explicit assistance only. Use the same 20°/s model as a full manual
   // input, easing just the last step. No heading or position target.
   const fullStep = 20 * stepMs / 1000;
   const roll = p.leveling ? Math.max(-1, Math.min(1, -old.air.bankDeg / fullStep)) : p.manual.roll;
   const demand: Demand = { pitch, roll, trim, drive: p.pending.throttle ?? old.systems.controls.throttle };
-  const unchanged = (limit: string): Result => ({ plane: p, tower, limit, events: [] });
-  const update = (sample: Flight, limit: string | null): Result => ({
+  const unchanged = (limit: string): AirStep => ({ plane: p, limit });
+  const update = (sample: Flight, limit: string | null): AirStep => ({
     plane: {
       ...p, vehicle: { mode: "air", sample }, pending: {},
       leveling: p.leveling && Math.abs(sample.air.bankDeg) > 1e-10,
-    }, limit, tower, events: [],
+    }, limit,
   });
   if (exercise) {
     const result = advance(old, demand);

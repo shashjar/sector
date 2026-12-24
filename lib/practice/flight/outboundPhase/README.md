@@ -12,6 +12,10 @@ They have no operational use. No aircraft-specific settings, separation rules or
 - `reviewOutbound` is for a stopped review only. Controller revisions and measured checkpoints belong there. Captions contain only received text. Pilot submissions can include unsuccessful calls. A reported sighting, an actual quarter-mile pass and a marked level-off are separate observations. Review never claims the pilot really recognized a shape.
 - `returnSnapshot` is available after the pilot states a plan in flight. It preserves the current air sample, systems, weather, indications, controls, traffic, radio and notebook. Opening a plan early leaves unfinished goals explicit. It does not authorize arrival or rewind the flight.
 
+### Sharing cruise controls
+
+A short airborne exercise can use [`stepAirborne`](aircraft.ts) without creating a departure clearance. Give it the current `Plane` and its unrounded flight sample from a single owner. The caller chooses the practice-area envelope and owns the weather, radio and clock. The [shared strip](../../../../app/practice/flight/outbound/Handling.tsx) still shows the indicated values and moves the same controls. Departures and short cruises keep the flaps up. Only the inbound model opts in to the three flap detents, using the pattern dynamics for actual extension. [Boundary tests](../arrivalPrep/airborne.test.ts) check both paths.
+
 ## Decisions and limits
 
 The ramp remains as provenance. Tower begins with the applicable independent restrictions. The Ground stop at Bravo cannot grant entry. Pilot transmissions have increasing IDs across stations. [Airtime](../airtime.ts) keeps the in-progress report, physical receivers and overlap rules. A call can lose whole words. Acknowledging a guessed instruction cannot restore it. The [Tower model](../departureRadio.ts) needs the proper party, runway, receipt, readback and movement sequence. A transmission to N347KT never grants N734KT permission.
