@@ -1193,14 +1193,14 @@ Own: docs/product/flight/n458sp-sources.md
 - [x] Independently review provenance, rights, stale-source handling and what may be represented. Publish no member files, copied assets, private links or credentials. Leave aircraft-specific validation pending qualified review.
 
 ## SEC-102 Specify the view and reach from the left seat
-P1 | planning | practice | M | high | ready | SEC-033 SEC-035
+P1 | planning | practice | M | high | done | SEC-033 SEC-035
 
 Define an original [three-dimensional flight deck](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#one-place-to-look-and-reach) for the generic trainer. Keep aircraft-specific claims separate. Use SEC-101 findings only where verified and permitted.
 
 Own: docs/product/flight/flight-deck.md
-- [ ] Specify seated eye range, reference axes, glare shield, windshield, side pillars, panel, pedestal, lower controls, yoke, pedals and trim. Mark known versus approximate dimensions and the sight lines needed on approach.
-- [ ] Map each visible control to location, physical action, direction, travel, stops, power dependency, indication and accessible equivalent. Identify unsupported items honestly. Include instrument, COM, NAV, audio, transponder and engine controls.
-- [ ] Walk a cold start, cruise radio setup and go-around from the same seat on paper. Check occlusion, one-handed reach, changing focus and return to the forward view. List unresolved fidelity questions.
+- [x] Specify seated eye range, reference axes, glare shield, windshield, side pillars, panel, pedestal, lower controls, yoke, pedals and trim. Mark known versus approximate dimensions and the sight lines needed on approach.
+- [x] Map each visible control to location, physical action, direction, travel, stops, power dependency, indication and accessible equivalent. Identify unsupported items honestly. Include instrument, COM, NAV, audio, transponder and engine controls.
+- [x] Walk a cold start, cruise radio setup and go-around from the same seat on paper. Check occlusion, one-handed reach, changing focus and return to the forward view. List unresolved fidelity questions.
 
 ## SEC-103 Render the cockpit around a seated pilot
 P2 | feature | practice | L | high | proposed | SEC-040 SEC-054 SEC-102
