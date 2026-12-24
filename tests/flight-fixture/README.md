@@ -140,6 +140,12 @@ Run `npm run test:browser -- tests/flight-ptt.spec.ts --workers=1` for the [priv
 - Select **Record this take** for a single practice call. Release while permission is pending. Even a late grant must close without retaining audio. Try a new opt-in and stop before 20 seconds. A local take stays in this tab until discarded or interrupted.
 - Retune, pause or leave during each phase. The host must abort the current radio signal immediately, including on loss of ownership. A new signal starts with recording off. The host can refuse overlapping activity. Neither rehearsing nor playing a take submits pilot words.
 
+## Review a draft before using it
+
+Run `npm run test:browser -- tests/flight-transcript-draft.spec.ts --workers=1` for the [draft desk](transcript-draft.tsx). It supplies fictional captions and a local test double. The [offline approval decision](../../docs/experiments/flight-offline-speech.md) leaves every real recognizer disabled.
+
+Choose **Draft this take**. Replay the taxi reply and compare it with the tentative words. Try restoring the missing hold, then **Confirm draft**. The call remains unsent. Type a different call first to verify that confirmation cannot overwrite it. Try a wrong aircraft, an uncertain runway side, noise or a retune before delivery. Compare with the [expected outcomes and limits](../../lib/practice/flight/recognition/README.md).
+
 ## Decide whether to start
 
 Run `npm run test:browser -- tests/flight-preflight.spec.ts` for the [private West ramp cases](../../lib/practice/flight/preflight/README.md). Brief the landing, including when to set a task aside. On Flight A, inspect the wheel, resolve the passenger interruption and try using the file for N743KT while retaining the original plan. Check the registration, revisit the changed notice and revise the decision. Flight B keeps an unresolved wheel query even after a missed mark. Cancel or postpone either flight. Opening the cold cockpit starts neither the engine nor the simulation clock.

@@ -37,7 +37,7 @@ Prioritize a [believable cockpit and real control interactions](docs/product/coc
 
 The first useful test is whether a student can explain where to stop after an amendment and why. Keep that decision possible in a short parked exercise before adding the workload of steering. When the airplane moves, review a correct readback followed by a wrong turn. The distinction should be clear from the student’s own evidence.
 
-Optional voice work can proceed independently of the typed path. Later proposals cover changing weather, failures, cross-country practice, different services and a lesson builder. Each addition needs its own evidence. See [verification targets](docs/product/flight-verification.md).
+A [private draft exercise](tests/flight-fixture/README.md#review-a-draft-before-using-it) lets the learner repair a missed hold before using the words. It uses synthetic replies. The flight itself remains typed and no recognizer is approved. Later proposals cover changing weather, failures, cross-country practice, different services and a lesson builder. Each addition needs its own evidence. See [verification targets](docs/product/flight-verification.md).
 
 ## Choosing work
 

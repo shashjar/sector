@@ -917,16 +917,16 @@ Own: docs/experiments/flight-speech-evaluation.md
 - [ ] Return a reproducible capability decision with restrictions, failure examples from fictional text and a withdrawal plan. Exclude voices and identifiers from the report. Record untested populations and withhold a recommendation when evidence is insufficient.
 
 ## SEC-079 Review a proposed transcript before using it
-P2 | feature | speech | L | high | ready | SEC-041 SEC-076 SEC-077
+P2 | feature | speech | L | high | done | SEC-041 SEC-076 SEC-077
 
 Recognition may omit “hold short.” Build a disabled adapter against the SEC-077 contract. Require verified offline capability before real use. Test with stub results only. No acquisition, inference, model changes or network fallback.
 
 Try a draft missing the [hold restriction](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#prove-the-conversation-first). The learner should be able to hear their take and correct the draft before the controller responds.
 
 Own: lib/practice/flight/recognition app/practice/flight/TranscriptDraft.tsx tests/flight-transcript-draft.spec.ts
-- [ ] Require consent for each take and verify approved capability, version, offline mode and resource bounds. Unknown support leaves replay and typing available. Reject stale, duplicate or timed-out results.
-- [ ] Present tentative words with playback, edit, discard and explicit confirmation. Keep raw and edited wording distinct in memory. Never send, score, advance or change permissions automatically.
-- [ ] Exercise uncertain sides, missing holds, engine noise and spoofed playback with synthetic fixtures. Report fallback and cleanup traces, including latency limits. State what mocks cannot establish about accuracy or fairness.
+- [x] Require consent for each take and verify approved capability, version, offline mode and resource bounds. Unknown support leaves replay and typing available. Reject stale, duplicate or timed-out results.
+- [x] Present tentative words with playback, edit, discard and explicit confirmation. Keep raw and edited wording distinct in memory. Never send, score, advance or change permissions automatically.
+- [x] Exercise uncertain sides, missing holds, engine noise and spoofed playback with synthetic fixtures. Report fallback and cleanup traces, including latency limits. State what mocks cannot establish about accuracy or fairness.
 
 ## SEC-080 Fly the complete lesson with optional voice
 P2 | feature | audio | L | high | proposed | SEC-071 SEC-075 SEC-076
