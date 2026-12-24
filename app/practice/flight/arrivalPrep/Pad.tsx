@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { atis, blank, items, labels, noteLimit, type Draft, type Note } from "@/lib/practice/flight/arrivalPrep";
-import { clock } from "../FlightRoom";
+import { exactClock as clock } from "../FlightRoom";
 import type { Controls } from "./Workspace";
 
 export const primary = "min-h-11 rounded-md bg-accent-bright px-3 py-2 text-sm font-semibold text-bg disabled:opacity-50";

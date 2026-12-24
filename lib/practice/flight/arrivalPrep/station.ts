@@ -11,6 +11,7 @@ export const working = 122450;
 export const atis = services.atis.channelKHz;
 export const tower = services.tower.channelKHz;
 export const horizon = 3000;
+export const coverageFrom = 221;
 
 type Message = Transmission & (
   | { kind: "weather"; revision: number; line: number }
@@ -97,8 +98,10 @@ export function key(s: Station, command: Call, tick: number, com: ComState): Sta
 export function advanceStation(s: Station, trial: Trial, tick: number, com: ComState, own: AirSample) {
   const scheduled = broadcast(s, trial, tick, com, own);
   const { air, busy, deliveries } = stepAirtime(scheduled, tick, com, tx =>
-    tx.source === "atis" ? tick >= 221 : tx.source !== "pilot" || [tower, working].includes(tx.channelKHz));
-  const beforeContact = !s.firstTower || tick <= s.firstTower;
+    tx.source === "atis" ? tick >= coverageFrom : tx.source !== "pilot" || [tower, working].includes(tx.channelKHz));
+  // A receiver change on the first Tower tick has not yielded a
+  // reception sample yet. Keep the completed pre-call interval separate.
+  const beforeContact = !s.firstTower;
   const route = routeCom(com);
   const radios = [com.radio[1], com.radio[2]];
   const station: Station = {
@@ -122,9 +125,10 @@ function readback(text: string) {
     && f.action === "contact" && (f.target === "Tower" || f.target === services.tower.station);
 }
 
-export function exchange(log: readonly Delivery[]) {
-  const handoff = log.find(d => d.transmission.kind === "handoff");
-  const reply = handoff?.receipt.status === "received" ? log.find(d =>
+export function exchange(log: readonly Delivery[], through: number) {
+  const complete = log.filter(d => d.end - 1 <= through);
+  const handoff = complete.find(d => d.transmission.kind === "handoff");
+  const reply = handoff?.receipt.status === "received" ? complete.find(d =>
     d.start >= handoff.end && d.transmission.kind === "pilot" && d.transmission.channelKHz === working
     && d.receipt.status === "received" && readback(d.transmission.text)) : undefined;
   const contact = log.find(d => d.transmission.kind === "pilot" && d.transmission.channelKHz === tower);

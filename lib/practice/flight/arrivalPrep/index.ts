@@ -3,6 +3,8 @@
 import { overDam } from "../airwork/flight";
 import { startCockpit, type CockpitCommand } from "../cockpit";
 import { changeCom } from "../com";
+import { workload } from "../workload";
+import { steady } from "../workload/scan";
 import type { InstrumentCommand } from "../indications";
 import { adjust, instruments, pilotControl, release, stepAirborne, type Plane } from "../outboundPhase/aircraft";
 import { createSession, type Model } from "../session";
@@ -17,6 +19,7 @@ type World = Readonly<{
   plane: Plane;
   station: Station;
   notes: readonly Note[];
+  wingsAt: number | null;
   stop: string | null;
 }>;
 
@@ -72,7 +75,9 @@ function advance(w: World, tick: number): World {
   const { station, contact } = advanceStation(w.station, w.trial, tick, indications.stack.com, air);
   const stop = limit ?? (contact ? "First Tower transmission ended. Check delivery in review."
     : tick >= horizon ? "Cruise window ended. Check unfinished work in review." : null);
-  return { ...w, plane, station, stop };
+  const applied = w.plane.leveling && next.sample.controls.roll !== 0;
+  const wingsAt = w.wingsAt ?? (applied ? tick : null);
+  return { ...w, plane, station, stop, wingsAt };
 }
 
 const change: Model<World, Command>["change"] = (world, action, tick) => {
@@ -91,7 +96,7 @@ const change: Model<World, Command>["change"] = (world, action, tick) => {
 export function startPreparation(run: string, trial: Trial = "cruise") {
   return createSession<World, Command, never>(run, {
     scenario: "alder-bend", revision: 1, content: "arrival-prep-" + trial, contentRevision: 1, seed: 1,
-    world: { trial, plane: initial(trial), station: startStation(), notes: [], stop: null },
+    world: { trial, plane: initial(trial), station: startStation(), notes: [], stop: null, wingsAt: null },
     release: w => ({ ...w, plane: release(w.plane) }), change,
   });
 }
@@ -111,15 +116,14 @@ export type Seat = ReturnType<typeof observePreparation>;
 // call. The room supplies its normal queue, draft and history checks.
 export function practiceCruise({ station, plane, stop }: World) {
   const { tick, pending } = station.air;
-  const { roll, pitch, ptt } = plane.manual;
-  if (stop || tick < 840 || tick >= 960 || roll || pitch || ptt || plane.leveling
-    || pending.some(p => p.transmission.kind === "pilot")) return null;
-  return "quiet cruise";
+  if (stop || tick < 840 || tick >= 960 || pending.some(p => p.transmission.kind === "pilot")) return null;
+  const { settings, reading } = instruments(plane);
+  return steady({ settings, reading, leveling: plane.leveling }) ? "quiet cruise" : null;
 }
 
 // Detached review, as of the *start* of first Tower transmission. Hearing
 // more ATIS while transmitting cannot improve the copy taken into contact.
-export function reviewPreparation({ plane, station, trial, notes }: World) {
+export function reviewPreparation({ plane, station, trial, notes, wingsAt }: World) {
   const { air, log, firstTuned, firstMonitor, firstStaged, firstTower } = station;
   const tick = firstTower ?? air.tick;
   const current = issue(trial, tick);
@@ -127,14 +131,16 @@ export function reviewPreparation({ plane, station, trial, notes }: World) {
   const received = log.filter(d => d.receipt.status === "received" && d.end - 1 <= through
     && d.transmission.kind === "weather");
   const atis = received.filter(d => d.transmission.kind === "weather" && d.transmission.revision === current.revision);
+  const handoff = exchange(log, through);
+  const heard = current.lines.map((_, i) => {
+    const d = atis.find(d => d.transmission.kind === "weather" && d.transmission.line === i);
+    return d ? d.end - 1 : null;
+  });
   return {
     tick, firstTuned, firstMonitor, firstStaged, firstTower,
     firstReceived: received[0] ? received[0].end - 1 : null,
-    current, heard: current.lines.map((_, i) => {
-      const d = atis.find(d => d.transmission.kind === "weather" && d.transmission.line === i);
-      return d ? d.end - 1 : null;
-    }),
-    saved: notes.at(-1), ...exchange(log),
+    current, heard, saved: notes.at(-1), ...handoff,
+    work: workload({ station, current, heard, notes, trial, wingsAt, through, reply: handoff.reply }),
     working: log.filter(d => d.transmission.kind !== "weather" && d.transmission.kind !== "overlap"),
     flight: { tick: air.tick, fuelL: plane.vehicle.sample.systems.fuelL },
   };

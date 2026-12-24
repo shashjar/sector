@@ -60,7 +60,7 @@ FLIGHT_EDGES = {
     "sight arrivalsight": "visibility",
     "inboundphase inbound arrival": "inbound",
     "homephase home finish parking reach inbound arrival": "complete",
-    "arrivalprep": "preparation",
+    "arrivalprep workload": "preparation",
     "controlinput input": "input held cockpit seat ramp",
     "airtime calls clearances ground groundlesson parkedlesson readback": "ground radio parked seat ramp preparation inbound",
     "com": "radio parked seat ramp preparation inbound",
@@ -91,6 +91,8 @@ def flight_specs(section, available):
     for features, edges in FLIGHT_EDGES.items():
         if section in features.split():
             names.update(edges.split())
+    if "preparation" in names or section in {"learning", "stepped", "textsteps", "coach"}:
+        names.add("workload")
     # The continuous flight flies the same departure, arrival and radio stack.
     if "inbound" in names:
         names.add("complete")

@@ -35,6 +35,7 @@ The [chair-flight proposal](docs/product/chair-flight.md) connects milestones 2�
 | SEC-082 · Learning loop | [Change pace, retry a decision and return to the original](lib/practice/flight/learning/README.md). Keep each receipt on the aircraft clock. |
 | SEC-083 → 087 · Review | Demonstrate accessibility, device limits, independent checks, qualified review and rollback before any release decision. |
 | SEC-088 · Changing plan | [Request an update](tests/flight-fixture/README.md#reconsider-the-climb), compare the broadcast with earlier notes and change or discontinue the lesson. |
+| SEC-107 → 108 · Preparation | [Try two minutes over the dam](lib/practice/flight/workload/README.md). Compare when reception was possible, when traffic competed and what was left at the first Tower call. |
 
 Prioritize a [believable cockpit and real control interactions](docs/product/cockpit.md) over scenery detail. Keep the exterior cues needed to fly. A student heading out for landing practice should be able to prepare in cruise before the app asks, handle an interruption and revisit the plan when conditions change.
 

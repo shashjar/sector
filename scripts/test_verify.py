@@ -53,7 +53,7 @@ class BrowserSelection(unittest.TestCase):
         # A helper may land before a feature or survive removal of its spec.
         clock = "tests/flight-fixture/manualFrames.ts"
         small = SPECS - {"flight-outbound", "flight-controller-voice", "flight-preparation", "flight-inbound",
-                         "flight-complete", "flight-learn", "flight-stepped", "flight-diversion", "flight-voice"}
+                         "flight-complete", "flight-learn", "flight-stepped", "flight-diversion", "flight-voice", "flight-workload"}
         self.assertEqual(selection([clock], small), BASELINE | {"flight-room", "flight-ramp"})
         extended = SPECS | {"flight-outbound", "flight-controller-voice", "flight-review"}
         for path, name in {
@@ -108,6 +108,13 @@ class BrowserSelection(unittest.TestCase):
                      "lib/practice/flight/airtime.ts", "lib/practice/flight/com.ts"):
             with self.subTest(path=path):
                 self.assertIn("flight-preparation", selection([path], SPECS))
+
+    def test_workload(self):
+        for path in ("lib/practice/flight/arrivalPrep/station.ts", "app/practice/flight/workload/Sequence.tsx",
+                     "lib/practice/flight/learning/panel.ts", "tests/flight-fixture/preparation.ts",
+                     "tests/flight-fixture/textSteps.ts", "lib/practice/flight/coach/index.ts"):
+            with self.subTest(path=path):
+                self.assertIn("flight-workload", selection([path], SPECS))
 
     def test_shared_surfaces(self):
         offline = {"airport", "follow", "map", "map-link", "map-pick", "map-recovery", "readbacks", "receivers"}

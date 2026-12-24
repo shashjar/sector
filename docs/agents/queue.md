@@ -1255,14 +1255,14 @@ Own: lib/practice/flight/arrivalPrep app/practice/flight/arrivalPrep tests/fligh
 - [x] Verify voluntary early preparation, late preparation and deliberate deferral from identical cruise starts. Check retained control, station, clock, unfinished notes and actual copy at arrival. No live data or microphone.
 
 ## SEC-108 Debrief when the workload built up
-P2 | feature | debrief | M | high | ready | SEC-082 SEC-107
+P2 | feature | debrief | M | high | done | SEC-082 SEC-107
 
 Help the learner notice [what was still outstanding](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane) as workload rose. Use observable events and a learner explanation. Avoid timing grades or claims about mental state.
 
 Own: lib/practice/flight/workload app/practice/flight/workload tests/flight-workload.spec.ts
-- [ ] Align preparation opportunities, actual actions, conflicting demands, stale information and later consequences. Distinguish an unavailable cue, missed opportunity, conscious deferral, assisted action and unknown reason.
-- [ ] In guided practice offer an optional open question during a quiet interval. Keep independent practice free of answer cues. Never interrupt a critical maneuver or turn a coach hint into a controller instruction.
-- [ ] Replay from before the interruption with the original choices intact. Compare early and delayed copies, a justified deferral and a changed ATIS. Show the outstanding tasks at first contact, then let the learner choose one change to practice.
+- [x] Align preparation opportunities, actual actions, conflicting demands, stale information and later consequences. Distinguish an unavailable cue, missed opportunity, conscious deferral, assisted action and unknown reason.
+- [x] In guided practice offer an optional open question during a quiet interval. Keep independent practice free of answer cues. Never interrupt a critical maneuver or turn a coach hint into a controller instruction.
+- [x] Replay from before the interruption with the original choices intact. Compare early and delayed copies, a justified deferral and a changed ATIS. Show the outstanding tasks at first contact, then let the learner choose one change to practice.
 
 ## SEC-109 Fly out for repeated landing practice and return home
 P2 | feature | practice | L | high | proposed | SEC-091 SEC-105 SEC-108

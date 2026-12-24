@@ -1,0 +1,114 @@
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 3.5rem) minmax(0, 1fr);
+  gap: .375rem;
+  align-items: center;
+}
+
+.plot {
+  position: relative;
+  padding-block: .25rem;
+  background: repeating-linear-gradient(90deg, var(--color-border) 0 1px, transparent 1px 25%);
+}
+
+.plot div {
+  position: relative;
+  height: .625rem;
+  background-color: #151f2a;
+}
+
+.plot div + div {
+  margin-top: .125rem;
+}
+
+.plot i {
+  position: absolute;
+  inset-block: 0;
+  min-width: 1px;
+}
+
+.range {
+  border-bottom: 1px dotted #9baec1;
+  background: #24374b;
+}
+
+.line {
+  background: #72d9e6;
+  border-right: 1px solid #151f2a;
+}
+
+.traffic {
+  background: repeating-linear-gradient(135deg, #ddb472 0 2px, #57482c 2px 4px);
+}
+
+.handoff {
+  background: #cca3f0;
+  border-block: 2px solid #766287;
+}
+
+.plot .handoff {
+  inset-block: 25% 0;
+}
+
+.issue {
+  border-left: 2px dashed #ffb192;
+  background-color: #282120;
+}
+
+.key .issue { width: .25rem; }
+
+.end {
+  border-left: 1px dashed var(--color-text-dim);
+}
+
+.save, .defer {
+  background: #fff;
+  box-shadow: 0 0 0 1px #0c141e;
+  width: 2px;
+}
+
+.plot .save::before, .plot .defer::before {
+  position: absolute;
+  display: block;
+  content: "";
+  width: .44rem;
+  height: .44rem;
+  border: 1px solid #fff;
+  top: -.125rem;
+  left: 1px;
+  transform: translateX(-50%);
+  background: #fff;
+}
+
+.plot .defer::before, .key .defer {
+  background: #151f2a;
+  border: 1px solid #fff;
+  border-radius: 50%;
+}
+
+.key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: .375rem .75rem;
+  padding-top: .5rem;
+  color: var(--color-text-dim);
+}
+
+.key span {
+  display: flex;
+  align-items: center;
+  gap: .3125rem;
+}
+
+.key i {
+  display: inline-block;
+  width: .75rem;
+  height: .5rem;
+}
+
+.key .save, .key .defer { width: .5rem; }
+
+/* All marks have equivalent text in the event sequence. */
+@media (forced-colors: active) {
+  .pair, .key { display: none; }
+}

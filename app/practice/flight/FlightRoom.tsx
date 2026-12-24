@@ -40,6 +40,10 @@ export function clock(tick: number) {
   return [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
 }
 
+export function exactClock(tick: number) {
+  return clock(tick) + "." + String((tick * stepMs % 1000) / 10).padStart(2, "0");
+}
+
 const interruptions = {
   invalid: "The rehearsal can’t continue with invalid lesson data.",
   full: "The rehearsal reached its limit for queued events.",
@@ -239,7 +243,7 @@ export function FlightRoom<W, C, D, S, R = unknown>({ lesson }: { lesson: Flight
             <div className={"flex flex-wrap items-center gap-x-[6px] text-xs text-text-dim sm:ml-auto" +
               (controls.editing ? "" : " @max-[22rem]/toolbar:flex-col")}>
               <span role="status">{message(attempt)}</span>
-              <span role="timer" className="font-mono text-text">{clock(controls.tick)}{controls.steps && "." + String((controls.tick * stepMs % 1000) / 10).padStart(2, "0")}</span>
+              <span role="timer" className="font-mono text-text">{controls.steps ? exactClock(controls.tick) : clock(controls.tick)}</span>
             </div>
             <div className={styles.actions + " ml-auto flex flex-wrap gap-1 sm:ml-0"}>
               {review ? <button className={key} onClick={() => request("restart")}>Restart</button> : (

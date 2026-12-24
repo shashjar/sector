@@ -171,11 +171,13 @@ To check the navigator independently, enter the first **Arrival prep** flight an
 
 Choose **Arrival prep**. Start level over the dam with a tentative plan for Runway 27. Look up the channels under **Field**. Keep flying and decide when you can spare attention for the report. The cockpit, radios and written notes share the same clock. Typing pauses it. The last complete line you received and the words you wrote can differ.
 
-1. In the two-receiver setup, keep MIC 1 on the working channel (122.450 MHz). Set 119.850 on COM 1 standby. Raise COM 2 standby one fine step to 124.600, transfer and select MON 2. Reception begins 11 seconds into this fixture. A line already in progress may be incomplete.
+1. In the two-receiver setup, keep MIC 1 on the working channel (122.450 MHz). Set 119.850 on COM 1 standby. Raise COM 2 standby one fine step to 124.600, transfer and select MON 2. Reception begins 11.05 seconds into this fixture. A line already in progress may be incomplete.
 2. Use **Copy → Write copy**. Decide what matters, what remains unknown and how you might arrive. Try deferring with a reason when traffic calls. Return to the radio, make your own report and look outside. **Continue copy** restores your writing. A new page starts blank.
 3. Compare **First flight** with **Second weather track**. In the latter, leave the weather receiver off during the first part of the new issue. Listen for a runway change, then check when the identifier actually reaches you. Compare the earlier page with the current one. A broadcast grants no authority.
 4. Wait for the addressed frequency change before reading it back. The short script accepts “Contact Alder Bend Tower 119.850, Skyhawk 734KT” on the working frequency. Transfer to Tower for your call. Try **Busy frequency** and **One working receiver**. A matching phrase cannot repair an unheard handoff.
 5. The exercise stops at the end of the first transmission on Tower or at 02:30. Compare what you saved, what reached the receivers by the start of contact and what the field issued. Restart from quiet cruise if a point is available. The script models no reply to the Tower contact.
+
+[Review the workload](../../lib/practice/flight/workload/README.md) at first contact. Compare the receiver’s opportunities and traffic timeline with what you actually did. Pick one focus for the next attempt and use **Practice from quiet cruise**. Ask **Guide** a question while settled or select **Text steps** before entering.
 
 [Browser checks](../flight-preparation.spec.ts) use the production route with keyboard, touch and text-only views. [Model checks](../../lib/practice/flight/arrivalPrep/preparation.test.ts) cover a blocked handoff, interrupted words, changed information and restoration of receiver settings. These simulated channels, distances and times describe this fixture only.
 

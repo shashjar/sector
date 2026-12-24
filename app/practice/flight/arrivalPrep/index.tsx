@@ -2,13 +2,20 @@
 
 import { useState, type ReactNode } from "react";
 import { observePreparation, practiceCruise, reviewPreparation, startPreparation, type Trial } from "@/lib/practice/flight/arrivalPrep";
+import type { Mode } from "@/lib/practice/flight/coach";
+import { scanPreparation } from "@/lib/practice/flight/workload/scan";
+import { initial, type Pace } from "../room/pace";
+import { Setup } from "../room/Clock";
 import { FlightRoom } from "../FlightRoom";
 import { Directory, Workspace } from "./Workspace";
 import { Review } from "./Review";
 
 export default function Preparation({ chooser }: { chooser: ReactNode }) {
   const [trial, select] = useState<Trial>("cruise");
+  const [mode, setMode] = useState<Mode>("independent");
+  const [pace, setPace] = useState<Pace>("live");
   return <FlightRoom lesson={{
+    timing: { ...initial, pace }, learning: { mode, scan: scanPreparation },
     title: "Ahead of the arrival",
     briefing: "Fly north from the dam. You have a tentative plan for 27 at Alder Bend. Decide what to prepare, what to defer and when to leave your working channel.",
     chooser: <>
@@ -23,6 +30,7 @@ export default function Preparation({ chooser }: { chooser: ReactNode }) {
           <option value="overlap">Busy frequency</option>
         </select>
       </label>
+      <Setup mode={mode} onMode={setMode} pace={pace} onPace={setPace} />
     </>,
     illustration: <div className="space-y-4 text-sm leading-relaxed">
       <div>
