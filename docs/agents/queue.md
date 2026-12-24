@@ -749,7 +749,7 @@ Own: lib/practice/flight/parking app/practice/flight/parking
 - [ ] Demonstrate parking, interruption and shutdown with engine, electrical and brake states checked individually. Attach phone and desktop completion captures and normal and incomplete event traces.
 
 ## SEC-065 Make a traffic call match what is visible outside
-P2 | feature | traffic | M | high | proposed | SEC-050 SEC-054
+P2 | feature | traffic | M | high | ready | SEC-050 SEC-054
 
 Connect neighboring aircraft to the pilot’s view and to an independent runway occupancy check. Keep radio reports distinct from visibility and motion. Use the same fictional geometry and synthetic time as the lesson.
 
