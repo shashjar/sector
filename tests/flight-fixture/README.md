@@ -9,7 +9,7 @@ SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- tests/flight-room.spec.ts --work
 
 ## Register a lesson
 
-[Radio.tsx](../../app/practice/flight/Radio.tsx) selects one local `FlightLesson<World, Command, DueEvent, Seat>` at the client boundary. Keep a different selection in its own build or test entry. [FlightRoom](../../app/practice/flight/FlightRoom.tsx) owns timing and disposal. Pass a paused [session](../../lib/practice/flight/session/index.ts) factory and a pure `observe` projection that returns only facts the pilot can see or hear. Keep pending events and unheard transmissions out of every view, including accessible text.
+[Radio.tsx](../../app/practice/flight/Radio.tsx) offers a choice of local lessons before entry. Each supplies one `FlightLesson<World, Command, DueEvent, Seat>`. [FlightRoom](../../app/practice/flight/FlightRoom.tsx) owns timing and disposal. Pass a paused [session](../../lib/practice/flight/session/index.ts) factory and a pure `observe` projection that returns only facts the pilot can see or hear. Keep pending events and unheard transmissions out of every view, including accessible text.
 
 - Register `view`, `panel`, `radio`, `coach` and `voice` independently in `slots`. Use a module-level `lazy(() => import("./Editor"))` for optional components. Each has a loading state and an unavailable fallback. Keep module initialization free of side effects.
 - Call `edit()` to pause for a draft. `cancel()` closes editing and leaves time paused. For **Discard and resume**, clear the draft and call `resume()`. For **Send and resume**, call `send(command)` once. A true result means queued. Clear the draft only after observing the committed turn. Hiding or losing focus before the next step cancels uncommitted input.
@@ -38,6 +38,30 @@ SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- tests/flight-room.spec.ts tests/
 ```
 
 The 320 px test shortens the viewport with a draft open to approximate a touch keyboard. Recheck input methods, announcements and keyboard obstruction on physical devices before release.
+
+## Work a busy channel
+
+Select **Busy channel** before entering. Stay parked at West ramp in fictional N734KT. Try to explain where to stop and what you still need from Ground. Use **Stop** at any point for the record so far. This exercise uses timed text and a limited parser. It has no microphone, real controller, moving airplane or instructional sign-off.
+
+1. Choose **Tune radios**. Leave MIC 1 on Ground 121.700. On COM 2, transfer 124.600 to active, select **MON 2** and hide the radios. Joining mid-report can clip words. Wait for the next complete ATIS, then write your own notes. Typing pauses the clock.
+2. Try “Alder Bend Ground, Skyhawk 734KT, request taxi with Alfa.” Supply the missing position when asked. Note the route, crossing and limit in **Taxi notes**. Deliberately omit the hold from the readback. Repair just that omission when prompted.
+3. Listen for a similar callsign. The next instruction to you has a gap. Replay it. A replay repeats only the received words. Ask “Ground, N734KT, say again.” Revise your notes. Try reading back the original crossing, then correct it.
+4. **Brief the stop** in your own words. **Save and review** preserves that explanation. Compare your original and amended notes with the received calls before choosing **Show comparison**. Check your ATIS notes as well. A successful readback says nothing about the accuracy of a copied altimeter.
+5. **Try again** with the wrong microphone selected. Check the TX channel, recover and try deliberately missing an entire amendment. A change you missed can still retire a route. Returning to an earlier draft requires the same check after a quiet interval or a missed call.
+
+One [test replay](../flight-parked.spec.ts) follows this sequence. The ticks below describe a single recorded run, with one step per 50 ms. Human timing can differ.
+
+| Tick | What reached the seat or changed |
+| --- | --- |
+| 184 → 424 | Joined partway through the report. Received the next complete Alfa at 1800Z. |
+| 437 → 814 | Saved “2991” where the report said 29.92. Supplied West ramp after a prompt and received the route via Alpha and Bravo. |
+| 1016 → 1207 | Heard the hold prompt, replied and then heard a call to 743KT. |
+| 1319 → 1343 | A competing transmission blocked the action. Only “taxi via Alpha, … Runway 18” came through at the end. |
+| 1373 → 1540 | Asked for a repeat and received the new limit in full. |
+| 1553 → 1770 | Changed taxi notes but repeated the original crossing. Ground asked to verify the revised hold. |
+| 1789 → 1869 | Replied “Alpha, hold short of 18, N734KT.” Briefed the stop. The original crossing remains withdrawn. |
+
+Run `SECTOR_FLIGHT_PREVIEW=1 npm run test:browser -- tests/flight-parked.spec.ts --workers=1` against an enabled build. Use synthetic text only. A full record ends the attempt and opens review. Leaving clears the attempts.
 
 ## Check a radio transfer
 

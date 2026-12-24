@@ -773,16 +773,16 @@ Own: app/practice/flight/preflight lib/practice/flight/preflight tests/flight-pr
 - [ ] Demonstrate normal, canceled and unresolved starts with a synthetic state trace and keyboard and phone captures. No real dispatch, computed performance assurance or writes to saved plans.
 
 ## SEC-067 Complete a parked radio lesson on a busy channel
-P1 | feature | radio | M | medium | ready | SEC-036 SEC-046 SEC-049
+P1 | feature | radio | M | medium | done | SEC-036 SEC-046 SEC-049
 
 Connect the fixed Ground exchange to COM, ATIS and timed captions in the review shell. Own the Radio adapter after SEC-044. Provide an early, repeatable lesson without engine, voice or graphics dependencies.
 
 Use the [parked exchange](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#prove-the-conversation-first) to see whether a student can explain the new stopping point using their own notes before seeing the comparison.
 
 Own: app/practice/flight/Radio.tsx app/practice/flight/ParkedLesson.tsx tests/flight-parked.spec.ts
-- [ ] Start powered and parked. Copy the report, tune, call Ground, repair a partial readback and brief the resulting stop. Render the original exchanges alongside the learner’s own notes only on review.
-- [ ] Simulate wrong transmit selection, a blocked call and a revised hold. Recover by retuning, requesting repetition or clarification. A replay must never reissue the old crossing.
-- [ ] Run both text exchanges and interruption paths at 320 px and desktop. Verify exit clears state, no external requests and a repeatable second attempt. Provide captures and the turn log.
+- [x] Start powered and parked. Copy the report, tune, call Ground, repair a partial readback and brief the resulting stop. Render the original exchanges alongside the learner’s own notes only on review.
+- [x] Simulate wrong transmit selection, a blocked call and a revised hold. Recover by retuning, requesting repetition or clarification. A replay must never reissue the old crossing.
+- [x] Run both text exchanges and interruption paths at 320 px and desktop. Verify exit clears state, no external requests and a repeatable second attempt. Provide captures and the turn log.
 
 ## SEC-068 Move from cold start to the departure hold
 P2 | feature | taxi | L | high | proposed | SEC-053 SEC-054 SEC-056 SEC-057 SEC-066 SEC-067

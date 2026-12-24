@@ -6,14 +6,19 @@ import { routeCom, type ComControl, type ComState } from "@/lib/practice/flight/
 import { services } from "@/lib/practice/flight/fixtures/localLesson";
 import { key, label } from "../avionics/styles";
 
-type Props = { state: ComState; dispatch: (action: ComControl) => void };
+type Props = {
+  state: ComState;
+  dispatch: (action: ComControl) => void;
+  // A running rehearsal owns its editor so typing can freeze both receivers.
+  editStandby?: (com: RadioId) => void;
+};
 const control = key + " min-w-[44px] px-1! shadow-sm active:translate-y-px";
 const selector = key + " gap-[2px]! whitespace-nowrap px-[1px]! font-mono has-checked:border-[#76cfd8] has-checked:bg-[#103339] has-checked:text-[#a8f4fb]";
 const digits = "tnum flex min-h-[44px] items-center justify-center font-mono text-xl font-medium";
 
 // A draft never changes a radio. An exact entry commits to standby only,
 // on Enter or blur. Removing power unmounts the editor and drops the draft.
-function Unit({ state, dispatch, id }: Props & { id: RadioId }) {
+function Unit({ state, dispatch, id, editStandby }: Props & { id: RadioId }) {
   const [draft, setDraft] = useState<string | null>(null);
   const error = useId();
   const name = "COM " + id;
@@ -54,7 +59,14 @@ function Unit({ state, dispatch, id }: Props & { id: RadioId }) {
               <path d="m15 3 5 5-5 5M4 8h16M9 11l-5 5 5 5M4 16h16" />
             </svg>
           </button>
-          <label className="grid min-w-0">
+          {editStandby ? (
+            <div className="grid min-w-0">
+              <span className={label}>Standby</span>
+              <button type="button" aria-label={"Edit " + name + " standby MHz"}
+                className={digits + " min-w-0 cursor-pointer rounded-md border border-accent/35 bg-accent-wash text-accent-bright"}
+                onClick={() => editStandby(id)}>{standby}</button>
+            </div>
+          ) : <label className="grid min-w-0">
             <span className={label}>Standby</span>
             <input aria-label={name + " standby MHz"} value={draft ?? standby} inputMode="decimal" autoComplete="off"
               spellCheck={false} aria-invalid={invalid} aria-describedby={invalid ? error : undefined}
@@ -68,7 +80,7 @@ function Unit({ state, dispatch, id }: Props & { id: RadioId }) {
                   else setDraft(null);
                 }
               }} />
-          </label>
+          </label>}
         </div>
         <div className="grid gap-[8px] @min-[16rem]:grid-cols-2">
           {(["MHz", "kHz"] as const).map(dial =>
@@ -92,15 +104,15 @@ function Unit({ state, dispatch, id }: Props & { id: RadioId }) {
 }
 
 /** Controlled text alternative for the Trainer A audio and COM stack. */
-export function Com({ state, dispatch }: Props) {
+export function Com({ state, dispatch, editStandby }: Props) {
   const { powered, audio } = state;
   const group = useId();
   return (
-    <section aria-label="Simulated COM radios" className="@container min-w-0 rounded-xl border border-border-strong bg-linear-to-b from-[#17202a] to-surface px-[10px] shadow-md">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2 py-[10px]">
+    <section aria-label="Simulated COM radios" className="@container min-w-0 rounded-xl border border-border-strong bg-linear-to-b from-[#17202a] to-surface px-[10px] pt-[10px] shadow-md">
+      {!editStandby && <div className="flex flex-wrap items-baseline justify-between gap-x-2 pb-[10px]">
         <span className="text-xs text-accent-bright">Simulation · Fictional field</span>
         <h2 className={label}>COM · MHz</h2>
-      </div>
+      </div>}
       <div className="grid items-center gap-[4px] @min-[36rem]:grid-cols-[1.05fr_1fr] @min-[36rem]:gap-[12px] @min-[36rem]:pb-[10px]">
         <div className="grid grid-cols-2 gap-[4px] @min-[16rem]:grid-cols-4">
           {comIds.map(id =>
@@ -120,7 +132,7 @@ export function Com({ state, dispatch }: Props) {
             min={0} max={100} value={audio.volume} onChange={event => dispatch({ kind: "volume", volume: Number(event.target.value) })} />
         </label>
       </div>
-      {powered ? comIds.map(id => <Unit key={id} id={id} state={state} dispatch={dispatch} />) : (
+      {powered ? comIds.map(id => <Unit key={id} id={id} state={state} dispatch={dispatch} editStandby={editStandby} />) : (
         <p role="status" className="rounded-lg border border-border bg-bg py-8 text-center text-text-dim">
           <span className="block">COM 1 and 2 off</span> No transmit or receive
         </p>
@@ -129,7 +141,8 @@ export function Com({ state, dispatch }: Props) {
         <summary className="min-h-[44px] cursor-pointer py-3">How the radios work</summary>
         <div className="grid gap-2 pb-3">
           <p>MIC selects transmit (TX) and receive (RX). MON keeps a receiver selected when you switch microphones. Zero volume mutes reception only.</p>
-          <p>Type standby in MHz or step the whole MHz and fine 25 kHz dials. Press Enter or leave the field to set standby. The arrows swap active and standby.</p>
+          <p>Type standby in MHz or step the whole MHz and fine 25 kHz dials. {editStandby
+            ? "Choose a standby frequency to pause and type." : "Press Enter or leave the field to set standby."} The arrows swap active and standby.</p>
           <p>Station labels show fictional assignments. Tuning alone gives no signal. Trainer A · Text simulation only.</p>
         </div>
       </details>

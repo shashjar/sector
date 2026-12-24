@@ -65,7 +65,7 @@ The [local Redis tests](docs/experiments/redis-local.md) passed. SEC-006 covers 
 Each outcome should work as a short rehearsal and as part of a continuous flight. The [work index](docs/product/flight-queue.md) links all 80 briefs and issues. The existing exercises remain independent.
 
 - [x] [Call Ground from West ramp](https://github.com/shashjar/sector/issues/47), repair a missed hold and compare attempts in the local parked preview.
-- [ ] Recheck the stop after an amendment, interrupted transmission or missed call on the wrong radio ([SEC-067](https://github.com/shashjar/sector/issues/51)).
+- [x] Recheck the stop after an amendment, interrupted transmission or missed call on the wrong radio ([SEC-067](https://github.com/shashjar/sector/issues/51)).
 - [ ] Inspect the airplane, decide whether to depart, start up, brief and taxi the route from the pilot seat. See the same signs, markings and traffic that inform my decisions ([SEC-068](https://github.com/shashjar/sector/issues/71)).
 - [ ] Work Tower, depart or reject, navigate by outside references and fly a lesson while still managing the airplane and radio ([SEC-069](https://github.com/shashjar/sector/issues/72)).
 - [ ] Call inbound, fly a revised pattern entry, follow traffic, go around or land, exit, taxi back and secure the same airplane ([SEC-070](https://github.com/shashjar/sector/issues/73), [SEC-071](https://github.com/shashjar/sector/issues/74)).
@@ -96,8 +96,9 @@ Each outcome should work as a short rehearsal and as part of a continuous flight
 [ATIS](app/practice/atis/) already includes a full broadcast, three checked fields and a first-call self-review. [Readback practice](app/practice/readback/) checks typed fields in four scripted calls. [Listen first](tests/listen-first.spec.ts) compares a private answer to the original AI transcript.
 
 - [ ] Give me a simulated push-to-talk radio with other traffic, frequency changes and a controller that responds to what I actually say. SEC-041–050 cover the conversation and SEC-075–081 cover optional speech and confirmation.
-- [ ] Carry the copied ATIS into a two-way first contact. Rehearse flight following, handoffs, position reports and CTAF calls. See SEC-045–048, 067, 092 and 093.
-- [ ] Mix in similar callsigns, blocked transmissions and amended instructions. Let me ask for clarification, say unable or request more time.
+- [x] Carry a copied ATIS into a two-way Ground call in the [busy-channel preview](tests/flight-fixture/README.md#work-a-busy-channel).
+- [ ] Rehearse flight following, handoffs, position reports and CTAF calls. See SEC-045–048, 092 and 093.
+- [x] Mix in similar callsigns, blocked transmissions and amended instructions on Ground. Let me ask for clarification, say unable or request more time in the supported typed script.
 - [ ] Extend readback feedback beyond listed answers. Test equivalent phrasing, similar callsigns, changed runway sides and numbers, and omitted holds before assessing free-form responses (SEC-013).
 
 ### Plan and rehearse a cross-country

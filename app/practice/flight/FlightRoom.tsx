@@ -40,6 +40,7 @@ export type FlightLesson<W, C, D, S> = Readonly<{
   start: (id: string) => Session<W, C, D>;
   observe: (world: W) => S;
   retryFromEntry?: boolean;
+  chooser?: ReactNode;
   illustration?: ReactNode;
   instruments?: ComponentType<{ seat: S }>;
   slots: Partial<Record<Station, ComponentType<FlightControls<S, C>>>> & { review?: ComponentType<FlightReview<S>> };
@@ -340,6 +341,7 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
               <div className="min-w-0 flex-[1_1_22rem]">
                 <p className="label">Flight rehearsal</p>
                 <h1 className={heading + " mt-3 text-3xl sm:text-4xl"}>{lesson.title}</h1>
+                {lesson.chooser}
                 <p className="mt-3 max-w-md text-sm leading-relaxed">{lesson.briefing}</p>
                 <p className="my-4 max-w-md text-sm leading-relaxed text-text-dim">Entering practice stops live listening. No microphone or live data. Leaving clears your work.</p>
                 <button className={primary} onClick={start}>Enter simulation</button>

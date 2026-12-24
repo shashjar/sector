@@ -9,9 +9,10 @@ import type { ComRoute } from "@/lib/practice/flight/com";
 import { copyFields, noteLimit, type GroundCommand, type GroundNotes, type GroundSeat } from "@/lib/practice/flight/ground";
 import { clock, type FlightControls } from "./FlightRoom";
 
-type Controls = Pick<FlightControls<GroundSeat, GroundCommand>,
+type EditorSeat = Omit<GroundSeat, "attempts" | "matched"> & { matched?: boolean };
+type Controls = Pick<FlightControls<EditorSeat, GroundCommand>,
   "seat" | "editing" | "submitting" | "edit" | "cancel" | "resume" | "send">;
-type Editor = Controls & { disabled?: boolean };
+type Editor = Controls & { disabled?: boolean; secondaryAction?: boolean };
 const primary = "min-h-[44px] cursor-pointer rounded-md bg-accent-bright px-3 py-2 text-sm font-semibold text-bg hover:bg-[#ffcd68] disabled:cursor-default disabled:opacity-60";
 const secondary = "min-h-[44px] cursor-pointer rounded-md border border-border-strong px-3 py-2 text-sm font-medium hover:bg-surface-2 disabled:cursor-default disabled:opacity-60";
 const input = "mt-1 block min-h-[44px] w-full min-w-0 rounded-md border border-border-strong bg-bg p-2 text-base text-[#edf3f8]";
@@ -23,7 +24,7 @@ const labels = { ...fields, code: "Information", runway: "Runway", notice: "Noti
 
 // A repeat creates a new transmission. Compare the complete words heard,
 // never an unreceived issue or a truncated repeat.
-function heardNewer(seat: GroundSeat, source?: number | null) {
+function heardNewer(seat: EditorSeat, source?: number | null) {
   if (source == null) return false;
   const latest = seat.journal.findLast(line => line.source === "atis" && !line.partial);
   return !!latest && latest.text !== seat.journal.find(line => line.id === source)?.text;
@@ -66,7 +67,7 @@ function useEditor(editing: boolean, busy: boolean) {
   return { trigger, form };
 }
 
-export function AtisCopy({ seat, edit, editing, send, submitting, cancel, resume, disabled }: Editor) {
+export function AtisCopy({ seat, edit, editing, send, submitting, cancel, resume, disabled, secondaryAction }: Editor) {
   const { copies, reportId } = seat;
   const saved = copies.at(-1);
   const [draft, setDraft] = useState<{ after: number; notes: GroundNotes; reportId: number | null } | null>(null);
@@ -117,7 +118,7 @@ export function AtisCopy({ seat, edit, editing, send, submitting, cancel, resume
           ) : <p className="my-2 text-sm text-text-dim">Copy the report in your own shorthand.</p>}
           {saved?.reportId === null && <p className="mb-2 text-sm text-text-dim">No complete broadcast linked.</p>}
           {saved && older && <p className="mb-2 text-sm text-accent-bright">You heard a newer ATIS after this copy.</p>}
-          <button ref={trigger} className={saved ? secondary : primary} disabled={disabled || submitting || seat.ended}
+          <button ref={trigger} className={saved || secondaryAction ? secondary : primary} disabled={disabled || submitting || seat.ended}
             onClick={() => {
               if (!current) setDraft({ after: copies.length, notes: empty, reportId });
               edit();
@@ -128,15 +129,9 @@ export function AtisCopy({ seat, edit, editing, send, submitting, cancel, resume
   );
 }
 
-export function GroundDialogue({ seat, editing, edit, cancel, resume, send, submitting, disabled }: Editor) {
+export function GroundDialogue(props: Editor) {
   const log = useRef<HTMLDivElement>(null);
-  const { journal, turn } = seat;
-  const saved = seat.copies.at(-1);
-  const after = journal.findLast(line => line.source === "pilot")?.id;
-  const [draft, setDraft] = useState<{ after?: number; turn: GroundSeat["turn"]; text: string } | null>(null);
-  const text = draft && draft.after === after ? draft.text : "";
-  const stale = !!text && draft?.turn !== turn;
-  const { trigger, form } = useEditor(editing, submitting || seat.busy);
+  const { journal } = props.seat;
   useLayoutEffect(() => {
     const calls = log.current!;
     calls.scrollTop = calls.scrollHeight;
@@ -170,48 +165,68 @@ export function GroundDialogue({ seat, editing, edit, cancel, resume, send, subm
           </div>
         ))}
       </div>
-      <div className="border-t border-border px-[12px] py-[10px]">
-        {seat.notice && <p role="status" className="mb-2 text-sm text-accent-bright">{seat.notice}</p>}
-        {editing ? (
-          <form ref={form} autoComplete="off" onKeyDown={event => escape(event, cancel)} onSubmit={event => {
-            event.preventDefault();
-            if (text.trim() && !stale) send({ kind: "call", turn, text });
-          }}>
-            <div className="flex flex-wrap items-center justify-between gap-x-2">
-              <label htmlFor="ground-call" className="text-sm font-medium">Your call</label>
-              <button type="button" className={secondary} onClick={cancel}>Cancel</button>
-            </div>
-            {saved && (
-              <div role="group" aria-label="Your saved ATIS notes" tabIndex={0}
-                className="my-1 flex max-h-[5rem] flex-wrap gap-x-3 overflow-y-auto rounded bg-bg px-2 py-1 text-xs wrap-anywhere @min-[43rem]:hidden">
-                {heardNewer(seat, saved.reportId) && <span className="text-accent-bright">Older copy</span>}
-                {copyFields.map(key => (
-                  <span key={key} className="min-w-0">
-                    <span className="text-text-dim">{shortLabels[key]} </span>
-                    <span className="whitespace-pre-wrap font-mono text-[#edf3f8]">{saved.notes[key] || "—"}</span>
-                  </span>
-                ))}
-              </div>
-            )}
-            <textarea id="ground-call" className={input} rows={2} maxLength={MAX_CALL_LENGTH} value={text}
-              autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
-              onChange={event => setDraft({ after, turn, text: event.target.value })} />
-            {stale && <p className="mt-2 text-sm text-accent-bright">The exchange changed. Revise your draft before sending.</p>}
-            <div className="mt-2 grid gap-2 @min-[15rem]:grid-cols-2">
-              <button className={primary} disabled={stale || !text.trim() || submitting}>Send and resume</button>
-              <button type="button" className={secondary} onClick={() => { setDraft(null); resume(); }}>Discard and resume</button>
-            </div>
-          </form>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <button ref={trigger} className={seat.copies.length || after ? primary : secondary} disabled={disabled || submitting || seat.busy || seat.ended} onClick={edit}>
-              {text ? "Continue call" : "Your call"}
-            </button>
-            {seat.matched && <p role="status" className="text-sm text-[#b9f4f2]">Readback matches this script</p>}
-          </div>
-        )}
-      </div>
+      <CallEditor {...props} />
     </section>
+  );
+}
+
+export function CallEditor({ seat, editing, edit, cancel, resume, send, submitting, disabled, secondaryAction, transmitter, tick }:
+  Editor & { transmitter?: string; tick?: number }) {
+  const { journal, turn } = seat;
+  const saved = seat.copies.at(-1);
+  const after = journal.findLast(line => line.source === "pilot")?.id;
+  const [draft, setDraft] = useState<{ after?: number; turn: GroundSeat["turn"]; tick?: number; text: string } | null>(null);
+  const text = draft && draft.after === after ? draft.text : "";
+  // In the timed lesson an old draft needs the same check after any elapsed
+  // time. A changed ticket alone could betray a completely missed reply.
+  const stale = !!text && (draft?.tick !== tick || draft?.turn !== turn);
+  const { trigger, form } = useEditor(editing, submitting || seat.busy);
+  return (
+    <div className="border-t border-border px-[12px] py-[10px]">
+      {seat.notice && <p role="status" className="mb-2 text-sm text-accent-bright">{seat.notice}</p>}
+      {editing ? (
+        <form ref={form} autoComplete="off" onKeyDown={event => escape(event, cancel)} onSubmit={event => {
+          event.preventDefault();
+          if (text.trim() && !stale) send({ kind: "call", turn, text });
+        }}>
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <div>
+              <label htmlFor="ground-call" className="text-sm font-medium">Your call</label>
+              {transmitter && <p className="font-mono text-xs text-[#b9f4f2]">{transmitter}</p>}
+            </div>
+            <button type="button" className={secondary} onClick={cancel}>Cancel</button>
+          </div>
+          {saved && (
+            <div role="group" aria-label="Your saved ATIS notes" tabIndex={0}
+              className="my-1 flex max-h-[5rem] flex-wrap gap-x-3 overflow-y-auto rounded bg-bg px-2 py-1 text-xs wrap-anywhere @min-[43rem]:hidden">
+              {heardNewer(seat, saved.reportId) && <span className="text-accent-bright">Older copy</span>}
+              {copyFields.map(key => (
+                <span key={key} className="min-w-0">
+                  <span className="text-text-dim">{shortLabels[key]} </span>
+                  <span className="whitespace-pre-wrap font-mono text-[#edf3f8]">{saved.notes[key] || "—"}</span>
+                </span>
+              ))}
+            </div>
+          )}
+          <textarea id="ground-call" className={input} rows={2} maxLength={MAX_CALL_LENGTH} value={text}
+            autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
+            onChange={event => setDraft({ after, turn, tick, text: event.target.value })} />
+          {stale && <p className="mt-2 text-sm text-accent-bright">Check and edit your earlier draft before sending.</p>}
+          <div className="mt-2 grid gap-2 @min-[15rem]:grid-cols-2">
+            <button className={primary} disabled={stale || !text.trim() || submitting}>Send and resume</button>
+            <button type="button" className={secondary} onClick={() => { setDraft(null); resume(); }}>Discard and resume</button>
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <button ref={trigger} className={!secondaryAction && (seat.copies.length || after) ? primary : secondary} disabled={disabled || submitting || seat.busy || seat.ended} onClick={edit}>
+            {text ? "Continue call" : "Your call"}
+          </button>
+          {transmitter && <span className="font-mono text-xs text-[#b9f4f2] @min-[43rem]:hidden">{transmitter}</span>}
+          {seat.matched && <p role="status" className="text-sm text-[#b9f4f2]">Readback matches this script</p>}
+        </div>
+      )}
+    </div>
   );
 }
 

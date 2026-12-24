@@ -4,7 +4,7 @@
 
 ## Current work
 
-**First outcome** · [Call Ground at West ramp](tests/flight-fixture/README.md#fly-the-short-radio-exercise). Leave out the position, miss the hold, repair the readback and retry. Next give the pilot two radios, competing transmissions and a changed stop in SEC-067. Follow the [milestone index](docs/product/flight-queue.md) and the [queue](docs/agents/queue.md) for dependencies.
+**First outcome** · [Call Ground at West ramp](tests/flight-fixture/README.md#fly-the-short-radio-exercise). Leave out the position, miss the hold, repair the readback and retry. Then [work a busy channel](tests/flight-fixture/README.md#work-a-busy-channel) with two radios. Copy the ATIS, catch the similar callsign, recover a blocked instruction and explain the changed stop before comparison. Follow the [milestone index](docs/product/flight-queue.md) and the [queue](docs/agents/queue.md) for dependencies.
 
 **Scope** · The owner authorized the Ready work and incremental promotion of SEC-031–077, 079–080, 082–086, 088, 090–091 and 101–109 as prerequisites clear. Open only the next assignments being worked. Keep unfinished simulation inaccessible in default builds. No release, deployment, paid inference or new data acquisition. SEC-101 permits read-only N458SP reference research with no redistribution of member material.
 
@@ -16,7 +16,7 @@
 
 **First listen** · A 500 ms retry could abandon an actionable target before a single click finished. In 24 synthetic runs, 16 clicks took longer. The test now requires one click and checks the resulting Follow step within the same eight-second overall budget. Eight paired Chromium runs passed before integration, followed by desktop and phone checks against the weather fix.
 
-**Flight preview** · Set `SECTOR_FLIGHT_PREVIEW=1` for a [local review](tests/flight-fixture/README.md). Open `/practice/flight` directly. Use **Your call** to pause for text. **Stop** reviews a partial exchange. **Try again** keeps the previous attempts in memory. **Restart** discards them. The default build returns 404. A production-configured local check caught a request for the analytics script. The preview now omits it across route changes. No deployment.
+**Flight preview** · Set `SECTOR_FLIGHT_PREVIEW=1` for a [local review](tests/flight-fixture/README.md). Open `/practice/flight` directly and choose **First call** or **Busy channel**. Use **Your call** to pause for text. **Stop** reviews a partial exchange. **Try again** keeps the previous attempts in memory. **Restart** discards them. The default build returns 404. A production-configured local check caught a request for the analytics script. The preview now omits it across route changes. No deployment.
 
 **Held controls** · A continuous brake or yoke input now survives a radio turn. The [interruption test](tests/flight-held.spec.ts) covers losing a key on Pause, synchronous cleanup, several gestures before one step, a full queue and callbacks after retry. The desk radio exercises remain stationary.
 
@@ -58,6 +58,7 @@ These checks use fictional inputs unless noted. Follow the issue links for teste
 | [SEC-103](https://github.com/shashjar/sector/issues/107) | [Seated cockpit](tests/flight-fixture/README.md#inspect-the-cockpit) · 13 recessed dials and five stack faces with physical controls. 547 focused tests, nine browser scenarios and 18 accessibility scans. Checked 93 view descriptions and cleanup of 359 resources twice. | Paused private fixture. Readable fallback on graphics loss. Software rendering is slow. Verify physical manipulation and timing on hardware. |
 | [SEC-053](https://github.com/shashjar/sector/issues/57) | [Cockpit controls](app/practice/flight/cockpit/README.md) · 736 practice tests and 14 keyboard and touch browser checks. Independent checks covered all 5,040 release orders, 101 throttle positions and 505 interruptions. | Private stationary fixture. Physical reach and moving lessons remain separate. |
 | [SEC-106](https://github.com/shashjar/sector/issues/106) | [Prepare for arrival](docs/product/flight/anticipation.md) · Independently replayed 14 two-minute comparisons. All 84 received segments agreed with separate word timing. Verified 5,400 m and 71.40 L at 120 s. | Paper lesson. Copper Lake remains a proposal. Pause before any flight on unmodeled Runway 18. Aircraft, language and instruction need qualified review. |
+| [SEC-067](https://github.com/shashjar/sector/issues/51) | [Busy channel](tests/flight-fixture/README.md#work-a-busy-channel) · 754 practice cases, 22 enabled browser cases and 7 default-build cases. All 1,452 independent timing probes retired the original crossing and allowed recovery. Desktop, 320 px and landscape walkthroughs. 18 accessibility scans. | Gated, parked, typed and bounded to 96 records. High CPU contention triggered 14 protective pauses in one real-time run. Recheck under isolated load and refine the short keyboard layout. Instructor review pending. |
 
 ## Completed assignments
 

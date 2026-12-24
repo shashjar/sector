@@ -6,6 +6,7 @@ import { MAX_CALL_LENGTH, parseCall } from "@/lib/practice/flight/calls";
 import {
   observeContact, startContact, type ContactCommand, type ContactEvent, type ContactSeat, type ContactWorld,
 } from "@/lib/practice/flight/firstContact";
+import { busyLesson } from "./ParkedLesson";
 import { clock, FlightRoom, type FlightControls, type FlightLesson, type FlightReview } from "./FlightRoom";
 
 // Decorative side elevation for the brief. No airport or instrument cues.
@@ -290,13 +291,30 @@ function Review({ seat, attemptNumber, previous }: FlightReview<ContactSeat>) {
 const west: FlightLesson<ContactWorld, ContactCommand, ContactEvent, ContactSeat> = {
   title: "Alder Bend",
   briefing: "Ask Ground for taxi from West ramp. Listen for the reply in text and read back what you heard. Skyhawk N734KT stays parked. Start paused · About 5 minutes.",
-  illustration: <Skyhawk />,
   start: startContact,
   observe: observeContact,
   retryFromEntry: true,
   slots: { radio: Radio, review: Review },
 };
 
+const options = [
+  { id: "west", name: "First call" },
+  { id: "busy", name: "Busy channel" },
+] as const;
+
 export function Rehearsal() {
-  return <FlightRoom lesson={west} />;
+  const [choice, choose] = useState<typeof options[number]["id"]>("west");
+  const chooser = (
+    <fieldset aria-label="Choose a lesson" className="mt-4 flex min-w-0 flex-wrap gap-1 rounded-lg border border-border-strong bg-surface p-1">
+      {options.map(({ id, name }) => (
+        <label key={id} className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md px-2 text-center text-sm font-medium text-text-dim has-checked:bg-surface-2 has-checked:text-accent-bright has-checked:ring-1 has-checked:ring-border-strong has-focus-visible:outline-2 has-focus-visible:outline-accent-bright">
+          <input type="radio" name="lesson" className="sr-only" checked={choice === id} onChange={() => choose(id)} />
+          {name}
+        </label>
+      ))}
+    </fieldset>
+  );
+  const entry = { chooser, illustration: <Skyhawk /> };
+  return choice === "busy" ? <FlightRoom lesson={{ ...busyLesson, ...entry }} />
+    : <FlightRoom lesson={{ ...west, ...entry }} />;
 }
