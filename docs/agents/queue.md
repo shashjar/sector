@@ -665,16 +665,16 @@ Own: lib/practice/flight/runup app/practice/flight/runup
 - [ ] Confirm stale or incomplete checks never produce a clean result. Attach repeatable tests, normal and aborted event traces and a phone retry capture.
 
 ## SEC-058 Model coupled flight and wind within explicit limits
-P2 | feature | maneuvers | L | high | ready | SEC-035 SEC-037 SEC-039
+P2 | feature | maneuvers | L | high | done | SEC-035 SEC-037 SEC-039
 
 The climb and descent cards in `lib/practice/maneuvers.ts` describe energy changes. Build a pure, bounded airborne approximation using fictional trainer coefficients, supplied power and fixed ticks. Couple pitch, trim, roll, rudder, flap drag and gravity. Keep controls, instruments and ground transitions separate.
 
 When comparing [flight model outputs](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#can-two-teams-work-on-different-halves), hold the controls constant through a frame-rate change to isolate any artificial energy gain.
 
 Own: lib/practice/flight/dynamics
-- [ ] Compare synthetic trimmed cruise, power reduction, pitch change and climbing and turning cases to independently calculated reference trends and numeric tolerances. Demonstrate speed, altitude and bank tradeoffs.
-- [ ] Check headwind and crosswind change ground velocity while steady air-relative motion remains consistent. Verify heading wrap, units and vertical reference.
-- [ ] Test repeatability across frame schedules, low-speed warning and explicit unsupported states beyond the envelope. Attach Vitest results and a reference-versus-model table with assumptions and errors.
+- [x] Compare synthetic trimmed cruise, power reduction, pitch change and climbing and turning cases to independently calculated reference trends and numeric tolerances. Demonstrate speed, altitude and bank tradeoffs.
+- [x] Check headwind and crosswind change ground velocity while steady air-relative motion remains consistent. Verify heading wrap, units and vertical reference.
+- [x] Test repeatability across frame schedules, low-speed warning and explicit unsupported states beyond the envelope. Attach Vitest results and a reference-versus-model table with assumptions and errors.
 
 ## SEC-059 Cross-check instruments and operate the avionics
 P2 | feature | practice | L | high | proposed | SEC-045 SEC-051 SEC-058

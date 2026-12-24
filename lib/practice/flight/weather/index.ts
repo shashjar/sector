@@ -141,6 +141,27 @@ export function weatherAt(timeline: Timeline, tick: number): Weather | null {
   return timeline.findLast(sample => sample.tick <= tick) ?? null;
 }
 
+/** A host can accidentally combine the observation from one step with
+ * motion from another. Never use a stale calm vector to admit a transfer.
+ * Compare the full, unrounded calculation, including the alignment flag. */
+export function windLimit(weather: Weather) {
+  const motion = weather.motion;
+  if (motion?.kind === "suspend") return motion.reason;
+  if (motion?.kind !== "steady" || !Array.isArray(motion.vector) || motion.vector.length !== 3
+    || ![...motion.vector].every(Number.isFinite)) return "wind unavailable";
+  const observed = weather.observation?.wind;
+  if (observed?.kind === "directional") {
+    if (![observed.speedKt, observed.fromTrueDeg].every(Number.isFinite) || observed.speedKt <= 0
+      || observed.fromTrueDeg < 0 || observed.fromTrueDeg >= 360) return "wind unavailable";
+  } else if (observed?.kind !== "calm") return "wind unavailable";
+  const expected = airMotion(observed, false);
+  if (expected.kind === "suspend") return expected.reason;
+  if (expected.windSupportsRunway27 !== motion.windSupportsRunway27
+    || expected.vector.some((v, i) => v !== motion.vector[i])) {
+    return Math.hypot(...motion.vector) > trainer.airborne.maxWindMps ? "wind limit" : "wind unavailable";
+  }
+}
+
 /** Airborne vector addition only. The windSupportsRunway27 flag describes
  * wind alignment alone. Separately check the actual runway, view, pressure,
  * aircraft state and controller record before any modeled wheel transfer. */
