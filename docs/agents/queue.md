@@ -665,7 +665,7 @@ Own: lib/practice/flight/runup app/practice/flight/runup
 - [ ] Confirm stale or incomplete checks never produce a clean result. Attach repeatable tests, normal and aborted event traces and a phone retry capture.
 
 ## SEC-058 Model coupled flight and wind within explicit limits
-P2 | feature | maneuvers | L | high | proposed | SEC-035 SEC-037 SEC-039
+P2 | feature | maneuvers | L | high | ready | SEC-035 SEC-037 SEC-039
 
 The climb and descent cards in `lib/practice/maneuvers.ts` describe energy changes. Build a pure, bounded airborne approximation using fictional trainer coefficients, supplied power and fixed ticks. Couple pitch, trim, roll, rudder, flap drag and gravity. Keep controls, instruments and ground transitions separate.
 
