@@ -497,7 +497,7 @@ Own: lib/practice/flight/readback.ts lib/practice/flight/readback.test.ts
 - [x] Run focused Vitest with the original readback suite. Provide turn transcripts for successful repair, explicit self-correction and unresolved ambiguity. Show no new permission from a response.
 
 ## SEC-044 Call Ground from West ramp and try again
-P1 | feature | radio | L | medium | proposed | SEC-012 SEC-040 SEC-043
+P1 | feature | radio | L | medium | ready | SEC-012 SEC-040 SEC-043
 
 Turn the self-review in `app/practice/atis/` into one complete typed exchange in the private Radio slot. Use the fictional flight’s identity and one fixed Ground channel in the contract’s parked fixture. No tuning, motion, voice or external requests.
 
