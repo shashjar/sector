@@ -348,8 +348,11 @@ test("persistent stale reduced pictures pause before a retry and leave the text 
   // Keep one newer control waiting at each successful fence. Cycle
   // three positions to avoid a reversal to the displayed lever.
   let i = 1;
-  for (; i < 9 && !await panel.isVisible(); i++) {
-    await expect.poll(async () => (await resources(page)).pending).toBe(1);
+  for (; i < 9; i++) {
+    // The draw counter advances before React mounts the fallback. The
+    // final stale picture pauses the lesson instead of queuing a fence.
+    await expect.poll(async () => (await resources(page)).pending === 1 || await panel.isVisible()).toBe(true);
+    if (await panel.isVisible()) break;
     const { presented } = await resources(page);
     await hit(keys[i % 3]);
     await advance(50);
@@ -357,6 +360,7 @@ test("persistent stale reduced pictures pause before a retry and leave the text 
     await page.evaluate(() => { window.flightMeter.permits = 1; });
     await expect.poll(async () => (await resources(page)).presented).toBeGreaterThan(presented);
   }
+  expect(i - 1).toBeGreaterThanOrEqual(5);
   await expect(panel).toBeVisible();
   await expect(page.getByText(/view fell behind/)).toBeVisible();
   await expect(button(page, "Resume")).toBeEnabled();

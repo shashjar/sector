@@ -29,6 +29,12 @@ Chromium 156.0.8078.79 on Linux, Playwright 1.66.1, Node 22.24.0, one worker. Us
 
 **Go-around retest** · In the first capture, “Going around” and the earlier “cleared to land” shared the screen. The recent words could be mistaken for current authority. Repeating the same final and draft now displays “Go-around · New landing clearance needed” next to the timestamped receipt. At 24:47.30 the receipt still reads 24:41. The live log, interrupted draft and rightward view survived the decision. All four cases passed again in the combined preview.
 
+## Rotation during a cancellation
+
+On a simulated phone, open Local flight, miss the other traffic and receive Tower’s cancellation. Rotate to 568 × 320. Only 6 of Brake’s 44 vertical pixels remained in view. The toolbar now shares a row when its contents fit, and the control strip reserves room for the centerline reference. At 568 and 569 px the [outbound test](../../tests/flight-outbound.spec.ts) checks Brake, Stop, the cancellation, the reference and Cockpit together.
+
+At 200% text, the four station buttons could extend behind the receiver. At 576 px, Card was obscured. The station now wraps according to its own column width. At 576, 640 and 568 px, the test taps Card and Cockpit, verifies the active station, scrolls to Brake and checks that Stop stays reachable. These are Chromium touch and font-size checks. The device and screen reader checks below remain open.
+
 ## Manual retest before expanding access
 
 1. Use synthetic data in the isolated preview. Record build, OS, browser, device, text size, input, reader and motion settings. Repeat with NVDA and keyboard on desktop, VoiceOver on iOS and TalkBack on Android. Check large text, high contrast and reduced motion separately and together. Keep personal details and recordings out of the test.

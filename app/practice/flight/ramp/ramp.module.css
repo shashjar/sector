@@ -52,17 +52,23 @@
   height: clamp(144px, calc(100cqh - 54px), 140vw);
 }
 
-/* At enlarged text sizes give the full instrument and route names room
-   to wrap. The station scrolls under the room's pause and stop buttons. */
+/* In landscape the station can share the room with a fixed-width control
+   strip. Size the four buttons to their own column, not the whole room. */
+.tabs {
+  container: stations / inline-size;
+  flex-wrap: wrap;
+}
+
 @container ramp (width < 18rem) {
   .tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
     padding: 4px;
   }
+}
 
+@container stations (width < 16rem) {
   .tabs > button {
+    flex-basis: calc(50% - 0.25rem);
     min-height: 44px;
     min-width: 44px;
   }

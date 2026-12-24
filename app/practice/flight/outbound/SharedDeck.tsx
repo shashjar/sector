@@ -50,7 +50,9 @@ export function SharedDeck(layout: Layout) {
   function pane(name: Tab) {
     return (name === selected ? "min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-3" : "hidden");
   }
-  return <div data-steps={controls.steps ? "" : undefined} className={styles.room + " [--controls-min:264px]"} onKeyDown={e => {
+  // At 568 × 320 the centerline reference must fit its scan cell above
+  // the pedals while the full cancellation is still on the receiver.
+  return <div data-steps={controls.steps ? "" : undefined} className={styles.room + " [--controls-min:290px]"} onKeyDown={e => {
     if (e.repeat && e.key === "Enter" && e.target instanceof HTMLButtonElement) e.preventDefault();
   }}>
     {editor}

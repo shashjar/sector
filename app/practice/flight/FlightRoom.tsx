@@ -87,7 +87,7 @@ function Toolbar({ children, pace, leave, wide }: { children?: ReactNode; pace?:
     <header className="@container/toolbar shrink-0 border-b border-border bg-surface">
       <div className={styles.bar + " mx-auto flex min-h-14 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-[12px] py-[5px] sm:px-6" + (wide ? "" : " max-w-5xl")}>
         <div className={styles.identity + " flex flex-wrap items-center justify-between gap-x-2" +
-          (pace ? " w-full @min-[40rem]/toolbar:w-auto" : children ? " w-full @min-[31rem]/toolbar:w-auto" : " flex-1")}>
+          (children ? " w-full @min-[31rem]/toolbar:w-auto" : " flex-1")}>
           <Link ref={back} onFocus={() => { if (restoreRef) restoreRef.current = "exit"; }}
             href="/practice" prefetch={false} aria-label="All practice" title="All practice"
             className="inline-flex min-h-[44px] min-w-[44px] items-center text-xs text-text-dim hover:text-text sm:text-sm"

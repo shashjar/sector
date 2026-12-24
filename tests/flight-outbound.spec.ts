@@ -167,12 +167,33 @@ test.describe("phone", () => {
     await hit("Cockpit");
     await capture(page, "phone-cancelled");
     await expect(b("Brake")).toBeInViewport({ ratio: 1 });
-    await page.setViewportSize({ width: 568, height: 320 });
-    await capture(page, "landscape");
-    await expect(b("Stop")).toBeInViewport({ ratio: 1 });
-    await expect(b("Brake")).toBeInViewport({ ratio: 1 });
-    await hit("Stop");
+    for (const width of [568, 569]) {
+      await page.setViewportSize({ width, height: 320 });
+      await expect(b("Stop")).toBeInViewport({ ratio: 1 });
+      await expect(b("Brake")).toBeInViewport({ ratio: 1 });
+      await expect(log).toContainText(/cancel takeoff clearance/i);
+      await expect(log).toBeInViewport({ ratio: 1 });
+      await expect(controls.getByText("S of 27 centerline")).toBeInViewport({ ratio: 1 });
+      await expect(b("Cockpit")).toBeInViewport({ ratio: 1 });
+      if (width === 568) await capture(page, "landscape");
+    }
     await page.addStyleTag({ content: "html{font-size:200%}" });
+    // The fourth station must not slide behind the receiver as the room
+    // crosses the former breakpoint at 18 rem (576 px with enlarged text).
+    for (const width of [576, 640, 568]) {
+      await page.setViewportSize({ width, height: 320 });
+      const station = page.getByRole("group", { name: "Station", exact: true });
+      expect(await station.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      await hit("Card");
+      await expect(b("Card")).toHaveAttribute("aria-pressed", "true");
+      await hit("Cockpit");
+      await expect(b("Cockpit")).toHaveAttribute("aria-pressed", "true");
+      if (width === 576) await capture(page, "station-zoom");
+    }
+    await b("Brake").scrollIntoViewIfNeeded();
+    await expect(b("Brake")).toBeInViewport({ ratio: 1 });
+    await expect(b("Stop")).toBeInViewport({ ratio: 1 });
+    await hit("Stop");
     await page.getByRole("textbox", { name: /Which cue changed/ }).fill("Heard the withdrawal before moving.");
     await hit("Compare with flight record");
     await expect(page.getByText("Departure not completed.")).toBeVisible();
@@ -278,7 +299,7 @@ test("a dark stack still needs a stopped electrical recovery even after a direct
 });
 
 test("stay oriented after losing the panel, own a missed checkpoint and plan an early return", async ({ page, baseURL }) => {
-  const { controls, advance, act, log, hit, call, tune, clean, b, align, deck } = await enter(page, baseURL!);
+  const { advance, act, log, hit, call, tune, clean, b, align, deck, timer } = await enter(page, baseURL!);
   await act("Resume", 105_000);
   await tune();
   await call(ready, 16_000);
@@ -297,16 +318,27 @@ test("stay oriented after losing the panel, own a missed checkpoint and plan an 
     await advance(0);
     return b("Retry 3D").isVisible();
   }).toBe(true);
-  await advance(175_000);
+  // A lost graphics context pauses once. Resume deliberately on the text
+  // instruments and check the settings, even though every preset is visible.
+  await expect(b("Resume")).toBeEnabled();
+  await expect(b("Throttle 50%")).toBeDisabled();
+  const frozen = await timer.innerText();
+  await advance(5000);
+  await expect(timer).toHaveText(frozen);
+  await act("Resume", 175_000);
   await b("Throttle 50%").focus();
   await page.keyboard.press("h");
   await page.keyboard.press("z");
   await advance(10_000);
-  await expect(controls).toContainText("50%");
+  await expect(b("Throttle 50%")).toHaveAttribute("aria-pressed", "true");
+  await expect(b("Trim 0")).toHaveAttribute("aria-pressed", "true");
   await hit("Chart");
-  await page.getByRole("group", { name: "Bridge" }).getByRole("button", { name: "Unsure" }).press("Enter");
+  const bridge = page.getByRole("group", { name: "Bridge" });
+  const unsure = bridge.getByRole("button", { name: "Unsure" });
+  await expect(unsure).toBeEnabled();
+  await unsure.press("Enter");
   await advance();
-  await expect(page.getByText(/Uncertain ·/)).toBeVisible();
+  await expect(bridge.getByText(/Uncertain ·/)).toBeVisible();
   await hit("Card");
   await hit("Add note");
   await page.getByRole("textbox", { name: "Pilot note" }).fill("No positive landmark identification.");
