@@ -145,16 +145,16 @@ Own: docs/experiments/readback-cases.md
 - [x] Independently trace a positive, negative and ambiguous example. Record uncertainties for instructor review.
 
 ## SEC-014 Plan takeoff and landing cards
-P2 | planning | maneuvers | S | low | ready | -
+P2 | planning | maneuvers | S | low | done | -
 
 Extend the design of `lib/practice/maneuvers.ts` on paper. Review public handbook references. No invented performance values or changes to the exercise.
 
 For the [approach decision](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#the-continuous-flight), identify the last cue a student could notice before discontinuing, without relying on the eventual touchdown.
 
 Own: docs/product/landing-cards.md
-- [ ] Map normal, crosswind, short-field and soft-field variants to source edition and section for both phases.
-- [ ] Compare sight cues, energy management and reasons to discontinue. Distinguish generic study prompts from aircraft-specific needs.
-- [ ] Check every source and flag missing aircraft or instructor input. Include one example interaction and review checklist.
+- [x] Map normal, crosswind, short-field and soft-field variants to source edition and section for both phases.
+- [x] Compare sight cues, energy management and reasons to discontinue. Distinguish generic study prompts from aircraft-specific needs.
+- [x] Check every source and flag missing aircraft or instructor input. Include one example interaction and review checklist.
 
 ## SEC-015 Audit narrow-screen practice
 P2 | quality | practice | M | low | done | -
