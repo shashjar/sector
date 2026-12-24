@@ -17,12 +17,13 @@ The [backlog](TODO.md) holds individual outcomes. [Task briefs](docs/agents/queu
 - **Listening and trust.** Listen first highlights differences against the original transcript. Listeners can search flagged calls by their original words and replay a phrase from a temporary mark. Aircraft details distinguish estimated map positions from reported points. [Source selection](docs/experiments/airport-sources.md), local traffic checks, chart boundaries and interrupted listening checks are complete. Independent listening labels, a successor comparison and hosted traffic evidence remain open.
 - **Airport practice.** [Traffic recall](app/practice/traffic/) is available. The KSQL taxi step is still verbal. The [fictional diagram contract](docs/product/taxi.md) is complete. A local review build connects the validator and diagram. Instructor review of the excerpt, runway markings, stops and feedback is still required before release.
 - **Radio.** Students can copy a fictional broadcast, rehearse first contact and check typed readbacks. In the [parked preview](tests/flight-fixture/README.md#fly-the-short-radio-exercise), a student can leave out the position, clarify a request, miss a hold and repair it. The next test is an [amended stop on a busy frequency](docs/product/radio.md#pressure-tests-for-the-longer-drill).
+- **Seated cockpit.** The [private study fixture](tests/flight-fixture/README.md#inspect-the-cockpit) places an original panel, hardware and outside view around the same eye. Verify physical interactions, power and indication lag before combining them with movement.
 
 See [delivery history](docs/completed.md) for tested behavior and [the handoff](PROGRESS.md) for next decisions.
 
 ## From a radio call to a whole flight
 
-The [chair-flight proposal](docs/product/chair-flight.md) connects milestones 2–4. Start with one fictional towered airport, one generic trainer and one daylight visual lesson. Keep short practice available at every stage. The [work index](docs/product/flight-queue.md) groups the proposals by outcome. The Ground walkthrough, evidence rules and shared event examples are the first approved steps. Keep simulation behind a separate review gate.
+The [chair-flight proposal](docs/product/chair-flight.md) connects milestones 2–4. Start with one fictional towered airport, one generic trainer and one daylight visual lesson. Keep short practice available at every stage. The [work index](docs/product/flight-queue.md) groups the proposals by outcome. Use the [Ground walkthrough](docs/product/flight/experience.md) and [event examples](docs/product/flight/contracts.md) to check each integration. Keep simulation behind a separate review gate.
 
 | Demonstration | What must carry forward |
 | --- | --- |

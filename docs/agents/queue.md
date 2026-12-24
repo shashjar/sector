@@ -1203,14 +1203,14 @@ Own: docs/product/flight/flight-deck.md
 - [x] Walk a cold start, cruise radio setup and go-around from the same seat on paper. Check occlusion, one-handed reach, changing focus and return to the forward view. List unresolved fidelity questions.
 
 ## SEC-103 Render the cockpit around a seated pilot
-P2 | feature | practice | L | high | ready | SEC-040 SEC-054 SEC-102
+P2 | feature | practice | L | high | done | SEC-040 SEC-054 SEC-102
 
 Create an original 3D cockpit interior with real depth and a shared view through its windows. Prioritize [interior fidelity](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#one-place-to-look-and-reach) over decorative terrain. Use a private fixture and locally authored or licensed assets.
 
 Own: app/practice/flight/interior lib/practice/flight/interior tests/flight-interior.spec.ts
-- [ ] Render the shell, panel faces, instrument recesses, bezels, yoke, lower controls, windshield and side frames at the specified scale. Demonstrate recognizable forward, down and side views with overlays off. A flat photograph or floating controls cannot satisfy this check.
-- [ ] Match the eye point and camera to the outside projection. Verify parallax with a translated eye, stable cockpit geometry in bank, accurate occlusion and a smooth return to the previous view after inspecting a gauge.
-- [ ] Compare sanitized desktop and small-screen captures against the reference plan. Record frame cost, loading, asset rights and cleanup. Exercise reduced motion, graphics loss and a usable alternate representation without losing the session.
+- [x] Render the shell, panel faces, instrument recesses, bezels, yoke, lower controls, windshield and side frames at the specified scale. Demonstrate recognizable forward, down and side views with overlays off. A flat photograph or floating controls cannot satisfy this check.
+- [x] Match the eye point and camera to the outside projection. Verify parallax with a translated eye, stable cockpit geometry in bank, accurate occlusion and a smooth return to the previous view after inspecting a gauge.
+- [x] Compare sanitized desktop and small-screen captures against the reference plan. Record frame cost, loading, asset rights and cleanup. Exercise reduced motion, graphics loss and a usable alternate representation without losing the session.
 
 ## SEC-104 Manipulate physical controls where they sit
 P2 | feature | practice | L | high | proposed | SEC-053 SEC-103

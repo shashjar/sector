@@ -1,0 +1,140 @@
+import { Mesh, PerspectiveCamera, Scene, Vector2, WebGLRenderer } from "three";
+import { setCabinCamera, setCamera, viewport, type Look, type Pose, type Viewport } from "@/lib/practice/flight/projection";
+import { sightLimit, type Weather } from "@/lib/practice/flight/weather";
+import { describe, firstSolid } from "./describe";
+import { createShell } from "./shell";
+import { createOutside } from "./world";
+
+export type SeatFrame = Readonly<{
+  pose: Pose;
+  weather: Weather;
+  review?: boolean;
+  look: Look;
+  magnification?: number;
+  focalPx?: number;
+}>;
+export type SeatReading = { text: string; visible: boolean; review: boolean };
+type Interior<T> = { update: (frame: T) => void; dispose: () => void };
+
+// One canvas and one shell. Draw the field first. Keep the same eye and
+// lens when resetting depth for nearby hardware, even during inspection.
+export function mountSeat<T extends SeatFrame = SeatFrame>(
+  canvas: HTMLCanvasElement,
+  update: (reading: SeatReading) => void,
+  install?: (scene: Scene) => Interior<T>,
+) {
+  const camera = new PerspectiveCamera(), cabin = new PerspectiveCamera();
+  const shell = createShell({ backing: !install });
+  const interior = new Scene().add(shell);
+  let renderer: WebGLRenderer | undefined, outside: ReturnType<typeof createOutside> | undefined;
+  let instruments: Interior<T> | undefined;
+  let disabled = true, disposed = false;
+  try {
+    const context = canvas.getContext("webgl2", { antialias: true, alpha: false });
+    if (context) {
+      renderer = new WebGLRenderer({ canvas, context });
+      renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio));
+      renderer.setClearColor(0x070a0e);
+      renderer.autoClear = false;
+      renderer.debug.onShaderError = () => { throw new Error("Field shader unavailable"); };
+      outside = createOutside();
+      instruments = install?.(interior);
+      // Geometry stays rigid in local space. Tilted panels and the seats
+      // have broad bounding spheres. Give the raycaster tight local boxes
+      // so a sightline through a window can skip their thousands of faces.
+      interior.traverse(part => {
+        if (part instanceof Mesh && !part.geometry.boundingBox) part.geometry.computeBoundingBox();
+      });
+      disabled = false;
+    }
+  } catch {
+    // A missing drawing surface or failed driver still permits text steps.
+    disabled = true;
+  }
+
+  let pending: number | undefined;
+  let snapshot: T | undefined;
+  let drawn: Viewport | undefined;
+  function render() {
+    pending = undefined;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!snapshot || !w || !h) return;
+    const { pose, look, weather, review } = snapshot;
+    const area = viewport(w, h);
+    area.focal = snapshot.focalPx ?? area.focal * (snapshot.magnification ?? 1);
+    setCamera(camera, pose, look, area);
+    setCabinCamera(cabin, look, area);
+    const reason = sightLimit(weather, 0, camera.position.y, camera.position.y);
+    const daylight = reason === "possible" && weather.view.kind === "daylight" && weather.view.rangeM > 0;
+    const visible = daylight || !!instruments;
+    if (visible && !disabled && renderer && outside) {
+      try {
+        const ratio = renderer.getPixelRatio();
+        if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
+          renderer.setSize(w, h, false);
+        }
+        renderer.setViewport(area.left, area.top, area.width, area.height);
+        renderer.clear();
+        if (daylight) {
+          outside.update(weather);
+          renderer.render(outside.scene, camera);
+          renderer.clearDepth();
+        }
+        instruments?.update(snapshot);
+        renderer.render(interior, cabin);
+        drawn = area;
+      } catch {
+        disabled = true;
+      }
+    }
+    const text = daylight ? describe(weather, area, camera, cabin, interior, !!review)
+      : reason === "unsupported" ? "This view requires daylight." : "No outside view in these conditions.";
+    update({ text: (disabled ? "3D view unavailable. " : "") + text, visible: visible && !disabled, review: !!review });
+  }
+
+  function schedule() {
+    if (!disposed && pending === undefined) pending = requestAnimationFrame(render);
+  }
+  function lost() {
+    disabled = true;
+    schedule();
+  }
+  const observer = new ResizeObserver(schedule);
+  observer.observe(canvas);
+  canvas.addEventListener("webglcontextlost", lost);
+  return {
+    show(frame: T) {
+      if (disposed) return;
+      snapshot = frame;
+      schedule();
+    },
+    // Inspect the first solid in the last committed image. Do not pick through
+    // a post, a yoke or a stale frame waiting for resize.
+    pick(clientX: number, clientY: number) {
+      if (!drawn || disabled || pending !== undefined || !instruments) return null;
+      const rect = canvas.getBoundingClientRect();
+      const x = (clientX - rect.left - drawn.left) / drawn.width;
+      const y = (clientY - rect.top - drawn.top) / drawn.height;
+      if (x < 0 || x > 1 || y < 0 || y > 1) return null;
+      if (canvas.clientWidth !== drawn.width + 2 * drawn.left || canvas.clientHeight !== drawn.height + 2 * drawn.top) {
+        return null;
+      }
+      return firstSolid(cabin, interior, new Vector2(2 * x - 1, 1 - 2 * y));
+    },
+    dispose() {
+      if (disposed) return;
+      disabled = disposed = true;
+      snapshot = undefined;
+      if (pending !== undefined) cancelAnimationFrame(pending);
+      canvas.removeEventListener("webglcontextlost", lost);
+      observer.disconnect();
+      shell.geometry.dispose();
+      shell.material.dispose();
+      instruments?.dispose();
+      outside?.dispose();
+      renderer?.dispose();
+      // React can run a fresh effect against the same mounted canvas.
+      if (renderer && !canvas.isConnected && !renderer.getContext().isContextLost()) renderer.forceContextLoss();
+    },
+  };
+}

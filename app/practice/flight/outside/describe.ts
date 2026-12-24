@@ -1,4 +1,4 @@
-import { Box3, PerspectiveCamera, Ray, Raycaster, Vector2, Vector3, type Mesh } from "three";
+import { Box3, PerspectiveCamera, Ray, Raycaster, Vector2, Vector3, type Object3D } from "three";
 import { field } from "@/lib/practice/flight/fixtures/localLesson";
 import { project, worldPoint, type Position, type Viewport } from "@/lib/practice/flight/projection";
 import { sightLimit, type Weather } from "@/lib/practice/flight/weather";
@@ -32,8 +32,23 @@ for (const name of ["B", "C", "D", "E"] as const) {
   cues.push([[...point, field.signs.centerHeightM], field.signs.widthM, 1, "a yellow sign", "Taxiway " + name, facingTrueDeg]);
 }
 
+export function firstSolid(cabin: PerspectiveCamera, shell: Object3D, ndc: Vector2, range = Infinity) {
+  const ray = new Raycaster();
+  ray.setFromCamera(ndc, cabin);
+  // Raycaster bounds are slant distances, not camera-space depth.
+  const cosine = ray.ray.direction.dot(cabin.getWorldDirection(new Vector3()));
+  ray.near = cabin.near / cosine;
+  ray.far = Math.min(cabin.far / cosine, range);
+  for (const hit of ray.intersectObject(shell)) {
+    let node: Object3D | null = hit.object;
+    while (node && node.visible && !node.userData.transparent) node = node.parent;
+    if (!node) return hit.object;
+  }
+  return null;
+}
+
 export function visibleCue(
-  point: Position, weather: Weather, area: Viewport, camera: PerspectiveCamera, cabin: PerspectiveCamera, shell: Mesh,
+  point: Position, weather: Weather, area: Viewport, camera: PerspectiveCamera, cabin: PerspectiveCamera, shell: Object3D,
 ) {
   const target = worldPoint(point);
   const screen = project(camera, area, target);
@@ -42,17 +57,14 @@ export function visibleCue(
   const hit = new Ray(camera.position, direction).intersectBox(wall, new Vector3());
   if (hit && hit.distanceTo(camera.position) < screen.rangeM - 1e-6) return null;
   const ndc = new Vector2(2 * (screen.x - area.left) / area.width - 1, 1 - 2 * (screen.y - area.top) / area.height);
-  const ray = new Raycaster();
-  ray.setFromCamera(ndc, cabin);
-  ray.far = screen.rangeM;
-  if (ray.intersectObject(shell, false).length) return null;
+  if (firstSolid(cabin, shell, ndc, screen.rangeM)) return null;
   return screen;
 }
 
 // A sparse description of apparent shapes, with identity only in review.
 // A projected center and size do not establish that a cue is identifiable.
 export function describe(
-  weather: Weather, area: Viewport, camera: PerspectiveCamera, cabin: PerspectiveCamera, shell: Mesh, review: boolean,
+  weather: Weather, area: Viewport, camera: PerspectiveCamera, cabin: PerspectiveCamera, shell: Object3D, review: boolean,
 ) {
   const vertical = new Vector3(0, 1, 0).transformDirection(camera.matrixWorldInverse);
   const height = 0.5 - area.focal * vertical.z / vertical.y / area.height;

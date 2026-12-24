@@ -60,3 +60,28 @@ The initial performance check used 20 supplied approach frames at pitch 4.8°, m
 | 320 × 329 | 0.3 / 0.7 | 96.9 / 197.6 |
 
 This checks snapshots. Measure sustained frame time, controls and thermal behavior on target devices before relying on continuous motion. Browser tests also cover loss of the graphics context, unmount, a fresh mount and the descriptive alternative.
+
+## Inspect the cockpit
+
+Use the [seated fixture](interior.tsx) through the same private mount. Run `npm run test:browser -- tests/flight-interior.spec.ts tests/flight-outside.spec.ts --workers=1`. These are paused observations of fictional Trainer A. The reference dimensions, eye movement and pitch signs are in the [flight deck specification](../../docs/product/flight/flight-deck.md).
+
+1. At **Approach**, compare **Forward**, **Scan**, **Down** and both side windows. At **Bank**, the panel stays fixed. The outside horizon and the attitude sphere both rise to the right. Inspect the attitude indicator, then return to the previous gaze.
+2. Move the seat sideways. Look past the yoke to see the ignition. Try **Engine, brake and flaps** in the lower group. At **Cold**, check which controls stay in place and which indications go dark.
+3. On a narrow screen tap COM 1. **Fit** keeps the face together. **Detail** lets you pan across the numbers. **Text view** gives readings and control positions. A lost graphics context opens this alternative. Retry with a fresh canvas without changing the observation.
+
+All meshes, scale markings, placards and synthetic examples are authored in this repository. No member aircraft imagery, manufacturer artwork, external texture requests or copied procedures are involved. The private entry bundles Three.js under its MIT license. The in-memory browser fixture including React was about 251 kB compressed, about 37 kB above the exterior fixture. It loads on private mount and adds no graphics import to the short radio exercise.
+
+### Measurement limits
+
+Alternate **Approach** and **Bank** for four warmups then 20 samples per size at pixel ratio 1. Count draw calls and triangles in the shared outside and cabin passes. Time the rendering callback, then run separately with a one-pixel WebGL readback at the end of each draw. The latter forces completion and stalls the pipeline. Values vary with system load.
+
+| Drawing area | Draws | Triangles | JS submission median / p95 | Input to readback median / p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 1280 × 720 | 139–143 | 93,189–93,677 | 18.7 / 43.1 ms | 533.5 / 1,171.7 ms |
+| 320 × 376 | 124–130 | 89,081–89,583 | 44.5 / 104.7 ms | 348.1 / 1,017.7 ms |
+
+Shared Linux Chromium with software WebGL took 2.96 s from document start through first submission. In the second run, the first forced readback finished at 6.27 s. These figures include local setup. There is no evidence yet for a sustained frame rate on a personal computer or phone. Retain a readable alternative, honor the [clock’s lag pause](../../lib/practice/flight/session/index.ts) and measure control latency on hardware before relying on continuous flight.
+
+The seated view uses the same geometry for sightlines and picking. Calculating local bounding boxes once lets the raycaster reject distant faces. In three paired 60-view runs, average time computing descriptions fell from 42–47 ms to 2–5 ms. A separate 93-view comparison across approach, ramp and bank found identical text.
+
+The [geometry check](interior/measure.ts) inspects actual hands, cards, the attitude sphere and flags in the browser. Two additional WebGL mount checks each tracked 359 unique resources. Each was released once. Both runs ended with zero renderer geometries or textures, and no remaining cabin meshes or lights. Also test context loss, focus and the fallback on target hardware.

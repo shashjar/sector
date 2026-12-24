@@ -1,0 +1,217 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { detailText, inspection, lowerControls, parts, returning, type Lens, type Target } from "@/lib/practice/flight/interior/inspection";
+import { instrumentLayout, stackLayout } from "@/lib/practice/flight/interior/panel";
+import type { SeatSnapshot } from "@/lib/practice/flight/interior/seat";
+import { scan, viewport, type Look } from "@/lib/practice/flight/projection";
+import { direction, EyePosition, useGaze } from "../outside/controls";
+import { mountSeat, type SeatReading } from "../outside/renderer";
+import { installCabin, instrumentAt, type DeckFrame } from "./assembly";
+import { TextPanel } from "./TextPanel";
+
+type Inspection = { part: Target; previous: Lens; fromCanvas: boolean };
+const targets = [...parts, ...lowerControls];
+const groups = [["Flight and engine", instrumentLayout], ["Radio and navigation", stackLayout],
+  ["Lower controls", lowerControls]] as const;
+const glances = [
+  ["Left", -75, 0], ["Forward", 0, 0], ["Scan", 0, 26], ["Down", 0, 55], ["Right", 75, 0],
+] as const;
+const key = "min-h-11 min-w-11 rounded-md border border-transparent px-2 text-sm font-medium text-text hover:border-border-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent aria-pressed:border-border-strong aria-pressed:bg-surface-2 aria-pressed:text-accent-bright sm:px-3";
+const primary = key + " border-border-strong bg-surface-2 text-accent-bright";
+
+// Read-only rehearsal. The owner publishes a single consistent observation;
+// looking, inspecting or changing representation cannot move the airplane.
+export default function Cockpit({ seat, signal }: { seat: SeatSnapshot; signal?: AbortSignal }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const renderer = useRef<ReturnType<typeof mountSeat<DeckFrame>> | null>(null);
+  const inspectButton = useRef<HTMLButtonElement>(null), returnButton = useRef<HTMLButtonElement>(null);
+  const sliders = useRef<HTMLDivElement>(null);
+  const [lens, setLens] = useState<Lens>({ look: scan });
+  const [reading, setReading] = useState<SeatReading | null>(null);
+  const [attempt, retry] = useState(0);
+  const [text, setText] = useState(false);
+  const [adjusting, adjust] = useState(false);
+  const [choice, select] = useState<Target["id"]>("attitude");
+  const [detail, inspect] = useState<Inspection | null>(null);
+  const animation = useRef<{ frame: number; target: Lens } | null>(null);
+  const focusAfter = useRef<"view" | "return" | "inspect" | null>(null);
+  const instructions = useId(), orientation = useId();
+  const unavailable = reading?.visible === false;
+  const alternate = text || unavailable;
+
+  useEffect(() => {
+    const scene = mountSeat<DeckFrame>(canvas.current!, next => {
+      setReading(last => last?.text === next.text && last.visible === next.visible ? last : next);
+    }, installCabin);
+    renderer.current = scene;
+    return () => {
+      scene.dispose();
+      renderer.current = null;
+    };
+  }, [attempt]);
+  useEffect(() => {
+    renderer.current?.show({ ...seat, ...lens });
+  }, [seat, lens, attempt]);
+
+  function stopMoving() {
+    if (animation.current) cancelAnimationFrame(animation.current.frame);
+    animation.current = null;
+  }
+  useEffect(() => {
+    function finish() {
+      if (animation.current) setLens(animation.current.target);
+      stopMoving();
+    }
+    signal?.addEventListener("abort", finish);
+    window.addEventListener("blur", finish);
+    return () => {
+      signal?.removeEventListener("abort", finish);
+      window.removeEventListener("blur", finish);
+      stopMoving();
+    };
+  }, [signal]);
+  useEffect(() => {
+    if (focusAfter.current === "view") canvas.current?.focus();
+    if (focusAfter.current === "return") {
+      returnButton.current?.focus({ preventScroll: true });
+      canvas.current?.scrollIntoView({ block: "nearest" });
+    }
+    if (focusAfter.current === "inspect") inspectButton.current?.focus();
+    focusAfter.current = null;
+  }, [detail]);
+  useEffect(() => {
+    if (adjusting) sliders.current?.scrollIntoView({ block: "nearest" });
+  }, [adjusting]);
+
+  function setLook(look: Look) {
+    stopMoving();
+    setLens({ look, focalPx: detail ? lens.focalPx : undefined });
+  }
+  function recenter() {
+    stopMoving();
+    inspect(null);
+    setLens({ look: scan });
+  }
+  function read(part: Target, fromCanvas: boolean) {
+    if (detail || signal?.aborted) return;
+    const previous = animation.current?.target ?? lens;
+    stopMoving();
+    focusAfter.current = "return";
+    select(part.id);
+    inspect({ part, previous, fromCanvas });
+    const surface = canvas.current;
+    const fit = "center" in part && surface?.clientWidth && surface.clientHeight
+      ? viewport(surface.clientWidth, surface.clientHeight) : undefined;
+    setLens(inspection(part, previous.look.eyeM, fit));
+  }
+  function fit() {
+    const surface = canvas.current;
+    if (detail && surface?.clientWidth && surface?.clientHeight) {
+      setLens(inspection(detail.part, lens.look.eyeM, viewport(surface.clientWidth, surface.clientHeight)));
+    }
+  }
+  function restore() {
+    const surface = canvas.current;
+    if (!detail || !surface) return;
+    focusAfter.current = detail.fromCanvas ? "view" : "inspect";
+    inspect(null);
+    const target = detail.previous;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !surface.clientWidth || !surface.clientHeight) {
+      setLens(target);
+      return;
+    }
+    const { focal } = viewport(surface.clientWidth, surface.clientHeight);
+    const start = performance.now();
+    function settle(now: number) {
+      const t = (now - start) / 220;
+      setLens(returning(lens, target, focal, t));
+      animation.current = t < 1 ? { frame: requestAnimationFrame(settle), target } : null;
+    }
+    animation.current = { frame: requestAnimationFrame(settle), target };
+  }
+
+  const { look } = lens;
+  function tap(x: number, y: number) {
+    if (detail || animation.current) return;
+    const part = instrumentAt(renderer.current?.pick(x, y) ?? null);
+    if (part) read(part, true);
+  }
+  const gaze = useGaze({ look, setLook, recenter, tap }, signal, lens.focalPx);
+  return (
+    <section aria-label="Trainer A cockpit" className="bg-bg text-text"
+      onKeyDown={event => { if (detail && event.key === "Escape") restore(); }}>
+      <div hidden={alternate} className="focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent">
+        <canvas key={attempt} ref={canvas} tabIndex={0} aria-label="Look around the cockpit" aria-describedby={instructions + " " + orientation}
+          className="block h-[clamp(180px,calc(100dvh-7rem),68vw)] w-full min-w-0 touch-none outline-none max-md:h-[clamp(180px,calc(100dvh-12rem),150vw)]"
+          {...gaze} />
+      </div>
+      {unavailable && (
+        <div className="flex flex-wrap items-center justify-center gap-2 border-b border-border p-2 text-sm">
+          <p role="status">3D view unavailable. Your current readings are below.</p>
+          <button type="button" className={primary} onClick={() => {
+            setReading(null);
+            setText(false);
+            retry(n => n + 1);
+          }}>Retry 3D</button>
+        </div>
+      )}
+      {!alternate && detail && (
+        <div className="flex min-h-16 flex-wrap items-center justify-center gap-2 border-y border-border bg-surface p-2">
+          <button type="button" ref={returnButton} className={primary} onClick={restore}>← Return</button>
+          <button type="button" className={key} onClick={fit}>Fit</button>
+          <button type="button" className={key} onClick={() => setLens(inspection(detail.part, look.eyeM))}>Detail</button>
+          <p className="min-w-0 max-w-xl wrap-anywhere px-2 text-sm tabular-nums" aria-live="polite">
+            <strong>{detail.part.label}</strong> · {detailText(detail.part, seat)}
+          </p>
+        </div>
+      )}
+      {!unavailable && !detail && (
+        <div className="flex min-h-16 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-y border-border bg-surface p-1">
+          {!alternate && (
+            <>
+              <div role="group" aria-label="Glance" className="flex flex-wrap justify-center">
+                {glances.map(([title, yawDeg, downDeg]) => (
+                  <button key={title} className={key} type="button" aria-pressed={look.yawDeg === yawDeg && look.downDeg === downDeg}
+                    onClick={() => setLook({ ...look, yawDeg, downDeg })}>{title}</button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-1">
+                <button className={key} type="button" aria-expanded={adjusting} onClick={() => adjust(!adjusting)}>Seat</button>
+                <select aria-label="Instrument" value={choice} onChange={e => select(e.target.value as Target["id"])}
+                  className="h-11 max-w-32 min-w-0 rounded-md border border-border-strong bg-bg px-2 text-sm md:max-w-44">
+                  {groups.map(([label, items]) => (
+                    <optgroup key={label} label={label}>
+                      {items.map(part => <option key={part.id} value={part.id}>{part.label}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+                <button ref={inspectButton} type="button" className={primary}
+                  onClick={() => read(targets.find(part => part.id === choice)!, false)}>Inspect</button>
+              </div>
+            </>
+          )}
+          <button type="button" className={key} onClick={() => setText(!text)}>{text ? "Seated view" : "Text view"}</button>
+        </div>
+      )}
+      {alternate ? <TextPanel seat={seat} /> : (
+        <>
+          {adjusting && !detail && (
+            <div ref={sliders} className="bg-surface text-center">
+              <EyePosition look={look} setLook={setLook} />
+              <button className={key} type="button" onClick={recenter}>Reset seat and view</button>
+            </div>
+          )}
+          <details className="border-b border-border px-3 pb-1 text-sm text-text-dim">
+            <summary className="min-h-11 cursor-pointer content-center">View description and controls</summary>
+            <p id={orientation} className="pb-2 text-text">{direction(look)} {reading?.text}</p>
+            <p id={instructions} className="pb-2">
+              Tap an instrument to inspect it. Drag or use the arrow keys to look around. Shift with arrows moves your head.
+              Page Up and Page Down move you forward and back. Home recenters. Escape returns from inspection.
+            </p>
+          </details>
+        </>
+      )}
+    </section>
+  );
+}

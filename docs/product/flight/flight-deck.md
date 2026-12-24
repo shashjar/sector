@@ -37,7 +37,7 @@ For viewport W × H in CSS pixels take focal length `L = min(W/(2 tan 32°), H/(
 | 320 × 568 | 320 × 480, top 44 | 256.05 | 159 / 223 | (160,294) / (275,301) |
 | 2560 × 1080 | 1920 × 1080, left 320 | 771.20 | 164 / 357 | (1280,570) / (1626,592) |
 
-Check within 1 CSS pixel before rounding for rasterization. At 1280 × 720 the upper end of the left grip axis projects to (509,682) with the hub just below frame. Looking down reveals it. At 320 × 480 the left post is off-screen. A left glance must bring it into view. Keep the outside horizon moving behind rigid instrument centers in bank.
+Check within 1 CSS pixel before rounding for rasterization. At 1280 × 720 the upper end of the left grip axis projects to (509,682) with the hub just below frame. Looking down reveals it. At 320 × 480 the left post is off-screen at eye height. Its foot remains visible near x = 28 at the sill in the scan. A left glance must bring the post into view. Keep the outside horizon moving behind rigid instrument centers in bank.
 
 ### Rays to test from the seat
 
