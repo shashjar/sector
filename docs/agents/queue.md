@@ -917,7 +917,7 @@ Own: docs/experiments/flight-speech-evaluation.md
 - [ ] Return a reproducible capability decision with restrictions, failure examples from fictional text and a withdrawal plan. Exclude voices and identifiers from the report. Record untested populations and withhold a recommendation when evidence is insufficient.
 
 ## SEC-079 Review a proposed transcript before using it
-P2 | feature | speech | L | high | proposed | SEC-041 SEC-076 SEC-077
+P2 | feature | speech | L | high | ready | SEC-041 SEC-076 SEC-077
 
 Recognition may omit “hold short.” Build a disabled adapter against the SEC-077 contract. Require verified offline capability before real use. Test with stub results only. No acquisition, inference, model changes or network fallback.
 
