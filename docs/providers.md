@@ -55,6 +55,8 @@ In [walkaround practice](../app/practice/walkaround/) the photos, clue positions
 
 [ATIS practice](../app/practice/atis/), [readbacks](../app/practice/readback/) and [traffic recall](../app/practice/traffic/) use fictional scripts. Only scripted phrases are passed to a browser voice identified as local and English. Text is available without speech. No microphone, receiver, remote speech fallback or model is needed. Responses and comparisons stay in the open exercise. The routes are excluded from page analytics.
 
+The [flight rehearsal](../app/practice/flight/) is available only in a build with `SECTOR_FLIGHT_PREVIEW=1`. It uses fictional stations and an in-memory timeline. Enter without a live receiver, microphone, remote scenery, model, telemetry or access to pilot records. Exiting discards the attempt. The root layout persists across navigation, so this switch disables the analytics component for the entire review build. The [fixture mount](../tests/flight-fixture/README.md) has no public URL.
+
 The [taxi route preview](../app/practice/taxi/) uses a fictional drawing and a local scripted comparison. The diagram, stop and comparison stay in the open exercise. Leaving clears the attempt. No trace goes into the URL, browser storage, analytics or a lesson timeline. There are no live, microphone or model requests. Opening a reference contacts the FAA. The Practice link and page are disabled by default pending instructor review. Set `SECTOR_TAXI_PREVIEW=1` for a local review build and its browser tests.
 
 [Avionics practice](../app/practice/avionics/) uses local test tones and an in-memory simulated radio stack. It does not use the microphone, transmit, tune a receiver or resolve GPS labels against navigation data.

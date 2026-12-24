@@ -449,16 +449,16 @@ Own: lib/practice/flight/weather
 - [ ] Verify cardinal directions, north wrap, zero versus unknown, gust bounds, midnight and a mid-call update. Check expected drift and sock direction against independent hand calculations.
 
 ## SEC-040 Open an isolated flight rehearsal and leave it cleanly
-P1 | feature | practice | M | high | ready | SEC-031 SEC-033 SEC-037
+P1 | feature | practice | M | high | done | SEC-031 SEC-033 SEC-037
 
 Create an opt-in review route at /practice/flight with an inert parked fixture and named slots for Radio, view, panel, coach, voice and review. Provide an empty Radio entry for SEC-044 to replace, plus a test-only component mount with no public fixture URL. Follow the taxi preview pattern with a separate default-off switch. Leave public navigation alone.
 
 Check [practice isolation](https://github.com/shashjar/sector/blob/master/docs/decisions/007-practice.md) when entering from a tuned receiver and using browser Back before the first lesson frame appears.
 
 Own: tests/flight-fixture app/practice/flight/Radio.tsx app/practice/flight/page.tsx app/practice/flight/FlightRoom.tsx app/practice/flight/preview.ts tests/flight-room.spec.ts
-- [ ] Document a registration point for opt-in lesson variants and independently loaded adapters. Demonstrate an absent module and a sample variant without editing the host. Keep Simulation, pause, stop and return visible. Explain receiver shutdown before entry. Support a fresh restart, a guarded exit, Back and Forward without restarting audio. Missing modules must say unavailable.
-- [ ] Entering never opens a receiver, recorder, model, remote map or analytics. On exit dispose clocks, inputs, listeners and pending callbacks. No simulator data in URLs or storage.
-- [ ] Verify gated 404 and opt-in entry with keyboard, touch, 200% text and 320 px. Repeated mount, hide, resume and exit must leave no timer or private response active. Preserve KSQL and taxi routes.
+- [x] Document a registration point for opt-in lesson variants and independently loaded adapters. Demonstrate an absent module and a sample variant without editing the host. Keep Simulation, pause, stop and return visible. Explain receiver shutdown before entry. Support a fresh restart, a guarded exit, Back and Forward without restarting audio. Missing modules must say unavailable.
+- [x] Entering never opens a receiver, recorder, model, remote map or analytics. On exit dispose clocks, inputs, listeners and pending callbacks. No simulator data in URLs or storage.
+- [x] Verify gated 404 and opt-in entry with keyboard, touch, 200% text and 320 px. Repeated mount, hide, resume and exit must leave no timer or private response active. Preserve KSQL and taxi routes.
 
 ## SEC-041 Identify who called and what they meant
 P1 | feature | radio | M | medium | done | SEC-013 SEC-033

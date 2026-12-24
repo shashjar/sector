@@ -23,6 +23,8 @@ Unqualified hook filenames in the table live under `components/scope/`. Keep pur
 
 The [session clock](../lib/practice/flight/session/index.ts) keeps simulated events and their evidence in order. Start at the [worked contract](product/flight/contracts.md#using-the-clock). Keep controller issuance, what the radio delivered, the pilot’s own words and physical movement distinct. The clock has no browser, audio, storage or live provider dependencies. See the [design decision](decisions/012-chair-flight.md), [integration checks](product/flight-verification.md) and [work sequence](product/flight-queue.md).
 
+The [flight room](../app/practice/flight/FlightRoom.tsx) owns each rehearsal from explicit entry to exit. Register the local lesson and optional adapters at the [client boundary](../app/practice/flight/Radio.tsx). Live adapters receive only a pilot-visible projection. Review gets history with no command channel. Follow the [isolated mount example](../tests/flight-fixture/README.md) for synthetic variants. The in-memory bundler is a test dependency only.
+
 ## Parallel work
 
 Reserve exact files or directories in the brief. Separate validator and UI contracts before dispatch. One integrator owns shared navigation, analytics decisions and provider documentation for a group of related changes. Coordinate Cockpit, Scope, TranscriptPanel, TransmissionCard and global CSS explicitly. Keep generated releases and lockfile changes in dedicated assignments.

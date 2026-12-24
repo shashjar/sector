@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { PageAnalytics } from "./PageAnalytics";
+import { flightPreview } from "./practice/flight/preview";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -33,7 +34,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="h-full overflow-hidden">
         {children}
-        {process.env.VERCEL_ENV === "production" && <PageAnalytics />}
+        {/* The root layout persists across navigation. Keep the tracking
+            script out of the entire isolated rehearsal build. */}
+        {!flightPreview && process.env.VERCEL_ENV === "production" && <PageAnalytics />}
       </body>
     </html>
   );

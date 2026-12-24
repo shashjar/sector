@@ -16,6 +16,8 @@
 
 **First listen** · A 500 ms retry could abandon an actionable target before a single click finished. In 24 synthetic runs, 16 clicks took longer. The test now requires one click and checks the resulting Follow step within the same eight-second overall budget. Eight paired Chromium runs passed before integration, followed by desktop and phone checks against the weather fix.
 
+**Flight preview** · Set `SECTOR_FLIGHT_PREVIEW=1` for a [local review](tests/flight-fixture/README.md). Open `/practice/flight` directly. Enter the paused session, resume, stop and restart. The default build returns 404. A production-configured local check caught a request for the analytics script. The preview now omits it across route changes. No deployment.
+
 **Taxi preview** · SEC-009–011 are complete. Keep this independent exercise disabled in normal builds pending [instructor review](docs/product/taxi.md#release-checks). KSQL taxi remains verbal.
 
 **Cockpit and workload** · Continue the [seated cockpit and preparation exercises](docs/product/flight-queue.md#rehearse-in-a-seated-cockpit) with an original generic trainer. The [N458SP review](docs/product/flight/n458sp-sources.md) matched historical equipment and identified conflicting documents. [SEC-101](https://github.com/shashjar/sector/issues/104) remains open pending current controlled records and qualified review. No member assets are included.
@@ -37,6 +39,7 @@ These checks use fictional inputs unless noted. Follow the issue links for teste
 | [SEC-041](https://github.com/shashjar/sector/issues/44) | [Typed call examples](docs/product/radio.md#what-the-typed-radio-hears) · 99 parser tests and 972 generated probes. Second review confirmed 12 exclusions and eight positive controls after fixes to corrections, runway sides and ambiguous units. | Lesson registrations only. No authority from pilot wording. Bind interpretation to routing, delivery and the current revision before feedback. |
 | [SEC-035](https://github.com/shashjar/sector/issues/38) | [Trainer A](docs/product/flight/trainer.md) · Independently calculated turn, climb, descent, braking, wind, power, seat geometry and the flare near x = 650 m. Centering the yoke at liftoff leads to recontact on the third airborne step in this model. | Keep the interrupted departure case for SEC-060. Synthetic fixtures only. No instruction in airplane performance. |
 | [SEC-042](https://github.com/shashjar/sector/issues/45) | [Clearance examples](docs/product/flight/contracts.md#follow-an-instruction-through-the-ledger) · 11,247 reachable states, 23,474 transitions and 1,378 one-shot uses. Verified a competing withdrawal on the crossing tick, including retry. | Model only. Tower scripts are isolated. A separate radio supplies delivery and movement supplies evidence of use. |
+| [SEC-040](https://github.com/shashjar/sector/issues/43) | [Flight room](tests/flight-fixture/README.md) · Private mount, tuned Back and Forward, guard, restart and disposal. Five enabled and three default browser checks. Six viewport and text-size combinations, including 320 px and a slow-frame pause followed by deliberate resume. | Review build only. No Practice link. The initial parked shell has no working Ground radio until SEC-044. Phone checks use Chromium emulation. |
 
 ## Completed assignments
 

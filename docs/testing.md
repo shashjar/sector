@@ -14,6 +14,8 @@ Use `npm run agent:verify -- --list` to preview selection. Local default is the 
 
 For [taxi practice](product/taxi.md#run-a-local-review), verify both builds. With `SECTOR_TAXI_PREVIEW=1` set for the build and tests, exercise the Practice link, trace, comparison, retry and exit. Rebuild and test with the variable unset to verify the missing link and direct 404.
 
+For the [flight room and adapter fixtures](../tests/flight-fixture/README.md), build and run with `SECTOR_FLIGHT_PREVIEW=1`. Open `/practice/flight` directly. No Practice link is expected. Run `npm run test:browser -- tests/flight-room.spec.ts --workers=1` and the affected adapter specs. Rebuild with the switch unset and repeat to verify direct 404 and the private component mount. Flight and taxi gates are independent. Never assume a successful default build exercised the rehearsal.
+
 ## Pick checks by risk
 
 | Area | Look for |
