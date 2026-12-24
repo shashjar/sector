@@ -1,9 +1,11 @@
 import { Component, Suspense, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
+import type { Attempt as PriorDecision, RetryOffer, RetryPoint, createRetries } from "@/lib/practice/flight/retry";
+import { DecisionRetry, RetryOrientation } from "./retry";
 import { checkpoint, exit, fork, frame, pause, resume, stepMs, submit, type Checkpoint, type JournalEntry, type Session } from "@/lib/practice/flight/session";
 
-type Snapshot<S> = Readonly<{ seat: S; tick: number; attemptNumber: number }>;
+type Snapshot<S> = Readonly<{ seat: S; tick: number; attemptNumber: number; from?: RetryPoint }>;
 type Observation<S> = Snapshot<S> & Readonly<{ signal: AbortSignal }>;
 // One span of continuous, synchronous pilot input. A radio turn may end
 // during a hold. Pausing or replacing the seat always ends this binding.
@@ -28,6 +30,7 @@ export type FlightReview<S> = Observation<S> & Readonly<{
   history: readonly JournalEntry[];
   truncated: number;
   previous: readonly Snapshot<S>[];
+  decisions?: readonly PriorDecision<S>[];
 }>;
 const stations = ["view", "panel", "radio", "coach", "voice"] as const;
 type Station = (typeof stations)[number];
@@ -40,6 +43,7 @@ export type FlightLesson<W, C, D, S> = Readonly<{
   start: (id: string) => Session<W, C, D>;
   observe: (world: W) => S;
   retryFromEntry?: boolean;
+  decision?: (session: Session<W, C, D>) => ReturnType<typeof createRetries<W, C, D, S>>;
   /** First eligible committed sample at a named point. Never supplied by the view. */
   practicePoint?: (world: W) => string | null;
   chooser?: ReactNode;
@@ -57,6 +61,7 @@ type Attempt<S, C> = {
   controls: FlightControls<S, C>;
   reason: Session<unknown>["reason"];
   review: FlightReview<S> | null;
+  choice?: { offer: RetryOffer; onRetry: (offer: RetryOffer) => void };
   practice?: { label: string; tick: number; retry: () => void };
   pause: () => void;
 };
@@ -68,6 +73,8 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
   const entry = lesson.retryFromEntry && checkpoint(session);
   let point: { label: string; saved: Checkpoint<W, C, D> } | undefined;
   let previous: readonly Snapshot<S>[] = [];
+  let decisions = lesson.decision?.(session);
+  let from: RetryPoint | undefined;
   const lifetime = new AbortController();
   let turn = new AbortController();
   let device: { owner: AbortController; input: PilotInput<C> } | null = null;
@@ -132,8 +139,9 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
     const endedTurn = invalidate ? turn : null;
     if (invalidate) turn = new AbortController();
     session = next;
+    decisions?.capture(next);
     const { signal } = turn;
-    const snapshot = { seat: lesson.observe(next.world), tick: session.tick, attemptNumber: session.branch + 1 };
+    const snapshot = { seat: lesson.observe(next.world), tick: session.tick, attemptNumber: session.branch + 1, from };
     const observation = { ...snapshot, signal };
     const current = () => turn.signal === signal && !signal.aborted && !lifetime.signal.aborted;
     const available = () => current() && !document.hidden && !stopped;
@@ -145,17 +153,30 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
       const saved = checkpoint(next);
       if (saved) point = { label, saved };
     }
-    const retry = (from: Checkpoint<W, C, D>) => () => {
-      if (!current() || document.hidden || session.world === null) return;
-      const restored = fork(pause(session), from);
-      if (!restored) return;
+    function replace(restored: typeof session, origin?: RetryPoint) {
+      if (session.world === null) return;
       previous = [...previous.slice(-4), {
-        seat: lesson.observe(session.world), tick: session.tick, attemptNumber: session.branch + 1,
+        seat: lesson.observe(session.world), tick: session.tick, attemptNumber: session.branch + 1, from,
       }];
-      if (from === entry) point = undefined;
+      from = origin;
       editing = stopped = false;
       publish(restored);
+    }
+    const retry = (saved: Checkpoint<W, C, D>) => () => {
+      if (!current() || document.hidden || session.world === null) return;
+      const restored = fork(pause(session), saved);
+      if (!restored) return;
+      if (saved === entry) point = undefined;
+      decisions?.dispose();
+      decisions = lesson.decision?.(restored);
+      replace(restored);
     };
+    const offer = stopped && decisions?.offer(session);
+    function onRetry(choice: RetryOffer) {
+      if (!current() || document.hidden || !stopped) return;
+      const result = decisions?.retry(session, choice);
+      if (result) replace(result.session, result.from);
+    }
     const controls: FlightControls<S, C> = {
       ...observation, running: session.status === "running", input: device?.input ?? null,
       editing, submitting: !!session.commands.length,
@@ -191,9 +212,10 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
       retry: entry ? retry(entry) : undefined,
     };
     render({
+      choice: offer ? { offer, onRetry } : undefined,
       practice: stopped && point ? { label: point.label, tick: point.saved.tick, retry: retry(point.saved) } : undefined,
       run: session.run + "/" + session.branch, reason: session.reason, controls,
-      review: stopped ? { ...observation, history: session.history, truncated: session.truncated, previous } : null,
+      review: stopped ? { ...observation, history: session.history, truncated: session.truncated, previous, decisions: decisions?.previous() } : null,
       pause: () => { if (current()) interrupt("manual"); },
     });
     schedule();
@@ -214,6 +236,7 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
     disconnect()?.abort();
     turn.abort();
     previous = [];
+    decisions?.dispose();
     session = exit(session);
   };
 }
@@ -392,11 +415,13 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
               {attempt && !review && blocked(attempt.reason) && (
                 <p role="alert">{interruptions[attempt.reason]} Choose Stop to review this attempt, then Restart to begin again.</p>
               )}
+              {attempt?.reason === "retry" && !stopped && controls.from && <RetryOrientation point={controls.from} />}
               {!Workspace && Instruments && <Slot name="Instruments"><Instruments seat={controls.seat} /></Slot>}
               {Workspace ? (
                 <Slot name="Cockpit"><Workspace {...controls} /></Slot>
               ) : review ? (
                 <>
+                  {attempt?.choice && <DecisionRetry {...attempt.choice} />}
                   <Slot name="Review">{slots.review && <slots.review {...review} />}</Slot>
                   {attempt?.practice && (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -407,7 +432,9 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
                   {controls.retry ? (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                       <button className={primary} onClick={controls.retry}>Try again</button>
-                      <p className="text-sm text-text-dim">Keep the last five attempts here. Restart clears them.</p>
+                      <p className="text-sm text-text-dim">{review.decisions?.length
+                        ? "Start at entry. Keep the summaries and clear the decision comparison."
+                        : "Keep the last five attempts here. Restart clears them."}</p>
                     </div>
                   ) : <p className="text-sm text-text-dim">Restart for a fresh attempt or return to practice.</p>}
                 </>

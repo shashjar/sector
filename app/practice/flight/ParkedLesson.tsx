@@ -8,6 +8,7 @@ import { copyFields } from "@/lib/practice/flight/ground";
 import {
   briefLimit, noteVersions, observeParked, startParked, type ParkedCommand, type ParkedSeat,
 } from "@/lib/practice/flight/parkedLesson";
+import { createRetries, westDecision } from "@/lib/practice/flight/retry";
 import { Com } from "./Com";
 import { ReviewLink } from "./review/ReviewLink";
 import { clock, type FlightControls, type FlightReview } from "./FlightRoom";
@@ -293,12 +294,13 @@ function CopySource({ ground, id }: { ground: ParkedSeat["ground"]; id: number |
   );
 }
 
-function Attempt({ seat, attemptNumber }: Pick<FlightReview<ParkedSeat>, "seat" | "attemptNumber">) {
+function Attempt({ seat, attemptNumber, from }: Pick<FlightReview<ParkedSeat>, "seat" | "attemptNumber" | "from">) {
   const { brief } = seat;
   const [compare, show] = useState(false);
   return (
     <article className="@container min-w-0 space-y-3">
       <p className={small}>Try {attemptNumber} · N734KT · Parked throughout</p>
+      {from && <p className="text-sm text-text-dim">Decision retry · Through {clock(from.tick)} from attempt {from.attemptNumber}</p>}
       <div className="border-l-2 border-accent-bright pl-3">
         <h2 className="text-sm font-medium text-text-dim">Your stop brief</h2>
         {brief ? (
@@ -388,11 +390,14 @@ export function RadioRecord({ seat, compare }: { seat: ParkedSeat; compare: bool
 }
 
 function Review(review: FlightReview<ParkedSeat>) {
-  const { seat, previous, attemptNumber } = review;
+  const { seat, previous, attemptNumber, decisions } = review;
+  const attempt = { seat, attemptNumber, tick: review.tick, history: review.history, truncated: review.truncated };
   return (
     <div className="space-y-4">
-      <ReviewLink from="ground" attempt={{ seat, attemptNumber, tick: review.tick, history: review.history, truncated: review.truncated }} />
-      <Attempt seat={seat} attemptNumber={attemptNumber} />
+      {decisions?.length
+        ? <ReviewLink from="retries" attempt={attempt} previous={decisions} />
+        : <ReviewLink from="ground" attempt={attempt} />}
+      <Attempt seat={seat} attemptNumber={attemptNumber} from={review.from} />
       {previous.toReversed().map(earlier => (
         <details key={earlier.attemptNumber}>
           <summary className="min-h-[44px] cursor-pointer py-3 text-sm">Earlier attempt {earlier.attemptNumber}</summary>
@@ -409,5 +414,6 @@ export const busyLesson = {
   start: startParked,
   observe: observeParked,
   retryFromEntry: true,
+  decision: (session: ReturnType<typeof startParked>) => createRetries(session, observeParked, westDecision),
   slots: { radio: ParkedRadio, review: Review },
 };

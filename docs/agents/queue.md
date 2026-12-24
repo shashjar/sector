@@ -845,16 +845,16 @@ Own: lib/practice/flight/review app/practice/flight/review tests/flight-review.s
 - [x] Test interrupted and completed traces, transcript-only review, keyboard scrubbing, hiding reference layers and clearing. Show that no movement, microphone, replayed permission or new call results from review.
 
 ## SEC-073 Retry a decision without rewriting the flight
-P2 | feature | practice | M | high | ready | SEC-036 SEC-037 SEC-072
+P2 | feature | practice | M | high | done | SEC-036 SEC-037 SEC-072
 
 Add an in-memory checkpoint and retry controller. Use a complete scenario snapshot. Preserve KSQL prompt navigation. Expose a branch selector for later composition.
 
 Restore just before an amendment in the [shared history](https://github.com/shashjar/sector/blob/master/docs/decisions/012-chair-flight.md). It should occur once on the new branch even if an old callback also arrives.
 
 Own: lib/practice/flight/retry app/practice/flight/retry tests/flight-retry.spec.ts
-- [ ] Offer a named checkpoint before a call or action, with context to reorient. Restore aircraft, position, weather, checklist, systems, contacts, radio authority, pending scenario events, time and seed together.
-- [ ] Fork the attempt, label assists and keep the original evidence distinct. Reject changed content, missing history and invalid snapshots. Rebase only modeled events, never revive device handles, speech jobs or held inputs.
-- [ ] Prove a late reply, held push-to-talk and stale answer cannot cross branches. Compare same-input replays, changed choices, bounded retries, canceled restart and clean exit with deterministic fixtures.
+- [x] Offer a named checkpoint before a call or action, with context to reorient. Restore aircraft, position, weather, checklist, systems, contacts, radio authority, pending scenario events, time and seed together.
+- [x] Fork the attempt, label assists and keep the original evidence distinct. Reject changed content, missing history and invalid snapshots. Rebase only modeled events, never revive device handles, speech jobs or held inputs.
+- [x] Prove a late reply, held push-to-talk and stale answer cannot cross branches. Compare same-input replays, changed choices, bounded retries, canceled restart and clean exit with deterministic fixtures.
 
 ## SEC-074 Offer a coach without flying the lesson for the learner
 P2 | feature | practice | M | high | done | SEC-031 SEC-037 SEC-044
