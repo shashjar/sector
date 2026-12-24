@@ -303,6 +303,7 @@ const west: FlightLesson<ContactWorld, ContactCommand, ContactEvent, ContactSeat
 
 const Outbound = lazy(() => import("./Outbound"));
 const GroundLesson = lazy(() => import("./GroundLesson"));
+const Preparation = lazy(() => import("./arrivalPrep"));
 
 const options = [
   { id: "west", name: "First call" },
@@ -310,6 +311,7 @@ const options = [
   { id: "seat", name: "Left seat" },
   { id: "ramp", name: "Ramp to hold" },
   { id: "local", name: "Local flight" },
+  { id: "prep", name: "Arrival prep" },
 ] as const;
 
 export function Rehearsal() {
@@ -317,7 +319,7 @@ export function Rehearsal() {
   const chooser = (
     <fieldset aria-label="Choose a lesson" className="mt-4 grid min-w-0 grid-cols-2 gap-1 rounded-lg border border-border-strong bg-surface p-1">
       {options.map(({ id, name }) => (
-        <label key={id} className="last:col-span-2 flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md px-2 text-center text-sm font-medium text-text-dim has-checked:bg-surface-2 has-checked:text-accent-bright has-checked:ring-1 has-checked:ring-border-strong has-focus-visible:outline-2 has-focus-visible:outline-accent-bright">
+        <label key={id} className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md px-2 text-center text-sm font-medium text-text-dim has-checked:bg-surface-2 has-checked:text-accent-bright has-checked:ring-1 has-checked:ring-border-strong has-focus-visible:outline-2 has-focus-visible:outline-accent-bright">
           <input type="radio" name="lesson" className="sr-only" checked={choice === id} onChange={() => choose(id)} />
           {name}
         </label>
@@ -325,6 +327,7 @@ export function Rehearsal() {
     </fieldset>
   );
   if (choice === "local") return <Slot name="Local flight"><Outbound chooser={chooser} /></Slot>;
+  if (choice === "prep") return <Slot name="Arrival preparation"><Preparation chooser={chooser} /></Slot>;
   if (choice === "ramp") return <Slot name="Ramp rehearsal"><GroundLesson chooser={chooser} /></Slot>;
   const entry = { chooser, illustration: <Skyhawk /> };
   if (choice === "seat") return <FlightRoom lesson={{ ...seatedLesson, ...entry }} />;

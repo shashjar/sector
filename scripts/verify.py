@@ -48,19 +48,20 @@ GROUPS = {
 # The host guard and its private example run even when the preview is closed.
 # Exact feature names handle leaf changes. Keep shared, lazy and renamed edges
 # explicit here instead of matching unrelated words like "radio" and "traffic".
-ROUTES = "radio parked seat ramp outbound"
+ROUTES = "radio parked seat ramp outbound preparation"
 FLIGHT_EDGES = {
     "page preview flightroom session": ROUTES + " held",
     "isolation": ROUTES + " held controller-voice",
     "radio review": ROUTES,
     "mount": "input held outside",
-    "manualframes": "ramp outbound",
+    "manualframes": "ramp outbound preparation",
+    "arrivalprep": "preparation",
     "controlinput input": "input held cockpit seat ramp",
-    "airtime calls clearances ground groundlesson parkedlesson readback": "ground radio parked seat ramp",
-    "com": "radio parked seat ramp",
+    "airtime calls clearances ground groundlesson parkedlesson readback": "ground radio parked seat ramp preparation",
+    "com": "radio parked seat ramp preparation",
     "firstcontact": "radio",
     "rampphase rampradio": "ramp",
-    "outboundphase": "outbound",
+    "outboundphase outbound": "outbound preparation",
     "departureradio": "takeoff outbound",
     "arrivalradio": "pattern parking",
     "reach": "seat ramp",

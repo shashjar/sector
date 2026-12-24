@@ -1245,14 +1245,14 @@ Own: docs/product/flight/anticipation.md
 - [x] Walk the same lesson in guided and independent modes. State what can be inferred from events, what requires the learner’s explanation and what needs instructor review. No fixed countdown or universal operating procedure.
 
 ## SEC-107 Prepare destination weather while still in cruise
-P2 | feature | radio | L | high | ready | SEC-046 SEC-049 SEC-069 SEC-106
+P2 | feature | radio | L | high | done | SEC-046 SEC-049 SEC-069 SEC-106
 
 Use a short, airborne fixture to [get ahead of the arrival](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane). The learner may choose to prepare before a prompt. Use the current radio and clock interfaces so a second airport and detailed interior can integrate later.
 
 Own: lib/practice/flight/arrivalPrep app/practice/flight/arrivalPrep tests/flight-preparation.spec.ts
-- [ ] Let the pilot find a fictional destination channel, configure reception, listen from mid-loop, copy useful fields, stage a next frequency and return to the working channel. Respect equipment capabilities, simulated reception limits and transmit selection.
-- [ ] Interrupt with an addressed call or workload change. Allow deferral, resumption and a new broadcast without completing missing words or overwriting notes. Show how a runway change affects the planned arrival without issuing authority.
-- [ ] Verify voluntary early preparation, late preparation and deliberate deferral from identical cruise starts. Check retained control, station, clock, unfinished notes and actual copy at arrival. No live data or microphone.
+- [x] Let the pilot find a fictional destination channel, configure reception, listen from mid-loop, copy useful fields, stage a next frequency and return to the working channel. Respect equipment capabilities, simulated reception limits and transmit selection.
+- [x] Interrupt with an addressed call or workload change. Allow deferral, resumption and a new broadcast without completing missing words or overwriting notes. Show how a runway change affects the planned arrival without issuing authority.
+- [x] Verify voluntary early preparation, late preparation and deliberate deferral from identical cruise starts. Check retained control, station, clock, unfinished notes and actual copy at arrival. No live data or microphone.
 
 ## SEC-108 Debrief when the workload built up
 P2 | feature | debrief | M | high | proposed | SEC-082 SEC-107
