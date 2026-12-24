@@ -1223,7 +1223,7 @@ Own: app/practice/flight/reach lib/practice/flight/reach tests/flight-reach.spec
 - [x] Rehearse a flow by pointer, keyboard and touch with hints off. Compare command traces with accessible equivalents, verify handover and demonstrate feedback for unavailable controls. Record limits of physical rehearsal.
 
 ## SEC-105 Use the radio and navigation stack in place
-P2 | feature | radio | L | high | proposed | SEC-059 SEC-104
+P2 | feature | radio | L | high | ready | SEC-059 SEC-104
 
 Make the modeled avionics operable directly on the panel. Supply a self-contained cockpit adapter for the SEC-040 registration point. Follow the [equipment boundary](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#aircraft-reference-and-limits). Derive each supported interaction from the selected trainer specification, with no assumption about N458SP equipment.
 
