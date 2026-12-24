@@ -193,16 +193,16 @@ Own: docs/experiments/practice-storage.md
 - [x] Report reproducible data-loss risks and regression proposals. Never open or clear a personal profile.
 
 ## SEC-018 Account for transcription latency
-P2 | research | speech | M | low | ready | -
+P2 | research | speech | M | low | done | -
 
 Trace the path from `public/worklets/` through `useTranscripts.ts` and both model routes. Compare the timing boundaries with `scripts/speech/evaluate.ts`. No new telemetry.
 
 Use the [reported timings](https://github.com/shashjar/sector/blob/master/scripts/speech/follow-up.md#timing-and-cost) to explain how a short model request can still produce a late caption after a long queue.
 
 Own: docs/experiments/latency.md
-- [ ] Separate segmentation, waiting, upload, speech, matching and presentation. Label unmeasured terms.
-- [ ] Design an offline timing fixture with a backlog, silence and a cancelled clip. Avoid double-counting overlapping requests.
-- [ ] Reconcile one synthetic timeline by hand. Propose a bounded measurement that records no audio or identifiers.
+- [x] Separate segmentation, waiting, upload, speech, matching and presentation. Label unmeasured terms.
+- [x] Design an offline timing fixture with a backlog, silence and a cancelled clip. Avoid double-counting overlapping requests.
+- [x] Reconcile one synthetic timeline by hand. Propose a bounded measurement that records no audio or identifiers.
 
 ## SEC-019 Audit browser coverage
 P2 | quality | tooling | S | low | done | -
