@@ -126,6 +126,7 @@ function ParkedRadio(controls: Controls) {
   const tuningId = editing && typeof editor === "number" ? editor : null;
   const tuning = tuningId && standby?.radio === com.radio[tuningId] ? standby.text : "";
   const radios = useRef<HTMLButtonElement>(null);
+  const radioPanel = useRef<HTMLDivElement>(null);
   const briefButton = useRef<HTMLButtonElement>(null);
   // Editors temporarily replace their triggers. Restore the newly mounted
   // button, never the detached node that opened the draft.
@@ -136,6 +137,13 @@ function ParkedRadio(controls: Controls) {
   const noCopy = !ground.reportId && !ground.copies.length;
   const needRadio = noCopy && !routeCom(com).receive.some(path => path.channelKHz === services.atis.channelKHz);
   const after = seat.brief || ground.ended;
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    // Large text can put the entire panel below the fold. Keep the
+    // disclosure button in view with the first part of the panel.
+    radioPanel.current?.scrollIntoView({ block: "nearest" });
+    radios.current?.scrollIntoView({ block: "nearest" });
+  }, [expanded]);
   useLayoutEffect(() => {
     if (after) review();
     else if (editing) restore.current = editor !== "call" && editor !== "copy";
@@ -165,12 +173,12 @@ function ParkedRadio(controls: Controls) {
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="font-mono text-sm text-[#b9f4f2]">{transmitter}</span>
-          <button ref={radios} className={needRadio && !expanded ? primary : secondary}
+          <button ref={radios} className={(needRadio && !expanded ? primary : secondary) + " scroll-my-[6px]"}
             disabled={editing} aria-expanded={expanded} aria-controls="parked-radios"
             onClick={() => expand(!expanded)}>{expanded ? "Hide radios" : "Tune radios"}</button>
         </div>
       </div>
-      <div id="parked-radios" hidden={!expanded}>
+      <div ref={radioPanel} id="parked-radios" hidden={!expanded}>
         {tuningId ? (
           <Draft valid={valid} label="Set and resume" cancel={cancel} discard={() => { tune(null); resume(); }}
             commit={() => send({ kind: "com", action: { kind: "standby", com: tuningId, value: tuning } })}>
@@ -253,6 +261,21 @@ function ParkedRadio(controls: Controls) {
 
 const labels = { ...fields, code: "Information", runway: "Runway", notice: "Notice" };
 
+// Compare a copy only to the complete broadcast associated with its draft.
+// A later loop, even one with the same code, cannot fill in a missing report.
+function CopySource({ ground, id }: { ground: ParkedSeat["ground"]; id: number | null }) {
+  if (id === null) return null;
+  const report = ground.journal.find(line => line.id === id && line.source === "atis" && !line.partial);
+  if (!report) return null;
+  return (
+    <div role="note" aria-label="ATIS comparison" className="mt-3 space-y-1 border-t border-border-strong pt-3 text-sm">
+      <p className={small}>Received at {clock(report.tick)}</p>
+      <p>{report.text}</p>
+      <p className="text-text-dim">Which entries would you confirm before using this copy?</p>
+    </div>
+  );
+}
+
 function Attempt({ seat, attemptNumber }: Pick<FlightReview<ParkedSeat>, "seat" | "attemptNumber">) {
   const { ground, brief, captions } = seat;
   const [compare, show] = useState(false);
@@ -319,6 +342,7 @@ function Attempt({ seat, attemptNumber }: Pick<FlightReview<ParkedSeat>, "seat" 
                   </div>
                 ))}
               </dl>
+              {compare && <CopySource ground={ground} id={reportId} />}
             </div>
           ))}
           <details>

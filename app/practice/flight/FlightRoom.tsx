@@ -234,7 +234,7 @@ const interruptions = {
 function message<S, C>({ controls, reason, review }: Attempt<S, C>) {
   if (review) return "Stopped";
   if (controls.running) return "Running";
-  if (controls.editing) return "Paused to type";
+  if (controls.editing) return <>Paused<span className="@max-[15rem]/toolbar:hidden"> to type</span></>;
   if (reason === "hidden" || reason === "blur") return "Paused while away";
   if (reason === "lag") return "Paused after delay";
   if (reason === "input-limit") return "Paused · too many inputs, pending changes cancelled";
@@ -300,11 +300,14 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
 
   return (
     <main className="flex h-dvh flex-col wrap-anywhere">
-      <header className="shrink-0 border-b border-border bg-surface">
+      <header className="@container/toolbar shrink-0 border-b border-border bg-surface">
         <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-[12px] py-[5px] sm:px-6">
-          <div className="flex w-full flex-wrap items-center justify-between gap-x-3 sm:w-auto">
-            <Link href="/practice" prefetch={false} className="inline-flex min-h-[44px] items-center text-xs text-text-dim hover:text-text sm:text-sm"
-              onNavigate={event => { if (attempt) { event.preventDefault(); request("leave"); } }}>← All practice</Link>
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-3 @min-[31rem]/toolbar:w-auto">
+            <Link href="/practice" prefetch={false} aria-label="All practice" title="All practice"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center text-xs text-text-dim hover:text-text sm:text-sm"
+              onNavigate={event => { if (attempt) { event.preventDefault(); request("leave"); } }}>
+              ←<span className="ml-1 @max-[15rem]/toolbar:hidden">All practice</span>
+            </Link>
             <span className="rounded border border-accent/40 bg-accent-wash px-2 py-1 font-mono text-[0.65rem] tracking-wider text-accent-bright uppercase">Simulation</span>
           </div>
           {attempt && controls ? (
@@ -319,7 +322,8 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
                     {/* Losing a held key on pointer down can pause the flight.
                         Never send the ensuing click to the new Resume button. */}
                     <button key={controls.running ? "pause" : "resume"} ref={toggle}
-                      className={key + " disabled:cursor-auto disabled:opacity-60"} disabled={controls.editing || blocked(attempt.reason)}
+                      className={key + " disabled:cursor-auto disabled:opacity-60" + (controls.editing ? " [@media(max-height:480px)]:hidden" : "")}
+                      disabled={controls.editing || blocked(attempt.reason)}
                       onKeyDown={event => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}
                       onClick={event => {
                         restoreToggle.current = event.detail === 0;

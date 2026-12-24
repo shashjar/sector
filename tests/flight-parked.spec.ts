@@ -10,7 +10,7 @@ const firstNote = "A ×18 B | 27";
 const nextNote = "A / pause at 18";
 const reasoning = "Wait on Alpha. The crossing is gone.";
 
-async function enter(page: Page, baseURL: string, touch: boolean) {
+async function enter(page: Page, baseURL: string, touch: boolean, partialCopy = false) {
   const clean = await isolated(page, baseURL);
   const time = new Date("2026-12-24T12:00:00Z");
   await page.clock.install({ time });
@@ -58,21 +58,62 @@ async function enter(page: Page, baseURL: string, touch: boolean) {
   await press("Hide radios");
   await run(8500);
   await expect(atis).toContainText("Transmission interrupted");
+  if (partialCopy) {
+    await press("Write ATIS notes");
+    await page.getByRole("textbox", { name: "Information" }).fill("A?");
+    await press("Save and resume");
+  }
   await run(12000);
   await expect(atis).toContainText("information Alfa. 1800Z");
   return { by, activate, press, run, log, timer, draft, call, note, clean };
 }
 
 if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
+  test("a short keyboard leaves the active ATIS field and its label in view", async ({ page, baseURL }) => {
+    const clean = await isolated(page, baseURL!);
+    for (const [width, height, percent] of [[320, 380, 200], [568, 320, 100]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/practice/flight");
+      await page.addStyleTag({ content: "html { font-size: " + percent + "% }" });
+      await page.getByText("Busy channel", { exact: true }).click();
+      await page.getByRole("button", { name: "Enter simulation" }).click();
+      await page.getByRole("button", { name: "Write ATIS notes" }).press("Enter");
+      const header = page.locator("header");
+      await expect(header.getByText("Simulation", { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(header.getByRole("button", { name: "Stop" })).toBeInViewport({ ratio: 1 });
+      await expect(header.getByRole("link", { name: "All practice" })).toBeInViewport({ ratio: 1 });
+      const bottom = (await header.boundingBox())!.height;
+      expect(bottom).toBeLessThan(height / 3);
+      const fields = page.getByRole("region", { name: "ATIS notes" }).getByRole("textbox");
+      for (let i = 0; i < 6; i++) {
+        if (i) await page.keyboard.press("Tab");
+        await expect(fields.nth(i)).toBeFocused();
+        if (i === 4) {
+          // The software keyboard can come back while the same field has focus.
+          await page.setViewportSize({ width, height: 650 });
+          await page.setViewportSize({ width, height });
+          await expect(fields.nth(i)).toBeFocused();
+        }
+        const label = fields.nth(i).locator("..");
+        await expect(label).toBeInViewport({ ratio: 0.99 });
+        expect((await label.boundingBox())!.y).toBeGreaterThanOrEqual(bottom - 1);
+        await page.keyboard.type("A");
+      }
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("button", { name: "Save and resume" })).toBeFocused();
+    }
+    await clean();
+  });
+
   for (const touch of [false, true]) {
     test.describe(touch ? "phone · busy Ground" : "keyboard · busy Ground", () => {
       test.use({ hasTouch: touch, viewport: touch ? { width: 320, height: 600 } : { width: 1280, height: 800 } });
       test.setTimeout(150000);
 
       test("copy, repair, identify traffic, clarify a clipped amendment, brief, compare, retry and leave", async ({ page, baseURL }) => {
-        const { by, press, run, log, timer, call, note, clean } = await enter(page, baseURL!, touch);
+        const { by, press, run, log, timer, call, note, clean } = await enter(page, baseURL!, touch, touch);
         const fields = page.getByRole("region", { name: "ATIS notes" }).getByRole("textbox");
-        await press("Write ATIS notes");
+        await press(touch ? "New copy" : "Write ATIS notes");
         const paused = await timer.textContent();
         for (const [index, value] of ["A", "1800", "calm?", "2991", "27", "birds"].entries()) {
           const field = fields.nth(index);
@@ -126,8 +167,20 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
           await expect(page.getByText(text, { exact: true })).toBeVisible();
         }
         await expect(page.getByText(/replaced the entire route/)).toHaveCount(0);
+        const comparison = page.getByRole("note", { name: "ATIS comparison" });
+        await expect(comparison).toHaveCount(0);
         await press("Show comparison");
         await expect(page.getByText(/replaced the entire route/)).toBeVisible();
+        if (touch) {
+          await expect(page.getByText("A?", { exact: true })).toBeVisible();
+          await expect(page.getByText(/No complete report linked/)).toBeVisible();
+        }
+        await expect(comparison).toHaveCount(1);
+        await expect(comparison).toContainText("Received at 00:21");
+        await expect(comparison).toContainText("Altimeter 29.92.");
+        await expect(page.getByText("2991", { exact: true })).toBeVisible();
+        await press("Hide comparison");
+        await expect(comparison).toHaveCount(0);
         await expect(by("Resume")).toHaveCount(0);
         const end = await timer.textContent();
         await run(3000);
@@ -188,6 +241,8 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
           await page.setViewportSize({ width: 320, height: 600 });
           await page.addStyleTag({ content: "html { font-size: 200% }" });
           await press("Tune radios");
+          await expect(by("Hide radios")).toBeInViewport({ ratio: 1 });
+          await expect(page.getByText(/Frequencies in MHz/)).toBeInViewport({ ratio: 1 });
           expect(await page.locator("main, main *:visible").evaluateAll(nodes => nodes.filter(node =>
             node.clientWidth && node.scrollWidth > node.clientWidth + 1).map(node => node.tagName))).toEqual([]);
           expect(await page.locator("main button:visible").evaluateAll(nodes =>

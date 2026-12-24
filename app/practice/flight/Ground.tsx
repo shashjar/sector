@@ -57,6 +57,7 @@ function useEditor(editing: boolean, busy: boolean) {
     function showField() {
       if (!editor.contains(document.activeElement)) return;
       editor.scrollIntoView({ block: "nearest" });
+      document.activeElement?.closest("label")?.scrollIntoView({ block: "nearest" });
       document.activeElement?.scrollIntoView({ block: "nearest" });
     }
     editor.querySelector<HTMLInputElement | HTMLTextAreaElement>("input,textarea")?.focus();
@@ -90,7 +91,8 @@ export function AtisCopy({ seat, edit, editing, send, submitting, cancel, resume
           }}>
           <div className="my-3 grid gap-2 @min-[15rem]:grid-cols-2">
             {copyFields.map(key => (
-              <label key={key} className="grid min-w-0 content-end text-sm text-text-dim">{labels[key]}
+              <label key={key} className="grid min-w-0 scroll-my-[6px] content-end text-sm text-text-dim"
+                onFocus={event => event.currentTarget.scrollIntoView({ block: "nearest" })}>{labels[key]}
                 <input className={input} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
                   maxLength={noteLimit} value={notes[key]} onChange={event => setDraft({
                     after: copies.length, reportId: current ? current.reportId : reportId, notes: { ...notes, [key]: event.target.value },
