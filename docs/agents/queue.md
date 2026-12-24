@@ -629,16 +629,16 @@ Own: lib/practice/flight/projection app/practice/flight/outside
 - [x] Exercise keyboard and touch look controls, resize and reduced motion. Attach projection tests, phone and desktop captures and measured rendering cost for a repeatable approach.
 
 ## SEC-055 Steer, brake and stop on the surface
-P2 | feature | taxi | M | high | ready | SEC-034 SEC-051
+P2 | feature | taxi | M | high | done | SEC-034 SEC-051
 
 The diagram in `app/practice/taxi/Diagram.tsx` traces a route without modeling motion. Build a pure ground step for the fictional trainer from engine output, steering, speed, braking and fixed ticks. Expose position, heading, footprint and wheel contact through rollout speeds. Keep route evaluation and liftoff separate.
 
 For the [surface trace](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#can-two-teams-work-on-different-halves), keep the nose and tail positions through a turn so SEC-056 can detect a boundary crossed between samples.
 
 Own: lib/practice/flight/surface
-- [ ] Test synthetic brake release, power changes, coasting, left and right turns, brake checks and parking hold against specified bounds. Prevent pivoting at rest and reverse drift after stopping.
-- [ ] Begin at a supplied touchdown speed. Check steering authority and stopping distance across braking inputs against independent reference cases with units and declared tolerances.
-- [ ] Replay varied frame schedules, pause and reset. Attach Vitest results and matching position and speed traces, documenting unsupported surface conditions.
+- [x] Test synthetic brake release, power changes, coasting, left and right turns, brake checks and parking hold against specified bounds. Prevent pivoting at rest and reverse drift after stopping.
+- [x] Begin at a supplied touchdown speed. Check steering authority and stopping distance across braking inputs against independent reference cases with units and declared tolerances.
+- [x] Replay varied frame schedules, pause and reset. Attach Vitest results and matching position and speed traces, documenting unsupported surface conditions.
 
 ## SEC-056 Recognize an amended taxi route and runway incursion
 P2 | feature | taxi | L | high | proposed | SEC-011 SEC-036 SEC-040 SEC-042 SEC-055
