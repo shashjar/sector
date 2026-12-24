@@ -4,7 +4,7 @@
 
 ## Current work
 
-**First outcome** · Get a response from Ground at West ramp, miss a restriction, repair the readback and retry. SEC-031–033 are open for the walkthrough, evidence rules and event examples. SEC-012 and SEC-013 supply the radio dialogue and comparison cases. Follow the [milestone index](docs/product/flight-queue.md) and the [queue](docs/agents/queue.md) for dependencies.
+**First outcome** · Get a response from Ground at West ramp, miss a restriction, repair the readback and retry. Start from the walkthrough, evidence rules and event examples in SEC-031–033. SEC-012 and SEC-013 supply the radio dialogue and comparison cases. Follow the [milestone index](docs/product/flight-queue.md) and the [queue](docs/agents/queue.md) for dependencies.
 
 **Scope** · The owner authorized the Ready work and incremental promotion of SEC-031–077, 079–080, 082–086, 088, 090–091 and 101–109 as prerequisites clear. Open only the next assignments being worked. Keep unfinished simulation inaccessible in default builds. No release, deployment, paid inference or new data acquisition. SEC-101 permits read-only N458SP reference research with no redistribution of member material.
 
@@ -13,6 +13,14 @@
 **Taxi preview** · SEC-009–011 are complete. Keep this independent exercise disabled in normal builds pending [instructor review](docs/product/taxi.md#release-checks). KSQL taxi remains verbal.
 
 **Cockpit and workload** · [SEC-101–110](docs/product/flight-queue.md#rehearse-in-a-seated-cockpit) are proposed in issues #104–113. The [N458SP reference check](https://github.com/shashjar/sector/issues/104) remains open. A separate Cloud access test opened the public cockpit photo and all 27 PDF links after sign-in. Next, reconcile the [equipment and revision discrepancies](docs/product/cockpit.md#aircraft-reference-and-limits) against applicable sources. The test did not establish current configuration or redistribution rights. Generic cockpit design and the [cruise preparation exercise](docs/product/cockpit.md#stay-ahead-of-the-airplane) can progress independently of aircraft-specific verification.
+
+## Development log
+
+These checks use fictional inputs unless noted. Follow the issue links for tested commits, evidence and review details. [The queue](docs/agents/queue.md) records dependencies and acceptance criteria.
+
+| Issue | Result and independent check | Limitation or next check |
+| --- | --- | --- |
+| [SEC-032](https://github.com/shashjar/sector/issues/35) | [Instruction and rights register](docs/product/flight/evidence.md) · Checked the separate crossing and stop against the original excerpt and graph. Walked the conflicting checklist, blocked amendment and missing license. | The cited AIM edition, specific script, placement and illustrations still need qualified review. |
 
 ## Completed assignments
 

@@ -353,16 +353,16 @@ Own: docs/product/flight/experience.md
 - [ ] Walk the frames with text only, keyboard only and at 320 px. Identify unresolved points for pilot review, including visual tasks a text alternative cannot evaluate.
 
 ## SEC-032 Set the limits of instruction and record source rights
-P1 | planning | practice | M | high | ready | -
+P1 | planning | practice | M | high | done | -
 
 A realistic panel can make a teaching approximation look authoritative. Define a review register for docs/product/chair-flight.md before writing procedures. Compare the taxi release checks, aircraftProfile.ts and decisions 007, 008 and 011.
 
 Use [N458SP](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#aircraft-reference-and-limits) to separate photo evidence of location from verified operation, current applicability and permission to publish. SEC-101 owns the inventory.
 
 Own: docs/product/flight/evidence.md
-- [ ] Separate invented scenario facts, aircraft-specific procedures, US radio conventions and visual approximations. Map each to applicability, edition, locator, effective date, rights, reviewer and expiry triggers.
-- [ ] Trace one conflicting checklist and one ambiguous runway instruction. Specify what is suppressed, who can resolve it and what still works without that content.
-- [ ] Audit two sample entries and one missing art license. Require explicit review of figures, scripts, accessibility equivalents and changes. A filled example must never count as instructor sign-off.
+- [x] Separate invented scenario facts, aircraft-specific procedures, US radio conventions and visual approximations. Map each to applicability, edition, locator, effective date, rights, reviewer and expiry triggers.
+- [x] Trace one conflicting checklist and one ambiguous runway instruction. Specify what is suppressed, who can resolve it and what still works without that content.
+- [x] Audit two sample entries and one missing art license. Require explicit review of figures, scripts, accessibility equivalents and changes. A filled example must never count as instructor sign-off.
 
 ## SEC-033 Agree how one rehearsal records cause and effect
 P1 | planning | practice | M | medium | ready | -
