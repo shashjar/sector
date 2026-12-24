@@ -9,7 +9,9 @@ import type { DepartureTrial } from "@/lib/practice/flight/outboundPhase";
 import { Brake } from "./Finish";
 import { GoAround } from "./Inbound";
 import { Sight, type ReadSight } from "./trafficView/sight";
-import { FlightRoom, type FlightControls } from "./FlightRoom";
+import { LocalRoom } from "./diversion";
+import { Brief } from "./diversion/Card";
+import type { FlightControls } from "./FlightRoom";
 import { PreflightLink } from "./GroundLesson";
 import { RampSeat } from "./ramp/RampSeat";
 import { FlightDeck } from "./outbound/FlightDeck";
@@ -52,12 +54,13 @@ function Station(controls: FlightControls<HomeView, HomeCommand>) {
 
 export default function Outbound({ chooser }: { chooser: ReactNode }) {
   const [entry, startAt] = useState<Entry>("bravo");
-  const [trial, select] = useState<DepartureTrial>("normal");
+  const [trial, select] = useState<DepartureTrial | "plan">("normal");
+  const changing = trial === "plan";
   const [amend, setAmend] = useState(false);
   const supplied = entry === "bravo";
   const sight = useRef<ReadSight>(null);
-  return <Trial value={trial}><Sight value={sight}>
-    <FlightRoom lesson={{
+  return <Trial value={changing ? "normal" : trial}><Sight value={sight}>
+    <LocalRoom enabled={changing} lesson={{
       title: "Beyond the pattern",
       briefing: "Work Tower, fly west and find the bridge and dam. Practice a climb or return early. Call inbound, sequence behind traffic and decide whether to land.",
       chooser: <>
@@ -68,7 +71,7 @@ export default function Outbound({ chooser }: { chooser: ReactNode }) {
             {entries.map(([value, name]) => <label key={value}
               className="flex min-h-11 min-w-24 flex-1 cursor-pointer items-center justify-center rounded-md border border-border p-1 text-center text-sm text-text-dim has-checked:border-[#76cfd8] has-checked:bg-[#103339] has-checked:text-[#a8f4fb] has-focus-visible:outline-2 has-focus-visible:outline-accent-bright">
               <input type="radio" name="entry" checked={entry === value} className="sr-only"
-                onChange={() => startAt(value)} />{name}
+                onChange={() => { startAt(value); if (value === "cold" && changing) select("normal"); }} />{name}
             </label>)}
           </div>
           <p className="mt-2 text-sm leading-5 text-text-dim">
@@ -83,12 +86,14 @@ export default function Outbound({ chooser }: { chooser: ReactNode }) {
         </fieldset>
         <label className="flex flex-wrap items-center gap-2 text-sm text-text-dim">Departure
           <select className="min-h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 text-text"
-            value={trial} onChange={event => select(event.currentTarget.value as DepartureTrial)}>
+            value={trial} onChange={event => select(event.currentTarget.value as typeof trial)}>
             <option value="normal">Local flight</option>
+            <option value="plan" disabled={entry === "cold"}>Changing plan</option>
             <option value="cancel">Tower cancels</option>
             <option value="power">Power reduction</option>
           </select>
         </label>
+        {changing && <Brief />}
       </>,
       illustration: <div className="space-y-4 text-sm leading-relaxed">
         <p className="font-mono text-xs tracking-wider text-[#a8f4fb]">N734KT · Alder Bend · Trainer A</p>

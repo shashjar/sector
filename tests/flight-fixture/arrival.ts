@@ -1,8 +1,10 @@
 import { expect, type Page } from "@playwright/test";
 import { capture, enter, go, ready } from "./localFlight";
 
-export async function returnToField(page: Page, baseURL: string, trial = "normal") {
-  const flight = await enter(page, baseURL);
+type Flight = Awaited<ReturnType<typeof enter>>;
+export async function returnToField(page: Page, baseURL: string, trial = "normal",
+  change?: { departure: string; climb: (flight: Flight) => Promise<void>; information: "Alfa" | "Bravo" }) {
+  const flight = await enter(page, baseURL, change?.departure);
   const { controls, advance, act, log, hit, call, tune, b, align } = flight;
   await act("Resume", 105_000);
   await tune();
@@ -15,7 +17,8 @@ export async function returnToField(page: Page, baseURL: string, trial = "normal
   await page.keyboard.down("ArrowDown");
   await advance(16_900);
   await page.keyboard.up("ArrowDown");
-  await act("Trim +21", 203_000);
+  if (change) await change.climb(flight);
+  else await act("Trim +21", 203_000);
   await b("Throttle 50%").focus();
   await page.keyboard.press("h");
   await page.keyboard.press("z");
@@ -29,7 +32,7 @@ export async function returnToField(page: Page, baseURL: string, trial = "normal
   await hit("Plan return");
   await page.getByRole("textbox", { name: "Return plan" }).fill("Check the field report, turn toward the quarry and call Tower.");
   await act("Save plan and resume");
-  await page.getByRole("combobox", { name: "Return to Alder Bend" }).selectOption(trial);
+  if (!change) await page.getByRole("combobox", { name: "Return to Alder Bend" }).selectOption(trial);
   await act("Begin return");
   await expect(b("Go around")).toBeEnabled();
   await capture(page, "return");
@@ -69,8 +72,9 @@ export async function returnToField(page: Page, baseURL: string, trial = "normal
   await atis.locator("summary").press("Enter");
   const amended = trial === "amended";
   const inbound = "Alder Bend Tower, Skyhawk 734KT, over the quarry inbound full stop with information ";
-  await expect(atis).toContainText(amended ? /information Bravo/i : /information Alfa/i);
-  if (amended) {
+  const code = change?.information ?? (amended ? "Bravo" : "Alfa");
+  await expect(atis).toContainText("information " + code);
+  if (code === "Bravo") {
     await call(inbound + "Alfa.", 10_000);
     await expect(log).toContainText(/verify current airport information/i);
     await hit("New copy");
@@ -79,7 +83,7 @@ export async function returnToField(page: Page, baseURL: string, trial = "normal
     await act("Save and resume");
     await capture(page, "fresh-copy");
   }
-  await call(inbound + (amended ? "Bravo." : "Alfa."), 13_000);
+  await call(inbound + code + ".", 13_000);
   await expect(log).toContainText(/enter left downwind/i);
   await act("Assist · Join");
   const entry = "Enter left downwind Runway 27, report midfield, N734KT.";

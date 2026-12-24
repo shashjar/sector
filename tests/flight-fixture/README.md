@@ -151,6 +151,12 @@ In the **Following traffic** return, use **Card → At touchdown** to choose **E
 
 The [browser checks](../flight-complete.spec.ts) exercise the seated return and a phone interruption. The [continuity checks](../../lib/practice/flight/homePhase/continuity.test.ts) start with an engine-off test fixture. They include a test-only start state while the normal cold-start exercise remains withheld. These are fictional simulation tests, not a shutdown checklist for any real aircraft.
 
+## Reconsider the climb
+
+In **Local flight**, start at **Bravo example** or **West ramp**. Choose **Changing plan** under Departure. After liftoff, use **Card → Request update** once with only Tower selected. Try again after tuning and monitoring 124.600 on the other radio. A request watches the next broadcast cycle. It never changes the receiver for you. Check the time and the words that arrived before deciding how much airwork to keep.
+
+Save a return plan or choose **Stop to discuss**. Explain your decision and compare the [timeline](../flight-diversion.spec.ts). Retry from the outbound check, delay or miss the update and compare both flights. In this exercise a runway closure can end the rehearsal even on short final or while rolling. The last sample stays frozen for review. [Timing and limits](../../lib/practice/flight/diversion/README.md) apply to this fictional field only.
+
 ## Prepare the arrival in cruise
 
 To check the navigator independently, enter the first **Arrival prep** flight and resume. In **Radios → Route** add DAM, increase Fix once and add QUARRY. Load, activate and select GPS with **Source**. At 40 simulated seconds the airplane going north remains 5.10 NM from the quarry, bearing 075°M. Cross-check the 90% right deviation against [the authored leg](../../lib/practice/flight/indications/README.md#read-the-navigator-during-cruise). Bearing to the fix and deviation from the course answer different questions. Loading another draft, passing the endpoint or operating a dark unit must never invent active guidance.

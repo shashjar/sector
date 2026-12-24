@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { mhz } from "@/lib/practice/avionics";
 import type { HomeReview, HomeView, RadioRecord } from "@/lib/practice/flight/homePhase";
 import type { ArrivalReview } from "@/lib/practice/flight/inboundPhase";
@@ -139,7 +139,7 @@ function Evidence({ record, seat }: { record: OutboundReview; seat: OutboundSeat
   </div>;
 }
 
-function FlightRecord({ seat, record }: { seat: OutboundSeat; record: HomeReview }) {
+function FlightRecord({ seat, record, discussion }: { seat: OutboundSeat; record: HomeReview; discussion?: ReactNode }) {
   const [text, change] = useState("");
   const [show, reveal] = useState(false);
   const { notebook: book } = seat;
@@ -160,6 +160,7 @@ function FlightRecord({ seat, record }: { seat: OutboundSeat; record: HomeReview
       <button className={show ? key : primary} disabled={!text.trim()} aria-expanded={show}
         onClick={() => reveal(!show)}>{show ? "Hide flight record" : "Compare with flight record"}</button>
     </div>
+    {show && discussion}
     {show && (record.arrival ? <>
       {record.home && <FinalState record={record.home}>
         {record.home.calls.map((call, i) => <Turn key={i} call={call} seat={seat} />)}
@@ -172,7 +173,7 @@ function FlightRecord({ seat, record }: { seat: OutboundSeat; record: HomeReview
   </section>;
 }
 
-export function Review(review: Props) {
+export function Review(review: Props & { discussion?: ReactNode }) {
   const { comparison, seat, previous, tick, history, attemptNumber } = review;
   if (!comparison) return <p>Flight record unavailable.</p>;
   const groundEnd = seat.stage === "ramp" ? tick : seat.seat.beganAt - 1;
@@ -185,7 +186,7 @@ export function Review(review: Props) {
     {comparison.supplied && <p className="text-sm text-[#acf2ff]">Taxi through the Bravo stop was supplied. Only decisions after the handoff are yours.</p>}
     {review.truncated > 0 && <p className="text-sm text-accent-bright">History incomplete · {review.truncated} omitted entries.</p>}
     {seat.stage === "ramp" ? taxi : <>
-      <FlightRecord seat={seat.seat} record={comparison} />
+      <FlightRecord seat={seat.seat} record={comparison} discussion={review.discussion} />
       <details><summary className={disclosure}>Taxi through Bravo</summary>{taxi}</details>
     </>}
     {previous.toReversed().map(p => p.comparison && p.seat.stage !== "ramp" &&

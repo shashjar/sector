@@ -2,6 +2,7 @@ import { useState } from "react";
 import { briefLimit, noteVersions } from "@/lib/practice/flight/parkedLesson";
 import { field, key, primary } from "../../avionics/styles";
 import { clock } from "../FlightRoom";
+import { Update } from "../diversion/Card";
 import { Draft } from "../ParkedLesson";
 import { FinishCard } from "../Finish";
 import type { Controls, Station } from "./FlightDeck";
@@ -107,6 +108,7 @@ export function Card({ controls }: { controls: Station }) {
   // A note temporarily hides the card. Keep the uncommitted taxi brief
   // mounted so cancelling cannot silently restore an older route.
   const card = <div hidden={editing} className="space-y-4 text-sm leading-5 wrap-anywhere">
+    <Update />
     {controls.stage === "home" ? <FinishCard controls={controls} />
       : controls.stage === "inbound" ? <PatternCard controls={controls} plan={() => open("descent")} /> : <>
       <Guide />

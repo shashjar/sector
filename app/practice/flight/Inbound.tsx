@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import type { ArrivalTrial, Guide, InboundCommand, InboundView } from "@/lib/practice/flight/inboundPhase";
 import { key, field, primary } from "../avionics/styles";
+import { Watch } from "./diversion/Card";
 import { ExitPlan } from "./Finish";
 import { nameOf } from "./home/ExitChart";
 import { clock, type FlightControls } from "./FlightRoom";
@@ -40,15 +41,16 @@ export function StandbyPriority({ controls }: { controls: Arrival }) {
 
 export function ReturnChoice({ controls }: { controls: Extract<Controls, { canReturn: boolean }> }) {
   const [trial, set] = useState<ArrivalTrial>("normal");
+  const changing = useContext(Watch);
   const { canReturn, submitting, running, send } = controls;
   return <>
-    <label className="block">Return to Alder Bend
+    {changing ? <p>Return to Alder Bend · Following traffic</p> : <label className="block">Return to Alder Bend
       <select className={field + " mt-1"} value={trial} onChange={e => set(e.currentTarget.value as ArrivalTrial)}>
         <option value="normal">Following traffic</option>
         <option value="amended">Amended entry</option>
         <option value="occupied">Runway occupied</option>
       </select>
-    </label>
+    </label>}
     <p className="text-text-dim">Use Chart to find the quarry and review the pattern. Check the weather again before calling Tower. Fly yourself or ask for help one leg at a time.</p>
     <button className={primary + " w-full"} disabled={!canReturn || submitting}
       onClick={() => send({ kind: "inbound", trial })}>{running ? "Begin return" : "Begin return and resume"}</button>

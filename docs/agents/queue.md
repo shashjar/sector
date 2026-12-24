@@ -1025,16 +1025,16 @@ Own: app/practice/page.tsx app/practice/flight/preview.ts app/practice/flight/pa
 - [ ] Prove default-off, approved-fixture and rollback paths with Practice, KSQL history, taxi, live receiver isolation and the full suite. Record how to withdraw a scenario safely. No deployment or production configuration.
 
 ## SEC-088 Decide when to abandon a plan
-P3 | feature | scenarios | M | high | ready | SEC-071
+P3 | feature | scenarios | M | high | done | SEC-071
 
 Use one deterministic weather change or destination closure in the local lesson. Build on lib/practice/scenarioExamples.ts. Test the decision process without predicting real conditions.
 
 In the [changing plan](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#the-continuous-flight), compare an early return with a delayed one. Show only conditions known when the pilot chose.
 
 Own: lib/practice/flight/diversion app/practice/flight/diversion tests/flight-diversion.spec.ts
-- [ ] Brief two possible outcomes, show only cues available at that time, then let the learner request an update, discontinue airwork, return early or hold the scenario for discussion.
-- [ ] Update visibility, broadcast revision, traffic and achievable options consistently. A new report never overwrites the original copy or directs the aircraft.
-- [ ] Compare an early change of plan and a late one. Verify a closed runway cannot receive a new landing clearance. Show a safe stop when no supported alternative remains.
+- [x] Brief two possible outcomes, show only cues available at that time, then let the learner request an update, discontinue airwork, return early or hold the scenario for discussion.
+- [x] Update visibility, broadcast revision, traffic and achievable options consistently. A new report never overwrites the original copy or directs the aircraft.
+- [x] Compare an early change of plan and a late one. Verify a closed runway cannot receive a new landing clearance. Show a safe stop when no supported alternative remains.
 
 ## SEC-089 Recognize a fault and make room to respond
 P3 | feature | scenarios | M | high | proposed | SEC-071 SEC-074
