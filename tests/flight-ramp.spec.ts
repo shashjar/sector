@@ -12,7 +12,7 @@ const b = (page: Page, name: string | RegExp) => page.getByRole("button", { name
 test.describe.configure({ timeout: 240_000 });
 
 // The long taxi lasts several minutes. Deliver ordinary animation frames
-// in batches between pilot decisions. Each interval stays within the
+// in batches between pilot decisions. Only the delay case exceeds the
 // room's 250 ms lag limit. No edits to world, controls, radio or position.
 // Browser interactions, React commits and images still use real DOM nodes.
 async function manualFrames(page: Page) {
@@ -25,9 +25,9 @@ async function manualFrames(page: Page) {
       return next;
     };
     window.cancelAnimationFrame = id => { queued.delete(id); };
-    Reflect.set(window, "stepFrames", (ms: number) => {
+    Reflect.set(window, "stepFrames", (ms: number, stall = false) => {
       do {
-        const dt = Math.min(ms, 200);
+        const dt = stall ? ms : Math.min(ms, 200);
         now += dt;
         const ids = [...queued.keys()];
         for (const id of ids) {
@@ -125,6 +125,33 @@ async function enter(page: Page, baseURL: string, scenario: string, phone = fals
   };
   return { clean, advance, hit, act, taxi, log, draft, call, timer, copy, sketch, accelerate, stop, capture };
 }
+
+test("a delayed frame cancels the queued call, shows the draft and never sends it on resume", async ({ page, baseURL }) => {
+  const { clean, act, hit, draft, log, timer, copy } = await enter(page, baseURL!, "normal");
+  await act("Resume");
+  await copy();
+  await hit("Your call");
+  await draft.fill(request);
+  const when = await timer.innerText();
+  await hit("Send and resume");
+  await page.evaluate(() => Reflect.get(window, "stepFrames")(340, true));
+  await expect(page.getByText("Paused after delay")).toBeVisible();
+  await expect(timer).toHaveText(when);
+  const unsent = "Unsent draft. Resuming won’t send it.";
+  await expect(b(page, "Continue call")).toHaveAccessibleDescription(unsent);
+  await act("Resume", 20_000);
+  await expect(page.getByText(unsent)).toBeVisible();
+  await expect(log).not.toContainText("Cross Runway 18");
+  await hit("Continue call");
+  await expect(draft).toHaveValue(request);
+  await expect(b(page, "Send and resume")).toBeDisabled();
+  await hit("Keep wording");
+  await act("Send and resume", 20_000);
+  await expect(log).toContainText("Cross Runway 18");
+  await expect(page.getByText(unsent)).toHaveCount(0);
+  await hit("Stop");
+  await clean();
+});
 
 test("repairs a hold, redraws a changed route and tries a new crossing from the same West stop", async ({ page, baseURL }) => {
   const { clean, advance, act, hit, taxi, log, timer, call, copy, sketch, accelerate, stop, capture } =

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { fields } from "@/lib/practice/atis";
 import { mhz } from "@/lib/practice/avionics";
 import { services } from "@/lib/practice/flight/fixtures/localLesson";
@@ -195,6 +195,10 @@ export function CallEditor({ seat, editing, edit, cancel, resume, send, submitti
   // In the timed lesson an old draft needs the same check after any elapsed
   // time. A changed ticket alone could betray a completely missed reply.
   const stale = !!text && (draft?.tick !== tick || draft?.turn !== turn);
+  // A pause can discard a queued call before its first tick. Only a pilot
+  // journal entry retires the draft. Resume alone never queues it again.
+  const unsentId = useId();
+  const unsent = !!text.trim() && !submitting && !seat.busy;
   const { trigger, form } = useEditor(editing, submitting || seat.busy);
   return (
     <div className="border-t border-border px-[12px] py-[10px]">
@@ -244,7 +248,12 @@ export function CallEditor({ seat, editing, edit, cancel, resume, send, submitti
         </form>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <button ref={trigger} className={!secondaryAction && (seat.copies.length || after) ? primary : secondary} disabled={disabled || submitting || seat.busy || seat.ended} onClick={edit}>
+          {unsent && <p id={unsentId} role="status" className="w-full text-sm text-accent-bright">
+            Unsent draft. Resuming won’t send it.
+          </p>}
+          <button ref={trigger} aria-describedby={unsent ? unsentId : undefined}
+            className={!secondaryAction && (seat.copies.length || after) ? primary : secondary}
+            disabled={disabled || submitting || seat.busy || seat.ended} onClick={edit}>
             {text ? "Continue call" : "Your call"}
           </button>
           {transmitter && <span className="font-mono text-xs text-[#b9f4f2] @min-[43rem]:hidden">{transmitter}</span>}
