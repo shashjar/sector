@@ -977,7 +977,7 @@ Own: tests/flight-safety.spec.ts tests/flight-cases docs/experiments/flight-safe
 - [ ] Deny network, permissions and storage. Verify no provider, analytics, private logs or leaked handles. Run with multiple seeds and frame schedules. Publish reproducible failures, revision and residual limits.
 
 ## SEC-084 Review the rehearsal as an instructor would
-P2 | quality | practice | M | high | proposed | SEC-032 SEC-082
+P2 | quality | practice | M | high | ready | SEC-032 SEC-082
 
 Prepare an edition-specific instructor packet and inspect the integrated experience from the student seat. No recruitment, implied endorsement or operational advice. Keep actual qualified review distinct from an agent walkthrough.
 
