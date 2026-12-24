@@ -365,16 +365,16 @@ Own: docs/product/flight/evidence.md
 - [x] Audit two sample entries and one missing art license. Require explicit review of figures, scripts, accessibility equivalents and changes. A filled example must never count as instructor sign-off.
 
 ## SEC-033 Agree how one rehearsal records cause and effect
-P1 | planning | practice | M | medium | ready | -
+P1 | planning | practice | M | medium | done | -
 
 KSQL steps reset independently. A controller, a moving aircraft and a debrief need the same history. Write a small, language-neutral contract and hand-worked examples for docs/product/chair-flight.md. Leave timeline.ts unchanged.
 
 Give SEC-037 and SEC-042 the same [ordered example](https://github.com/shashjar/sector/blob/master/docs/decisions/012-chair-flight.md) of an amendment arriving as the aircraft reaches a boundary.
 
 Own: docs/product/flight/contracts.md
-- [ ] Specify scenario and content revisions, seed, simulation tick, ordered events, source, run and branch IDs, entity references, units and invalid values. Separate observations, learner intents, controller messages, movement and coach interventions.
-- [ ] Trace a corrected readback, an amendment at a boundary, a paused retry and a late reply from the old branch. Give exact expected states for two independent consumers.
-- [ ] Define a minimal parked fixture and crew, radio, view, input, review and phase interfaces, including type-to-pause and resuming from a pending turn. Show that journal replay and rendering cannot themselves issue commands. No framework or production schema changes.
+- [x] Specify scenario and content revisions, seed, simulation tick, ordered events, source, run and branch IDs, entity references, units and invalid values. Separate observations, learner intents, controller messages, movement and coach interventions.
+- [x] Trace a corrected readback, an amendment at a boundary, a paused retry and a late reply from the old branch. Give exact expected states for two independent consumers.
+- [x] Define a minimal parked fixture and crew, radio, view, input, review and phase interfaces, including type-to-pause and resuming from a pending turn. Show that journal replay and rendering cannot themselves issue commands. No framework or production schema changes.
 
 ## SEC-034 Lay out one fictional airport and its practice area
 P1 | planning | taxi | M | high | proposed | SEC-032 SEC-033

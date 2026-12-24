@@ -1,0 +1,67 @@
+# One history for the pilot and Ground
+
+**SEC-033 · Simulation · Fictional field** · [Flight design](../chair-flight.md) · [Clock decision](../../decisions/012-chair-flight.md) · [Review cases](../flight-verification.md)
+
+Ground withdraws a crossing. The pilot misses the call. Show both facts in review without putting unheard words into the cockpit. These synthetic cases test session timing (SEC-037) and simulated permissions (SEC-042). Phraseology and procedures still need instructor review.
+
+## What to record
+
+- **Run.** Pin scenario ID and revision, content revision (scripts, references, models and rules), unsigned 32-bit seed and a unique run ID for this visit. Each tab starts separately. A retry creates a unique branch with a parent and checkpoint. Keep the seed and the position in the deterministic variation sequence. Frame timing and IDs never select a variation.
+- **Event.** Record run, branch, nonnegative integer tick, one-based ordinal within tick, source, kind, entity IDs, payload and any cause by full event ID. The first four fields identify an event. Use stable scenario IDs for aircraft, stations, boundaries and checkpoints. A controller action also names its addressee, station, scope, location, limits, revision and any action it replaces. A receiver’s observation references the transmission and carries only the parts received.
+- **Evidence.** Separate a learner’s submitted words and intended actions, the controller’s issued message, the radio’s delivery, observations available to the pilot, measured movement and the coach’s intervention. Keep original words with any field interpretation, supporting text spans and uncertainty. A hint identifies who received what help and when. It cannot fill a missing answer.
+- **Values.** One tick is 50 ms. Use local east/north/up meters from the field origin, velocities in m/s relative to ground or air, headings in degrees clockwise from true or magnetic north with the reference named. Tag display units and altitude datum. Use integer kHz for [COM](../../../lib/practice/avionics.ts) and preserve runway digits and side as text. Missing, ambiguous and unavailable are distinct from zero. Reject unsupported versions, nonfinite or out-of-range values, wrong units, unresolved references and incompatible snapshots before applying them. Pause an affected task if a required fact is unknown.
+
+## Who can change what
+
+| Interface | Input and result |
+| --- | --- |
+| Crew | The pilot or named assist owns each control. Accepted handoffs record the axes and new owner. A coach may offer help. An observer may inspect and predict. Neither can assume control. |
+| Input | Capture a named action, source and unique command ID once. Release held inputs on pause or lost capture. Preserve latched settings. Text editing never drives controls. |
+| Radio | Route submitted words on the selected transmitter. Only the controller can issue authority. Record address, channel and reception. Distinguish withdrawal from actual use. A readback can resolve a field only for the addressed, delivered, current revision. |
+| View | Draw an immutable snapshot of cues available at the seat. A blocked message has no hidden caption, accessible transcript or answer. A fresh explicit request to repeat goes through the radio. |
+| Review | Read an immutable history at a cursor. Separate the then-visible cues from later evidence. Scrubbing, rendering and playing a recording have no command channel. |
+| Phase | Consume the previous committed state once. Carry time, aircraft, position, weather, traffic, radio, crew, pending work, notes and checks together. Reject an unsupported transition. Never respawn at a target merely because a reply matched. |
+
+The session alone applies validated input and scheduled model events. Never accept a pilot command labeled as a controller event. Process complete steps in order, even if one frame spans several. Within each step use stable enqueue order inside each group and assign ordinals in committed order.
+
+1. Apply due withdrawals and replacements before competing grants or replies. Retire the named scope atomically. Reject stale grants even if enqueued first. Preserve independent restrictions. Suspend conflicting actions if precedence is unresolved.
+2. Apply other due events and inputs. Resolve tuning before reception. Route calls, record observations and compare submitted turns. Schedule later responses by tick. Reject duplicate commands and callbacks with stale run, branch, turn or receiver generation.
+3. Advance physical state once. Compare the swept footprint with the authority for this step. Record the result before pausing a disputed exercise. Publish the resulting snapshot and any coaching separately.
+
+Opening the editor freezes the session at a committed tick. Stop output and release held actions. Preserve the pending turn and show its context, channel and control owner. A draft stays out of the journal. **Send and resume** queues one submission for the next step. **Discard and resume** sends nothing. A hidden tab or excessive lag also pauses, discards elapsed background time and requires deliberate resumption. No time passes while paused.
+
+## Parked fixture and repair
+
+Use scenario `alder-bend` revision 1, content `west` revision 1, seed 7, run `R`, branch `A`. Tick 0 starts paused at West ramp, speed 0 m/s, parking brake set, pilot in control, no assists or pending events. Aircraft `own` is Skyhawk N734KT. `other` is N743KT. COM 1 transmits and receives on Alder Bend Ground (`121700`, shown as 121.700 MHz). The channel is idle. Text only, fixed tuning, no motion or random draws.
+
+In **G1**, Ground addresses `own` for Runway 27. The route follows Alpha, explicitly crosses 18 on Alpha, then takes Bravo to hold short of 27. There is no authority to enter 27. These are discrete text turns, without speech timing. Each row shows the expected end of a step. Earlier evidence remains available. The pilot deliberately resumes to send each turn.
+
+| Tick and input in order | Session and seat | Controller record for own |
+| --- | --- | --- |
+| 1 · “Alder Bend Ground, Skyhawk 734KT, request taxi.” | Submitted once, location absent | No authority |
+| 20 · Ground asks for position | Waiting for position | None |
+| 21 · “West ramp, Skyhawk 734KT.” | Position supplied | None |
+| 40 · Ground issues G1, radio delivers it | Parked, readback pending | G1 active, delivered, unacknowledged |
+| 41 · “Runway 27 via Alpha, cross 18 on Alpha, Bravo, Skyhawk 734KT.” | First reply preserved | G1 unchanged, hold missing |
+| 60 · Ground requests the hold detail | Repair pending | G1 still partial |
+| 61 · “Hold short of Runway 27, Skyhawk 734KT.” | Both replies visible, still parked | G1 acknowledged across both turns, crossing unused |
+
+Pause to type after 60. Even a minute later the pilot still sees a pending repair at 60. Discarding leaves it unanswered. Substituting 743KT at tick 1 instead leaves the learner without a position question. Replaying tick 40 at tick 61 produces zero new events. An unrecognized repair leaves the field unresolved for clarification.
+
+## A blocked amendment at the line
+
+Start a **separate moving fixture** in run `M`, branch `A`, with the same aircraft and G1 already delivered and acknowledged. At tick 598 the leading point of the footprint is 0.20 m before the near holding boundary of 18 on Alpha. Ground speed toward the boundary is 2 m/s, or 0.10 m per step. At 600 Ground issues **G2** to replace the entire G1 route with Alpha only to hold short of 18. A simultaneous transmission blocks delivery.
+
+| Ordered events | Session and seat | Controller record for own |
+| --- | --- | --- |
+| 599 · move, checkpoint C | 0.10 m before line, G1 last received | G1 active, crossing unused, G2 due 600 |
+| 600 · 1. issue G2 and retire G1, 2. record blocked delivery, 3. update footprint, 4. suspend | Leading point at line, 2 m/s frozen, G1 last received, blocked signal only. Offer clarification | G2 active, undelivered and unacknowledged. No crossing. G1 retired |
+| Review the old readback against G2 | Preserve the original words. Reveal the missed instruction only in review | G2 unchanged. A fresh explicit crossing is needed for continuation |
+
+Contact with the boundary requires review here. It proves neither a clear stop nor a complete crossing. A single 100 ms frame from tick 598 must agree with two 50 ms frames. Moving the amendment to tick 601 cannot change the authority recorded at 600. No controller event physically stops the airplane.
+
+## Retry without replaying commands
+
+Fork **B** from C while A is suspended. Restore the entire checkpoint including modeled due events, tick and variation position. Rebind those events once to B. Never restore held keys, device handles or callbacks. At B/599 the pilot sees G1, the same position and a paused session. G2 is pending internally. A delayed radio reply for A/600 changes **nothing** in B, even after resume. One resumed step with unchanged inputs reproduces row 600 on B, with one G2. A remains at A/600 for comparison.
+
+Bound queued commands, evidence and retries in memory. Refuse overflow explicitly, mark truncated intervals and decline a retry missing required history. Reset starts a fresh run. Exit invalidates pending work and clears private material. Keep the [KSQL timeline](../../../lib/practice/timeline.ts), receiver, storage, URLs and analytics outside this contract.
