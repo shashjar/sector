@@ -869,7 +869,7 @@ Own: lib/practice/flight/coach app/practice/flight/coach tests/flight-coach.spec
 - [ ] Test competing alerts, a refused hint, input takeover, inability to respond, idle recovery, no speech and narrow displays. Verify no hint mutates a clearance or silently credits the learner.
 
 ## SEC-075 Hear scripted controller calls on the device
-P2 | feature | audio | M | medium | proposed | SEC-040 SEC-049
+P2 | feature | audio | M | medium | ready | SEC-040 SEC-049
 
 A student scanning the runway wants to hear Tower. Follow `components/practice/usePracticeVoice.ts` and decision 011. Add optional local playback for the simulated channel. Use fake voices only in verification.
 
