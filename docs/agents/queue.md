@@ -1213,7 +1213,7 @@ Own: app/practice/flight/interior lib/practice/flight/interior tests/flight-inte
 - [x] Compare sanitized desktop and small-screen captures against the reference plan. Record frame cost, loading, asset rights and cleanup. Exercise reduced motion, graphics loss and a usable alternate representation without losing the session.
 
 ## SEC-104 Manipulate physical controls where they sit
-P2 | feature | practice | L | high | proposed | SEC-053 SEC-103
+P2 | feature | practice | L | high | ready | SEC-053 SEC-103
 
 Bind the trainer’s existing actions to the [visible cockpit geometry](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#one-place-to-look-and-reach). A student should rehearse reach, direction and confirmation without opening a separate control dashboard.
 
