@@ -15,7 +15,7 @@ The [chair-flight plan](docs/product/chair-flight.md) connects priorities 3 and 
 
 Capture discoveries while working. Search existing outcomes, briefs and issues first. Link related work, describe the user's problem and suggest one small investigation. Leave private flight details and recordings out. Move scoped entries to the initiative map with their SEC ID.
 
-- [ ] **Respect a deleted or replaced panel.** Two-tab [storage checks](docs/experiments/practice-storage.md#reproductions-and-fixes-to-test) restored a deleted JPEG and overwrote a same-name replacement. Protect saves and removals, including old records. Keep the marker draft available on conflict.
+- [x] **Respect a deleted or replaced panel.** A [transaction check](docs/experiments/practice-storage.md#conflicting-panel-edits) now guards saves, removal and Remove all. Keep stale edits available under a different name.
 - [ ] **Keep both practice entries.** Two tabs reported saving different journal entries but one entry disappeared. Coordinate the [shared writers](docs/experiments/practice-storage.md#reproductions-and-fixes-to-test) and protect edited, replaced or removed records. Check denied storage and interruption while waiting.
 - [x] **Show saved plans without notes.** [Recover all seven fields](tests/plan.spec.ts), preserve the earlier version and mark the missing source on screen and paper. Opening another version clears highlights.
 - [x] **Keep a KSQL response in view.** [Repeat the mobile checks](docs/experiments/mobile-practice.md#after-the-practice-changes) at 200% text. Type through timer expiry, sketch by direction, compare, retry and reopen a note without losing either exit.

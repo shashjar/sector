@@ -2,7 +2,7 @@
 
 [SEC-017](https://github.com/shashjar/sector/issues/17) · 24 December 2026 · Baseline `f319686` · Synthetic records only
 
-**Two tabs reported successful journal saves. Only one entry survived.** A stale panel editor also restored a deleted photo. Protect these writes before adding flight checkpoints.
+**Two tabs reported successful journal saves. Only one entry survived.** A stale panel editor also restored a deleted photo in the baseline. The panel check below now refuses stale writes. Check the storage version before drawing any conclusions about current behavior.
 
 ## What is kept together
 
@@ -23,7 +23,7 @@ The last five keys hold JSON arrays with unique IDs. [Their shared hook](../../c
 
 | IndexedDB database | Data, dependencies and recovery |
 | --- | --- |
-| [sector-panel-practice](../../lib/practice/panelStore.ts) v1 | `panels` maps names to JPEG bytes and normalized markers. Original JPEG Blob records open without rewriting. New names use add. Explicit updates write an ArrayBuffer. Undecodable data or invalid markers prevent opening. Confirm individual or bulk removal in All panels. |
+| [sector-panel-practice](../../lib/practice/panelStore.ts) v1 | `panels` maps names to JPEG bytes and normalized markers. Original JPEG Blob records open without rewriting. New names use add. Explicit saves write an ArrayBuffer and a fresh revision. Undecodable data or invalid markers prevent opening. Confirm individual or bulk removal in All panels. |
 | [sector-aircraft-profiles](../../lib/practice/aircraftStore.ts) v1 | `profiles` and optional JPEG `images` share an ID. A normalized identifier is unique. A version stamp protects individual updates and removals inside the transaction covering both stores. Invalid profiles are omitted with a warning. Replace or remove an unreadable photo before saving. Confirm one or all removals in Aircraft. |
 
 An [aircraft entry](../../lib/practice/aircraftProfile.ts) keeps the linked aircraft and document details as they were cited. A revised source needs review. [Copy photo](../../app/practice/aircraft/PanelPhoto.tsx) copies the panel image alone. Remove both copies independently. [Readiness](../../app/practice/readiness/Setup.tsx) verifies the selected profile version and uses a study copy. It writes nothing back. A saved plan or KSQL timeline has no link to these IDs. A GPX debrief stays in memory. Exported files are separate.
@@ -31,11 +31,19 @@ An [aircraft entry](../../lib/practice/aircraftProfile.ts) keeps the linked airc
 ## Reproductions and fixes to test
 
 1. **Two journal saves.** Open Journal in A and B on the same fresh origin. Enter Alpha and Bravo respectively. In the test harness only, pause A with a dialog just before native journal `setItem`, after the fresh read. Save B, verify “Entry saved” and read back Bravo. Release A. It also reports success, but storage contains only Alpha. Neither payload was altered. A storage event cannot merge an already computed array.
-2. **Panel replacement.** Edit a saved marker in A. Delete the panel in B. Save changes in A and reload B. The photo returns. Repeat with B saving a different image under the old name before A saves. Both replacement and marker disappear. [Save changes](../../app/practice/panel/SavePanel.tsx) replaces by name alone. Check the reviewed version inside the transaction for save and removal, including legacy records. A conflict should keep A’s edits in memory, preserve B’s choice and offer a new name.
+2. **Panel replacement.** Edit a marker in A. Delete or replace the photo under the same name in B, then [save changes](../../app/practice/panel/SavePanel.tsx) in A. The baseline restored the deleted JPEG or overwrote the replacement. With [transaction checks](../../lib/practice/panelStore.ts), the original tab retains its draft and offers a different name. The new photo stays untouched. Repeat with a stale removal or with Remove all after adding a panel in B.
 3. **Older timeline.** Use the v1 schema with retired lesson revisions and a removed step ID. The historical prompt, call and feedback survived. An untrusted source title remained plain text. Add a sibling with `format: 2` from B. A cannot save over either row. Restore the valid archive in B and retry A. The new session saves alongside the unchanged historical one.
 4. **Recovered lesson plan.** A synthetic [v1 plan](../../app/practice/plan/PlanBuilder.tsx) containing seven fields and an empty notes string used to open without a worksheet. [Reopen the lesson](../../tests/plan.spec.ts), print it and edit it. Missing source text is explicit on screen and paper. No line, topic match or origin attribution is generated for that version. Saving writes a separate version and retains the original. Opening a different plan also closes and resets any highlighted source lines. Missing or malformed required properties still block writes.
 
 **Shared fix to test.** No shared transaction covers localStorage reads and writes. Route array changes and the separate question check through one exclusive Web Lock per key. Inside the lock, read, validate, compare any reviewed record, apply the intent and commit. Keep v1 formats. Await success before clearing drafts. Explain denied locking and keep drafts recoverable. Only cooperating tabs participate. Repeat with two real pages, pausing A until B requests the lock. Expect both appends, a fresh question conflict and rejection of a stale [Flow checkpoint](../../app/practice/flows/FlowTrainer.tsx) after an update or deletion.
+
+## Conflicting panel edits
+
+The library compares each reviewed revision in the same read/write transaction as the change. Remove all also verifies the complete set of keys before clearing. A transaction abort leaves the draft and stored photo available for another attempt. [Repeat these checks](../../tests/panel.spec.ts) with the built-in example. In 20 synthetic races with eight pending saves, 20 committed and the other 140 reported a conflict. All 60 stale single or bulk removals were rejected.
+
+- Original Blob or byte records have no revision. Compare exact normalized markers and image bytes until the user explicitly saves. A stalled Blob check has five seconds before the transaction aborts. A byte-identical legacy replacement with identical markers has no distinct identity.
+- An unsupported record without a usable revision blocks bulk removal. A second confirmation can remove whichever unreadable record still has that name. A recognized replacement stops removal.
+- Older open app versions cannot enforce these new checks. A profile can contain other independent copies of an aircraft photo. Deleting one panel has no effect on those copies.
 
 ## Why a timeline cannot resume a flight
 

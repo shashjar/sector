@@ -111,7 +111,7 @@ export function Workspace({ initial, close }: { initial: Panel; close: () => voi
           if (!unsaved || confirm("Discard unsaved changes to this panel?")) close();
         }}>← All panels</button>
         <SavePanel panel={panel} disabled={!!draft || (!!panel.name && !changed)}
-          saved={name => { setPanel({ ...panel, name }); setChanged(false); }} />
+          saved={updated => { setPanel(updated); setChanged(false); }} />
       </header>
       <div className="mx-auto w-full max-w-[76rem] px-[12px] pt-[16px] pb-10 @2xl:px-6 @2xl:pt-6">
         <div className="mb-[16px] flex flex-wrap items-center justify-between gap-[12px] @2xl:mb-5">

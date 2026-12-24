@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { canvasPhoto, PHOTO_LIMITS, readPanelPhoto } from "@/lib/practice/panelPhoto";
-import { clearPanels, listPanels, loadPanel, removePanel, type Panel } from "@/lib/practice/panelStore";
+import {
+  clearPanels, loadPanel, PanelChanged, panelLibrary, removePanel, removeUnreadablePanel,
+  type Panel, type PanelEntry,
+} from "@/lib/practice/panelStore";
 import { drawSample, sampleMarkers } from "./sample";
 import { primary, secondary } from "./styles";
 import { Workspace } from "./Workspace";
@@ -19,14 +22,19 @@ function Library({ open }: { open: (panel: Panel) => void }) {
   const sample = useRef<HTMLCanvasElement>(null);
   const library = useRef<HTMLElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const message = useRef<HTMLParagraphElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState<string[]>([]);
+  const [saved, setSaved] = useState<PanelEntry[]>([]);
 
   useEffect(() => {
     drawSample(sample.current!);
-    void listPanels().then(setSaved, () => setError("Saved panels are unavailable. You can still practice here."));
+    void panelLibrary().then(setSaved, () => setError("Saved panels are unavailable. You can still practice here."));
   }, []);
+
+  useEffect(() => {
+    if (error) message.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   async function choose(file: File | null) {
     setError("");
@@ -54,18 +62,31 @@ function Library({ open }: { open: (panel: Panel) => void }) {
     }
   }
 
-  async function remove(name?: string) {
-    if (!confirm(name === undefined
+  async function remove(entry?: PanelEntry) {
+    if (!entry && saved.some(item => item.revision === null)) {
+      setError("Nothing was removed. A panel is unreadable. Review and remove panels individually.");
+      return;
+    }
+    if (!confirm(!entry
       ? "Remove every saved panel photo and its markers from this browser?"
-      : `Remove “${name}” and its markers from this browser?`)) return;
+      : `Remove “${entry.name}” and its markers from this browser?`)) return;
+    if (entry?.revision === null && !confirm(
+      `Sector can’t identify this version. Remove whichever unreadable panel is now named “${entry.name}”? A readable replacement will stay.`,
+    )) return;
     setBusy(true);
     setError("");
     try {
-      if (name === undefined) await clearPanels();
-      else await removePanel(name);
-      setSaved(await listPanels());
-    } catch {
-      setError("Couldn’t update the panel library. Check this browser’s storage permissions.");
+      if (!entry) await clearPanels(saved);
+      else if (entry.revision === null) await removeUnreadablePanel(entry.name);
+      else await removePanel(entry);
+      setSaved(await panelLibrary());
+    } catch (cause) {
+      if (cause instanceof PanelChanged) {
+        setError("Saved panels changed. Nothing was removed. Review the list before trying again.");
+        await panelLibrary().then(setSaved, () => setError("Nothing was removed. Reload to check saved panels."));
+      } else {
+        setError("Couldn’t update the panel library. Check this browser’s storage permissions.");
+      }
     } finally {
       setBusy(false);
     }
@@ -109,7 +130,7 @@ function Library({ open }: { open: (panel: Panel) => void }) {
               Photos stay in this tab unless you save a copy in this browser. Sector never uploads your panel.
             </p>
             {busy && <p role="status" className="mt-2 text-sm text-accent-bright">Preparing panel…</p>}
-            {error && <p role="alert" className="mt-2 text-sm text-accent-bright">{error}</p>}
+            {error && <p ref={message} role="alert" className="mt-2 text-sm text-accent-bright">{error}</p>}
           </div>
           <figure className="mx-auto w-full max-w-lg">
             <canvas ref={sample} width={2160} height={1080} role="img" aria-label="Example panel with three gauges, switches and a radio"
@@ -127,13 +148,15 @@ function Library({ open }: { open: (panel: Panel) => void }) {
               )}
             </div>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-              {saved.map(name => (
-                <li key={name} className="flex items-center rounded-lg border border-border bg-surface">
+              {saved.map(entry => (
+                <li key={entry.name} className="flex items-center rounded-lg border border-border bg-surface">
                   <button type="button" className="min-h-12 min-w-0 flex-1 rounded-l-lg p-3 text-left text-sm wrap-anywhere hover:bg-surface-2"
-                    disabled={busy} onClick={() => void restore(name)}>
-                    <span className="text-accent-bright" aria-hidden="true">↗ </span>{name}
+                    disabled={busy} onClick={() => void restore(entry.name)}>
+                    <svg className="mr-1 inline size-3 text-accent-bright" aria-hidden="true" viewBox="0 0 12 12">
+                      <path d="M2 10 10 2M2 2h8v8" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                    </svg>{entry.name}
                   </button>
-                  <button type="button" aria-label={`Remove ${name}`} disabled={busy} onClick={() => void remove(name)}
+                  <button type="button" aria-label={`Remove ${entry.name}`} disabled={busy} onClick={() => void remove(entry)}
                     className="min-h-11 px-3 text-xs text-text-dim hover:text-text">Remove</button>
                 </li>
               ))}

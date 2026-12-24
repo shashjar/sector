@@ -31,11 +31,12 @@ async function photo(page: Page, type = "image/png", width = 960) {
 }
 
 const forbidden = new WeakMap<Page, string[]>();
-test.beforeEach(async ({ page, baseURL }) => {
+test.use({ serviceWorkers: "block" });
+test.beforeEach(async ({ page, context, baseURL }) => {
   const blocked: string[] = [];
   forbidden.set(page, blocked);
-  page.on("pageerror", error => blocked.push(error.message));
-  await page.route("**/*", route => {
+  context.on("weberror", event => blocked.push(event.error().message));
+  await context.route("**/*", route => {
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() !== "GET" || url.origin !== new URL(baseURL!).origin || url.pathname.startsWith("/api/")) {
@@ -60,6 +61,38 @@ test.describe("large-text cockpit controls", () => {
       await document.fonts.ready;
     });
     expect(await page.evaluate(() => window.innerWidth)).toBe(320);
+  });
+
+  test("stale editor cannot restore a deleted photo and can explicitly save its draft as new", async ({ page }) => {
+    await createPanel(page);
+    await renameGauge(page, "Draft");
+    const tab = await otherTab(page);
+    await removeTrainer(tab);
+    await tab.close();
+    await page.bringToFront();
+    await saveChanges(page);
+    expect(await storedPanel(page)).toBeNull();
+    const warning = page.getByRole("dialog").getByRole("alert");
+    await expect(warning).toContainText("removed");
+    const name = page.getByLabel("New panel name");
+    await expect(name).toBeFocused();
+    await expect(warning).toBeInViewport({ ratio: 0.99 });
+    await page.setViewportSize({ width: 320, height: 380 });
+    await expect(name).toBeInViewport({ ratio: 0.99 });
+    await expect(warning).toBeInViewport({ ratio: 0.99 });
+    expect(await page.getByRole("dialog").evaluate(el => el.clientWidth === el.scrollWidth)).toBe(true);
+    await button(page, "Cancel").tap();
+    await expect(page.getByText("Unsaved changes", { exact: false })).toBeVisible();
+    await button(page, "Save as new").tap();
+    await expect(warning).toBeInViewport({ ratio: 0.99 });
+    await name.fill("Trainer");
+    await expect(button(page, "Save new panel")).toBeDisabled();
+    await name.fill("Recovery");
+    await button(page, "Save new panel").tap();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await page.reload();
+    await button(page, "Recovery").click();
+    await expect(page.getByRole("heading", { name: /Draft/ })).toBeVisible();
   });
 
   test("study all six controls on a tablet and zoom without losing the center", async ({ page }) => {
@@ -243,7 +276,7 @@ test("save normalized copies only on request, update markers, reopen, and remove
     const copy = await createImageBitmap(new Blob([record.bytes], { type: "image/jpeg" }));
     return { width: copy.width, jpeg: new DataView(record.bytes).getUint16(0), keys: Object.keys(record).sort() };
   });
-  expect(stored).toEqual({ width: 2560, jpeg: 0xffd8, keys: ["bytes", "markers"] });
+  expect(stored).toEqual({ width: 2560, jpeg: 0xffd8, keys: ["bytes", "markers", "revision"] });
   await page.reload();
   await button(page, "Trainer").click();
   await expect(page.getByRole("heading", { name: /1 \/ 1.*Gauge/ })).toBeVisible();
@@ -305,4 +338,252 @@ test("use the keyboard, zoom and reveal on small screens when device storage is 
   await expect(board(page)).toBeInViewport({ ratio: 0.99 });
   await expect(button(page, "See results")).toBeInViewport({ ratio: 0.99 });
   expect(await page.locator("main").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+async function createPanel(page: Page, name = "Trainer", width = 960) {
+  await photo(page, "image/jpeg", width);
+  await board(page).press("Enter");
+  await label(page).fill("Gauge");
+  await button(page, "Add marker").click();
+  await button(page, "Save on device").click();
+  await page.getByLabel("Panel name").fill(name);
+  await button(page, "Save panel").click();
+  await expect(page.getByText(/Saved in this browser/)).toBeVisible();
+}
+
+async function otherTab(page: Page) {
+  const tab = await page.context().newPage();
+  await tab.goto("/practice/panel");
+  await expect(button(tab, "Trainer")).toBeVisible();
+  return tab;
+}
+
+async function renameGauge(page: Page, name: string) {
+  await button(page, "Edit").click();
+  await board(page).press("Enter");
+  await label(page).fill(name);
+  await button(page, "Update marker").click();
+}
+
+async function removeTrainer(page: Page) {
+  page.once("dialog", d => d.accept());
+  await button(page, "Remove Trainer").click();
+  await expect(button(page, "Trainer")).toHaveCount(0);
+}
+
+async function saveChanges(page: Page) {
+  await button(page, "Save changes").click();
+  await button(page, "Save panel").click();
+  await expect(page.getByRole("dialog").getByRole("alert").or(page.getByText(/Saved in this browser/))).toBeVisible();
+}
+
+// Inspect only the synthetic Trainer and replay writes from both older formats.
+async function storedPanel(page: Page, legacy?: "blob" | "bytes" | "damaged", change?: "photo" | "marker") {
+  return page.evaluate(({ legacy, change }) => new Promise<{
+    photoSize: number; label: string; revision?: string; fields: string[];
+  } | null>((resolve, reject) => {
+    const db = indexedDB.open("sector-panel-practice");
+    db.onerror = () => reject(db.error);
+    db.onsuccess = () => {
+      const tx = db.result.transaction("panels", legacy ? "readwrite" : "readonly");
+      db.result.close();
+      const store = tx.objectStore("panels");
+      const get = store.get("Trainer");
+      get.onsuccess = () => {
+        if (!legacy) return;
+        if (legacy === "damaged") {
+          store.put({ markers: [] }, "Trainer");
+          return;
+        }
+        const { blob, bytes, markers } = get.result;
+        // Different JPEG density metadata at the same length.
+        const original = blob ?? new Blob([bytes], { type: "image/jpeg" });
+        const updated = change === "photo"
+          ? new Blob([original.slice(0, 13), new Uint8Array([127]), original.slice(14)], { type: "image/jpeg" })
+          : original;
+        if (change === "marker") markers[0].label = "Changed";
+        const photo = legacy === "blob" ? { blob: updated } : { bytes };
+        store.put({ ...photo, markers }, "Trainer");
+      };
+      tx.onabort = () => reject(tx.error);
+      tx.oncomplete = () => {
+        const row = get.result;
+        resolve(row ? {
+          photoSize: row.bytes?.byteLength ?? row.blob?.size ?? 0,
+          label: row.markers[0]?.label ?? "", revision: row.revision, fields: Object.keys(row).sort(),
+        } : null);
+      };
+    };
+  }), { legacy, change });
+}
+
+test("stale editor cannot overwrite a same-name replacement", async ({ page }) => {
+  await createPanel(page);
+  const tab = await otherTab(page);
+  await renameGauge(page, "Draft");
+  await removeTrainer(tab);
+  await createPanel(tab, "Trainer", 1920);
+  const replacement = await storedPanel(tab);
+  await saveChanges(page);
+  expect(await storedPanel(tab)).toEqual(replacement);
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("changed");
+});
+
+test("stale library cannot remove a byte-identical same-name replacement", async ({ page }) => {
+  await createPanel(page);
+  await button(page, "← All panels").click();
+  await expect(button(page, "Trainer")).toBeVisible();
+  const tab = await otherTab(page);
+  await removeTrainer(tab);
+  await createPanel(tab);
+  page.once("dialog", d => d.accept());
+  await button(page, "Remove Trainer").click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("changed");
+  await tab.reload();
+  await expect(button(tab, "Trainer")).toBeVisible();
+  await removeTrainer(page);
+});
+
+test("stale Remove all refuses a concurrent addition and refreshes without deleting anything", async ({ page }) => {
+  await createPanel(page);
+  await button(page, "← All panels").click();
+  await createPanel(page, "Second");
+  await button(page, "← All panels").click();
+  await expect(button(page, "Remove all")).toBeVisible();
+  const tab = await otherTab(page);
+  await createPanel(tab, "Third");
+  page.once("dialog", d => d.accept());
+  await button(page, "Remove all").click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("changed");
+  for (const name of ["Trainer", "Second", "Third"]) await expect(button(page, name)).toBeVisible();
+});
+
+for (const format of ["bytes", "blob"] as const) {
+  test(`stale ${format} editor detects an older app replacing unversioned data`, async ({ page }) => {
+    await createPanel(page);
+    await storedPanel(page, format);
+    await page.reload();
+    await button(page, "Trainer").click();
+    await renameGauge(page, "Draft");
+    expect((await storedPanel(page))?.fields).toEqual([format, "markers"]);
+    const tab = await otherTab(page);
+    await storedPanel(tab, format, format === "blob" ? "photo" : "marker");
+    const replacement = await storedPanel(tab);
+    await saveChanges(page);
+    expect(await storedPanel(tab)).toEqual(replacement);
+    await expect(page.getByRole("dialog").getByRole("alert")).toContainText("changed");
+    tab.once("dialog", d => d.accept());
+    await button(tab, "Remove Trainer").click();
+    await expect(tab.getByRole("main").getByRole("alert")).toContainText("changed");
+    expect(await storedPanel(tab)).toEqual(replacement);
+    await removeTrainer(tab);
+  });
+}
+
+test("an aborted update keeps the legacy photo and draft until a successful retry", async ({ page }) => {
+  await createPanel(page);
+  await storedPanel(page, "blob");
+  await page.reload();
+  await button(page, "Trainer").click();
+  const before = await storedPanel(page);
+  await renameGauge(page, "Altimeter");
+  // Reject after the request succeeds but before transaction commit.
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      IDBObjectStore.prototype.put = put;
+      const request = put.apply(this, args);
+      request.onsuccess = () => this.transaction.abort();
+      return request;
+    };
+  });
+  await saveChanges(page);
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Couldn’t save");
+  expect(await storedPanel(page)).toEqual(before);
+  await button(page, "Save panel").click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  const after = await storedPanel(page);
+  expect(after).toEqual({
+    fields: ["bytes", "markers", "revision"], photoSize: before?.photoSize, label: "Altimeter", revision: expect.any(String),
+  });
+  await renameGauge(page, "Gauge");
+  await saveChanges(page);
+  const again = await storedPanel(page);
+  expect(again?.label).toBe("Gauge");
+  expect(again?.revision).not.toBe(after?.revision);
+});
+
+test("two competing editors commit exactly once and leave the other draft intact", async ({ page }) => {
+  await createPanel(page);
+  const tab = await otherTab(page);
+  await button(tab, "Trainer").click();
+  await renameGauge(page, "Alpha");
+  await renameGauge(tab, "Bravo");
+  await Promise.all([saveChanges(page), saveChanges(tab)]);
+  const record = await storedPanel(page);
+  expect(["Alpha", "Bravo"]).toContain(record?.label);
+  const [winner, other, pending] = record?.label === "Alpha" ? [page, tab, "Bravo"] as const : [tab, page, "Alpha"] as const;
+  await expect(winner.getByRole("dialog")).toBeHidden();
+  await expect(other.getByRole("dialog").getByRole("alert")).toContainText("changed");
+  await other.keyboard.press("Escape");
+  await button(other, "Study").click();
+  await expect(other.getByRole("heading", { name: new RegExp(pending) })).toBeVisible();
+});
+
+test("an unreadable entry needs a second confirmation that cannot remove a readable replacement", async ({ page }) => {
+  await createPanel(page);
+  await storedPanel(page, "damaged");
+  await page.reload();
+  const tab = await otherTab(page);
+  const removeUnreadable = async (target: Page, accept: boolean) => {
+    const first = target.waitForEvent("dialog");
+    const click = button(target, "Remove Trainer").click();
+    const confirm = await first;
+    const second = target.waitForEvent("dialog");
+    await confirm.accept();
+    const warning = await second;
+    expect(warning.message()).toContain("unreadable panel");
+    if (accept) await warning.accept();
+    else await warning.dismiss();
+    await click;
+  };
+  await removeUnreadable(page, false);
+  expect((await storedPanel(page))?.fields).toEqual(["markers"]);
+  await removeUnreadable(tab, true);
+  await expect(button(tab, "Trainer")).toHaveCount(0);
+  await createPanel(tab, "Trainer", 1920);
+  const replacement = await storedPanel(tab);
+  await removeUnreadable(page, true);
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("changed");
+  expect(await storedPanel(tab)).toEqual(replacement);
+});
+
+test("a stalled legacy Blob comparison releases the write lock and retains the draft", async ({ page }) => {
+  await createPanel(page);
+  await storedPanel(page, "blob");
+  await page.reload();
+  await button(page, "Trainer").click();
+  await renameGauge(page, "Altimeter");
+  const before = await storedPanel(page);
+  await page.evaluate(() => {
+    const read = Blob.prototype.arrayBuffer;
+    const now = performance.now.bind(performance);
+    let count = 0;
+    Blob.prototype.arrayBuffer = function () {
+      // First read encodes the proposed photo. Stall only the subsequent
+      // comparison, then advance the browser clock beyond its deadline.
+      if (++count === 2) {
+        Blob.prototype.arrayBuffer = read;
+        performance.now = () => now() + 6000;
+        return new Promise<ArrayBuffer>(() => {});
+      }
+      return read.call(this);
+    };
+  });
+  await saveChanges(page);
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Couldn’t save");
+  expect(await storedPanel(page)).toEqual(before);
+  await button(page, "Save panel").click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect((await storedPanel(page))?.label).toBe("Altimeter");
 });
