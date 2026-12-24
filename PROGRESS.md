@@ -10,6 +10,8 @@
 
 **Tracking** · The starting comparison matched all 110 briefs to GitHub, including 11 completed issues. Use the primary checkout for reservations and [hosted updates](docs/agents/github.md). The direct Python client could not resolve GitHub here. Paginated GitHub CLI data passed the same report. Project 2 still denied access. With board permission, [compare each card](https://github.com/users/shashjar/projects/2/views/1) to its issue, attach missing issues and correct Status, including earlier Inbox imports and closed cards.
 
+**Review records** · Publishing the checked brief before recording the final review previously prevented that local update. Independent checks reproduced the failure and verified that a pending handoff can now record the evidence once. A completed task stays closed.
+
 **Taxi preview** · SEC-009–011 are complete. Keep this independent exercise disabled in normal builds pending [instructor review](docs/product/taxi.md#release-checks). KSQL taxi remains verbal.
 
 **Cockpit and workload** · [SEC-101–110](docs/product/flight-queue.md#rehearse-in-a-seated-cockpit) cover the cockpit and preparation exercises. The [N458SP reference check](https://github.com/shashjar/sector/issues/104) remains open. A separate Cloud access test opened the public cockpit photo and all 27 PDF links after sign-in. Next, reconcile the [equipment and revision discrepancies](docs/product/cockpit.md#aircraft-reference-and-limits) against applicable sources. The test did not establish current configuration or redistribution rights. Generic cockpit design and the [cruise preparation exercise](docs/product/cockpit.md#stay-ahead-of-the-airplane) can progress independently of aircraft-specific verification.

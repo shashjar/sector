@@ -171,6 +171,36 @@ class Dispatch(unittest.TestCase):
         path.write_text(path.read_text().replace("low | ready", "low | done", 1))
         self.assertIn("SEC-002", self.cli("next").stdout)
 
+    def test_record_independent_evidence_after_publishing_done(self):
+        self.cli("claim", "SEC-001", "--by", "worker")
+        self.cli("handoff", "SEC-001", "--by", "worker", "--note", "candidate")
+        self.check_criteria()
+        path = self.root / "docs/agents/queue.md"
+        path.write_text(path.read_text().replace("low | ready", "low | done", 1))
+        review = ["review", "SEC-001", "--by", "reviewer", "--note", "published revision verified"]
+        self.cli(*review, success=False)
+        self.cli("revise", *review[1:], success=False)
+        self.cli("review", "SEC-001", "--by", "worker", "--note", "own work", "--finalized", success=False)
+        self.cli(*review, "--finalized")
+        self.cli(*review, "--finalized", success=False)
+        row = json.loads((self.root / ".sector/state.json").read_text())["SEC-001"]
+        self.assertEqual(row["state"], "done")
+        self.assertEqual(row["history"][-1]["actor"], "reviewer")
+        self.assertEqual(row["history"][-1]["note"], "published revision verified")
+        self.assertIn("SEC-002", self.cli("next").stdout)
+
+    def test_record_final_acceptance_after_publishing_done(self):
+        self.cli("claim", "SEC-001", "--by", "worker")
+        self.cli("handoff", "SEC-001", "--by", "worker", "--note", "candidate")
+        self.cli("review", "SEC-001", "--by", "reviewer", "--note", "pending decision")
+        self.check_criteria()
+        path = self.root / "docs/agents/queue.md"
+        path.write_text(path.read_text().replace("low | ready", "low | done", 1))
+        accept = ["accept", "SEC-001", "--by", "lead", "--note", "resolved on master", "--finalized"]
+        self.cli(*accept)
+        self.cli(*accept, success=False)
+        self.assertIn("resolved on master", self.cli("show", "SEC-001").stdout)
+
     def test_finalization_never_promotes_proposals(self):
         path = self.root / "docs/agents/queue.md"
         path.write_text(path.read_text().replace("low | ready", "low | proposed", 1))

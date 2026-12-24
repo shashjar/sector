@@ -234,6 +234,11 @@ def dispatch(args):
             "accept": (("owner",), "done"),
         }
         allowed, dest = transitions[action]
+        # Publishing a checked brief releases reservations immediately. The
+        # dispatcher can still record the final evidence for its own pending
+        # handoff, without reopening the assignment or inventing a review.
+        if current == "done" and dest == "done" and args.finalized:
+            current = record["state"]
         if current not in allowed or not args.note.strip():
             raise ValueError(f"{action} requires {allowed} and --note with evidence or rationale")
         if action in ("checkpoint", "release", "block", "handoff") and actor != record.get("owner"):
