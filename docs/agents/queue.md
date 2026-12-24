@@ -965,7 +965,7 @@ Own: app/practice/flight/FlightRoom.tsx app/practice/flight/DecisionView.tsx tes
 - [x] Verify a cold start, radio setup and approach in one seated view with operable controls. Run a text-only flight, an assisted approach and an early stop at desktop and phone widths. Compare outcomes across presentations given identical commands. Confirm no microphone, live data, analytics or persistence.
 
 ## SEC-083 Challenge the complete flight with conflicting evidence
-P2 | quality | practice | L | high | proposed | SEC-082
+P2 | quality | practice | L | high | ready | SEC-082
 
 Build an independent scenario suite for the integrated rehearsal. Use authored expectations derived from the reviewed scenario and source register. Avoid computing expected outcomes with the code under test.
 
@@ -989,7 +989,7 @@ Own: docs/product/flight/instructor-review.md
 - [ ] Record open findings with severity, required expertise and retest. Include explicit sign-off fields for named scope, exclusions and invalidation on changes. Leave unsigned material visibly pending.
 
 ## SEC-085 Audit use under workload across devices
-P2 | quality | practice | M | medium | proposed | SEC-082
+P2 | quality | practice | M | medium | ready | SEC-082
 
 Extend the narrow-screen approach in SEC-015 to the integrated flight. Produce a device and accessibility report with reproducible evidence, without contacting participants or claiming unperformed checks.
 
@@ -1061,7 +1061,7 @@ Own: lib/practice/flight/loading app/practice/flight/loading tests/flight-loadin
 - [x] Check two cases by hand, including boundary rounding, zero versus unknown and depleted fuel. Show evidence and questions for an instructor without a dispatch or safety verdict.
 
 ## SEC-091 Fly a second leg to a different fictional field
-P3 | feature | navlog | L | high | proposed | SEC-071 SEC-088 SEC-090
+P3 | feature | navlog | L | high | ready | SEC-071 SEC-088 SEC-090
 
 Extend the local return exercise to a short cross-country with one alternate. Reuse the shape of navlog.ts and route.ts with invented landmarks. Keep live airport searches and personal routes out of the exercise.
 
@@ -1255,7 +1255,7 @@ Own: lib/practice/flight/arrivalPrep app/practice/flight/arrivalPrep tests/fligh
 - [x] Verify voluntary early preparation, late preparation and deliberate deferral from identical cruise starts. Check retained control, station, clock, unfinished notes and actual copy at arrival. No live data or microphone.
 
 ## SEC-108 Debrief when the workload built up
-P2 | feature | debrief | M | high | proposed | SEC-082 SEC-107
+P2 | feature | debrief | M | high | ready | SEC-082 SEC-107
 
 Help the learner notice [what was still outstanding](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane) as workload rose. Use observable events and a learner explanation. Avoid timing grades or claims about mental state.
 
