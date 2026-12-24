@@ -893,7 +893,7 @@ Own: app/practice/flight/PushToTalk.tsx lib/practice/flight/ptt tests/flight-ptt
 - [ ] Run synthetic recorder and browser tests at 320 px and desktop. Capture recovery, prove late grants close immediately and verify no lingering URLs, uploads, storage or logs.
 
 ## SEC-077 Decide whether offline recognition is supportable
-P2 | research | speech | M | low | proposed | SEC-013
+P2 | research | speech | M | low | ready | SEC-013
 
 A student wants private spoken input. Review decisions 008 and 011 and `docs/providers.md`. Use repository evidence and fictional examples only. No downloads, recordings, inference, provider changes or participant recruitment.
 
