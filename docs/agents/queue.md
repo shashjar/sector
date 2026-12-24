@@ -989,16 +989,16 @@ Own: docs/product/flight/instructor-review.md
 - [ ] Record open findings with severity, required expertise and retest. Include explicit sign-off fields for named scope, exclusions and invalidation on changes. Leave unsigned material visibly pending.
 
 ## SEC-085 Audit use under workload across devices
-P2 | quality | practice | M | medium | ready | SEC-082
+P2 | quality | practice | M | medium | done | SEC-082
 
 Extend the narrow-screen approach in SEC-015 to the integrated flight. Produce a device and accessibility report with reproducible evidence, without contacting participants or claiming unperformed checks.
 
 Repeat the [narrow-screen check](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#what-to-measure) during a correction with the keyboard open. Can a student find the transmitter and pause without dismissing the draft?
 
 Own: tests/flight-access.spec.ts docs/experiments/flight-access.md
-- [ ] Exercise keyboard only, simultaneous touch, switch-style activation, large text, reduced motion, high contrast and captions. Check desktop, tablet and 320 px in portrait and short landscape, including an open software keyboard.
-- [ ] During an amended taxi and a go-around, check outside visibility, focus recovery, pause, flight-control priority and nonduplicated announcements. Verify no color-only indication, hidden answer leakage, time pressure to type or surprise camera movement.
-- [ ] Provide sanitized captures and a manual screen-reader and motion-comfort protocol. Separate real device results from emulation. Prioritize blocked tasks, propose focused reproductions and require retest.
+- [x] Exercise keyboard only, simultaneous touch, switch-style activation, large text, reduced motion, high contrast and captions. Check desktop, tablet and 320 px in portrait and short landscape, including an open software keyboard.
+- [x] During an amended taxi and a go-around, check outside visibility, focus recovery, pause, flight-control priority and nonduplicated announcements. Verify no color-only indication, hidden answer leakage, time pressure to type or surprise camera movement.
+- [x] Provide sanitized captures and a manual screen-reader and motion-comfort protocol. Separate real device results from emulation. Prioritize blocked tasks, propose focused reproductions and require retest.
 
 ## SEC-086 Keep a long practice session responsive on modest hardware
 P2 | quality | practice | L | medium | ready | SEC-082

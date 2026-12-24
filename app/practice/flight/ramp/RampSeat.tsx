@@ -4,7 +4,7 @@ import { clock, Slot } from "../FlightRoom";
 import { usePilotControls } from "../stepped/binding";
 import { Deck } from "../stepped/Deck";
 import { useRadioStack } from "../stack/entry";
-import { ParkedRadio } from "../ParkedLesson";
+import { ParkedRadio, TaxiCaptions } from "../ParkedLesson";
 import { key } from "../../avionics/styles";
 import { motion } from "./motion";
 import { TaxiBar, type Controls } from "./TaxiBar";
@@ -47,7 +47,7 @@ function Advisory({ controls, open }: { controls: Props; open: (tab: Tab) => voi
     </button>
   );
   return (
-    <div className="flex flex-wrap items-center gap-x-2 px-2">
+    <div className="flex flex-wrap items-start gap-x-2 px-2">
       <button className="min-h-11 min-w-0 flex-1 basis-40 py-1 text-left text-sm" onClick={() => open("Radio")}>
         <span className="mr-2 font-mono text-xs text-[#acf2ff]">{latest ? "Heard " + clock(latest.tick) : "Radio"}</span>
         {latest ? [latest.notice, latest.text].filter(Boolean).join(" · ") : "Copy ATIS and call Ground from the ramp."}
@@ -89,12 +89,13 @@ export function RampSeat(controls: Props) {
   const view = cockpit && !editing;
   const workspace = (id: Tab) => "min-h-0 flex-1 overflow-y-auto overscroll-contain p-3" + (selected === id ? "" : " hidden");
   return (
-    <div className={styles.room} onKeyDown={event => {
+    <div data-steps={controls.steps ? "" : undefined} className={styles.room} onKeyDown={event => {
       // A held Enter must not cancel a turn it just engaged, or activate
       // a second checklist decision when focus advances to the next item.
       if (event.repeat && event.key === "Enter" && event.target instanceof HTMLButtonElement) event.preventDefault();
     }}>
       {editor}
+      <TaxiCaptions seat={seat} />
       {!editing && <div role="group" aria-label="Station" className={styles.tabs + " flex shrink-0 gap-1 border-b border-border p-1 lg:hidden"}
         onPointerDown={e => { if (seat.settings.controls.brake) e.preventDefault(); }}>
         <button className={tab} aria-pressed={view} onClick={() => show(true)}>Cockpit</button>

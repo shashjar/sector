@@ -43,9 +43,11 @@ function escape(event: KeyboardEvent, cancel: () => void) {
 export function keepFieldVisible(editor: HTMLFormElement) {
   function fit() {
     const active = document.activeElement;
-    if (!active || !editor.contains(active) || !active.matches("input, textarea")) return;
+    if (!(active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) || !editor.contains(active)) return;
     editor.scrollIntoView({ block: "nearest" });
-    active.closest("label")?.scrollIntoView({ block: "nearest" });
+    // Include explicit labels, such as Your call above the transmitter.
+    // Scroll the field last so it stays visible on the shortest screens.
+    active.labels?.[0]?.scrollIntoView({ block: "nearest" });
     active.scrollIntoView({ block: "nearest" });
   }
   fit();
@@ -203,6 +205,7 @@ export function CallEditor({ seat, editing, edit, cancel, resume, send, submitti
   // A pause can discard a queued call before its first tick. Only a pilot
   // journal entry retires the draft. Resume alone never queues it again.
   const unsentId = useId();
+  const transmitterId = useId();
   const unsent = !!text.trim() && !submitting && !seat.busy;
   const { trigger, form } = useEditor(editing, submitting || seat.busy);
   if (finished) return text.trim() ? (
@@ -222,9 +225,9 @@ export function CallEditor({ seat, editing, edit, cancel, resume, send, submitti
           <div className="flex flex-wrap items-center justify-between gap-x-2">
             <div>
               <label htmlFor="ground-call" className="text-sm font-medium">Your call</label>
-              {transmitter && <p className="font-mono text-xs text-[#b9f4f2]">{transmitter}</p>}
+              {transmitter && <p id={transmitterId} className="font-mono text-xs text-[#b9f4f2]">{transmitter}</p>}
             </div>
-            <button type="button" className={secondary} onClick={cancel}>Cancel</button>
+            <button type="button" className={secondary + " py-[4px]!"} onClick={cancel}>Cancel</button>
           </div>
           {received ? (
             <div role="group" aria-label={received.label} tabIndex={0}
@@ -244,7 +247,8 @@ export function CallEditor({ seat, editing, edit, cancel, resume, send, submitti
               ))}
             </div>
           )}
-          <textarea id="ground-call" className={input} rows={2} maxLength={MAX_CALL_LENGTH} value={text}
+          <textarea id="ground-call" aria-describedby={transmitter ? transmitterId : undefined}
+            className={input} rows={2} maxLength={MAX_CALL_LENGTH} value={text}
             autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
             onChange={event => setDraft({ after, turn, tick, text: event.target.value })} />
           {stale && (

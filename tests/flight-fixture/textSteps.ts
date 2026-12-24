@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { button } from "./localFlight";
+import { button, capture } from "./localFlight";
 
 // Use the public clock for the entire flow. No injected timers, commands,
 // test-world state or guarantees about what the caller will receive.
@@ -83,5 +83,35 @@ export function stepPilot(page: Page, touch: boolean) {
     else await report.locator("summary").press("Enter");
     await expect(report).toContainText(/information Alfa/i);
   }
-  return { b, hit, act, timer, log, strip, number, call, advance, until, inbound, weather, plan };
+  // Stop at the same Tower receipt for either a landing or a pilot go-around.
+  async function toFinal() {
+    await inbound();
+    await weather();
+    await call("Alder Bend Tower, Skyhawk 734KT, over the quarry inbound full stop with information Alfa.", 10, 3);
+    await expect(log).toContainText(/enter left downwind/i);
+    await act("Assist · Join");
+    await call("Enter left downwind Runway 27, report midfield, N734KT.", 60, 60, 60, 10);
+    await until(/Fix aid · midfield/);
+    await capture(page, "midfield");
+    await call("Midfield left downwind Runway 27, full stop, N734KT.", 10, 2);
+    await expect(log).toContainText(/number two/i);
+    await call("Negative contact, N734KT.", 10);
+    await expect(log).toContainText("continue downwind");
+    await advance(20, 8);
+    await until(/Base at your discretion/, log);
+    await hit("Card");
+    await act("27");
+    await act("Assist · Base");
+    await advance(45);
+    await until(/Assist · Final/);
+    await act("Assist · Final");
+    await advance(30, 10);
+    await until(/Assist · Flare/);
+    await act("Assist · Flare");
+    await advance(8);
+    await hit("Radio");
+    await expect(log).toContainText(/cleared to land/i);
+    await capture(page, "on-final");
+  }
+  return { b, hit, act, timer, log, strip, number, call, advance, until, inbound, weather, toFinal, plan };
 }

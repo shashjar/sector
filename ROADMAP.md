@@ -33,7 +33,7 @@ The [chair-flight proposal](docs/product/chair-flight.md) connects milestones 2�
 | SEC-070 → 071 · Return | [Call inbound](tests/flight-fixture/README.md#return-to-alder-bend), land or go around and [continue through shutdown](tests/flight-fixture/README.md#continue-through-shutdown). Rollout and taxi back are assisted. A disputed pre-start check still blocks the learner's cold start. |
 | SEC-080 · Private listening | [Compare a silent receiver test](lib/practice/flight/voiceSession/README.md) with a typed flight. Preserve captions and learner intent when a call interrupts a private reply. |
 | SEC-082 · Learning loop | [Change pace, retry a decision and return to the original](lib/practice/flight/learning/README.md). Keep each receipt on the aircraft clock. |
-| SEC-083 → 087 · Review | Demonstrate accessibility, device limits, independent checks, qualified review and rollback before any release decision. |
+| SEC-083 → 087 · Review | [Correct a hold with the keyboard open and go around during a draft](docs/experiments/flight-access.md). Check real devices, assistive technology, independent evidence, qualified review and rollback before any release decision. |
 | SEC-088 · Changing plan | [Request an update](tests/flight-fixture/README.md#reconsider-the-climb), compare the broadcast with earlier notes and change or discontinue the lesson. |
 | SEC-107 → 108 · Preparation | [Try two minutes over the dam](lib/practice/flight/workload/README.md). Compare when reception was possible, when traffic competed and what was left at the first Tower call. |
 

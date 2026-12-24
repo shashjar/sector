@@ -2,6 +2,7 @@ import type { RampCommand, RampSeat } from "@/lib/practice/flight/rampPhase";
 import type { FlightControls } from "../FlightRoom";
 import { hold, key, keys, latch, type Binding } from "../cockpit/Handling";
 import { motion } from "./motion";
+import styles from "./ramp.module.css";
 
 export type Controls = FlightControls<RampSeat, RampCommand>;
 
@@ -21,8 +22,8 @@ export function TaxiBar({ controls, binding, diagram }: { controls: Controls; bi
         || e.nativeEvent.isComposing || e.target !== document.activeElement) return;
       e.preventDefault();
       diagram();
-    }} className="@container isolate shrink-0 border-t border-border-strong bg-[#0d161e] p-1.5 sm:px-3">
-      <div className="grid grid-cols-2 @min-[17rem]:grid-cols-[auto_1fr_auto] items-center gap-x-2 px-1 pb-1 font-mono text-xs text-text-dim tabular-nums sm:text-sm @min-[42rem]:flex @min-[42rem]:justify-between">
+    }} className={styles.pedals + " @container isolate shrink-0 border-t border-border-strong bg-[#0d161e] p-1.5 sm:px-3"}>
+      <div className={styles.readings + " grid grid-cols-2 @min-[17rem]:grid-cols-[auto_1fr_auto] items-center gap-x-2 px-1 pb-1 font-mono text-xs text-text-dim tabular-nums sm:text-sm @min-[42rem]:flex @min-[42rem]:justify-between"}>
         <div className="flex flex-col @min-[42rem]:flex-row @min-[42rem]:items-baseline @min-[42rem]:gap-4">
           <span className={"font-bold " + (p.speedMps > 4 ? "text-accent-bright" : "text-[#acf2ff]")}>
             {speed(p.speedMps)} m/s

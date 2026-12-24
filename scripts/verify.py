@@ -60,6 +60,7 @@ FLIGHT_EDGES = {
     "sight arrivalsight": "visibility",
     "inboundphase inbound arrival": "inbound",
     "homephase home finish parking reach inbound arrival": "complete",
+    "groundlesson parkedlesson ground ramp room flightroom page inbound inboundphase outbound stepped textsteps localflight": "access",
     "arrivalprep workload": "preparation",
     "controlinput input": "input held cockpit seat ramp",
     "airtime calls clearances ground groundlesson parkedlesson readback": "ground radio parked seat ramp preparation inbound",

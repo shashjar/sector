@@ -9,6 +9,13 @@
   flex: 1;
 }
 
+/* Keep selection visible without color. The focus ring moves independently. */
+.room button[aria-pressed="true"],
+.station[aria-pressed="true"] {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.24em;
+}
+
 .tools {
   flex-shrink: 0;
   max-height: 46dvh;
@@ -54,7 +61,9 @@
   }
 }
 
-@container ramp (width < 18rem) or (height < 15rem) {
+/* A short portrait with a clock, caption and pedals can leave zero
+   height for the cockpit. Let the station scroll as a unit instead. */
+@container ramp (width < 18rem) or (height < 15rem) or ((width < 32rem) and (height < 22rem)) {
   .workspace:has(+ .tools) {
     flex: none;
     height: max(248px, 73cqh);
@@ -81,6 +90,25 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(var(--controls-min, 232px), 40vw, 325px);
     grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  /* At 568 × 320 there are 173px below the step clock. Give the
+     instruments one two-line row and keep the 44px pedals intact. */
+  .room:has(.pedals) {
+    --controls-min: clamp(254px, 51vw, 286px);
+  }
+
+  .tools:has(.pedals),
+  .tools:has(.pedals) .radio {
+    overflow-y: auto;
+  }
+
+  .pedals {
+    padding-block: 2px;
+  }
+
+  .readings {
+    padding-bottom: 0;
   }
 
   .tools {

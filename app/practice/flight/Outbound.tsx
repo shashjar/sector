@@ -76,12 +76,12 @@ export default function Outbound({ chooser, voice }: { chooser: ReactNode; voice
       briefing: "Work Tower, fly west and find the bridge and dam. Practice a climb or return early. Call inbound, sequence behind traffic and decide whether to land.",
       chooser: <>
         {chooser}
-        <fieldset className="my-4">
+        <fieldset className="@container my-4 min-w-0">
           <legend className="mb-2 text-sm text-text-dim">Start from</legend>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-1.5">
+          <div className="grid gap-1.5 @min-[18rem]:grid-cols-2">
             {entries.map(([value, name]) => <label key={value}
-              className="flex min-h-11 min-w-24 flex-1 cursor-pointer items-center justify-center rounded-md border border-border p-1 text-center text-sm text-text-dim has-checked:border-[#76cfd8] has-checked:bg-[#103339] has-checked:text-[#a8f4fb] has-focus-visible:outline-2 has-focus-visible:outline-accent-bright">
-              <input type="radio" name="entry" checked={entry === value} className="sr-only"
+              className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-md border border-border px-2 py-2 text-sm text-text-dim has-checked:border-[#76cfd8] has-checked:bg-[#103339] has-checked:text-[#a8f4fb] has-focus-visible:outline-2 has-focus-visible:outline-accent-bright">
+              <input type="radio" name="entry" checked={entry === value} className="size-4 shrink-0 cursor-pointer accent-[#a8f4fb]"
                 onChange={() => { startAt(value); if ((value === "cold" || value === "cruise") && trial === "plan") select("normal"); }} />{name}
             </label>)}
           </div>
@@ -97,7 +97,7 @@ export default function Outbound({ chooser, voice }: { chooser: ReactNode; voice
           </label>}
         </fieldset>
         {entry !== "cruise" && <label className="flex flex-wrap items-center gap-2 text-sm text-text-dim">Departure
-          <select className="min-h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 text-text"
+          <select className="min-h-11 min-w-0 grow basis-44 rounded-md border border-border-strong bg-surface px-[6px] text-text sm:px-3"
             value={trial} onChange={event => select(event.currentTarget.value as typeof trial)}>
             <option value="normal">Local flight</option>
             {!voice && <option value="plan" disabled={entry === "cold"}>Changing plan</option>}

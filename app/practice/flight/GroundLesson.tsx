@@ -37,7 +37,7 @@ const trials = [
   ["charlieStop", "Change near the fork"],
   ["normal", "Original route"],
 ] as const;
-const key = "flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-border px-3 py-1 text-center text-sm text-text-dim has-checked:border-[#76cfd8] has-checked:bg-[#103339] has-checked:text-[#a8f4fb] has-focus-visible:outline-2 has-focus-visible:outline-accent-bright";
+const key = "flex min-h-[44px] min-w-0 flex-1 basis-36 cursor-pointer items-center gap-2 rounded-md border border-border p-2 text-sm text-text-dim has-checked:border-[#76cfd8] has-checked:bg-[#103339] has-checked:text-[#a8f4fb] has-focus-visible:outline-2 has-focus-visible:outline-accent-bright";
 
 export default function GroundLesson({ chooser }: { chooser: ReactNode }) {
   const [kind, begin] = useState<RampEntry["kind"]>("cold");
@@ -50,14 +50,14 @@ export default function GroundLesson({ chooser }: { chooser: ReactNode }) {
         <div className="flex flex-wrap gap-2">
           {(["cold", "ready"] as const).map(id => (
             <label key={id} className={key}>
-              <input type="radio" className="sr-only" name="entry" checked={kind === id} onChange={() => begin(id)} />
+              <input type="radio" className="size-4 shrink-0 cursor-pointer accent-[#a8f4fb]" name="entry" checked={kind === id} onChange={() => begin(id)} />
               {id === "cold" ? "Cold cockpit" : "Already running"}
             </label>
           ))}
         </div>
       </fieldset>
       <label className="flex flex-wrap items-center gap-2 text-sm text-text-dim">Ground scenario
-        <select className="min-h-[44px] min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 text-text"
+        <select className="min-h-[44px] min-w-0 grow basis-44 rounded-md border border-border-strong bg-surface px-[6px] text-text sm:px-3"
           value={trial} onChange={event => vary(event.currentTarget.value as Trial)}>
           {trials.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
         </select>

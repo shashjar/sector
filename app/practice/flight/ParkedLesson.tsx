@@ -21,9 +21,33 @@ const primary = key + " bg-accent-bright font-semibold text-bg hover:bg-[#ffcd68
 const input = "my-2 min-h-[44px] w-full min-w-0 rounded-md border border-border-strong bg-bg p-[8px] text-base text-[#edf3f8]";
 const small = "font-mono text-xs text-text-dim";
 
-function Received({ seat, service, listening }: { seat: ParkedSeat; service: "ground" | "atis"; listening?: boolean }) {
+type Channel = "ground" | "atis";
+const channelName = (service: Channel) => service === "ground" ? "Ground" : "ATIS";
+
+function receipt(service: Channel, live: Caption) {
+  return <div key={service === "atis" ? live.text : live.tick}>
+    {live.notice && <p className="my-1 text-sm text-accent-bright">{live.notice}</p>}
+    {live.text && <p className="text-[#edf3f8]">{live.text}</p>}
+  </div>;
+}
+
+// On a taxi leg the radio panel can be hidden while the receiver is on.
+// Keep exactly one live owner across station changes. Repeated ATIS text
+// stays put, but a new Ground transmission can repeat the same words.
+export function TaxiCaptions({ seat }: { seat: ParkedSeat }) {
+  return <div className="sr-only">
+    {(["ground", "atis"] as const).map(service => {
+      const live = seat.captions.findLast(c => c.channelKHz === services[service].channelKHz);
+      return <div key={service} role="log" aria-label={channelName(service) + " caption"} aria-atomic="true">
+        {live && receipt(service, live)}
+      </div>;
+    })}
+  </div>;
+}
+
+function Received({ seat, service, listening, taxi }: { seat: ParkedSeat; service: Channel; listening?: boolean; taxi: boolean }) {
   const { channelKHz } = services[service];
-  const name = service === "ground" ? "Ground" : "ATIS";
+  const name = channelName(service);
   const [replay, setReplay] = useState<Caption | null>(null);
   const selected = replay && replayCaption(seat.playback, replay);
   const live = seat.captions.findLast(c => c.channelKHz === channelKHz);
@@ -39,13 +63,8 @@ function Received({ seat, service, listening }: { seat: ParkedSeat; service: "gr
           {!seat.com.powered ? "Radio off" : busy ? "Busy" : monitoring ? "Listening" : "Not monitored"}
         </span>
       </div>
-      <div className="mt-2" role="log" aria-label={name + " caption"}>
-        {live ? (
-          <div key={service === "atis" ? live.text : live.tick}>
-            {live.notice && <p className="my-1 text-sm text-accent-bright">{live.notice}</p>}
-            {live.text && <p className="text-[#edf3f8]">{live.text}</p>}
-          </div>
-        ) : (
+      <div className="mt-2" role={taxi ? undefined : "log"} aria-label={taxi ? undefined : name + " caption"}>
+        {live ? receipt(service, live) : (
           <p className="mb-3 text-sm text-text-dim">
             {listening && service === "ground" ? "Cold study · Listen or take notes. Switch to the running trainer in Checks to copy ATIS or transmit."
               : !seat.com.powered ? (service === "ground" ? "Ground cannot hear a call without radio power." : "Check the battery and avionics switches.")
@@ -215,13 +234,13 @@ export function ParkedRadio(controls: Controls & { stand?: { brake: boolean }; t
       <div className="grid gap-3 @min-[43rem]:grid-cols-[minmax(17rem,1fr)_minmax(0,1.35fr)] @min-[43rem]:items-start">
         <section className={"min-w-0 overflow-clip rounded-lg border border-border-strong bg-surface" +
           (controls.taxi && contacted ? " order-last" : "")} aria-label="Airport information">
-          <Received seat={seat} service="atis" />
+          <Received seat={seat} taxi={!!controls.taxi} service="atis" />
           {!listening && <div className="border-t border-border">
             <AtisCopy {...props("copy")} secondaryAction={noCopy || contacted} />
           </div>}
         </section>
         <section className="min-w-0 overflow-clip rounded-lg border border-border-strong bg-surface" aria-label="Ground exchange">
-          <Received seat={seat} service="ground" listening={listening} />
+          <Received seat={seat} taxi={!!controls.taxi} service="ground" listening={listening} />
           {ground.busy && (
             <p role="status" className="px-3 pb-3 text-sm text-accent-bright">
               {seat.interrupted ? "Transmission interrupted. Wait before calling again." : "Transmitting…"}

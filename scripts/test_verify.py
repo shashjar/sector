@@ -116,6 +116,13 @@ class BrowserSelection(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIn("flight-workload", selection([path], SPECS))
 
+    def test_flight_access(self):
+        for path in ("app/practice/flight/ramp/ramp.module.css", "app/practice/flight/Ground.tsx",
+                     "app/practice/flight/outbound/FlightDeck.tsx", "tests/flight-fixture/textSteps.ts",
+                     "app/practice/flight/ParkedLesson.tsx", "app/practice/flight/FlightRoom.tsx"):
+            with self.subTest(path=path):
+                self.assertIn("flight-access", selection([path], SPECS))
+
     def test_shared_surfaces(self):
         offline = {"airport", "follow", "map", "map-link", "map-pick", "map-recovery", "readbacks", "receivers"}
         self.assertEqual(selection(["tests/offlineMap.ts"], SPECS), BASELINE | offline)
