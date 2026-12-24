@@ -181,16 +181,16 @@ Own: docs/product/registration.md
 - [ ] Recommend the smallest justified change, or deferral. Verify against the actual exercise list and tests.
 
 ## SEC-017 Audit saved practice compatibility
-P2 | quality | storage | M | low | ready | -
+P2 | quality | storage | M | low | done | -
 
 Inspect `lib/practice/timeline.ts`, aircraft and panel stores and saved plan readers. Include the existing conflict and failed-read checks for `components/practice/Question.tsx` in the baseline. Use fictional older and malformed records in isolated tests only.
 
 For SEC-095, identify which [historical record](https://github.com/shashjar/sector/blob/master/lib/practice/timeline.ts) fields are insufficient to resume a flight, especially pending radio turns.
 
 Own: docs/experiments/practice-storage.md
-- [ ] Map keys, schema versions, deletion paths, recovery behavior and references between stores.
-- [ ] Run targeted unit tests and simulate an older record, invalid record and storage failure. Check historical prompts stay unchanged.
-- [ ] Report reproducible data-loss risks and regression proposals. Never open or clear a personal profile.
+- [x] Map keys, schema versions, deletion paths, recovery behavior and references between stores.
+- [x] Run targeted unit tests and simulate an older record, invalid record and storage failure. Check historical prompts stay unchanged.
+- [x] Report reproducible data-loss risks and regression proposals. Never open or clear a personal profile.
 
 ## SEC-018 Account for transcription latency
 P2 | research | speech | M | low | ready | -
