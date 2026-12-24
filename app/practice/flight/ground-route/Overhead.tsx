@@ -12,6 +12,9 @@ const branches = [links.c1, links.b1].map(link => {
 });
 const taxi = `M${points.park[0]} ${-points.park[1]}H${points.corner[0]} ${branches.join(" ")}`;
 
+const board = { a18w: "18–36", a18e: "36–18", b27: "9–27", c27: "9–27" } as const;
+const runwayHolds = ["a18w", "a18e", "b27", "c27"] as const;
+
 export function Overhead({ aircraft }: { aircraft: SurfaceState }) {
   const grid = useId();
   const { eastM, northM, headingTrueDeg } = aircraft;
@@ -25,6 +28,11 @@ export function Overhead({ aircraft }: { aircraft: SurfaceState }) {
       && Math.hypot(eastM - e, northM - n) <= field.signs.candidateRangeM
       && e - 9 >= x && e + 9 <= x + width && -n - 3 >= y && -n + 3 <= y + height;
   }
+  const signs = runwayHolds.filter(key => visible(holds[key].sign, holds[key].facingTrueDeg));
+  const directions = (["C", "B"] as const).filter(letter => {
+    const { point, facingTrueDeg } = field.signs[letter];
+    return visible(point, facingTrueDeg);
+  });
   return (
     <figure className="min-w-0">
       <svg viewBox={[x, y, width, height].join(" ")} aria-hidden="true" className="w-full rounded-xl bg-[#132b30] font-mono">
@@ -46,7 +54,7 @@ export function Overhead({ aircraft }: { aircraft: SurfaceState }) {
           <rect key={w} x={w} y={-n} width={e - w} height={n - s}
             fill="#d56a51" fillOpacity=".1" stroke="#df947f" strokeWidth=".25" strokeDasharray="1 1" />
         ))}
-        {(["a18w", "a18e", "b27", "c27"] as const).map(key => {
+        {runwayHolds.map(key => {
           const { line, sign, facingTrueDeg } = holds[key];
           return (
             <g key={key}>
@@ -54,19 +62,17 @@ export function Overhead({ aircraft }: { aircraft: SurfaceState }) {
                 <path d="M-.8 -8V8 M-.3 -8V8" />
                 <path d="M.3 -8V8 M.8 -8V8" strokeDasharray="1 .5" />
               </g>
-              {visible(sign, facingTrueDeg) && <g transform={`translate(${sign[0]} ${-sign[1]})`}>
+              {signs.includes(key) && <g transform={`translate(${sign[0]} ${-sign[1]})`}>
                 <rect x="-8" y="-3" width="16" height="6" rx=".5" fill="#a73c35" />
                 <text y="1.4" fill="white" fontSize="4" fontWeight="bold" textAnchor="middle">
-                  {key === "a18w" ? "18–36" : key === "a18e" ? "36–18" : "9–27"}
+                  {board[key]}
                 </text>
               </g>}
             </g>
           );
         })}
-        {(["C", "B"] as const).map(letter => {
-          const { point, facingTrueDeg } = field.signs[letter];
-          if (!visible(point, facingTrueDeg)) return null;
-          const [e, n] = point;
+        {directions.map(letter => {
+          const [e, n] = field.signs[letter].point;
           return (
             <g key={letter} transform={`translate(${e} ${-n})`} fontSize="4" fontWeight="bold" fill="#ffdc75">
               <rect x="-9" y="-3" width="18" height="6" rx=".5" />
@@ -91,7 +97,11 @@ export function Overhead({ aircraft }: { aircraft: SurfaceState }) {
           <text x="88" y="53">10 m</text>
         </g>
       </svg>
-      <figcaption className="sr-only">North-up view of aircraft footprint and taxiways</figcaption>
+      <figcaption className="sr-only">
+        North-up view of aircraft footprint and taxiways.
+        {signs.map(key => <span key={key}> Runway sign {board[key]}.</span>)}
+        {directions.map(letter => <span key={letter}> Sign on Alpha, left arrow {letter === "C" ? "Charlie" : "Bravo"}.</span>)}
+      </figcaption>
     </figure>
   );
 }

@@ -3,7 +3,7 @@ import { Routes } from "@/app/practice/taxi/controls";
 import type { Movement } from "@/lib/practice/flight/ground-route";
 import { compareBrief, planningField, reference, type Brief } from "@/lib/practice/flight/ground-route/brief";
 import { groundWords } from "@/lib/practice/flight/ground";
-import { field, type Action, type TraceProps } from "@/lib/practice/taxi";
+import { field, type Action, type Feedback, type TraceProps } from "@/lib/practice/taxi";
 
 function step(action: Action) {
   if (action.kind === "stop") return "a stop at " + place(field, action.at).label;
@@ -16,11 +16,17 @@ function step(action: Action) {
 function Paper({ brief }: { brief: Brief }) {
   const { revision, attempt } = brief;
   const trace: TraceProps = { phase: "review", field: planningField(revision), attempt, reference: reference(revision) };
-  const result = compareBrief(brief);
+  return <SketchReview trace={trace} result={compareBrief(brief)} tick={brief.tick} revision={revision} />;
+}
+
+export function SketchReview({ trace, result, tick, revision }: {
+  trace: Extract<TraceProps, { phase: "review" }>; result: Feedback; tick: number; revision: keyof typeof groundWords;
+}) {
+  const { attempt } = trace;
   const action = result.kind === "difference" ? attempt[result.index] : null;
   return (
     <div className="mt-4 border-t border-border pt-4 text-sm">
-      <h3 className="label mb-2">{revision === "G1" ? "Original sketch" : "Revised sketch"} · Tick {brief.tick}</h3>
+      <h3 className="label mb-2">{revision === "G1" ? "Original sketch" : "Revised sketch"} · Tick {tick}</h3>
       {result.kind === "difference" ? (
         <p>{action ? `At step ${result.index + 1}, your drawing shows ${step(action)}.` : `Your line ends before step ${result.index + 1}.`}
           {" "}The script calls for {step(trace.reference[result.index])}.</p>
@@ -43,7 +49,7 @@ const locations: Record<Movement["place"], string> = {
   c27: "27 line on Charlie", p18: "18 protected area", p27: "27 protected area",
 };
 
-function finding(event: Movement) {
+export function finding(event: Pick<Movement, "kind" | "place">) {
   const where = locations[event.place];
   switch (event.kind) {
     case "deviation": return event.place === "a2" ? "You continued past the Charlie turn. Ground had replaced the route to Bravo."

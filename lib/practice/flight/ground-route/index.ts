@@ -183,12 +183,16 @@ function measurePiece(track: Track, ledger: ClearanceLedger, tick: number, sampl
   return result();
 }
 
-export function assessTaxi(track: Track, ledger: ClearanceLedger, tick: number, pieces: readonly SurfaceSweep[]): Evaluation {
+// Bind the result to the exact authority that the sweeps were measured
+// against. A host cannot apply it after a same-tick withdrawal.
+export type Assessment = Evaluation & Readonly<{ against: ClearanceLedger }>;
+export function assessTaxi(track: Track, ledger: ClearanceLedger, tick: number, pieces: readonly SurfaceSweep[]): Assessment {
+  const against = ledger;
   const samples = tick === track.tick + 1 && Number.isSafeInteger(tick) && measureTick(track.aircraft, pieces);
   if (!samples) {
     const row = active(ledger);
     const revision = row?.instruction.revision ?? null;
-    return { track, ledger, suspend: true, events: [
+    return { against, track, ledger, suspend: true, events: [
       { tick, revision, received: row?.delivery === "received", kind: "uncertain", place: track.leg, sample: null },
     ] };
   }
@@ -201,5 +205,5 @@ export function assessTaxi(track: Track, ledger: ClearanceLedger, tick: number, 
     track = measured.track;
     ledger = measured.ledger;
   }
-  return { track, ledger, events, suspend };
+  return { against, track, ledger, events, suspend };
 }

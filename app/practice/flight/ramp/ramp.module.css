@@ -1,0 +1,86 @@
+/* A small phone needs the same controls on both sides of the bend. Keep
+   the sign and brake in reach even with the diagram open in landscape. */
+.room {
+  container: ramp / size;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.tools {
+  flex-shrink: 0;
+  max-height: 46dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.radio {
+  max-height: 15dvh;
+  overflow-y: auto;
+}
+
+.view {
+  container-type: size;
+}
+
+.view canvas {
+  height: clamp(144px, calc(100cqh - 54px), 140vw);
+}
+
+/* At enlarged text sizes give the full instrument and route names room
+   to wrap. The station scrolls under the room's pause and stop buttons. */
+@container ramp (width < 18rem) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container ramp (width < 18rem) or (height < 15rem) {
+  .workspace:has(+ .tools) {
+    flex: none;
+    height: max(248px, 73cqh);
+  }
+
+  .tools,
+  .radio {
+    overflow: visible;
+    max-height: none;
+  }
+}
+
+/* Leave the bottom row of controls visible beside a wide panel. An
+   inspected radio still needs room for its own keyboard controls. */
+@media (min-width: 64rem) {
+  .view canvas {
+    height: clamp(160px, calc(100cqh - 108px), 85cqw);
+  }
+}
+
+@media (min-width: 510px) and (max-width: 1023px) and (max-height: 500px) {
+  .room:has(.tools) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(232px, 40vw, 325px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .tools {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    max-height: none;
+    border-left: 1px solid var(--border);
+  }
+
+  .radio {
+    flex: 1 0 44px;
+    max-height: none;
+  }
+
+  .view canvas {
+    height: max(136px, 100cqh);
+  }
+}

@@ -20,6 +20,8 @@ type Props = {
   input: Pilot | null;
   stack?: StackConnection;
   initialLook?: Look;
+  /** Shared hold ownership with a mounted taxi control strip. */
+  controlsBinding?: Binding;
 };
 const groups: ReadonlyArray<{ id: Place; label: string; controls: readonly Selection[] }> = [
   { id: "wheel", label: "Yoke", controls: ["yoke", "transmit"] },
@@ -101,7 +103,7 @@ function Equivalent({ id, binding, seat: { controls: c }, assisted }: Equivalent
 
 /** The private flight room owns time and settings. This adapter owns only the
  * selected hardware, gesture help and one shared input binding for both views. */
-export function ReachDeck({ seat, settings, input, stack, initialLook }: Props) {
+export function ReachDeck({ seat, settings, input, stack, initialLook, controlsBinding }: Props) {
   const reading = useId();
   const radios = useStack(stack, seat.indications, input);
   const [selected, select] = useState<Selection | null>(null);
@@ -111,10 +113,11 @@ export function ReachDeck({ seat, settings, input, stack, initialLook }: Props) 
   const [help, hints] = useState(false);
   const assisted = settings.assist === "yoke";
   const group = groups.find(g => selected && g.controls.includes(selected));
-  const binding = useControlInput({
-    active: !!input, signal: input?.signal, send: frame => input?.enqueue({ kind: "control", frame }) ?? false,
+  const local = useControlInput({
+    active: !!input && !controlsBinding, signal: input?.signal, send: frame => input?.enqueue({ kind: "control", frame }) ?? false,
     pause: () => input?.pause(),
   });
+  const binding = controlsBinding ?? local;
   const { controls } = seat;
   const transfer = (
     <button className={key + " px-3"} disabled={!input}

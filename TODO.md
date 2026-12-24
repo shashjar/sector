@@ -66,7 +66,8 @@ Each outcome should work as a short rehearsal and as part of a continuous flight
 
 - [x] [Call Ground from West ramp](https://github.com/shashjar/sector/issues/47), repair a missed hold and compare attempts in the local parked preview.
 - [x] Recheck the stop after an amendment, interrupted transmission or missed call on the wrong radio ([SEC-067](https://github.com/shashjar/sector/issues/51)).
-- [ ] Inspect the airplane, decide whether to depart, start up, brief and taxi the route from the pilot seat. See the same signs, markings and traffic that inform my decisions ([SEC-068](https://github.com/shashjar/sector/issues/71)).
+- [x] Carry a preflight decision into a cold study, interrupt cranking, then [taxi a running example to a measured hold](tests/flight-fixture/README.md#taxi-to-the-hold). Rebrief a change on the diagram and try the crossing decision again ([SEC-068](https://github.com/shashjar/sector/issues/71)).
+- [ ] Resolve the [pre-start evidence gap](docs/product/flight/evidence.md) before rehearsing a full start. Carry the same energy, fuel and controls through the transition. Check sight lines and traffic before joining a complete flight.
 - [ ] Work Tower, depart or reject, navigate by outside references and fly a lesson while still managing the airplane and radio ([SEC-069](https://github.com/shashjar/sector/issues/72)).
 - [ ] Call inbound, fly a revised pattern entry, follow traffic, go around or land, exit, taxi back and secure the same airplane ([SEC-070](https://github.com/shashjar/sector/issues/73), [SEC-071](https://github.com/shashjar/sector/issues/74)).
 - [ ] Compare what I heard, what I intended and what I did. Retry a moment with accessible controls and bring a question to my instructor ([SEC-082](https://github.com/shashjar/sector/issues/83)).

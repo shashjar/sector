@@ -4,13 +4,14 @@ import {
   discardAirtime, scheduleAirtime, startAirtime, stepAirtime,
   type Airtime, type Caption, type Transmission,
 } from "./airtime";
-import { readClearance } from "./clearances";
+import { readClearance, type GroundPose } from "./clearances";
 import { changeCom, routeCom, startCom, type ComControl, type ComState } from "./com";
-import { services } from "./fixtures/localLesson";
+import { field, services } from "./fixtures/localLesson";
 import {
   changeGround, observeGround, startGround, type GroundCommand, type GroundSeat, type GroundTransmission, type GroundWorld,
 } from "./ground";
-import { createSession, parked, type Evidence, type Model } from "./session";
+import type { Assessment, Track } from "./ground-route";
+import { createSession, parked, type Due, type Evidence, type Model } from "./session";
 
 const groundKHz = services.ground.channelKHz;
 const loopTicks = 240; // The station repeats the same report every 12 seconds.
@@ -35,7 +36,7 @@ export type GroundStation = Readonly<{
   ground: GroundWorld;
   air: Airtime<Signal>;
   busy: readonly number[];
-  // All audible captions for review, bounded by Ground's 96 records plus
+  // All audible captions for review, bounded by the station profile plus
   // the two competing signals. The radio separately bounds its replay list.
   captions: readonly Caption[];
   notes: readonly Note[];
@@ -58,7 +59,7 @@ export function observeStation(world: GroundStation, com: ComState) {
     // transmitter ends this call even if power returns before its last word.
     interrupted: air.pending.some(slot => slot.transmission === ground.pending.pilot && slot.unkeyed),
     ground: seat, com, busy, captions, notes: world.notes, playback: { history: air.history },
-    canBrief: understood(ground, "G2") && !seat.busy && !brief, brief,
+    canBrief: ground.profile === "parked" && understood(ground, "G2") && !seat.busy && !brief, brief,
   } as const;
 }
 export function observeParked(world: World) {
@@ -104,6 +105,53 @@ function connect(air: Airtime<Signal>, ground: GroundWorld, com: ComState) {
   return air;
 }
 
+// G2 loses the action at [76, 100) to a competing call. The pilot must
+// request a repeat to recover the words. Replays contain only heard text.
+function interference(air: Airtime<Signal>, com: ComState, tick: number) {
+  return scheduleAirtime<Signal>(air, {
+    source: "other", id: 2, tick, text: "N743KT.", channelKHz: groundKHz,
+  }, com, { start: tick + 76, duration: 24 });
+}
+
+// The host applies this withdrawal before controls, reception or movement.
+// Unlike the desk's timed change, the ramp uses measured trigger points.
+export function amendStation(station: GroundStation, tick: number, com: ComState,
+  revision: "G2" | "G3" | "charlieStop", pose: GroundPose): GroundStation {
+  const { ground, air } = station;
+  if (ground.profile !== "ramp" || tick !== air.tick + 1 || !pose) return station;
+  if (revision === "G3" && (pose.speedMps !== 0 || ground.pending.pilot || ground.pending.ground)) return station;
+  const next = changeGround(ground, { kind: "amend", revision, pose }, tick);
+  if (next === ground) return station;
+  return {
+    ...station, ground: next,
+    air: next.pending.ground?.revision === "G2" ? interference(air, com, tick) : air,
+  };
+}
+
+// A route leg names the last fix passed. Only a measured stop can support
+// a report of holding short. Do not keep announcing the ramp along Alpha.
+function radioPosition({ leg, aircraft: p, passage }: Track): GroundWorld["position"] {
+  if (leg === "park" && p.speedMps === 0 && p.eastM === field.points.park[0] && p.northM === field.points.park[1]) return "park";
+  if (leg === "west" && p.speedMps === 0 && !passage) return "west";
+  if (leg === "clear" && passage?.cleared) return "clear";
+  if (leg === "east" && p.eastM <= field.points.c[0] && p.northM === field.points.east[1]) return "east";
+  if ((leg === "b" || leg === "c") && p.speedMps === 0) return leg;
+  return "between";
+}
+
+/** Install one validated motion assessment. assessTaxi alone spends each
+ * term. The fixed-point desk adapter's arrive event is disabled on the ramp. */
+export function reconcileStation(station: GroundStation, result: Assessment): GroundStation {
+  const { ground, air } = station;
+  if (ground.profile !== "ramp" || result.track.tick !== air.tick || result.against !== ground.ledger) return station;
+  const position = result.suspend ? "between" : radioPosition(result.track);
+  if (position === ground.position && result.ledger === ground.ledger) return station;
+  return {
+    ...station,
+    ground: { ...ground, position, ledger: result.ledger, lastPrompt: null },
+  };
+}
+
 type Transition = Model<GroundStation, StationCommand, ParkedEvent>["change"];
 type RadioAction = Parameters<Transition>[1];
 
@@ -128,15 +176,9 @@ function advance(world: GroundStation, action: RadioAction, tick: number, com: C
       return { world: { ...world, air } };
     }
 
-    // The route is retired here, before pilot input on this tick. For G2
-    // at the scripted rate the action occupies [76, 100). Lose exactly
-    // those words under a competing call, never on the requested repeat.
+    if (ground.profile !== "parked") return { world };
     ground = changeGround(ground, { kind: "amend", revision: "G2" }, tick);
-    if (ground.pending.ground?.revision === "G2") {
-      air = scheduleAirtime(air, {
-        source: "other", id: 2, tick, text: "N743KT.", channelKHz: groundKHz,
-      }, com, { start: tick + 76, duration: 24 });
-    }
+    if (ground.pending.ground?.revision === "G2") air = interference(air, com, tick);
     return {
       world: { ...world, ground, air },
       evidence: [{ source: "controller", kind: "issue", entity: "own", data: { revision: "G2", replaces: "G1" } }],
@@ -163,13 +205,14 @@ function advance(world: GroundStation, action: RadioAction, tick: number, com: C
   // the next one. Capture the receiver now so a later retune cannot rescue it.
   air = connect(output.air, ground, com);
   const captions = output.captions.length ? [...world.captions, ...output.captions] : world.captions;
-  return {
-    world: { ...world, air, ground, busy: output.busy, captions }, evidence,
-    schedule: !matched && understood(ground, "G1") ? [
-      { tick: tick + 20, id: "other", phase: "normal", event: "traffic" },
-      { tick: tick + 100, id: "revised-stop", phase: "withdraw", event: "amend" },
-    ] : undefined,
-  };
+  const schedule: Due<ParkedEvent>[] = [];
+  if (!matched && understood(ground, "G1")) {
+    schedule.push({ tick: tick + 20, id: "other", phase: "normal", event: "traffic" });
+    if (ground.profile === "parked") {
+      schedule.push({ tick: tick + 100, id: "revised-stop", phase: "withdraw", event: "amend" });
+    }
+  }
+  return { world: { ...world, air, ground, busy: output.busy, captions }, evidence, schedule };
 };
 
 // Discard every outstanding slot at the terminal boundary, even when the
@@ -184,8 +227,8 @@ export function changeStation(world: GroundStation, action: RadioAction, tick: n
   };
 }
 
-export function startStation(): GroundStation {
-  return { ground: startGround(), air: startAirtime<Signal>(), busy: [], captions: [], notes: [], brief: null };
+export function startStation(profile: GroundWorld["profile"] = "parked", tick = 0): GroundStation {
+  return { ground: startGround(profile), air: startAirtime<Signal>(tick), busy: [], captions: [], notes: [], brief: null };
 }
 
 function desk(world: World, action: RadioAction, tick: number) {

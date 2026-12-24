@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import type { SeatSnapshot } from "@/lib/practice/flight/interior/seat";
-import { observed, type Runup } from "@/lib/practice/flight/runup";
+import { observed, runupCard, type Runup } from "@/lib/practice/flight/runup";
 import { runupSeat } from "@/lib/practice/flight/runup/bench";
 import { stepMs } from "@/lib/practice/flight/session";
 import { help, label, primary, screen } from "../../avionics/styles";
@@ -147,7 +147,7 @@ export function RunupBench({ cockpit }: Props) {
               <button type="button" className={button} onClick={() => host.command({ kind: "throttle", value: 0 })}>Set idle</button>
               {drill.call === "pending" && <p className={help + " col-span-2 text-accent-bright!"}>Call pending</p>}
             </div>
-            <RunupCard drill={drill} command={host.command} />
+            <RunupCard drill={runupCard(drill)} command={host.command} />
             <button type="button" className={primary} onClick={() => host.decide("continue")}>Continue study</button>
             <p className={help}>Compare your decision. No taxi or takeoff authority.</p>
           </div>

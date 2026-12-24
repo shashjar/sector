@@ -209,6 +209,20 @@ export function checkStatus(s: Runup, check: Check) {
   return status(s.sheet, row[check]);
 }
 
+// The reusable card needs visible statuses and measured motion only.
+// Withhold support bits, underlying targets and fault injections.
+export function runupCard(s: Runup) {
+  const { call, callTick, travel, distanceM, firstMotion, current } = s;
+  const { surface, systems, pilot } = current;
+  const status = Object.fromEntries(checks.map(key => [key, checkStatus(s, key)])) as
+    Record<Check, ReturnType<typeof checkStatus>>;
+  return {
+    tick: current.tick, call, callTick, travel, status, distanceM, firstMotion,
+    canSample: pilot && surface.parkingBrake && !surface.speedMps && !systems.controls.throttle,
+  } as const;
+}
+export type RunupSeat = ReturnType<typeof runupCard>;
+
 export function recordRunup(s: Runup, action: CheckAction): Runup {
   if (s.limit) return s;
   if (action.kind === "defer") return s.call === "pending"

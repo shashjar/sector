@@ -208,7 +208,7 @@ test.describe("touch", () => {
     await readings(page);
   });
 
-  test("a second held control removed while another keeps focus cannot remain stuck", async ({ page }) => {
+  for (const action of ["removed", "hidden"] as const) test(`a second held control ${action} while another keeps focus cannot remain stuck`, async ({ page }) => {
     await button(page, "Take controls").tap();
     const brake = { ...await center(button(page, "Brake")), id: 1 };
     const look = button(page, "Look right");
@@ -217,7 +217,8 @@ test.describe("touch", () => {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [brake] });
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [brake, right] });
     await readings(page, "Center", "Full", "Right");
-    await look.evaluate(element => element.remove());
+    if (action === "removed") await look.evaluate(element => element.remove());
+    else await look.evaluate(element => { element.style.display = "none"; });
     await expect(page.getByRole("status")).toHaveText("Paused");
     await readings(page);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });

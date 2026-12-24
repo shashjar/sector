@@ -43,10 +43,18 @@ function attach(host: () => Host) {
     if (lostKey || lostPointer) pause();
   });
 
+  // A tab switch can remove a control's layout box without disconnecting
+  // its node or blurring it (for example the second of two touches).
+  const size = new ResizeObserver(entries => {
+    if (entries.some(entry => !entry.target.getClientRects().length &&
+      [...pointers.values()].some(pointer => pointer.target === entry.target))) pause();
+  });
+
   function clearPointers() {
     for (const [id, p] of pointers) {
       if (captures.some(c => c.origin === p.origin)) continue;
       pointers.delete(id);
+      if (![...pointers.values()].some(other => other.target === p.target)) size.unobserve(p.target);
       if (p.target.hasPointerCapture(id)) p.target.releasePointerCapture(id);
     }
   }
@@ -54,6 +62,7 @@ function attach(host: () => Host) {
     if (signal.aborted) return;
     lifetime.abort();
     watch.disconnect();
+    size.disconnect();
     captures = [];
     clearPointers();
     if (notify) host().pause();
@@ -102,6 +111,7 @@ function attach(host: () => Host) {
     }
     const last = projection.atRest && projection.drag && actions.length === 1 && actions[0].kind === "set"
       ? actions[0] : undefined;
+    size.observe(target);
     pointers.set(event.pointerId, {
       origin, target, last, drag: projection.drag, sameTarget: tap ? projection.sameTarget : undefined,
     });

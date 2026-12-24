@@ -95,7 +95,7 @@ function RouteLine({ field, actions, scripted = false }: { field: Field; actions
   );
 }
 
-export function Diagram(props: TraceProps) {
+export function Diagram(props: TraceProps & { pencil?: boolean }) {
   const { field, attempt } = props;
   const { here, choices, stopped } = position(props);
   const [x, y] = here.xy;
@@ -132,7 +132,7 @@ export function Diagram(props: TraceProps) {
           <span key={name}><span className="font-mono text-[#ffdc75]">{name[0]}</span> · {name}</span>
         ))}
         <span className="inline-flex gap-2 sm:ml-auto sm:gap-4">
-          <span><span className="text-accent-bright">●</span> Position</span>
+          <span><span className="text-accent-bright">●</span> {props.pencil ? "Pencil" : "Position"}</span>
           <span><span className="text-accent-bright">■</span> Stop</span>
         </span>
       </div>

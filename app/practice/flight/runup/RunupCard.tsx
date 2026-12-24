@@ -1,4 +1,4 @@
-import { checks, checkStatus, stops, type Check, type Direction, type Runup } from "@/lib/practice/flight/runup";
+import { checks, stops, type Check, type Direction, type RunupSeat } from "@/lib/practice/flight/runup";
 import type { Command } from "@/lib/practice/flight/runup/bench";
 import { help, key, label } from "../../avionics/styles";
 
@@ -18,12 +18,11 @@ const detail: Record<Check, string> = {
   area: "I considered the space behind",
   brief: "I briefed a reject, loss of power and who flies",
 };
-type Props = { drill: Runup; command: (c: Command) => void };
+type Props = { drill: RunupSeat; command: (c: Command) => void };
 export const button = key + " min-h-[44px]! min-w-[44px] px-1! focus-visible:outline-2 focus-visible:outline-accent";
 
 function Travel({ drill, command }: Props) {
-  const { current, travel } = drill;
-  const enabled = current.surface.parkingBrake && !current.surface.speedMps && !current.systems.controls.throttle;
+  const { canSample: enabled, travel } = drill;
   return (
     <div className="grid gap-1 pb-2">
       <div className="grid grid-cols-2 gap-1">
@@ -38,7 +37,7 @@ function Travel({ drill, command }: Props) {
 }
 
 function Row({ check, drill, command }: Props & { check: Check }) {
-  const state = checkStatus(drill, check);
+  const state = drill.status[check];
   const reported = check === "area" || check === "brief";
   const checked = state === "Verified" || state === "Recorded" || state === "Self-reported";
   const canCheck = state === "Open" || state === "Recheck";
@@ -55,7 +54,7 @@ function Row({ check, drill, command }: Props & { check: Check }) {
         </p> :
           <button type="button" className={button + " min-w-[5rem]!"} disabled={!canCheck || drill.call === "pending"}
             aria-label={action + " " + titles[check]}
-            onClick={() => command({ kind: "record", tick: drill.current.tick, check })}>{action}</button>}
+            onClick={() => command({ kind: "record", tick: drill.tick, check })}>{action}</button>}
       </div>
       {state === "Unavailable" && <p className={help}>Reading unavailable</p>}
       {state === "Recheck" && <p className="text-xs text-accent-bright">Changed since your check</p>}
@@ -66,7 +65,7 @@ function Row({ check, drill, command }: Props & { check: Check }) {
 
 /** Shared cue and observation sheet. The host continues to own input, time
  * and review. Only explicit observations can mark a row. */
-export function RunupCard({ drill, command }: Props) {
+export function RunupCard({ drill, command, continuous }: Props & { continuous?: boolean }) {
   return (
     <section aria-label="Run-up checks" className="@container grid min-w-0 content-start rounded-xl border border-border-strong bg-surface px-3">
       <div className="flex flex-wrap items-baseline justify-between gap-1 py-3">
@@ -84,7 +83,8 @@ export function RunupCard({ drill, command }: Props) {
         <summary className="min-h-11 cursor-pointer py-3">Trainer A bench limits</summary>
         <p className="pb-3">This takes place at the Bravo pad with the engine running. The disputed pre-start check
           and startup remain withheld. The time, distance and speed are simulator measurements.
-          Each control or check in Steps advances the clock by 0.05 seconds.
+          {continuous ? "An interruption cue is a separate practice prompt. Deferring it sends no reply."
+            : "Each control or check in Steps advances the clock by 0.05 seconds."}
           Tachometer and oil readings lag the lever. Allow the readings to settle. No departure is simulated.</p>
       </details>
     </section>

@@ -58,7 +58,7 @@ const titles = {
   review: "Review your decision",
 };
 
-export function Preflight({ state, dispatch, onCold }: Step & { onCold?: (study: Study) => void }) {
+export function Preflight({ state, dispatch, onCold, back }: Step & { onCold?: (study: Study) => void; back?: () => void }) {
   const top = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const { phase } = state;
@@ -71,6 +71,7 @@ export function Preflight({ state, dispatch, onCold }: Step & { onCold?: (study:
     <div className="flex h-dvh flex-col [overflow-wrap:anywhere]">
       <header className="shrink-0 border-b border-border bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-2 px-3 py-2 text-sm sm:px-5">
+          {back && <button type="button" className={key} onClick={back}>Setup</button>}
           <span><strong className="text-accent-bright">Simulation</strong><span className="hidden lg:inline"> · West ramp · Flight {state.flight}</span></span>
           <span className="text-text-dim">
             <span className="hidden lg:inline">Trainer A · </span>

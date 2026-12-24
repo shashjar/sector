@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { lazy, useLayoutEffect, useRef, useState } from "react";
 import { mhz } from "@/lib/practice/avionics";
 import { MAX_CALL_LENGTH, parseCall } from "@/lib/practice/flight/calls";
 import {
@@ -8,7 +8,7 @@ import {
 } from "@/lib/practice/flight/firstContact";
 import { seatedLesson } from "./seat/Lesson";
 import { busyLesson } from "./ParkedLesson";
-import { clock, FlightRoom, type FlightControls, type FlightLesson, type FlightReview } from "./FlightRoom";
+import { clock, FlightRoom, Slot, type FlightControls, type FlightLesson, type FlightReview } from "./FlightRoom";
 
 // Decorative side elevation for the brief. No airport or instrument cues.
 function Skyhawk() {
@@ -298,16 +298,19 @@ const west: FlightLesson<ContactWorld, ContactCommand, ContactEvent, ContactSeat
   slots: { radio: Radio, review: Review },
 };
 
+const GroundLesson = lazy(() => import("./GroundLesson"));
+
 const options = [
   { id: "west", name: "First call" },
   { id: "busy", name: "Busy channel" },
   { id: "seat", name: "Left seat" },
+  { id: "ramp", name: "Ramp to hold" },
 ] as const;
 
 export function Rehearsal() {
   const [choice, choose] = useState<typeof options[number]["id"]>("west");
   const chooser = (
-    <fieldset aria-label="Choose a lesson" className="mt-4 flex min-w-0 flex-wrap gap-1 rounded-lg border border-border-strong bg-surface p-1">
+    <fieldset aria-label="Choose a lesson" className="mt-4 grid min-w-0 grid-cols-2 gap-1 rounded-lg border border-border-strong bg-surface p-1">
       {options.map(({ id, name }) => (
         <label key={id} className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md px-2 text-center text-sm font-medium text-text-dim has-checked:bg-surface-2 has-checked:text-accent-bright has-checked:ring-1 has-checked:ring-border-strong has-focus-visible:outline-2 has-focus-visible:outline-accent-bright">
           <input type="radio" name="lesson" className="sr-only" checked={choice === id} onChange={() => choose(id)} />
@@ -316,6 +319,7 @@ export function Rehearsal() {
       ))}
     </fieldset>
   );
+  if (choice === "ramp") return <Slot name="Ramp rehearsal"><GroundLesson chooser={chooser} /></Slot>;
   const entry = { chooser, illustration: <Skyhawk /> };
   if (choice === "seat") return <FlightRoom lesson={{ ...seatedLesson, ...entry }} />;
   return choice === "busy" ? <FlightRoom lesson={{ ...busyLesson, ...entry }} />

@@ -8,7 +8,7 @@ import { card, column, muted, nextStep, quiet, row, split, summary, type Step } 
 type Decision = Preflight["history"][number];
 export type Study = NonNullable<ReturnType<typeof coldHandoff>>;
 
-function Notes({ notes }: Pick<Preflight, "notes">) {
+export function Notes({ notes }: Pick<Preflight, "notes">) {
   return (
     <dl className="space-y-3">
       {fields.map(field => (

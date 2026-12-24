@@ -785,16 +785,16 @@ Own: app/practice/flight/Radio.tsx app/practice/flight/ParkedLesson.tsx tests/fl
 - [x] Run both text exchanges and interruption paths at 320 px and desktop. Verify exit clears state, no external requests and a repeatable second attempt. Provide captures and the turn log.
 
 ## SEC-068 Move from cold start to the departure hold
-P2 | feature | taxi | L | high | ready | SEC-053 SEC-054 SEC-056 SEC-057 SEC-066 SEC-067
+P2 | feature | taxi | L | high | done | SEC-053 SEC-054 SEC-056 SEC-057 SEC-066 SEC-067
 
 Compose the reviewed trainer, ground view, radio and flow components in a single gate-to-hold rehearsal. Keep the parked drill available. Use starter and engine indications in the ground panel without requiring airborne instruments.
 
 At the [Alpha fork](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#the-view-from-the-seat), open the diagram while braking. The pilot should still have access to the sign, steering and pause.
 
 Own: app/practice/flight/FlightRoom.tsx app/practice/flight/GroundLesson.tsx lib/practice/flight/rampPhase tests/flight-ramp.spec.ts
-- [ ] Show an interrupted start, checks, ATIS, Ground request and correction, then a learner-drawn brief. Drive the taxi using actual throttle, steering and brakes. Keep chart, signs, location, engine, route and pending calls synchronized.
-- [ ] Stop, ask for help and rebrief after an amendment. Distinguish holding on Alpha, crossing 18 and stopping on Bravo before 27. Test a new crossing after an amended hold, plus a separate Charlie branch ending for review. Check an unauthorized crossing and an interrupted run-up.
-- [ ] Demonstrate a fresh cold start and a practice restart at the hold in desktop and phone tests. Start typing mid-taxi. Freeze movement, airtime, pending turns and checklist progress together until explicit resume. Verify typing never leaks into controls.
+- [x] Show an interrupted start, checks, ATIS, Ground request and correction, then a learner-drawn brief. Drive the taxi using actual throttle, steering and brakes. Keep chart, signs, location, engine, route and pending calls synchronized.
+- [x] Stop, ask for help and rebrief after an amendment. Distinguish holding on Alpha, crossing 18 and stopping on Bravo before 27. Test a new crossing after an amended hold, plus a separate Charlie branch ending for review. Check an unauthorized crossing and an interrupted run-up.
+- [x] Demonstrate a fresh cold start and a practice restart at the hold in desktop and phone tests. Start typing mid-taxi. Freeze movement, airtime, pending turns and checklist progress together until explicit resume. Verify typing never leaks into controls.
 
 ## SEC-069 Connect the departure call to a lesson beyond the pattern
 P2 | feature | maneuvers | L | high | proposed | SEC-047 SEC-059 SEC-060 SEC-061 SEC-062 SEC-065 SEC-068

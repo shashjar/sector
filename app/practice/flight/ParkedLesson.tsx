@@ -19,7 +19,7 @@ const primary = key + " bg-accent-bright font-semibold text-bg hover:bg-[#ffcd68
 const input = "my-2 min-h-[44px] w-full min-w-0 rounded-md border border-border-strong bg-bg p-[8px] text-base text-[#edf3f8]";
 const small = "font-mono text-xs text-text-dim";
 
-function Received({ seat, service }: { seat: ParkedSeat; service: "ground" | "atis" }) {
+function Received({ seat, service, listening }: { seat: ParkedSeat; service: "ground" | "atis"; listening?: boolean }) {
   const { channelKHz } = services[service];
   const name = service === "ground" ? "Ground" : "ATIS";
   const [replay, setReplay] = useState<Caption | null>(null);
@@ -45,7 +45,8 @@ function Received({ seat, service }: { seat: ParkedSeat; service: "ground" | "at
           </div>
         ) : (
           <p className="mb-3 text-sm text-text-dim">
-            {!seat.com.powered ? (service === "ground" ? "Ground cannot hear a call without radio power." : "Check the battery and avionics switches.")
+            {listening && service === "ground" ? "Cold study · Listen or take notes. Switch to the running trainer in Checks to copy ATIS or transmit."
+              : !seat.com.powered ? (service === "ground" ? "Ground cannot hear a call without radio power." : "Check the battery and avionics switches.")
               : service === "ground" ? "Call for taxi with your position and the information code."
               : monitoring ? "Wait for a complete report. ATIS repeats every 12 seconds."
               : "Monitor 124.600 MHz to hear the airport report. Keep Ground on your transmitter."}
@@ -106,7 +107,7 @@ function Draft({ children, cancel, discard, commit, label, valid }: {
   );
 }
 
-export function ParkedRadio(controls: Controls & { stand?: { brake: boolean } }) {
+export function ParkedRadio(controls: Controls & { stand?: { brake: boolean }; taxi?: { location: string; brake: boolean; cold: boolean } }) {
   const { seat, editing, edit, submitting, resume, send, review, cancel } = controls;
   const { ground, com, canBrief } = seat;
   const [editor, setEditor] = useState<Editor>("call");
@@ -132,6 +133,7 @@ export function ParkedRadio(controls: Controls & { stand?: { brake: boolean } })
   const tx = routeCom(com).transmit;
   const transmitter = tx ? "COM " + tx.com + " · TX " + mhz(tx.channelKHz) : "No transmitter · Check radio power";
   const contacted = ground.journal.some(line => line.source === "pilot");
+  const listening = controls.taxi?.cold;
   const noCopy = !ground.reportId && !ground.copies.length;
   const needRadio = com.powered && noCopy && !routeCom(com).receive.some(path => path.channelKHz === services.atis.channelKHz);
   const after = seat.brief || ground.ended;
@@ -166,13 +168,14 @@ export function ParkedRadio(controls: Controls & { stand?: { brake: boolean } })
     <div className="@container min-w-0 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div>
-          <p className="font-medium text-[#edf3f8]">Skyhawk N734KT · West ramp</p>
-          <p className="text-sm text-text-dim">{controls.stand
-            ? "Fixed stand · Brake " + (controls.stand.brake ? "set" : "released")
+          <p className="font-medium text-[#edf3f8]">Skyhawk N734KT · {controls.taxi?.location ?? "West ramp"}</p>
+          <p className="text-sm text-text-dim">{controls.taxi
+            ? "Parking brake " + (controls.taxi.brake ? "set" : "released")
+            : controls.stand ? "Fixed stand · Brake " + (controls.stand.brake ? "set" : "released")
             : "Parking brake set · Text only"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className={"font-mono text-sm text-[#b9f4f2]" + (controls.stand && !expanded ? " hidden @min-[43rem]:inline" : "")}>{transmitter}</span>
+          <span className={"font-mono text-sm text-[#b9f4f2]" + ((controls.stand || controls.taxi) && !expanded ? " hidden @min-[43rem]:inline" : "")}>{transmitter}</span>
           <button ref={radios} className={(needRadio && !expanded ? primary : secondary) + " scroll-my-[6px]"}
             disabled={editing} aria-expanded={expanded} aria-controls="parked-radios"
             onClick={() => expand(!expanded)}>{expanded ? "Hide radios" : "Tune radios"}</button>
@@ -208,21 +211,22 @@ export function ParkedRadio(controls: Controls & { stand?: { brake: boolean } })
         )}
       </div>
       <div className="grid gap-3 @min-[43rem]:grid-cols-[minmax(17rem,1fr)_minmax(0,1.35fr)] @min-[43rem]:items-start">
-        <section className="min-w-0 overflow-clip rounded-lg border border-border-strong bg-surface" aria-label="Airport information">
+        <section className={"min-w-0 overflow-clip rounded-lg border border-border-strong bg-surface" +
+          (controls.taxi && contacted ? " order-last" : "")} aria-label="Airport information">
           <Received seat={seat} service="atis" />
-          <div className="border-t border-border">
+          {!listening && <div className="border-t border-border">
             <AtisCopy {...props("copy")} secondaryAction={noCopy || contacted} />
-          </div>
+          </div>}
         </section>
         <section className="min-w-0 overflow-clip rounded-lg border border-border-strong bg-surface" aria-label="Ground exchange">
-          <Received seat={seat} service="ground" />
+          <Received seat={seat} service="ground" listening={listening} />
           {ground.busy && (
             <p role="status" className="px-3 pb-3 text-sm text-accent-bright">
               {seat.interrupted ? "Transmission interrupted. Wait before calling again." : "Transmitting…"}
             </p>
           )}
-          <CallEditor {...props("call")} transmitter={transmitter} secondaryAction={canBrief || needRadio} tick={controls.tick} />
-          {!editing && !canBrief && contacted && (
+          {!listening && <CallEditor {...props("call")} transmitter={transmitter} secondaryAction={canBrief || needRadio} tick={controls.tick} />}
+          {!controls.taxi && !editing && !canBrief && contacted && (
             <p className="px-3 pb-3 text-xs text-text-dim">Stay parked. If unsure, ask Ground to repeat the instruction.</p>
           )}
           {editing && editor === "note" ? (
@@ -289,14 +293,8 @@ function CopySource({ ground, id }: { ground: ParkedSeat["ground"]; id: number |
 }
 
 function Attempt({ seat, attemptNumber }: Pick<FlightReview<ParkedSeat>, "seat" | "attemptNumber">) {
-  const { ground, brief, captions } = seat;
+  const { brief } = seat;
   const [compare, show] = useState(false);
-  const sent = ground.journal.filter(line => line.source === "pilot");
-  const turns = [
-    ...sent.map(line => ({ ...line, speaker: "You", notice: null })),
-    ...captions.filter(c => c.channelKHz === services.ground.channelKHz).map(c => ({ ...c, speaker: "Radio" })),
-  ].sort((a, b) => a.tick - b.tick);
-  const weather = captions.filter(c => c.channelKHz === services.atis.channelKHz);
   return (
     <article className="@container min-w-0 space-y-3">
       <p className={small}>Try {attemptNumber} · N734KT · Parked throughout</p>
@@ -318,6 +316,21 @@ function Attempt({ seat, attemptNumber }: Pick<FlightReview<ParkedSeat>, "seat" 
           </>
         ) : <p className="mt-1 text-sm">No stop brief submitted. What would you confirm before moving?</p>}
       </div>
+      <RadioRecord seat={seat} compare={compare} />
+    </article>
+  );
+}
+
+export function RadioRecord({ seat, compare }: { seat: ParkedSeat; compare: boolean }) {
+  const { ground, captions } = seat;
+  const sent = ground.journal.filter(line => line.source === "pilot");
+  const turns = [
+    ...sent.map(line => ({ ...line, speaker: "You", notice: null })),
+    ...captions.filter(c => c.channelKHz === services.ground.channelKHz).map(c => ({ ...c, speaker: "Radio" })),
+  ].sort((a, b) => a.tick - b.tick);
+  const weather = captions.filter(c => c.channelKHz === services.atis.channelKHz);
+  return (
+    <>
       {ground.ended && <p role="status">The record filled. This attempt has ended.</p>}
       <div className="grid gap-4 @min-[43rem]:grid-cols-[minmax(0,1.4fr)_minmax(17rem,1fr)]">
         <section className="min-w-0">
@@ -369,7 +382,7 @@ function Attempt({ seat, attemptNumber }: Pick<FlightReview<ParkedSeat>, "seat" 
           </details>
         </section>
       </div>
-    </article>
+    </>
   );
 }
 

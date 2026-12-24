@@ -1,7 +1,7 @@
 import { Component, Suspense, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import { checkpoint, exit, fork, frame, pause, resume, stepMs, submit, type JournalEntry, type Session } from "@/lib/practice/flight/session";
+import { checkpoint, exit, fork, frame, pause, resume, stepMs, submit, type Checkpoint, type JournalEntry, type Session } from "@/lib/practice/flight/session";
 
 type Snapshot<S> = Readonly<{ seat: S; tick: number; attemptNumber: number }>;
 type Observation<S> = Snapshot<S> & Readonly<{ signal: AbortSignal }>;
@@ -40,7 +40,11 @@ export type FlightLesson<W, C, D, S> = Readonly<{
   start: (id: string) => Session<W, C, D>;
   observe: (world: W) => S;
   retryFromEntry?: boolean;
+  /** First eligible committed sample at a named point. Never supplied by the view. */
+  practicePoint?: (world: W) => string | null;
   chooser?: ReactNode;
+  /** Optional preflight may enter the same room with a confirmed initial study. */
+  prepare?: (enter: (factory: (id: string) => Session<W, C, D>) => void) => ReactNode;
   illustration?: ReactNode;
   instruments?: ComponentType<{ seat: S }>;
   /** Full-width active seat. Keeps the common clock, pause, exit and review. */
@@ -53,6 +57,7 @@ type Attempt<S, C> = {
   controls: FlightControls<S, C>;
   reason: Session<unknown>["reason"];
   review: FlightReview<S> | null;
+  practice?: { label: string; tick: number; retry: () => void };
   pause: () => void;
 };
 
@@ -61,6 +66,7 @@ type Attempt<S, C> = {
 function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Attempt<S, C>) => void) {
   let session = lesson.start(crypto.randomUUID());
   const entry = lesson.retryFromEntry && checkpoint(session);
+  let point: { label: string; saved: Checkpoint<W, C, D> } | undefined;
   let previous: readonly Snapshot<S>[] = [];
   const lifetime = new AbortController();
   let turn = new AbortController();
@@ -132,6 +138,24 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
     const current = () => turn.signal === signal && !signal.aborted && !lifetime.signal.aborted;
     const available = () => current() && !document.hidden && !stopped;
     const canAct = () => available() && !blocked(session.reason);
+    // Only keep the latest distinct point in this run. Retry never restores
+    // a live input or reaches forward into a discarded branch.
+    const label = !stopped && !editing && lesson.practicePoint?.(next.world);
+    if (label && label !== point?.label) {
+      const saved = checkpoint(next);
+      if (saved) point = { label, saved };
+    }
+    const retry = (from: Checkpoint<W, C, D>) => () => {
+      if (!current() || document.hidden || session.world === null) return;
+      const restored = fork(pause(session), from);
+      if (!restored) return;
+      previous = [...previous.slice(-4), {
+        seat: lesson.observe(session.world), tick: session.tick, attemptNumber: session.branch + 1,
+      }];
+      if (from === entry) point = undefined;
+      editing = stopped = false;
+      publish(restored);
+    };
     const controls: FlightControls<S, C> = {
       ...observation, running: session.status === "running", input: device?.input ?? null,
       editing, submitting: !!session.commands.length,
@@ -164,20 +188,10 @@ function begin<W, C, D, S>(lesson: FlightLesson<W, C, D, S>, render: (value: Att
         stopped = true;
         interrupt("manual");
       },
-      retry: entry ? () => {
-        if (!current() || document.hidden || session.world === null) return;
-        const next = fork(pause(session), entry);
-        if (!next) return;
-        // Capture only the last committed pilot view. No commands, drafts,
-        // callbacks or undelivered events can follow a learner into a retry.
-        previous = [...previous.slice(-4), {
-          seat: lesson.observe(session.world), tick: session.tick, attemptNumber: session.branch + 1,
-        }];
-        editing = stopped = false;
-        publish(next);
-      } : undefined,
+      retry: entry ? retry(entry) : undefined,
     };
     render({
+      practice: stopped && point ? { label: point.label, tick: point.saved.tick, retry: retry(point.saved) } : undefined,
       run: session.run + "/" + session.branch, reason: session.reason, controls,
       review: stopped ? { ...observation, history: session.history, truncated: session.truncated, previous } : null,
       pause: () => { if (current()) interrupt("manual"); },
@@ -244,15 +258,26 @@ function message<S, C>({ controls, reason, review }: Attempt<S, C>) {
   return "Paused";
 }
 
+// Keep the optional setup mounted across updates to the lesson options.
+// Only a user gesture inside it may select an alternative initial state.
+function Preparation<W, C, D>({ render, enter }: {
+  render: NonNullable<FlightLesson<W, C, D, unknown>["prepare"]>;
+  enter: (factory: (id: string) => Session<W, C, D>) => void;
+}) {
+  return render(enter);
+}
+
 export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, D, S> }) {
   const [attempt, setAttempt] = useState<Attempt<S, C> | null>(null);
+  const [briefing, setBriefing] = useState(0);
   const [confirm, setConfirm] = useState<"leave" | "restart" | null>(null);
   const dispose = useRef<(() => void) | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const restoreToggle = useRef(false);
-  const { slots, instruments: Instruments } = lesson;
+  const { slots, instruments: Instruments, prepare } = lesson;
   const { controls, review, run } = attempt ?? {};
   const stopped = !!review;
   const Workspace = !stopped && controls ? lesson.workspace : undefined;
@@ -265,14 +290,17 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
     setAttempt(null);
     setConfirm(null);
   }
-  function start() {
+  function start(factory = lesson.start) {
     clear();
-    dispose.current = begin(lesson, setAttempt);
+    dispose.current = begin({ ...lesson, start: factory }, setAttempt);
   }
 
   useLayoutEffect(() => {
     // A restored document also starts on the briefing with no old form data.
-    const hide = () => flushSync(clear);
+    const hide = () => flushSync(() => {
+      clear();
+      setBriefing(value => value + 1);
+    });
     window.addEventListener("pagehide", hide);
     return () => {
       window.removeEventListener("pagehide", hide);
@@ -293,7 +321,9 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
   useLayoutEffect(() => {
     if (!run) return;
     title.current?.focus({ preventScroll: true });
-    title.current?.scrollIntoView({ block: "start" });
+    // A seated lesson uses a visually hidden title. Scrolling it into
+    // view can leave a phone below the windshield after a long briefing.
+    content.current?.scrollTo({ top: 0 });
   }, [run, stopped]);
 
   function request(action: "leave" | "restart") {
@@ -341,17 +371,18 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
           ) : <span className="text-xs text-text-dim sm:ml-auto">Preview</span>}
         </div>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={content} className="min-h-0 flex-1 overflow-y-auto">
         <div className={Workspace ? "h-full" : "mx-auto max-w-5xl px-3 py-3 sm:px-6 sm:py-8"}>
           {!controls ? (
-            <section className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <section key={briefing} className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <div className="min-w-0 flex-[1_1_22rem]">
                 <p className="label">Flight rehearsal</p>
                 <h1 className={heading + " mt-3 text-3xl sm:text-4xl"}>{lesson.title}</h1>
                 {lesson.chooser}
                 <p className="mt-3 max-w-md text-sm leading-relaxed">{lesson.briefing}</p>
                 <p className="my-4 max-w-md text-sm leading-relaxed text-text-dim">Entering practice stops live listening. No microphone or live data. Leaving clears your work.</p>
-                <button className={primary} onClick={start}>Enter simulation</button>
+                {prepare && <Preparation render={prepare} enter={start} />}
+                <button className={primary} onClick={() => start()}>Enter simulation</button>
               </div>
               {lesson.illustration && <div className="min-w-0 flex-[1_1_21rem]">{lesson.illustration}</div>}
             </section>
@@ -367,6 +398,12 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
               ) : review ? (
                 <>
                   <Slot name="Review">{slots.review && <slots.review {...review} />}</Slot>
+                  {attempt?.practice && (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <button className={key} onClick={attempt.practice.retry}>Practice from {attempt.practice.label}</button>
+                      <p className="text-sm text-text-dim">Paused at {clock(attempt.practice.tick)} · Same radio, notes and position</p>
+                    </div>
+                  )}
                   {controls.retry ? (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                       <button className={primary} onClick={controls.retry}>Try again</button>
@@ -402,7 +439,7 @@ export function FlightRoom<W, C, D, S>({ lesson }: { lesson: FlightLesson<W, C, 
         <div className="flex flex-wrap gap-2">
           <button className={key} onClick={() => setConfirm(null)}>Stay</button>
           {confirm === "restart"
-            ? <button className={primary} onClick={start}>Start again</button>
+            ? <button className={primary} onClick={() => start()}>Start again</button>
             : <Link className={key} href="/practice" prefetch={false} onNavigate={clear}>Discard and leave</Link>}
         </div>
       </dialog>

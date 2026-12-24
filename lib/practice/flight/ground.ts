@@ -58,7 +58,8 @@ export type GroundEvent =
 export type GroundWorld = Readonly<{
   tick: number;
   turn: Turn;
-  position: Place;
+  profile: "parked" | "ramp";
+  position: Place | "between" | "b";
   notice: string | null;
   journal: readonly Line[];
   copies: readonly Copy[];
@@ -79,7 +80,9 @@ export type GroundWorld = Readonly<{
 }>;
 
 const ground = services.ground.channelKHz;
-const limit = 96;
+// Continuous ATIS occupies five slots a minute, even while unmonitored.
+// A ground journey needs a longer, still bounded log than a desk exercise.
+const limit = { parked: 96, ramp: 320 } as const;
 const verify = "Skyhawk 734KT, verify current airport information.";
 const repeat = "Skyhawk 734KT, say again.";
 const noReply = "No reply for N734KT. Check the frequency, station and aircraft identification.";
@@ -90,13 +93,15 @@ export const groundWords: Readonly<Record<Revision, string>> = Object.freeze({
   charlieStop: "Skyhawk 734KT, amended taxi instructions, taxi via Alpha, Charlie. Hold short of Runway 27 at Charlie.",
 });
 
-function report(updateTick?: number) {
+function conditions(updateTick?: number) {
   const issues = [{ tick: 0, conditions: { ...weather, notice: "Bird activity near the river." } }];
   const update = { tick: updateTick, conditions: { ...weather, revision: 2, notice: "Bird activity near the departure end of Runway 27." } };
   const result = prepareWeather({ startUtcSec: 18 * 3600, issues: updateTick ? [...issues, update] : issues });
   if (!result.ok) throw new Error("Invalid Alder Bend broadcast");
-  return result.timeline.at(-1)!.report;
+  return result.timeline.at(-1)!;
 }
+
+export const groundWeather = conditions();
 
 // The two authored broadcasts have calm winds and one active runway. Keep
 // their code and time bound to the issue, even if a loop ends after a change.
@@ -106,11 +111,11 @@ function broadcast(current: Report) {
     + current.altimeterInHg!.toFixed(2) + ". Runway " + current.runway + " in use. " + current.notice;
 }
 
-export function startGround(): GroundWorld {
+export function startGround(profile: GroundWorld["profile"] = "parked"): GroundWorld {
   return {
-    tick: 0, turn: { sequence: 0 }, position: "park", notice: null,
+    profile, tick: 0, turn: { sequence: 0 }, position: "park", notice: null,
     journal: [], copies: [], attempts: [], ledger: [], progress: null,
-    weather: report(), heard: null, reported: null, requested: false, located: false,
+    weather: groundWeather.report, heard: null, reported: null, requested: false, located: false,
     progressive: false, serial: 0, lastGround: 0, lastPrompt: null, updateDue: false,
     pending: { pilot: null, ground: null, atis: null },
   };
@@ -126,7 +131,7 @@ export function observeGround(world: GroundWorld) {
   const active = readClearance(world.ledger);
   return {
     turn, position, journal, copies, attempts, notice,
-    busy: !!(pending.pilot || pending.ground), ended: serial >= limit, reportId: latestReport(world),
+    busy: !!(pending.pilot || pending.ground), ended: serial >= limit[world.profile], reportId: latestReport(world),
     matched: active.status === "received" && active.acknowledged,
   } as const;
 }
@@ -146,7 +151,7 @@ function respond(world: GroundWorld, text: string, revision?: Revision) {
 // Finish the current call, then resolve any disputed movement instruction
 // before prompting for an update. Never replace a safety message with ATIS.
 function checkUpdate(world: GroundWorld) {
-  if (!world.updateDue || world.pending.ground || world.pending.pilot || world.serial >= limit) return world;
+  if (!world.updateDue || world.pending.ground || world.pending.pilot || world.serial >= limit[world.profile]) return world;
   const active = readClearance(world.ledger);
   if (active.status !== "none" && !(active.status === "received" && active.acknowledged)) return world;
   return respond(world, verify);
@@ -184,7 +189,7 @@ function opening(world: GroundWorld, call: ReturnType<typeof parseCall>, tx: Gro
   const current = world.weather;
   const reported = !code ? world.reported
     : currentCode(world, tx, code) ? current.revision : null;
-  const located = call.position ? call.position === startPosition : world.located;
+  const located = world.position === "park" && (call.position ? call.position === startPosition : world.located);
   const next = { ...world, reported, requested: call.intent === "request" || world.requested, located };
   if (!next.requested) return respond(next, "Skyhawk 734KT, say request.");
   if (!located) return respond(next, call.position ? "Skyhawk 734KT, verify position." : "Skyhawk 734KT, say position.");
@@ -379,10 +384,10 @@ function apply(world: GroundWorld, event: GroundEvent, tick: number): GroundWorl
     case "update": {
       if (world.weather.revision !== 1 || tick === 0) return world;
       const updateDue = world.requested && world.pending.ground?.text !== verify;
-      return checkUpdate({ ...now, weather: report(tick), updateDue });
+      return checkUpdate({ ...now, weather: conditions(tick).report, updateDue });
     }
     case "arrive":
-      if (!event.pose || !["west", "clear", "east", "c"].includes(event.place)) return world;
+      if (world.profile === "ramp" || !event.pose || !["west", "clear", "east", "c"].includes(event.place)) return world;
       return arrive(now, event.place, event.pose);
     case "amend":
       if (!["G2", "G3", "charlieStop"].includes(event.revision)) return world;
@@ -398,9 +403,9 @@ function apply(world: GroundWorld, event: GroundEvent, tick: number): GroundWorl
  * any remaining route before a host can consume it, even if a mandatory
  * amendment is due next. The host must discard withdrawn airtime slots. */
 export function changeGround(world: GroundWorld, event: GroundEvent, tick: number): GroundWorld {
-  if (world.serial >= limit) return world;
+  if (world.serial >= limit[world.profile]) return world;
   const next = apply(world, event, tick);
-  if (next.serial < limit) return next;
+  if (next.serial < limit[world.profile]) return next;
   return {
     ...next, ledger: closeMovement(next.ledger), progress: null, progressive: false, updateDue: false,
     lastPrompt: null, notice: null, pending: { pilot: null, ground: null, atis: null },

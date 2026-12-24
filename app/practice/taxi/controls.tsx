@@ -9,6 +9,7 @@ type EditProps = Extract<TraceProps, { phase: "edit" }> & {
   undo: () => void;
   reset: () => void;
   firstChoice?: Ref<HTMLButtonElement>;
+  pencil?: boolean;
 };
 
 export function EditControls(props: EditProps) {
@@ -29,7 +30,7 @@ export function EditControls(props: EditProps) {
   return (
     <section aria-label="Trace a route">
       <h2 ref={current} tabIndex={-1} className={heading}>
-        <span className="label mb-1.5 block">{stopped ? "Stop marked at" : "Current position"}</span>
+        <span className="label mb-1.5 block">{stopped ? "Stop marked at" : props.pencil ? "Pencil at" : "Current position"}</span>
         {here.label}
       </h2>
       <div className="mt-3 grid gap-2">
