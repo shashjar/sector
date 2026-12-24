@@ -1,6 +1,6 @@
 # Sector product backlog
 
-Keep ideas here until they have a scope and a way to verify the result. Track assignments and review in the [work queue](docs/agents/workflow.md). Check off a product outcome once all its parts are verified and complete. [Completed work through December 23](docs/completed.md) preserves the previous checklist and incident notes.
+Keep ideas here until they have a scope and a way to verify the result. Track assignments and review in the [work queue](docs/agents/workflow.md). Check off a product outcome once all its parts are verified and complete. [Delivery history](docs/completed.md) records completed assignments, the earlier checklist and incident notes.
 
 ## Priorities across the product
 
@@ -29,7 +29,7 @@ Capture discoveries while working. Search existing outcomes, briefs and issues f
 | Two-way radio | SEC-012–013 | Simulated exchanges, uncertainty and meaningful feedback |
 | Lesson continuity | SEC-014–017 | Maneuvers, navigation, stored work and smaller screens |
 | Regression prevention | SEC-019–020 | Browser coverage and audio failure cases |
-| Listening and map tools | [SEC-021](https://github.com/shashjar/sector/issues/22), [SEC-022](https://github.com/shashjar/sector/issues/23), [SEC-023](https://github.com/shashjar/sector/issues/24) | Select a target to inspect its estimated position, find flagged calls by original text and replay from a temporary mark |
+| Listening and map tools | [SEC-021](https://github.com/shashjar/sector/issues/22), [SEC-022](https://github.com/shashjar/sector/issues/23), [SEC-023](https://github.com/shashjar/sector/issues/24) | [All three complete](docs/completed.md). Check selected targets on small phones before Follow |
 | Flight practice proposals | [SEC-024](https://github.com/shashjar/sector/issues/25), [SEC-025](https://github.com/shashjar/sector/issues/26), [SEC-026](https://github.com/shashjar/sector/issues/27) | Compare patterns, account for fuel and brief a passenger |
 | Review proposals | [SEC-027](https://github.com/shashjar/sector/issues/28), [SEC-028](https://github.com/shashjar/sector/issues/29), [SEC-029](https://github.com/shashjar/sector/issues/30), [SEC-030](https://github.com/shashjar/sector/issues/31) | Connect questions to lessons, revisit missed checks, compare debrief moments and try an oral question |
 

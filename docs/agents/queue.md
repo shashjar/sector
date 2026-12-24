@@ -93,7 +93,7 @@ Own: lib/practice/taxi
 - [x] Run focused domain tests and standard checks. Include input and output for a correct and a divergent synthetic attempt.
 
 ## SEC-010 Draw a simulated taxi route
-P1 | feature | taxi | L | medium | ready | SEC-008
+P1 | feature | taxi | L | medium | done | SEC-008
 
 After acceptance of SEC-008, build the interactive diagram against `docs/product/taxi.md` with local fixtures. Keep navigation, validation and the existing lesson untouched until integration.
 
@@ -103,7 +103,7 @@ Own: app/practice/taxi/Diagram.tsx app/practice/taxi/controls.tsx app/practice/t
 - [x] Demonstrate both input paths in a temporary local harness. Supply screenshots and remove the harness before handoff.
 
 ## SEC-011 Connect taxi practice and feedback
-P1 | feature | taxi | M | medium | ready | SEC-009 SEC-010
+P1 | feature | taxi | M | medium | done | SEC-009 SEC-010
 
 Use the integration contract in `docs/product/taxi.md` to connect the accepted diagram and validator as one discoverable practice exercise. Follow `app/practice/page.tsx` and `tests/practice-home.spec.ts`. Keep attempts in memory. Defer lesson timeline changes and amendments.
 
@@ -203,7 +203,7 @@ Own: tests/interrupted-listening.spec.ts
 - [x] Repeat the targeted spec three times. If already covered, document equivalent evidence instead of adding a duplicate.
 
 ## SEC-021 Find the calls I flagged in a busy transcript
-P1 | feature | speech | S | medium | ready | -
+P1 | feature | speech | S | medium | done | -
 
 A listener can flag an error, then lose the clip as new calls arrive. Add a “Flagged by me” choice to the existing transcript filter. Use the local flags already supplied by `components/scope/recentCallsigns.ts`. Keep bookmarks, matching and retention unchanged.
 
@@ -213,7 +213,7 @@ Own: components/shell/filterTranscript.ts components/shell/filterTranscript.test
 - [x] Run filter unit tests and transcript-search, listen-first and bookmarks browser cases. Test keyboard and 320px with a synthetic multi-speaker clip. Verify no extra requests or storage.
 
 ## SEC-022 Mark where to start the next replay
-P1 | feature | audio | S | medium | ready | -
+P1 | feature | audio | S | medium | done | -
 
 To hear a clipped suffix again, listeners currently have to seek by hand each time. Let them mark one position in the selected replay, then play from that mark on demand. Use the playback bar’s existing `replay.seek` callback. Leave capture, decoding, shortcuts and bookmark format alone.
 
@@ -223,7 +223,7 @@ Own: components/shell/ReplayBar.tsx tests/replay.spec.ts
 - [x] Extend the synthetic replay spec for seek, speed, decoder fallback, stop, eviction and retune. Exercise keyboard and a 320px phone, including playback in Listen first. Run the replay and audio-controls cases.
 
 ## SEC-023 Explain when a selected aircraft’s position is estimated
-P1 | feature | traffic | S | medium | ready | -
+P1 | feature | traffic | S | medium | done | -
 
 An enthusiast sees a moving symbol beside “Last position” in aircraft details. Explain how the displayed position relates to the last report. Read `project` in `components/scope/useTraffic.ts` and `deadReckon` in `lib/aviation.ts`. Use the existing selected contact and avoid additional network calls. Leave polling, projection math, trails and camera behavior unchanged.
 

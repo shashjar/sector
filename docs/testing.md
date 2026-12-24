@@ -12,6 +12,8 @@ Work from the assignment checkout. Pick the smallest check that reproduces the p
 
 Use `npm run agent:verify -- --list` to preview selection. Local default is the merge base with `master` (or `origin/master` when there is no local master), including uncommitted and untracked paths. Pass `--base <starting-sha>` when working from another branch or after committing directly on master. Use `--browser-only` after a fresh build. Unset `SECTOR_URL`. The verifier uses the worktree's Playwright port. The existing browser command still supports a deliberate server override.
 
+For [taxi practice](product/taxi.md#run-a-local-review), verify both builds. With `SECTOR_TAXI_PREVIEW=1` set for the build and tests, exercise the Practice link, trace, comparison, retry and exit. Rebuild and test with the variable unset to verify the missing link and direct 404.
+
 ## Pick checks by risk
 
 | Area | Look for |

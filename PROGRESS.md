@@ -1,18 +1,16 @@
 # Sector handoff
 
-**December 23, 2026** · [Practice and listening changes through `7896981`](https://github.com/shashjar/sector/compare/2aeebe6...7896981) · [Queue and tracking changes through `8262dcd`](https://github.com/shashjar/sector/compare/7896981...8262dcd)
+**December 23, 2026** · [Taxi preview, listening tools and aircraft details](https://github.com/shashjar/sector/compare/1380aa9...00baeff) · [Earlier deliveries](docs/completed.md)
 
 ## Before dispatch
 
-All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.com/shashjar/sector/issues). **Six are complete and closed.** Twelve are ready by scope and dependencies. Five approved changes are integrated locally and awaiting publication. Seven proposals remain.
+All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.com/shashjar/sector/issues). **Eleven are complete and closed.** Twelve are ready by scope and dependencies. Seven proposals remain.
 
 - **Next available** · [SEC-002](https://github.com/shashjar/sector/issues/2), prepare a blinded listening worksheet. SEC-003, 004, 006 and 012–019 are also ready by scope. Run `npm run agent:next` after each decision.
-- **In review** · [Taxi diagram](https://github.com/shashjar/sector/issues/10) `a58b1e0`, [aircraft position estimates](https://github.com/shashjar/sector/issues/24) `605d517` and `2d54985`, [flagged calls](https://github.com/shashjar/sector/issues/22) `6e07daf` and [replay markers](https://github.com/shashjar/sector/issues/23) `1782961` and `dc6ee59`. Verify each on master before finalizing the reviews and closing the issues.
-- **Taxi integration** · [SEC-011](https://github.com/shashjar/sector/issues/11) was directly assigned and verified locally in `94200ea`. Keep the existing work. After SEC-010 closes, record the handoff and review of this revision. Keep the exercise out of normal builds until instructor review.
-- **Publication** · The remote was last verified at `28739d5`. A push of the diagram returned HTTP 503. Automatic review blocked the retry pending explicit approval for direct updates to master. After authorization, fetch the latest remote, reconcile any intervening commits and follow the [integration steps](docs/agents/workflow.md#keeping-master-current). Issue checklists reflect local results. The published queue will differ until the pending commits land.
+- **Taxi release** · SEC-009–011 are complete. Keep the exercise disabled in normal builds pending [instructor review](docs/product/taxi.md#release-checks). KSQL taxi remains verbal.
 - **Tracking** · Run `npm run agent:status`, `npm run agent:digest` and `npm run agent:report` from the updated primary checkout, including for workers on older branches. The report compares public issues with the briefs. Check [project Status](https://github.com/users/shashjar/projects/2/views/1) separately. Follow [the sync steps](docs/agents/github.md#update-one-assignment) at each checkpoint and [push each verified change](docs/agents/workflow.md#keeping-master-current). Log discoveries in the [inbox](TODO.md#inbox) as they arise.
 
-**Board check pending.** The project API denied access during this dispatch. With project access, compare the Status of #9–11 and #22–24 with their current issue labels and [update each card](docs/agents/github.md#update-one-assignment). Use [independent review and finalization](docs/agents/workflow.md#review-and-acceptance) to close verified work as it lands. A completed study or specification does not authorize its follow-up.
+**Board check pending.** The project API denied access. Issues #9–11 and #22–24 are closed as completed with the `state:done` label. With project access, [verify each card](docs/agents/github.md#update-one-assignment) and move any remaining cards to Done. Completion does not authorize follow-up proposals.
 
 ## Completed assignments
 
@@ -23,7 +21,12 @@ All 30 [assignments](docs/agents/queue.md) have [GitHub issues](https://github.c
 | [SEC-007](https://github.com/shashjar/sector/issues/7) | [Paired rollover and expiry](tests/nasr.spec.ts) · `c52d8c0` | Refresh the pair before expiry. The test change left the data untouched. |
 | [SEC-008](https://github.com/shashjar/sector/issues/8) | [Fictional taxi contract and examples](docs/product/taxi.md) · `7a5e7d4` | KSQL remains verbal. The standalone exercise still needs instructor review. |
 | [SEC-009](https://github.com/shashjar/sector/issues/9) | [First divergence and uncertainty](lib/practice/taxi/index.test.ts) · [`b5b8144`](https://github.com/shashjar/sector/commit/b5b8144) · 31 taxi tests and an independent walk of all 13 reachable states | Keep the reference and the excerpt aligned during instructor review. |
+| [SEC-010](https://github.com/shashjar/sector/issues/10) | [Diagram and controls](app/practice/taxi/Diagram.tsx) · `a58b1e0` · touch and keyboard at four widths, 13 editing states and 12 comparisons | Keep crossings separate and the reference hidden while editing. |
+| [SEC-011](https://github.com/shashjar/sector/issues/11) | [Integrated preview](tests/taxi.spec.ts) · `94200ea` · trace, compare, retry, exit and default 404 verified | Instructor review before release. No saved attempts. |
 | [SEC-020](https://github.com/shashjar/sector/issues/20) | [Interrupted listening](tests/interrupted-listening.spec.ts) · `c4e5da9` | Reconnect, retune, late responses and replay cleanup were tested with synthetic inputs. Live conditions remain outside this test. |
+| [SEC-021](https://github.com/shashjar/sector/issues/22) | [Flagged calls](tests/transcript-search.spec.ts) · `6e07daf` · original words, whole clips, eviction and empty results | Keep derived matches hidden for flagged calls. |
+| [SEC-022](https://github.com/shashjar/sector/issues/23) | [Replay marks](tests/replay.spec.ts) · `1782961` and `dc6ee59` · 18 seek trials, speed changes, fallback, retune and eviction | A mark lasts only for the selected clip in the open bar. |
+| [SEC-023](https://github.com/shashjar/sector/issues/24) | [Position estimates](tests/traffic-display.spec.ts) · `605d517` and `2d54985` · projection, unchanged points, loss, return and Follow | [Phone sheet occlusion](TODO.md#inbox) before Follow remains open. |
 
 ## Product and verification
 

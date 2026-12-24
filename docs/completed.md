@@ -1,6 +1,19 @@
 # Sector delivery history
 
-## Published on December 23, 2026
+## Taxi, listening and traffic · December 23, 2026
+
+[Published changes](https://github.com/shashjar/sector/compare/1380aa9...00baeff) · [Verification and remaining checks](../PROGRESS.md#product-and-verification)
+
+| Completed assignment | What changed |
+| --- | --- |
+| [SEC-009](https://github.com/shashjar/sector/issues/9) · Taxi validation | Compares the drawing with a script, reports the first difference and withholds judgment on ambiguous inputs. |
+| [SEC-010](https://github.com/shashjar/sector/issues/10) · Taxi diagram | Trace each crossing, mark a stop and undo or reset with touch or keyboard. The worked route appears only after comparison. |
+| [SEC-011](https://github.com/shashjar/sector/issues/11) · Taxi practice | In a [review build](product/taxi.md#run-a-local-review), try a fictional instruction, compare, retry and leave without saving. Instructor review is still required for public release. |
+| [SEC-021](https://github.com/shashjar/sector/issues/22) · Flagged calls | Filter the transcript by **Flagged by me**, search original words and replay the whole clip. |
+| [SEC-022](https://github.com/shashjar/sector/issues/23) · Replay marks | Mark a phrase and replay it once at a chosen speed. Fixed a second slider event that could undo a seek. |
+| [SEC-023](https://github.com/shashjar/sector/issues/24) · Aircraft details | Distinguish an estimated symbol from the last reported position. Read the report age and inspect the limits of straight-line projection. |
+
+## Earlier on December 23, 2026
 
 [Changes through `7896981`](https://github.com/shashjar/sector/compare/2aeebe6...7896981) include the following verified features. See [the handoff](../PROGRESS.md) for pending decisions and [the backlog](../TODO.md) for remaining outcomes.
 
