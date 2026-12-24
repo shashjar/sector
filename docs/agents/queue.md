@@ -641,7 +641,7 @@ Own: lib/practice/flight/surface
 - [x] Replay varied frame schedules, pause and reset. Attach Vitest results and matching position and speed traces, documenting unsupported surface conditions.
 
 ## SEC-056 Recognize an amended taxi route and runway incursion
-P2 | feature | taxi | L | high | proposed | SEC-011 SEC-036 SEC-040 SEC-042 SEC-055
+P2 | feature | taxi | L | high | ready | SEC-011 SEC-036 SEC-040 SEC-042 SEC-055
 
 Build an isolated ground drill around the SEC-009–011 fictional taxi diagram and comparison helpers in `lib/practice/taxi`. Map logical edges to metric field boundaries. Compare the learner’s brief and actual motion separately against active authority. Preserve the existing gated exercise and radio parser.
 
