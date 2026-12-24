@@ -75,7 +75,7 @@ Each outcome should work as a short rehearsal and as part of a continuous flight
 ### Chair-fly the cockpit and maneuvers
 
 - [ ] Operate the [seated cockpit](docs/product/flight-queue.md#rehearse-in-a-seated-cockpit) in place. The [paused study](tests/flight-fixture/README.md#inspect-the-cockpit) now covers gaze, occlusion and an alternate text view. Check control response and sustained rendering on hardware. Verify N458SP applicability separately before claiming a match.
-- [ ] [Prepare in cruise](docs/product/flight-queue.md#practice-getting-ahead-of-the-airplane) for a trip to a second field. Copy destination weather, handle an interruption, revisit a changed plan, practice multiple landings and return home. Compare what was still outstanding at arrival.
+- [ ] [Prepare in cruise](docs/product/flight-queue.md#practice-getting-ahead-of-the-airplane) for a trip to a second field. Bring the [four cruise attempts](docs/product/flight/anticipation.md) into the aircraft. Copy destination weather, handle an interruption, revisit a changed plan, practice multiple landings and return home. Compare what was still outstanding at arrival.
 
 - [ ] Add maneuver cards for normal, crosswind, short-field and soft-field takeoffs and landings. Let me compare sight pictures, energy management and reasons to discontinue an approach.
 

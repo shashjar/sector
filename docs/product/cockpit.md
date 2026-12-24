@@ -34,7 +34,7 @@ For each feature, identify whether the photograph establishes appearance, a manu
 
 ## Stay ahead of the airplane
 
-**Example lesson.** Depart a fictional home field, fly to a second towered field for landing practice and return. Choose one handling objective and one workload objective. The learner wants to be ready for arrival while still navigating, flying and listening. Rehearse the full flight or jump into a briefed cruise snapshot with the current station, aircraft state and open tasks intact.
+**Example lesson.** Depart a fictional home field, fly to a second towered field for landing practice and return. Choose one handling objective and one workload objective. The learner wants to be ready for arrival while still navigating, flying and listening. Rehearse the full flight or jump into a briefed cruise snapshot with the current station, aircraft state and open tasks intact. [Compare four attempts](flight/anticipation.md) over the same two minutes of cruise, including a pilot who defers copying weather to listen for traffic.
 
 | Moment | Opportunity to practice | Variation |
 | --- | --- | --- |

@@ -1235,14 +1235,14 @@ Own: app/practice/flight/stack lib/practice/flight/stack tests/flight-stack.spec
 - [ ] Capture a destination weather setup while preserving the intended working frequency. Compare the panel, audio routing, indications and event history after zoom and recenter. Check neighboring knobs and keyboard and touch equivalents.
 
 ## SEC-106 Brief what to prepare before each busy phase
-P1 | planning | plan | M | medium | ready | SEC-031 SEC-033
+P1 | planning | plan | M | medium | done | SEC-031 SEC-033
 
 Turn a learner’s objective into [opportunities to prepare](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane). Use a fictional trip to a nearby towered field for landing practice, then home. Produce a reusable lesson outline and expected event traces.
 
 Own: docs/product/flight/anticipation.md
-- [ ] Map the objective, current obligations, useful preparation, dependencies, observable cues, invalidation and safe deferral across departure, cruise, arrival, repeated circuits and return. Separate reminders from controller messages.
-- [ ] Compare early weather copy, a reasonable deferral during traffic and an interrupted copy. Include a changed runway and a single-receiver constraint. Identify where multiple task orders make sense.
-- [ ] Walk the same lesson in guided and independent modes. State what can be inferred from events, what requires the learner’s explanation and what needs instructor review. No fixed countdown or universal operating procedure.
+- [x] Map the objective, current obligations, useful preparation, dependencies, observable cues, invalidation and safe deferral across departure, cruise, arrival, repeated circuits and return. Separate reminders from controller messages.
+- [x] Compare early weather copy, a reasonable deferral during traffic and an interrupted copy. Include a changed runway and a single-receiver constraint. Identify where multiple task orders make sense.
+- [x] Walk the same lesson in guided and independent modes. State what can be inferred from events, what requires the learner’s explanation and what needs instructor review. No fixed countdown or universal operating procedure.
 
 ## SEC-107 Prepare destination weather while still in cruise
 P2 | feature | radio | L | high | proposed | SEC-046 SEC-049 SEC-069 SEC-106

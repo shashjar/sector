@@ -65,7 +65,7 @@ Read [the cockpit design](cockpit.md). Develop the generic trainer from the insi
 
 ## Practice getting ahead of the airplane
 
-Start with [a flight to a nearby airport for landings](cockpit.md#stay-ahead-of-the-airplane). SEC-107 can use a cruise fixture before a second airport is ready. SEC-109 connects the two-field route, detailed cockpit, repeated circuits and review.
+Start with [a flight to a nearby airport for landings](cockpit.md#stay-ahead-of-the-airplane). The [two-minute desk check](flight/anticipation.md) compares an early copy, a reasonable deferral, an interruption and a late start. SEC-107 can use the cruise fixture before a second airport is ready. SEC-109 connects the two-field route, detailed cockpit, repeated circuits and review.
 
 | Brief | Outcome | Issue |
 | --- | --- | --- |
