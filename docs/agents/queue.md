@@ -485,16 +485,16 @@ Own: lib/practice/flight/clearances.ts lib/practice/flight/clearances.test.ts
 - [x] Run focused Vitest. Show the record after amendment, cancellation, consumption and stale replay. For an unheard cancellation suspend conflicted progression and prompt clarification without revealing blocked words. Preserve unaffected restrictions, retire superseded actions and prevent duplicate use. Include source references and pending review questions.
 
 ## SEC-043 Repair an incomplete readback
-P1 | feature | radio | M | high | ready | SEC-042
+P1 | feature | radio | M | high | done | SEC-042
 
 A learner repeats the runway but drops the hold. Compare one typed reply with the addressed instruction and revision. Build on `lib/practice/readback.ts` and SEC-013 using fictional calls only. Avoid proficiency scores and automatic grading of unfamiliar wording.
 
 In the [repair turn](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#prove-the-conversation-first), ask for the disputed field without revealing the rest of the worked answer or erasing a valid self-correction.
 
 Own: lib/practice/flight/readback.ts lib/practice/flight/readback.test.ts
-- [ ] Return field evidence for equivalent, missing, conflicting and uncertain details. Test an omitted hold, opposite side, wrong identifier, altered number and unlisted paraphrase independently.
-- [ ] Script a targeted correction and another attempt. Keep both attempts. “Say again,” “unable” and “stand by” take distinct turns without acknowledgment. A stale reply cannot satisfy an amended instruction.
-- [ ] Run focused Vitest with the original readback suite. Provide turn transcripts for successful repair, explicit self-correction and unresolved ambiguity. Show no new permission from a response.
+- [x] Return field evidence for equivalent, missing, conflicting and uncertain details. Test an omitted hold, opposite side, wrong identifier, altered number and unlisted paraphrase independently.
+- [x] Script a targeted correction and another attempt. Keep both attempts. “Say again,” “unable” and “stand by” take distinct turns without acknowledgment. A stale reply cannot satisfy an amended instruction.
+- [x] Run focused Vitest with the original readback suite. Provide turn transcripts for successful repair, explicit self-correction and unresolved ambiguity. Show no new permission from a response.
 
 ## SEC-044 Call Ground from West ramp and try again
 P1 | feature | radio | L | medium | proposed | SEC-012 SEC-040 SEC-043

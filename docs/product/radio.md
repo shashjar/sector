@@ -73,3 +73,19 @@ All calls are fictional drafts. The [existing references](taxi.md#release-checks
 With “hold short 28L, correction 28R”, keep the original field marked superseded. A new verb such as “taxi to” cannot inherit a crossing. Inspect **all** issues, the speaker, addressee, channel and intent before comparing the remaining fields against the current delivered revision. A partial identifier, an unexpected place, a question or an inability cannot acknowledge an instruction. A missing position can invite “say position.” A place the parser does not recognize needs clarification.
 
 Only the three-digit, two-letter fictional registrations are in scope. A successful parse alone cannot change simulated authority or establish correct phraseology. Preserve unsupported wording for the learner to inspect. Keep live transcript matching separate.
+
+## Compare a reply with the received instruction
+
+[SEC-043](../../lib/practice/flight/readback.ts) checks only the current addressed Ground instruction on the transmitting channel. These turns start with G1 fully received on 121.700 MHz. The aircraft remains parked.
+
+| Pilot | Ground or review |
+| --- | --- |
+| Runway 27 via Alpha, cross 18 on Alpha, Bravo, Skyhawk 734KT. | “Skyhawk 734KT, read back hold short instruction.” The missing stop stays visible in the first attempt. |
+| Hold short of Runway 27, Skyhawk 734KT. | The second attempt supplies the missing action and runway. Record acknowledgment of G1. No new instruction. |
+
+Try the same instruction twice more from the beginning.
+
+- **Self-correction.** “Runway 27 via Alpha, cross 18 on Alpha, Bravo, hold short 26, correction 27, N734KT.” Preserve the 26 and 27 in the record, compare only the corrected stop and acknowledge G1.
+- **Uncertain wording.** Repeat the first line of the table. After the prompt try “We’ll stay this side, N734KT.” Ground answers “Skyhawk 734KT, say again.” Leave the stop unresolved. The script cannot tell what the pilot intended.
+
+The comparison accepts the crossing between Alpha and Bravo or a list of the two taxiways followed by the crossing. Saying “Bravo **then** cross 18” puts the turn before the crossing and prompts a route check. A change to the issued instruction invalidates earlier progress. The session must also reject late drafts from a previous turn or retry.
