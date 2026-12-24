@@ -473,16 +473,16 @@ Own: lib/practice/flight/calls.ts lib/practice/flight/calls.test.ts
 - [x] Run focused Vitest and publish a fixture table showing accepted equivalents and withheld interpretations for runway side, taxiway, heading, altitude, frequency, squawk and ATIS code. Preserve leading zeroes and units.
 
 ## SEC-042 Track exactly what the simulated controller authorized
-P1 | feature | radio | L | high | ready | SEC-032 SEC-041
+P1 | feature | radio | L | high | done | SEC-032 SEC-041
 
 The student receives a taxi route to Runway 27 with a crossing of 18. Extend the distinction in `docs/product/taxi.md` to a pure record of simulated permissions and restrictions. Use fictional events only. Leave aircraft movement and incursion detection separate.
 
 For the [revised stop](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#prove-the-conversation-first), show which part of the route survives when the crossing is withdrawn. Repeating the old words cannot restore it.
 
 Own: lib/practice/flight/clearances.ts lib/practice/flight/clearances.test.ts
-- [ ] Bind each issuance to aircraft, authorized station, action, runway including side, location, limits and revision. Track delivery and acknowledgment separately. Pilot words alone grant nothing.
-- [ ] Distinguish taxi, hold short, cross, line up and wait, takeoff and landing. Reject substitutions, other addressees and unresolved conflicts. Crossing 18 never authorizes entry onto 27.
-- [ ] Run focused Vitest. Show the record after amendment, cancellation, consumption and stale replay. For an unheard cancellation suspend conflicted progression and prompt clarification without revealing blocked words. Preserve unaffected restrictions, retire superseded actions and prevent duplicate use. Include source references and pending review questions.
+- [x] Bind each issuance to aircraft, authorized station, action, runway including side, location, limits and revision. Track delivery and acknowledgment separately. Pilot words alone grant nothing.
+- [x] Distinguish taxi, hold short, cross, line up and wait, takeoff and landing. Reject substitutions, other addressees and unresolved conflicts. Crossing 18 never authorizes entry onto 27.
+- [x] Run focused Vitest. Show the record after amendment, cancellation, consumption and stale replay. For an unheard cancellation suspend conflicted progression and prompt clarification without revealing blocked words. Preserve unaffected restrictions, retire superseded actions and prevent duplicate use. Include source references and pending review questions.
 
 ## SEC-043 Repair an incomplete readback
 P1 | feature | radio | M | high | proposed | SEC-042

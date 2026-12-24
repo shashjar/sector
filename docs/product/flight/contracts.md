@@ -75,3 +75,20 @@ Bound queued commands, evidence and retries in memory. Refuse overflow explicitl
 - Keep the latest 1,024 evidence entries and expose the omitted count. `checkpoint` requires complete history, no uncommitted commands and a restorable state. `fork` accepts only a compatible in-memory checkpoint from this run. The host owns the previous attempt and its dismissal. `reset` invalidates old work and `exit` drops the world, queues and history. Stop device callbacks in the host.
 
 [Clock tests](../../../lib/practice/flight/session/index.test.ts) exercise boundary order, a blocked transmission, a late reply, lost focus, a stall, history limits and two independent runs. These tests use a probe controller. The flight's authority and reception rules need their own integration checks.
+
+## Follow an instruction through the ledger
+
+[SEC-042](../../../lib/practice/flight/clearances.ts) tracks a small set of controller-authored examples. The model keeps the full ledger and passes only the result of `readClearance` plus the actual heard fragments to the pilot. Keep the transmission and its delivery in the session journal. Only a comparison of a fresh reply with the addressed, delivered instruction may call `acknowledge`. Only verified progress may call `consume`.
+
+| Model event | Record after the event | What the exercise can do |
+| --- | --- | --- |
+| Issue G1 for N734KT on Alder Bend Ground, 121.700 MHz | G1 active, reception pending, cursor 0 | Wait. A pilot guess cannot deliver a call. |
+| Receive it, complete the readback, taxi to the West stop | G1 received, acknowledged, cursor 1 | The next term is one crossing of 18 on Alpha. |
+| Cross under G1, in the uninterrupted branch | Cursor 2 | A replay cannot reuse that crossing. Continue on Alpha. Nothing permits entry onto 27. |
+| Instead replace G1 at the West stop with G2 and block delivery | G1 retired, G2 active, cursor 1, unacknowledged | Suspend. Ask for a repeat. Do not expose the replacement or its limit. |
+| Receive the repeat and repair the readback | G2 acknowledged. The Alpha leg stays complete. | Hold at 18. This stop does not assign 18 for departure. A new explicit crossing and onward route (G3) are required. |
+| Instead cancel G1 while still on Alpha | G1 retired, cancellation pending or received | A missed cancellation leaves the pilot uncertain. A received one ends the route. Other restrictions survive. |
+
+A separate restriction at Charlie survives these changes. A conflicting hold at Alpha disputes the old crossing even after the hold is withdrawn. The Tower examples compare line-up, takeoff and landing independently. Joining them to actual movement needs a separate controller and occupancy check.
+
+For a small independent replay, start with an empty ledger. At each state try each script, acknowledgment, action and next delivery (received or blocked, then one clear repeat). Deduplicate on ordered revisions, retirement, delivery, acknowledgment and cursor. This produced 11,247 states including the empty ledger and 23,474 transitions in revision 1. For every action check its addressee, order, current delivery, unresolved restrictions and previous use. Recheck the [instructional limits](evidence.md) before changing this vocabulary.
