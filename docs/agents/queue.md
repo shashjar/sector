@@ -473,7 +473,7 @@ Own: lib/practice/flight/calls.ts lib/practice/flight/calls.test.ts
 - [x] Run focused Vitest and publish a fixture table showing accepted equivalents and withheld interpretations for runway side, taxiway, heading, altitude, frequency, squawk and ATIS code. Preserve leading zeroes and units.
 
 ## SEC-042 Track exactly what the simulated controller authorized
-P1 | feature | radio | L | high | proposed | SEC-032 SEC-041
+P1 | feature | radio | L | high | ready | SEC-032 SEC-041
 
 The student receives a taxi route to Runway 27 with a crossing of 18. Extend the distinction in `docs/product/taxi.md` to a pure record of simulated permissions and restrictions. Use fictional events only. Leave aircraft movement and incursion detection separate.
 
