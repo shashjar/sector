@@ -869,16 +869,16 @@ Own: lib/practice/flight/coach app/practice/flight/coach tests/flight-coach.spec
 - [ ] Test competing alerts, a refused hint, input takeover, inability to respond, idle recovery, no speech and narrow displays. Verify no hint mutates a clearance or silently credits the learner.
 
 ## SEC-075 Hear scripted controller calls on the device
-P2 | feature | audio | M | medium | ready | SEC-040 SEC-049
+P2 | feature | audio | M | medium | done | SEC-040 SEC-049
 
 A student scanning the runway wants to hear Tower. Follow `components/practice/usePracticeVoice.ts` and decision 011. Add optional local playback for the simulated channel. Use fake voices only in verification.
 
 Delay the mock [device voice](https://github.com/shashjar/sector/blob/master/docs/decisions/011-radio-practice.md) callback until after an amendment. A superseded call must not resume over its replacement.
 
 Own: app/practice/flight/useControllerVoice.ts lib/practice/flight/controllerSpeech tests/flight-controller-voice.spec.ts
-- [ ] After explicit activation, accept only approved scenario phrase IDs and scripted values. Keep learner text, recognition results and unrevealed turns out of synthesis. Preserve captions and identify the speaker.
-- [ ] Require an English voice marked local. Reject a remote default. On absence, timeout or playback failure show text immediately. Stop on interruption, retune, pause, hide or exit. Ignore late callbacks. Suppress stale words when synthesis lags behind an amendment.
-- [ ] Run focused tests with `tests/practiceVoice.ts`. Report queue delay and cancellation under simulated latency. Supply a pronunciation checklist for callsigns, digits, runway sides and handoffs. Leave instructor listening review pending.
+- [x] After explicit activation, accept only approved scenario phrase IDs and scripted values. Keep learner text, recognition results and unrevealed turns out of synthesis. Preserve captions and identify the speaker.
+- [x] Require an English voice marked local. Reject a remote default. On absence, timeout or playback failure show text immediately. Stop on interruption, retune, pause, hide or exit. Ignore late callbacks. Suppress stale words when synthesis lags behind an amendment.
+- [x] Run focused tests with `tests/practiceVoice.ts`. Report queue delay and cancellation under simulated latency. Supply a pronunciation checklist for callsigns, digits, runway sides and handoffs. Leave instructor listening review pending.
 
 ## SEC-076 Hold to practice a radio call privately
 P2 | feature | audio | L | high | proposed | SEC-038 SEC-040 SEC-049
