@@ -689,7 +689,7 @@ Own: lib/practice/flight/indications app/practice/flight/instruments
 - [x] Tune and swap COM, select a navigation source and verify course deviation and invalid guidance by keyboard and touch. Attach test traces and phone and desktop captures.
 
 ## SEC-060 Rehearse departure or reject the takeoff
-P2 | feature | maneuvers | L | high | proposed | SEC-040 SEC-042 SEC-055 SEC-058
+P2 | feature | maneuvers | L | high | ready | SEC-040 SEC-042 SEC-055 SEC-058
 
 Build a standalone departure drill for the normal takeoff gap in `TODO.md`. Start with a supplied pre-departure snapshot and simulated authority. Transfer motion from ground to airborne dynamics only on modeled liftoff. Leave run-up, controller dialogue and subsequent route sequencing separate.
 
@@ -713,7 +713,7 @@ Own: lib/practice/flight/pilotage app/practice/flight/pilotage
 - [ ] Test lateral and vertical limits of a fictional airspace shelf and a missed checkpoint. Attach boundary tests and phone and desktop before-and-after captures with a diversion decision.
 
 ## SEC-062 Fly a straight climb and anticipate level-off
-P2 | feature | maneuvers | M | high | proposed | SEC-040 SEC-058
+P2 | feature | maneuvers | M | high | ready | SEC-040 SEC-058
 
 Make the straight climb card in `lib/practice/maneuvers.ts` an isolated airwork lesson. Begin in stable flight away from the traffic pattern. Use the existing source prompts and fictional trainer targets, with learner-controlled entry and recovery. Defer other maneuvers and course progression.
 
