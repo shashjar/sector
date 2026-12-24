@@ -809,7 +809,7 @@ Own: app/practice/flight/FlightRoom.tsx app/practice/flight/Outbound.tsx lib/pra
 - [x] Run a normal sortie, a cancellation and a missed checkpoint. Show synchronized outside, instrument and radio evidence at handoffs. Verify control stays available during a late transmission.
 
 ## SEC-070 Join the pattern with traffic and a second chance
-P2 | feature | practice | L | high | proposed | SEC-048 SEC-063 SEC-069
+P2 | feature | practice | L | high | ready | SEC-048 SEC-063 SEC-069
 
 Continue from the actual end of the lesson, including an early return. Combine the inbound controller, traffic model, cockpit and approach drill. Do not reset to a pre-aligned final.
 
@@ -1245,7 +1245,7 @@ Own: docs/product/flight/anticipation.md
 - [x] Walk the same lesson in guided and independent modes. State what can be inferred from events, what requires the learner’s explanation and what needs instructor review. No fixed countdown or universal operating procedure.
 
 ## SEC-107 Prepare destination weather while still in cruise
-P2 | feature | radio | L | high | proposed | SEC-046 SEC-049 SEC-069 SEC-106
+P2 | feature | radio | L | high | ready | SEC-046 SEC-049 SEC-069 SEC-106
 
 Use a short, airborne fixture to [get ahead of the arrival](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#stay-ahead-of-the-airplane). The learner may choose to prepare before a prompt. Use the current radio and clock interfaces so a second airport and detailed interior can integrate later.
 
