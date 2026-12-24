@@ -749,16 +749,16 @@ Own: lib/practice/flight/parking app/practice/flight/parking
 - [ ] Demonstrate parking, interruption and shutdown with engine, electrical and brake states checked individually. Attach phone and desktop completion captures and normal and incomplete event traces.
 
 ## SEC-065 Make a traffic call match what is visible outside
-P2 | feature | traffic | M | high | ready | SEC-050 SEC-054
+P2 | feature | traffic | M | high | done | SEC-050 SEC-054
 
 Connect neighboring aircraft to the pilot’s view and to an independent runway occupancy check. Keep radio reports distinct from visibility and motion. Use the same fictional geometry and synthetic time as the lesson.
 
 On the [occupied runway](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#can-two-teams-work-on-different-halves), move a neighbor behind the cowling. The visual cue may disappear while occupancy persists.
 
 Own: app/practice/flight/trafficView lib/practice/flight/trafficView tests/flight-visibility.spec.ts
-- [ ] Project silhouettes with relative bearing, range, occlusion, aircraft blind spots and viewing direction. Include an aircraft behind the pilot and one hidden by the panel. Give equivalent available cues in text without identifying unseen traffic.
-- [ ] Track protected-area occupancy using the full footprint even when a target cannot be seen or heard. Test simultaneous runway use, a late exit and an interrupted report. Trigger a reviewable scenario conflict without promising separation or auto-flying a resolution.
-- [ ] Compare two observer positions against hand-computed views. Provide timed captures of the traffic call, sighting opportunity and runway conflict. Verify current and last-reported positions remain distinct in review.
+- [x] Project silhouettes with relative bearing, range, occlusion, aircraft blind spots and viewing direction. Include an aircraft behind the pilot and one hidden by the panel. Give equivalent available cues in text without identifying unseen traffic.
+- [x] Track protected-area occupancy using the full footprint even when a target cannot be seen or heard. Test simultaneous runway use, a late exit and an interrupted report. Trigger a reviewable scenario conflict without promising separation or auto-flying a resolution.
+- [x] Compare two observer positions against hand-computed views. Provide timed captures of the traffic call, sighting opportunity and runway conflict. Verify current and last-reported positions remain distinct in review.
 
 ## SEC-066 Brief the flight and decide whether to start
 P2 | feature | plan | M | high | done | SEC-036 SEC-052

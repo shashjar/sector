@@ -129,6 +129,14 @@ The initial performance check used 20 supplied approach frames at pitch 4.8°, m
 
 This checks snapshots. Measure sustained frame time, controls and thermal behavior on target devices before relying on continuous motion. Browser tests also cover loss of the graphics context, unmount, a fresh mount and the descriptive alternative.
 
+## Check the traffic report
+
+Run `npm run test:browser -- tests/flight-visibility.spec.ts --workers=1` for the [private traffic study](trafficView.tsx). Each observer uses the same [neighbor tracks](../../lib/practice/flight/trafficView/README.md) and a separate frozen seat.
+
+1. Start at Bravo, look ahead at 4× and compare the crossing report with the shape. Look down at the panel. A hidden airplane still occupies the protected area.
+2. On **Downwind** choose 195.35 s and look **Left**. At 16× the mark can be indistinct on a narrow screen. Enlarging a view clears an unsubmitted claim. A submitted comparison keeps its original evidence. Interrupt the report and check which words remain.
+3. Compare **Final** at 342.50 s with the earlier exit. Delta clears at 315 s, Echo at 402.50 s. An instruction, an incomplete report and recognition of a silhouette are three different observations. No choice here sends a call or changes another aircraft's motion.
+
 ## Inspect the cockpit
 
 Use the [seated fixture](interior.tsx) through the same private mount. Run `npm run test:browser -- tests/flight-interior.spec.ts tests/flight-outside.spec.ts --workers=1`. These are paused observations of fictional Trainer A. The reference dimensions, eye movement and pitch signs are in the [flight deck specification](../../docs/product/flight/flight-deck.md).

@@ -14,6 +14,14 @@ export type SeatFrame = Readonly<{
   focalPx?: number;
 }>;
 export type SeatReading = { text: string; visible: boolean; review: boolean };
+export type SeatOptics = Readonly<{
+  camera: PerspectiveCamera; cabin: PerspectiveCamera; area: Viewport;
+  interior: Scene; outside: ReturnType<typeof createOutside>;
+}>;
+// A moving exterior shares the lens, daylight and both occlusion passes.
+// The seat owns this layer. Its update may supply nonvisual observations
+// even when the driver is missing, using the very same scene geometry.
+export type SeatLayer<T> = { update(frame: T, optics: SeatOptics): void; dispose(): void };
 type Interior<T> = {
   update: (frame: T) => void;
   dispose: () => void;
@@ -27,13 +35,14 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
   canvas: HTMLCanvasElement,
   update: (reading: SeatReading) => void,
   install?: (scene: Scene) => Interior<T>,
+  layer?: SeatLayer<T>,
 ) {
   const camera = new PerspectiveCamera(), cabin = new PerspectiveCamera();
   const shell = createShell({ backing: !install });
   const interior = new Scene().add(shell);
   let renderer: WebGLRenderer | undefined, outside: ReturnType<typeof createOutside> | undefined;
   let instruments: Interior<T> | undefined;
-  let disabled = true, disposed = false;
+  let disabled = true, disposed = false, prepared = false;
   try {
     const context = canvas.getContext("webgl2", { antialias: true, alpha: false });
     if (context) {
@@ -42,6 +51,8 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
       renderer.setClearColor(0x070a0e);
       renderer.autoClear = false;
       renderer.debug.onShaderError = () => { throw new Error("Field shader unavailable"); };
+    }
+    if (context || layer) {
       outside = createOutside();
       instruments = install?.(interior);
       // Geometry stays rigid in local space. Tilted panels and the seats
@@ -50,7 +61,8 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
       interior.traverse(part => {
         if (part instanceof Mesh && !part.geometry.boundingBox) part.geometry.computeBoundingBox();
       });
-      disabled = false;
+      prepared = true;
+      disabled = !renderer;
     }
   } catch {
     // A missing drawing surface or failed driver still permits text steps.
@@ -73,6 +85,16 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
     const reason = sightLimit(weather, 0, camera.position.y, camera.position.y);
     const daylight = reason === "possible" && weather.view.kind === "daylight" && weather.view.rangeM > 0;
     const visible = daylight || !!instruments;
+    if (layer && prepared && outside) {
+      try {
+        outside.update(weather);
+        instruments?.update(snapshot);
+        interior.updateMatrixWorld();
+        layer.update(snapshot, { camera, cabin, area, interior, outside });
+      } catch {
+        disabled = true;
+      }
+    }
     if (visible && !disabled && renderer && outside) {
       try {
         const ratio = renderer.getPixelRatio();
@@ -82,11 +104,11 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
         renderer.setViewport(area.left, area.top, area.width, area.height);
         renderer.clear();
         if (daylight) {
-          outside.update(weather);
+          if (!layer) outside.update(weather);
           renderer.render(outside.scene, camera);
           renderer.clearDepth();
         }
-        instruments?.update(snapshot);
+        if (!layer) instruments?.update(snapshot);
         renderer.render(interior, cabin);
         drawn = area;
         lens = snapshot;
@@ -132,7 +154,7 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
       snapshot = frame;
       // Keep the latest snapshot even when idle. A resize still draws it,
       // and a pending update that changes back must not show an older pose.
-      if (!instruments?.samePicture?.(frame)) schedule();
+      if (layer || !instruments?.samePicture?.(frame)) schedule();
     },
     surface,
     pick(clientX: number, clientY: number) {
@@ -149,6 +171,7 @@ export function mountSeat<T extends SeatFrame = SeatFrame>(
       observer.disconnect();
       shell.geometry.dispose();
       shell.material.dispose();
+      layer?.dispose();
       instruments?.dispose();
       outside?.dispose();
       renderer?.dispose();
