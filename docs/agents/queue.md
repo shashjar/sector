@@ -437,7 +437,7 @@ Own: lib/practice/flight/input app/practice/flight/ControlInput.tsx tests/flight
 - [ ] Check simultaneous steering and braking, typing a callsign, an interrupted drag and a missed key-up in unit and isolated browser tests at 320 px and desktop. Record accessible names and focus order.
 
 ## SEC-039 Keep weather, wind and visual cues in agreement
-P1 | feature | practice | M | high | proposed | SEC-033 SEC-034
+P1 | feature | practice | M | high | ready | SEC-033 SEC-034
 
 Drive the windsock, simulated reports, outside visibility and aircraft drift from one local weather snapshot. Compare the units in lib/practice/atis.ts and navlog.ts. No live conditions.
 
@@ -581,7 +581,7 @@ Own: lib/practice/flight/neighbors.ts lib/practice/flight/neighbors.test.ts
 - [ ] Run focused Vitest. Provide a synchronized position and caption table before and after a pause. Replay identical inputs twice and compare event order and final positions.
 
 ## SEC-051 Start and shut down the fictional trainer
-P2 | feature | practice | M | high | proposed | SEC-035 SEC-037
+P2 | feature | practice | M | high | ready | SEC-035 SEC-037
 
 The start prompt in `lib/practice/lesson.ts` cannot show why an engine failed to start. Build a pure systems reducer for one fictional trainer using the approved specification and simulation ticks. Export cold and running fixtures plus power and fault outputs. Leave instructions, motion and panels to consumers.
 
