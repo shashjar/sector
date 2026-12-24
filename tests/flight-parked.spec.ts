@@ -160,6 +160,15 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
         await brief.fill(reasoning);
         await expect(page.getByText(nextNote, { exact: true })).toBeInViewport({ ratio: 1 });
         await expect(by("Save and review")).toBeInViewport({ ratio: 1 });
+        if (touch) {
+          // Even with two lines of writing, keep the complete question above the keyboard.
+          const zoom = await page.addStyleTag({ content: "html { font-size: 200% }" });
+          await page.setViewportSize({ width: 320, height: 600 });
+          await page.setViewportSize({ width: 320, height: 380 });
+          await expect(brief).toBeFocused();
+          await expect(brief.locator("..")).toBeInViewport({ ratio: 0.99 });
+          await zoom.evaluate(element => element.parentNode?.removeChild(element));
+        }
         await press("Save and review");
         await run(100);
         if (touch) await page.setViewportSize({ width: 320, height: 600 });

@@ -18,7 +18,7 @@
 
 **Flight preview** · Set `SECTOR_FLIGHT_PREVIEW=1` for a [local review](tests/flight-fixture/README.md). Open `/practice/flight` directly and choose **First call** or **Busy channel**. Use **Your call** to pause for text. **Stop** reviews a partial exchange. **Try again** keeps the previous attempts in memory. **Restart** discards them. The default build returns 404. A production-configured local check caught a request for the analytics script. The preview now omits it across route changes. No deployment.
 
-**Reviewing your copy** · [Busy channel](tests/flight-fixture/README.md#work-a-busy-channel) compares a saved note to the complete report received when the pilot began that draft. A later loop cannot fill an earlier gap. On a short screen the current weather field keeps its label when the keyboard opens.
+**Reviewing your copy** · [Busy channel](tests/flight-fixture/README.md#work-a-busy-channel) compares a saved note to the complete report received when the pilot began that draft. A later loop cannot fill an earlier gap. On a short screen the weather field keeps its label when the keyboard opens. The whole stop question fits with two lines of writing at 320 × 380 and doubled type. Rechecked all seven busy-channel browser cases and nine enlarged views.
 
 **Held controls** · A continuous brake or yoke input now survives a radio turn. The [interruption test](tests/flight-held.spec.ts) covers losing a key on Pause, synchronous cleanup, several gestures before one step, a full queue and callbacks after retry. The desk radio exercises remain stationary.
 

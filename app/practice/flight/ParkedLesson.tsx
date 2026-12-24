@@ -16,7 +16,7 @@ type Controls = FlightControls<ParkedSeat, ParkedCommand>;
 const key = "min-h-[44px] cursor-pointer rounded-md px-3 py-2 text-sm font-medium disabled:cursor-default disabled:opacity-60";
 const secondary = key + " border border-border-strong hover:bg-surface-2";
 const primary = key + " bg-accent-bright font-semibold text-bg hover:bg-[#ffcd68]";
-const input = "my-2 min-h-[44px] w-full rounded-md border border-border-strong bg-bg p-2 text-base text-[#edf3f8]";
+const input = "my-2 min-h-[44px] w-full min-w-0 rounded-md border border-border-strong bg-bg p-[8px] text-base text-[#edf3f8]";
 const small = "font-mono text-xs text-text-dim";
 
 function Received({ seat, service }: { seat: ParkedSeat; service: "ground" | "atis" }) {
@@ -87,6 +87,7 @@ function Draft({ children, cancel, discard, commit, label, valid }: {
     function fit() {
       if (document.activeElement !== field) return;
       current.scrollIntoView({ block: "nearest" });
+      field.closest("label")?.scrollIntoView({ block: "nearest" });
       field.scrollIntoView({ block: "nearest" });
     }
     fit();
@@ -219,7 +220,7 @@ function ParkedRadio(controls: Controls) {
             <Draft valid={!!notation.trim()} label="Save and resume" cancel={cancel}
               discard={() => { jot(null); resume(); }}
               commit={() => send({ kind: "note", after: seat.notes.length, text: notation })}>
-              <label className="text-sm">
+              <label className="grid min-w-0 text-sm leading-tight">
                 Taxi notes · Private
                 <textarea className={input} value={notation} rows={2} maxLength={briefLimit} autoComplete="off"
                   spellCheck={false} autoCorrect="off" onChange={event => jot({ after: seat.notes.length, text: event.target.value })} />
@@ -241,7 +242,7 @@ function ParkedRadio(controls: Controls) {
             <Draft valid={!!brief.trim()} label="Save and review" cancel={cancel} discard={() => { write(""); resume(); }}
               commit={() => send({ kind: "brief", text: brief, turn: ground.turn })}>
               {lastNote && <p tabIndex={0} className="max-h-[3rem] overflow-y-auto whitespace-pre-wrap font-mono text-sm text-[#b9f4f2] wrap-anywhere">{lastNote.text}</p>}
-              <label className="text-sm">
+              <label className="grid min-w-0 text-sm leading-tight">
                 Where will you stop, and what changed?
                 <textarea className={input} value={brief} rows={2} maxLength={briefLimit} autoComplete="off"
                   spellCheck={false} autoCorrect="off" onChange={event => write(event.target.value)} />
