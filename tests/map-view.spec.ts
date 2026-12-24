@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./offlineMap";
 
 test("a private map view survives reload and a round trip to KSQL practice", async ({ page }) => {
+  test.setTimeout(45_000);
   const queries: URL[] = [];
   await page.route("**/api/traffic?*", (route) => {
     queries.push(new URL(route.request().url()));
@@ -21,8 +22,19 @@ test("a private map view survives reload and a round trip to KSQL practice", asy
   await street.click();
   const scale = page.locator(".maplibregl-ctrl-scale");
   await expect(scale).toHaveText("1 nm");
-  await expect.poll(() => queries.at(-1)?.searchParams.get("lat")).toMatch(/^40\.6/);
-  const expected = queries.at(-1)!.search;
+  await expect(street).toBeChecked();
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("sector.mapView.v1") ?? "null"));
+  await expect.poll(saved).toMatchObject({
+    zoom: 11, basemap: "street", latitude: expect.closeTo(40.64, 2), longitude: expect.closeTo(-73.78, 2),
+  });
+  const { latitude, longitude } = await saved();
+
+  // A request from before zooming can have the same center and a larger radius.
+  // Wait for the next poll after the camera settles and the traffic cooldown clears.
+  const settled = queries.length;
+  await expect.poll(() => queries[settled]?.searchParams.get("lat"), { timeout: 12_000 }).toBe(latitude.toFixed(5));
+  expect(queries[settled]!.searchParams.get("lon")).toBe(longitude.toFixed(5));
+  const expected = queries[settled]!.search;
   expect(page.url()).not.toMatch(/[?#]/);
 
   for (const practice of [false, true]) {
