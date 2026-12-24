@@ -112,6 +112,12 @@ The [stationary bench](reach.tsx) connects the same seated view to [physical ges
 
 The airplane stays at the ramp regardless of throttle. These are isolated mechanical checks with illustrative instrument responses. The thumb switch cannot send a call.
 
+### Cross-check a turn
+
+Run `npm run test:browser -- tests/flight-instruments.spec.ts` for the [instrument study](instruments.tsx). Start with **Flight** and advance five seconds. Compare the compass, turn rate and heading before opening **Review**. Check the sample time and what a working instrument would show with normal lag. Resume, open the battery switch, then restore it. Compare what survived and what takes a second to return.
+
+On a fresh mount, open **NAV** and transfer 111.500 MHz. Compare the needle before and after selecting GPS. Add DAM and QUARRY to the draft. Check the difference between **Load** and **Activate**. The [bench notes](../../lib/practice/flight/indications/README.md) explain the synthetic signal, single course and power limits. The needle supplies no real guidance.
+
 ### Measurement limits
 
 Alternate **Approach** and **Bank** for four warmups then 20 samples per size at pixel ratio 1. Count draw calls and triangles in the shared outside and cabin passes. Time the rendering callback, then run separately with a one-pixel WebGL readback at the end of each draw. The latter forces completion and stalls the pipeline. Values vary with system load.

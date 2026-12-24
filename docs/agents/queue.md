@@ -677,16 +677,16 @@ Own: lib/practice/flight/dynamics
 - [x] Test repeatability across frame schedules, low-speed warning and explicit unsupported states beyond the envelope. Attach Vitest results and a reference-versus-model table with assumptions and errors.
 
 ## SEC-059 Cross-check instruments and operate the avionics
-P2 | feature | practice | L | high | ready | SEC-045 SEC-051 SEC-058
+P2 | feature | practice | L | high | done | SEC-045 SEC-051 SEC-058
 
 Build a compact instrument component driven by snapshots, with indicated values separate from simulated truth. Reuse `lib/practice/avionics.ts` and the shared COM controls for one fictional navigation leg. Keep failure injection local to fixtures and leave radio dialogue and cockpit layout untouched.
 
 Expose each [physical control](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#one-place-to-look-and-reach) and displayed indication separately for SEC-105. A pilot must be able to spot a frozen reading without seeing hidden simulation state.
 
 Own: lib/practice/flight/indications app/practice/flight/instruments
-- [ ] Verify airspeed, attitude, altitude, heading, turn coordination, vertical speed and engine indications in synthetic level, climbing and turning cases with labeled units, lag and tolerances.
-- [ ] Inject a frozen indication and electrical loss. Check independent instruments continue per specification, unavailable data stays distinct from zero and review exposes the discrepancy.
-- [ ] Tune and swap COM, select a navigation source and verify course deviation and invalid guidance by keyboard and touch. Attach test traces and phone and desktop captures.
+- [x] Verify airspeed, attitude, altitude, heading, turn coordination, vertical speed and engine indications in synthetic level, climbing and turning cases with labeled units, lag and tolerances.
+- [x] Inject a frozen indication and electrical loss. Check independent instruments continue per specification, unavailable data stays distinct from zero and review exposes the discrepancy.
+- [x] Tune and swap COM, select a navigation source and verify course deviation and invalid guidance by keyboard and touch. Attach test traces and phone and desktop captures.
 
 ## SEC-060 Rehearse departure or reject the takeoff
 P2 | feature | maneuvers | L | high | proposed | SEC-040 SEC-042 SEC-055 SEC-058
