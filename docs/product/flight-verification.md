@@ -2,7 +2,9 @@
 
 [Proposed experience](chair-flight.md) · [Work by milestone](flight-queue.md) · [Existing checks](../testing.md)
 
-**Planned evidence, no results yet.** These are product acceptance questions for SEC-031–110. They do not establish flight procedures, aircraft tolerances, a safety assessment or instructor approval. Use fictional cases with known outcomes. Keep the actual review record separate and versioned.
+**Evidence so far.** Review [the student walkthrough and unsigned instructor packet](flight/instructor-review.md), [independent flight checks](../experiments/flight-safety.md), [input and access checks](../experiments/flight-access.md) and [rendering measurements](../experiments/flight-performance.md).
+
+These are product acceptance questions for SEC-031–110. They do not establish flight procedures, aircraft tolerances, a safety assessment or instructor approval. Use fictional cases with known outcomes. Keep the actual review record separate and versioned.
 
 ## Can two teams work on different halves?
 

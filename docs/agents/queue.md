@@ -977,16 +977,16 @@ Own: tests/flight-safety.spec.ts tests/flight-cases docs/experiments/flight-safe
 - [x] Deny network, permissions and storage. Verify no provider, analytics, private logs or leaked handles. Run with multiple seeds and frame schedules. Publish reproducible failures, revision and residual limits.
 
 ## SEC-084 Review the rehearsal as an instructor would
-P2 | quality | practice | M | high | ready | SEC-032 SEC-082
+P2 | quality | practice | M | high | done | SEC-032 SEC-082
 
 Prepare an edition-specific instructor packet and inspect the integrated experience from the student seat. No recruitment, implied endorsement or operational advice. Keep actual qualified review distinct from an agent walkthrough.
 
 In the [review packet](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#before-expanding-access), ask which cue a student might incorrectly carry into a real airplane and what change would prevent that misunderstanding.
 
 Own: docs/product/flight/instructor-review.md
-- [ ] Cross-reference the exact build, field, trainee view, scripts, model limits and source revisions. Include perspective and schematic views of both runway encounters, control handoffs and every feedback branch.
-- [ ] Walk a correct attempt, a cautious stop, a plausible unlisted reply and an unsafe continuation. Check for negative transfer, unrealistic sight cues, missed restrictions and implied proficiency. Include previous taxi findings only where applicable.
-- [ ] Record open findings with severity, required expertise and retest. Include explicit sign-off fields for named scope, exclusions and invalidation on changes. Leave unsigned material visibly pending.
+- [x] Cross-reference the exact build, field, trainee view, scripts, model limits and source revisions. Include perspective and schematic views of both runway encounters, control handoffs and every feedback branch.
+- [x] Walk a correct attempt, a cautious stop, a plausible unlisted reply and an unsafe continuation. Check for negative transfer, unrealistic sight cues, missed restrictions and implied proficiency. Include previous taxi findings only where applicable.
+- [x] Record open findings with severity, required expertise and retest. Include explicit sign-off fields for named scope, exclusions and invalidation on changes. Leave unsigned material visibly pending.
 
 ## SEC-085 Audit use under workload across devices
 P2 | quality | practice | M | medium | done | SEC-082
