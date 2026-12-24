@@ -2,7 +2,7 @@
 
 [Proposed experience](chair-flight.md) · [Work by milestone](flight-queue.md) · [Existing checks](../testing.md)
 
-**Planned evidence, no results yet.** These are product acceptance questions for SEC-031–100. They do not establish flight procedures, aircraft tolerances, a safety assessment or instructor approval. Use fictional cases with known outcomes. Keep the actual review record separate and versioned.
+**Planned evidence, no results yet.** These are product acceptance questions for SEC-031–110. They do not establish flight procedures, aircraft tolerances, a safety assessment or instructor approval. Use fictional cases with known outcomes. Keep the actual review record separate and versioned.
 
 ## Can two teams work on different halves?
 
@@ -35,6 +35,8 @@ For each case, write the expected state independently before running it. Keep a 
 | Away from the field | Fly the same indicated heading in two winds. Miss the landmark or approach a shelf from above, below and alongside. | Estimate position before comparison. Preserve units, reference, uncertainty and the choice to abandon the objective. |
 | Return | Change the pattern entry, obscure traffic or occupy the runway after “continue.” Initiate a go-around before replying. | Preserve flight controls. No implied visual contact or landing clearance. Rejoin from actual position. A previous landing instruction cannot be reused. |
 | Touchdown | Touch down outside modeled limits or miss an exit. Try to claim clear while the tail is over the boundary. | Suspend unsupported motion explicitly. For supported motion, preserve momentum and occupancy until clear. Require a separate inbound route. |
+| Seated flight deck | [Operate the stack](cockpit.md#review-before-calling-the-experience-immersive) with hints off, move the eye, then return to the forward view. | Check depth, scale, sight lines, control travel, actual channel routing and input focus. A working flat drill cannot establish cockpit fidelity. |
+| Preparation | Interrupt destination ATIS during cruise, then change the active runway. Repeat with a justified deferral. | Keep the original copy and the later report distinct. Review what was knowable, the competing obligation and work remaining before arrival. |
 | Interrupted device | Deny permissions, hold transmit while rotating the phone, unplug a device, suspend the tab, lose graphics context or press Back. | Cancel held inputs and late work. Never run a catch-up flight. Resume only after showing orientation and control ownership. |
 | Retry and exit | Fork at the hold with an outstanding turn. Deliver an old recognition result, expire history, then restart or exit. | No old reply, assist, device handle or coaching hint crosses attempts. Label incomplete evidence. No live receiver starts automatically. |
 

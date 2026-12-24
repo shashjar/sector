@@ -1,6 +1,6 @@
 # Chair-fly a lesson from start to shutdown
 
-**Product proposal · SEC-031–100 · No implementation or release approved**
+**Product proposal · SEC-031–110 · No implementation or release approved**
 
 [Work by milestone](flight-queue.md) · [Assignment briefs](../agents/queue.md#sec-031-walk-through-a-first-chair-flight-on-paper) · [Verification plan](flight-verification.md) · [Roadmap](../../ROADMAP.md)
 
@@ -58,6 +58,8 @@ Each leg begins where the last one ended. The scenario supplies a situation and 
 
 ## The view from the seat
 
+The primary view puts the pilot **inside a three-dimensional cockpit**. Operate controls in place, look down at the panel and return to the windshield in the same scene. A standalone drill can test a radio or switch first. A collection of separate controls does not complete the flight deck. Prioritize the [interior, reference aircraft and preparation drills](cockpit.md) over scenery detail.
+
 Prioritize what the pilot needs for the next decision. At the fork, that means reading a sign while looking outside, glancing at the copied route and keeping a hand on the brakes. On final, it means runway perspective, traffic, the horizon, instruments and the ability to go around. Neither moment benefits from a full-screen quiz.
 
 | Place | Persistent information | On demand |
@@ -82,4 +84,4 @@ A retry at the fork restores the whole world just before the decision. The origi
 
 The first lesson proves continuity. Expand along useful decisions next. Weather and electrical changes test workload. Loading and fuel, a second field, a diversion, flight following and a non-towered arrival test transfer. A lesson builder can later combine reviewed segments with compatible entry conditions. Physical flight controls, a lighting variant, observer seat and nonverbal cockpit cues should each work independently. Instrument flying requires a separate scope and evidence review.
 
-Revisit actual airports, additional aircraft, unrestricted dialogue and shared instructor sessions only with a concrete learning need and evidence for accuracy, rights, privacy and maintenance. The [work index](flight-queue.md) distinguishes these choices from scoped assignments. [Verification and release](flight-verification.md) describes what to prove before showing any of this in Practice.
+The [landing practice trip](cockpit.md#stay-ahead-of-the-airplane) adds proactive preparation, a second fictional field and repeated circuits. N458SP is a research reference pending source and configuration review. Revisit actual airports, unrestricted dialogue and shared instructor sessions only with a concrete learning need and evidence for accuracy, rights, privacy and maintenance. [Verification and release](flight-verification.md) describes what to prove before showing any of this in Practice.

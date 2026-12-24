@@ -57,9 +57,11 @@ The [fictional taxi route](docs/product/taxi.md#run-a-local-review) is available
 
 ## Developing Sector
 
-Start with the [roadmap](ROADMAP.md), [current handoff](PROGRESS.md) and [agent workflow](docs/agents/workflow.md). Run `npm run agent:status` for the queue or `npm run agent:next` for one full assignment. [Development](docs/development.md) covers local setup. [Verification](docs/testing.md) explains focused tests, PR checks and the extended suite.
+The [roadmap](ROADMAP.md) explains priorities. The [backlog](TODO.md) maps user needs to assignments. For a specific task, match the SEC ID in [GitHub issues](https://github.com/shashjar/sector/issues) to the [queue](docs/agents/queue.md). Run `npm run agent -- show SEC-012` with the relevant ID for its brief, context and checks.
 
-The [chair-flight proposal](docs/product/chair-flight.md) and [milestone index](docs/product/flight-queue.md) describe future two-way ATC and full-flight rehearsal. These are planning documents.
+Read the [working agreements](AGENTS.md) and [current handoff](PROGRESS.md) before [dispatch](docs/agents/workflow.md). See [development](docs/development.md) for setup and [verification](docs/testing.md) for checks.
+
+The [chair-flight proposal](docs/product/chair-flight.md) and [milestone index](docs/product/flight-queue.md) describe future two-way ATC and full-flight rehearsal. The [cockpit and lesson example](docs/product/cockpit.md) shows how a student could practice preparing for arrival during cruise. These are planning documents.
 
 ## Running it
 

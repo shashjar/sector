@@ -19,7 +19,7 @@ Capture discoveries while working. Search existing outcomes, briefs and issues f
 - [ ] **Keep selected traffic in sight on small phones.** In a 320 × 600 synthetic map, the details sheet can cover the selected symbol before Follow is enabled. Compare free selection and Follow with the position explanation expanded and collapsed. Check the clear area above the sheet before changing any camera offsets. Found during [SEC-023](https://github.com/shashjar/sector/issues/24).
 - [ ] **Radio practice on real phones.** Students using a screen reader may hear prompts and device speech together. Browser checks for [ATIS](tests/atis.spec.ts) and [traffic recall](tests/traffic-recall.spec.ts) leave this interaction unverified. Try one by-ear round with VoiceOver or TalkBack, interrupt playback, return and switch to text. Record any lost focus or overlapping speech. Related to SEC-015.
 - [ ] **Catch stale project columns.** An agent looking for work can see Inbox even after an issue gets its Proposed label. This happened on import of SEC-021–030. Investigate a read-only comparison of project Status and issue labels with existing project access. Report missing cards and mismatches without publishing private board content.
-- [ ] **Rehearse a familiar field or airplane.** The first chair flight uses invented geometry and a generic trainer. Before using real locations or specific aircraft, investigate the sources, rights, effective dates and review burden for one variation. Keep chart currency, aircraft configuration and limitations explicit. This extends the fictional field and trainer in SEC-034–035.
+- [ ] **Rehearse a familiar field.** For one real airport, investigate geometry, chart currency, rights and review needs before extending SEC-034. Aircraft configuration research is now scoped in SEC-101.
 
 ## Initiative map
 
@@ -35,6 +35,7 @@ Capture discoveries while working. Search existing outcomes, briefs and issues f
 | Listening and map tools | [SEC-021](https://github.com/shashjar/sector/issues/22), [SEC-022](https://github.com/shashjar/sector/issues/23), [SEC-023](https://github.com/shashjar/sector/issues/24) | [All three complete](docs/completed.md). Check selected targets on small phones before Follow |
 | Flight practice proposals | [SEC-024](https://github.com/shashjar/sector/issues/25), [SEC-025](https://github.com/shashjar/sector/issues/26), [SEC-026](https://github.com/shashjar/sector/issues/27) | Compare patterns, account for fuel and brief a passenger |
 | Review proposals | [SEC-027](https://github.com/shashjar/sector/issues/28), [SEC-028](https://github.com/shashjar/sector/issues/29), [SEC-029](https://github.com/shashjar/sector/issues/30), [SEC-030](https://github.com/shashjar/sector/issues/31) | Connect questions to lessons, revisit missed checks, compare debrief moments and try an oral question |
+| [Cockpit and anticipation](docs/product/cockpit.md) | SEC-101–110 | Verify references, operate the seated panel, prepare before workload rises and fly out for landing practice |
 | [Continuous flight](docs/product/chair-flight.md) | SEC-031–071 | First Ground exchange, moving taxi, departure, local lesson, pattern, landing and parking |
 | [Learning and release](docs/product/flight-verification.md) | SEC-072–087 | Review, retry, optional voice, accessibility, independent checks and release decision |
 | [Other flights and ways to practice](docs/product/flight-queue.md#extend-the-kinds-of-flight) | SEC-088–100 | Changing plans, longer routes, new services, lesson assembly, hardware and observer mode |
@@ -59,7 +60,7 @@ The [local Redis tests](docs/experiments/redis-local.md) passed. SEC-006 covers 
 
 ### Chair-fly a whole lesson
 
-Each outcome should work as a short rehearsal and as part of a continuous flight. The [work index](docs/product/flight-queue.md) links all 70 proposed briefs and issues. The existing exercises remain independent.
+Each outcome should work as a short rehearsal and as part of a continuous flight. The [work index](docs/product/flight-queue.md) links all 80 proposed briefs and issues. The existing exercises remain independent.
 
 - [ ] Ask Ground for taxi in my own words, handle a correction and explain what changed. Try it parked first ([SEC-044](https://github.com/shashjar/sector/issues/47)), then with tuning, ATIS and interruptions ([SEC-067](https://github.com/shashjar/sector/issues/51)).
 - [ ] Inspect the airplane, decide whether to depart, start up, brief and taxi the route from the pilot seat. See the same signs, markings and traffic that inform my decisions ([SEC-068](https://github.com/shashjar/sector/issues/71)).
@@ -69,6 +70,9 @@ Each outcome should work as a short rehearsal and as part of a continuous flight
 - [ ] Build another flight from reviewed segments. Vary weather, workload, aircraft loading, destinations or services without abandoning the original lesson ([SEC-088–094](docs/product/flight-queue.md#extend-the-kinds-of-flight)).
 
 ### Chair-fly the cockpit and maneuvers
+
+- [ ] Sit inside a [three-dimensional flight deck](docs/product/flight-queue.md#rehearse-in-a-seated-cockpit), glance between panel and windshield and operate the controls in their physical locations. Verify N458SP sources separately before claiming a match.
+- [ ] [Prepare in cruise](docs/product/flight-queue.md#practice-getting-ahead-of-the-airplane) for a trip to a second field. Copy destination weather, handle an interruption, revisit a changed plan, practice multiple landings and return home. Compare what was still outstanding at arrival.
 
 - [ ] Add maneuver cards for normal, crosswind, short-field and soft-field takeoffs and landings. Let me compare sight pictures, energy management and reasons to discontinue an approach.
 

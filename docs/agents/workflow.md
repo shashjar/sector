@@ -4,6 +4,13 @@ For a fresh Codex or Claude Code session, use this prompt.
 
 > Read AGENTS.md and PROGRESS.md, then take the highest-priority eligible assignment in your role. Use a unique session name and a linked worktree. Checkpoint blockers and stay within scope. Commit each feature separately, verify it and keep master current as you go. Sync tracking as each task progresses, capture new ideas in TODO.md, arrange independent review and leave a handoff.
 
+## Coordinated runs
+
+- Choose the next useful outcome within the owner’s current mandate. For [chair flight](../product/flight-queue.md), use the milestone index to find the relevant issues and check the actual dependencies in the queue. If the owner authorizes a range of proposals, [record approval](#review-and-acceptance) only for the ones being opened for work. This guide grants no new scope.
+- Keep one dispatcher. For each handoff include the SEC ID, owned paths, shared example and next checkpoint. Workers fetch their own brief from the primary checkout with `npm run agent -- show SEC-012` using the assigned ID and read the matching issue, including later evidence. Reconcile conflicts before starting affected work.
+- Use the first verified change to check that review, recovery and publication work. For an explicitly authorized longer session, repeat the cycle within [dispatch limits](#start-a-worker). Reassign available capacity as prerequisites clear. Prioritize independent review when work queues up. Record blocked decisions and continue unrelated approved work.
+- Before finishing, check the integrated experience from the starting revision through the latest push. Leave a short [handoff](../../PROGRESS.md) with what to try, what remains gated, evidence, unfinished branches and the next decision. Distinguish tested previews from public availability.
+
 ## Keeping master current
 
 The owner authorizes direct pushes to `origin/master` as work progresses. No per-push confirmation or pull request is required. A solo agent publishes its work. With parallel workers, each sends its commit and test evidence to one coordinator promptly so pushes stay ordered.

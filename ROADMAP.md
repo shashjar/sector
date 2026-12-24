@@ -31,6 +31,10 @@ The [chair-flight proposal](docs/product/chair-flight.md) connects milestones 2�
 | SEC-069 → 071 · Continuous | Start cold, depart, fly the lesson, call inbound, land or go around, return and secure. Keep the same clock, wind, fuel, traffic, radio and learner decisions. |
 | SEC-082 → 087 · Reviewed | Revisit one decision with the evidence available at the time. Demonstrate accessibility, device limits, independent checks, qualified review and rollback before any release decision. |
 
+Prioritize a [believable cockpit and real control interactions](docs/product/cockpit.md) over scenery detail. Keep the exterior cues needed to fly. A student heading out for landing practice should be able to prepare in cruise before the app asks, handle an interruption and revisit the plan when conditions change.
+
+The first useful test is whether a student can explain where to stop after an amendment and why. Keep that decision possible in a short parked exercise before adding the workload of steering. When the airplane moves, review a correct readback followed by a wrong turn. The distinction should be clear from the student’s own evidence.
+
 Optional voice work can proceed independently of the typed path. Later proposals cover changing weather, failures, cross-country practice, different services and a lesson builder. Each addition needs its own evidence. See [verification targets](docs/product/flight-verification.md).
 
 ## Choosing work

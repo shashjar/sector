@@ -2,7 +2,7 @@
 
 [Product proposal](chair-flight.md) · [Verification plan](flight-verification.md) · [Canonical briefs and dependencies](../agents/queue.md) · [Dispatch rules](../agents/workflow.md)
 
-**70 proposals.** Use the headings to find a learner outcome. Select a Sector ID for its full brief or an issue number for GitHub. The order below groups related work. Check the current prerequisites and owner approval in the queue before dispatch.
+**80 proposals.** Use the headings to find a learner outcome. Select a Sector ID for its full brief or an issue number for GitHub. The order below groups related work. Check the current prerequisites and owner approval in the queue before dispatch.
 
 ## Where to begin
 
@@ -49,6 +49,30 @@ The field and trainer references can proceed side by side. Use them to verify th
 | [SEC-046](../agents/queue.md#sec-046-carry-atis-into-an-amended-ground-exchange) | Carry ATIS into an amended Ground exchange | [#49](https://github.com/shashjar/sector/issues/49) |
 | [SEC-049](../agents/queue.md#sec-049-hear-a-busy-frequency-without-losing-the-thread) | Hear a busy frequency without losing the thread | [#50](https://github.com/shashjar/sector/issues/50) |
 | [SEC-067](../agents/queue.md#sec-067-complete-a-parked-radio-lesson-on-a-busy-channel) | Complete a parked radio lesson on a busy channel | [#51](https://github.com/shashjar/sector/issues/51) |
+
+## Rehearse in a seated cockpit
+
+Read [the cockpit design](cockpit.md). Develop the generic trainer from the inside out. SEC-102 informs control placement, viewing geometry and operation. The research in SEC-101 can proceed independently. Missing references block aircraft-specific claims, while the original trainer can continue. SEC-110 brings the evidence and integrated lesson together.
+
+| Brief | Outcome | Issue |
+| --- | --- | --- |
+| [SEC-101](../agents/queue.md#sec-101-check-the-n458sp-sources-against-the-installed-airplane) | Check the N458SP sources against the installed airplane | [#104](https://github.com/shashjar/sector/issues/104) |
+| [SEC-102](../agents/queue.md#sec-102-specify-the-view-and-reach-from-the-left-seat) | Specify the view and reach from the left seat | [#105](https://github.com/shashjar/sector/issues/105) |
+| [SEC-103](../agents/queue.md#sec-103-render-the-cockpit-around-a-seated-pilot) | Render the cockpit around a seated pilot | [#107](https://github.com/shashjar/sector/issues/107) |
+| [SEC-104](../agents/queue.md#sec-104-manipulate-physical-controls-where-they-sit) | Manipulate physical controls where they sit | [#108](https://github.com/shashjar/sector/issues/108) |
+| [SEC-105](../agents/queue.md#sec-105-use-the-radio-and-navigation-stack-in-place) | Use the radio and navigation stack in place | [#109](https://github.com/shashjar/sector/issues/109) |
+| [SEC-110](../agents/queue.md#sec-110-validate-an-aircraft-specific-cockpit-variant) | Validate an aircraft-specific cockpit variant | [#113](https://github.com/shashjar/sector/issues/113) |
+
+## Practice getting ahead of the airplane
+
+Start with [a flight to a nearby airport for landings](cockpit.md#stay-ahead-of-the-airplane). SEC-107 can use a cruise fixture before a second airport is ready. SEC-109 connects the two-field route, detailed cockpit, repeated circuits and review.
+
+| Brief | Outcome | Issue |
+| --- | --- | --- |
+| [SEC-106](../agents/queue.md#sec-106-brief-what-to-prepare-before-each-busy-phase) | Brief what to prepare before each busy phase | [#106](https://github.com/shashjar/sector/issues/106) |
+| [SEC-107](../agents/queue.md#sec-107-prepare-destination-weather-while-still-in-cruise) | Prepare destination weather while still in cruise | [#110](https://github.com/shashjar/sector/issues/110) |
+| [SEC-108](../agents/queue.md#sec-108-debrief-when-the-workload-built-up) | Debrief when the workload built up | [#111](https://github.com/shashjar/sector/issues/111) |
+| [SEC-109](../agents/queue.md#sec-109-fly-out-for-repeated-landing-practice-and-return-home) | Fly out for repeated landing practice and return home | [#112](https://github.com/shashjar/sector/issues/112) |
 
 ## Start, brief and taxi
 
@@ -97,7 +121,7 @@ The inbound controller can use a synthetic track. The approach can use a supplie
 
 ## Coach, replay and retry
 
-Start review and coaching after the first Ground call. Use the same structure for an interrupted flight. SEC-082 brings the controls together and verifies a complete stepped, text-only path.
+Start review and coaching after the first Ground call. Use the same structure for an interrupted flight. SEC-082 connects the SEC-105 cockpit to the continuous flight before release review. Verify both the default seated view and the complete stepped, text-only path.
 
 | Brief | Outcome | Issue |
 | --- | --- | --- |
