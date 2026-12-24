@@ -509,7 +509,7 @@ Own: app/practice/flight/Radio.tsx lib/practice/flight/firstContact.ts lib/pract
 - [ ] Run Vitest and Playwright with keyboard and touch at desktop and 320 px. Capture both a repair and success. Assert no microphone, provider, analytics, storage or URL writes.
 
 ## SEC-045 Tune the next station and check in
-P1 | feature | radio | M | medium | proposed | SEC-037 SEC-040 SEC-041
+P1 | feature | radio | M | medium | ready | SEC-037 SEC-040 SEC-041
 
 The learner sets Tower in standby and calls while Ground is still active. Reuse the integer channels and swap behavior of `lib/practice/avionics.ts`. Supply simulated COM controls and routing for the flight shell. Use only fictional stations. Never tune a live receiver.
 
