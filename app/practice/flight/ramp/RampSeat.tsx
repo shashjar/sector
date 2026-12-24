@@ -16,7 +16,7 @@ const tabs = ["Radio", "Diagram", "Checks"] as const;
 type Tab = (typeof tabs)[number];
 const tab = "min-h-[44px] min-w-[44px] flex-1 rounded-md border border-transparent text-sm text-text-dim aria-pressed:border-border-strong aria-pressed:bg-surface-2 aria-pressed:text-text";
 
-type Props = Controls & { departure?: ReactNode };
+type Props = Controls & { departure?: ReactNode; voice?: (cockpit: boolean) => ReactNode };
 
 function Advisory({ controls, open }: { controls: Props; open: (tab: Tab) => void }) {
   const { seat, input } = controls;
@@ -119,6 +119,7 @@ export function RampSeat(controls: Props) {
               onClick={() => open(id)}>{id}</button>)}
           </div>}
           <aside aria-label="Communication" className={workspace("Radio")}>
+            {selected === "Radio" && !editing && controls.voice?.(view)}
             <ParkedRadio {...controls} editing={editing && selected === "Radio"} edit={() => { open("Radio"); controls.edit(); }}
               taxi={{ location: motion(seat.surface).location, brake: seat.settings.controls.parkingBrake, cold: seat.phase === "cold" }} />
             <p className="mt-4 text-xs text-text-dim">Text only · Use Diagram to draw the route and mark the stop. Ask for a repeat if unsure.</p>

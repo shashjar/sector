@@ -44,6 +44,90 @@ async function center(locator: Locator) {
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 }
 
+async function pressUntil(page: Page, target: Locator, phone: boolean) {
+  if (!phone) {
+    await target.focus();
+    await page.keyboard.down("Space");
+    return () => page.keyboard.up("Space");
+  }
+  await target.scrollIntoViewIfNeeded();
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [await center(target)] });
+  return async () => {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await touch.detach();
+  };
+}
+
+// An accessibility switch can activate a focused control without a prior
+// key or pointer event, including immediately after an interrupted press.
+const activate = (target: Locator) => target.evaluate(node => (node as HTMLButtonElement).click());
+
+for (const phone of [false, true]) test.describe(phone ? "Touch release" : "Keyboard release", () => {
+  if (phone) test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+
+  test("holding Stop across the time limit cannot restart a private reply", async ({ page }) => {
+    await page.clock.install({ time: new Date(0) });
+    await page.clock.pauseAt(new Date(60_000));
+    const start = button(page, "Start");
+    const activity = page.locator("main");
+    await activate(start);
+    await expect(activity).toHaveAttribute("data-activity", "talk");
+    const release = await pressUntil(page, button(page, "Stop"), phone);
+    await page.clock.fastForward(20_100);
+    await expect(start).toBeVisible();
+    await release();
+    await expect(activity).toHaveAttribute("data-activity", "idle");
+    if (!phone) await expect(start).toBeFocused();
+    await capture(page, phone ? "phone-interrupted" : "desktop-interrupted");
+    await activate(start);
+    await expect(activity).toHaveAttribute("data-activity", "talk");
+    await activate(button(page, "Stop"));
+    await expect(activity).toHaveAttribute("data-activity", "idle");
+    // A timer pulse alone must not block a deliberate stop.
+    await activate(start);
+    const stop = await pressUntil(page, button(page, "Stop"), phone);
+    await page.clock.fastForward(1100);
+    await stop();
+    await expect(activity).toHaveAttribute("data-activity", "idle");
+    expect(await evidence(page)).toEqual({ ...inactive, requests: 0, stopped: 0 });
+  });
+
+  test("holding Stop playback as a take ends cannot replay it", async ({ page }) => {
+    await record(page, 1);
+    await button(page, "Stop").click();
+    const play = button(page, "Play take");
+    await activate(play);
+    await expect.poll(() => evidence(page)).toMatchObject({ playing: 1 });
+    const release = await pressUntil(page, button(page, "Stop playback"), phone);
+    await page.evaluate(() => window.privateProbe.end());
+    await expect(play).toBeVisible();
+    await release();
+    try {
+      expect(await evidence(page)).toMatchObject({ playing: 0, urls: 1 });
+      if (!phone) await expect(play).toBeFocused();
+      await activate(play);
+      await expect.poll(() => evidence(page)).toMatchObject({ playing: 1 });
+      await activate(button(page, "Stop playback"));
+      await expect.poll(() => evidence(page)).toMatchObject({ playing: 0 });
+    } finally {
+      await button(page, "Discard").click();
+    }
+  });
+});
+
+test("holding Cancel request through a grant discards the newly started take", async ({ page }) => {
+  await optIn(page).check();
+  await button(page, "Start").click();
+  const release = await pressUntil(page, button(page, "Cancel request"), false);
+  await grant(page, 1);
+  await expect(page.getByText("Recording", { exact: true })).toBeVisible();
+  await release();
+  await expect.poll(() => evidence(page)).toEqual({ ...inactive, requests: 1, stopped: 1 });
+  await expect(button(page, "Play take")).toHaveCount(0);
+  await expect(optIn(page)).not.toBeChecked();
+});
+
 test("unrecorded by default, with keyboard holds and an accessible start and stop", async ({ page }) => {
   await expect(page.getByText(/No uploads or speech recognition/)).toBeVisible();
   await expect(optIn(page)).not.toBeChecked();

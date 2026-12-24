@@ -27,6 +27,13 @@ export async function mountFlight(page: Page, entry: string) {
       '</head><body class="h-full overflow-hidden"><div id="fixture"></div></body></html>' });
   }, { times: 1 });
   await page.goto("/practice");
+  // Vite and Next assign different names to CSS Modules. Use Vite's
+  // matching styles for components bundled by this private fixture.
+  for (const part of scripts) {
+    if (part.type === "asset" && part.fileName.endsWith(".css")) {
+      await page.addStyleTag({ content: typeof part.source === "string" ? part.source : new TextDecoder().decode(part.source) });
+    }
+  }
   for (const part of scripts) {
     if (part.type === "chunk") await page.addScriptTag({ content: part.code });
   }

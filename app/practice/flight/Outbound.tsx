@@ -3,8 +3,9 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import {
   observeHome, practiceHome, prepareHomeBravo, reviewHome, startHomeBravo, startHome,
-  type HomeCommand, type HomeView,
+  type HomeCommand, type HomeView, type World,
 } from "@/lib/practice/flight/homePhase";
+import type { Adapters } from "@/lib/practice/flight/session/adapters";
 import type { DepartureTrial } from "@/lib/practice/flight/outboundPhase";
 import { Brake } from "./Finish";
 import { GoAround } from "./Inbound";
@@ -19,7 +20,8 @@ import { Guide } from "./outbound/Guide";
 import { Plan } from "./outbound/Plan";
 import { Review } from "./outbound/Review";
 
-const Trial = createContext<DepartureTrial>("normal");
+type Voice = { adapter: NonNullable<Adapters<World>["voice"]>; panel: (cockpit: boolean) => ReactNode };
+const Trial = createContext<{ trial: DepartureTrial; voice?: Voice["panel"] }>({ trial: "normal" });
 const entries = [
   ["bravo", "Bravo example"], ["ready", "West ramp"], ["cold", "Cold cockpit"],
 ] as const;
@@ -33,16 +35,16 @@ function Priority(controls: FlightControls<HomeView, HomeCommand>) {
 
 function Station(controls: FlightControls<HomeView, HomeCommand>) {
   const { seat: view, running, editing, submitting, send } = controls;
-  const trial = useContext(Trial);
+  const { trial, voice } = useContext(Trial);
   // Keep the physical stack, gaze, unfinished drafts and held controls
   // mounted when the learner commits the return plan.
-  if (view.stage === "home") return <FlightDeck {...controls} stage="home" seat={view.seat} planned={view.planned} />;
-  if (view.stage === "inbound") return <FlightDeck {...controls} stage="inbound" seat={view.seat} planned={view.planned} />;
+  if (view.stage === "home") return <FlightDeck {...controls} voice={voice} stage="home" seat={view.seat} planned={view.planned} />;
+  if (view.stage === "inbound") return <FlightDeck {...controls} voice={voice} stage="inbound" seat={view.seat} planned={view.planned} />;
   if (view.stage !== "ramp") {
-    return <FlightDeck {...controls} seat={view.seat} stage={view.stage} canReturn={view.canReturn} />;
+    return <FlightDeck {...controls} voice={voice} seat={view.seat} stage={view.stage} canReturn={view.canReturn} />;
   }
   const next = view.canContinue && !running && !editing && !submitting;
-  return <RampSeat {...controls} seat={view.seat} departure={<>
+  return <RampSeat {...controls} voice={voice} seat={view.seat} departure={<>
     <button type="button" disabled={!next}
       className="min-h-11 rounded-md bg-accent-bright px-3 py-2 text-sm font-semibold text-bg disabled:opacity-60"
       onClick={() => send({ kind: "continue", trial }, "step")}>Continue to Tower</button>
@@ -52,14 +54,15 @@ function Station(controls: FlightControls<HomeView, HomeCommand>) {
   </>} />;
 }
 
-export default function Outbound({ chooser }: { chooser: ReactNode }) {
+export default function Outbound({ chooser, voice }: { chooser: ReactNode; voice?: Voice }) {
   const [entry, startAt] = useState<Entry>("bravo");
   const [trial, select] = useState<DepartureTrial | "plan">("normal");
-  const changing = trial === "plan";
+  const changing = !voice && trial === "plan";
   const [amend, setAmend] = useState(false);
   const supplied = entry === "bravo";
   const sight = useRef<ReadSight>(null);
-  return <Trial value={changing ? "normal" : trial}><Sight value={sight}>
+  // Only the private local bench accepts the synthetic radio adapter.
+  return <Trial value={{ trial: trial === "plan" ? "normal" : trial, voice: voice?.panel }}><Sight value={sight}>
     <LocalRoom enabled={changing} lesson={{
       title: "Beyond the pattern",
       briefing: "Work Tower, fly west and find the bridge and dam. Practice a climb or return early. Call inbound, sequence behind traffic and decide whether to land.",
@@ -88,7 +91,7 @@ export default function Outbound({ chooser }: { chooser: ReactNode }) {
           <select className="min-h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 text-text"
             value={trial} onChange={event => select(event.currentTarget.value as typeof trial)}>
             <option value="normal">Local flight</option>
-            <option value="plan" disabled={entry === "cold"}>Changing plan</option>
+            {!voice && <option value="plan" disabled={entry === "cold"}>Changing plan</option>}
             <option value="cancel">Tower cancels</option>
             <option value="power">Power reduction</option>
           </select>
@@ -107,6 +110,7 @@ export default function Outbound({ chooser }: { chooser: ReactNode }) {
       prepare: enter => <PreflightLink enabled={entry === "cold"} onCold={preflight =>
         enter(id => startHome(id, { kind: "cold", trial: "normal", preflight }))} />,
       observe: observeHome, compare: reviewHome, practicePoint: practiceHome,
+      adapters: voice && { voice: voice.adapter },
       priority: Priority,
       measure(view): HomeCommand | null {
         if (view.stage !== "inbound") return null;

@@ -929,16 +929,16 @@ Own: lib/practice/flight/recognition app/practice/flight/TranscriptDraft.tsx tes
 - [x] Exercise uncertain sides, missing holds, engine noise and spoofed playback with synthetic fixtures. Report fallback and cleanup traces, including latency limits. State what mocks cannot establish about accuracy or fairness.
 
 ## SEC-080 Fly the complete lesson with optional voice
-P2 | feature | audio | L | high | ready | SEC-071 SEC-075 SEC-076
+P2 | feature | audio | L | high | done | SEC-071 SEC-075 SEC-076
 
 A student keeps flying through radio interruptions. Connect hands-free listening and push-to-talk to the typed lesson. Leave a disabled hook for confirmed transcript input. SEC-079 alone cannot enable recognition. Use synthetic events and stub devices only.
 
 Interrupt listening during a [frequency change](https://github.com/shashjar/sector/blob/master/docs/product/flight-verification.md#cases-that-catch-convincing-mistakes). Compare the resulting turn with a typed run to identify duplicate or lost messages.
 
 Own: app/practice/flight/FlightVoice.tsx lib/practice/flight/voiceSession tests/flight-voice.spec.ts
-- [ ] Rehearse Ground through parking with captions, listening only and private reply playback. Preserve steering and pause access. Never open an ambient microphone. Require submitted text or a confirmed transcript before comparing or responding.
-- [ ] Interrupt during a handoff and go-around. Recover from permission denial, stalled speech, blocked calls and retune without stale turns, overlapping prompts or lost typed work. Exit clears audio and drafts.
-- [ ] Compare desktop and phone Playwright traces against typed outcomes. Capture accessible recovery and verify no external traffic or silent grading. Record instructor and physical-device checks still pending.
+- [x] Rehearse Ground through parking with captions, listening only and private reply playback. Preserve steering and pause access. Never open an ambient microphone. Require submitted text or a confirmed transcript before comparing or responding.
+- [x] Interrupt during a handoff and go-around. Recover from permission denial, stalled speech, blocked calls and retune without stale turns, overlapping prompts or lost typed work. Exit clears audio and drafts.
+- [x] Compare desktop and phone Playwright traces against typed outcomes. Capture accessible recovery and verify no external traffic or silent grading. Record instructor and physical-device checks still pending.
 
 ## SEC-081 Connect confirmed speech to the simulated controller
 P3 | feature | speech | L | high | proposed | SEC-078 SEC-079 SEC-080

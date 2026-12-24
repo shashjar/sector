@@ -37,6 +37,9 @@ export type Airtime<T extends Transmission = Transmission> = Readonly<{
   lastId: Partial<Readonly<Record<Transmission["source"], number>>>;
   history: readonly Caption[];
   truncated: number;
+  // Optional observer evidence, valid only for the exact tick of delivery.
+  // Keep the original request and receipt together through a checkpoint.
+  controller?: Readonly<{ delivery: Delivery<T>; request: Request }>;
 }>;
 type Delivery<T> = Pick<Slot<T>, "transmission" | "start" | "end"> & { receipt: Receipt };
 type Request = Readonly<{ caption: Caption; route: ComRoute }>;
@@ -145,6 +148,8 @@ export function stepAirtime<T extends Transmission>(
   const deliveries: Delivery<T>[] = [];
   const captions: Caption[] = [];
   const requests: Request[] = [];
+  let controller: Airtime<T>["controller"];
+  let competing = false;
   for (const { slot, channel, unkeyed, listening } of signals) {
     const { transmission, start, end, wordEnds } = slot;
     if (start > tick) {
@@ -165,7 +170,8 @@ export function stepAirtime<T extends Transmission>(
       continue;
     }
     const receipt = receiptOf(updated);
-    deliveries.push({ transmission, start, end, receipt });
+    const delivery = { transmission, start, end, receipt };
+    deliveries.push(delivery);
     const caption = heard(updated, receipt, tick);
     if (!caption) continue;
     // A shared gap is one audible event. A fragment ending at the same
@@ -174,12 +180,20 @@ export function stepAirtime<T extends Transmission>(
     const gap = captions.findIndex(c => c.channelKHz === channel && !c.text);
     if (gap < 0) captions.push(caption);
     else captions[gap] = caption;
-    if (caption.text && listening) requests.push({ caption, route });
+    if (caption.text && listening) {
+      const request = { caption, route };
+      requests.push(request);
+      if (receipt.status === "received" && (transmission.source === "ground" || transmission.source === "tower")) {
+        if (controller) competing = true;
+        controller = { delivery, request };
+      }
+    }
   }
   const history = [...air.history, ...captions];
   const dropped = Math.max(0, history.length - queueLimit);
   const next: Airtime<T> = {
     ...air, tick, pending, history: history.slice(dropped), truncated: air.truncated + dropped,
+    controller: competing ? undefined : controller,
   };
   const busy = route.receive.filter(p => carriers.has(p.channelKHz)).map(p => p.channelKHz);
   return { air: next, deliveries, captions, requests, busy: [...new Set(busy)] };

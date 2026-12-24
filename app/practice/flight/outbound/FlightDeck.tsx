@@ -1,4 +1,4 @@
-import { lazy, useLayoutEffect, useRef, useState } from "react";
+import { lazy, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { OutboundSeat, Stage } from "@/lib/practice/flight/outboundPhase";
 import type { Exit, HomeCommand, HomeSeat } from "@/lib/practice/flight/homePhase";
 import type { InboundSeat } from "@/lib/practice/flight/inboundPhase";
@@ -70,7 +70,7 @@ function Receiver({ controls, radio }: { controls: Station; radio: () => void })
 
 // The aircraft and all three work surfaces stay mounted. Each editor has
 // one owner. No shared keyboard shortcuts are active while the pilot types.
-export function FlightDeck(controls: Station) {
+export function FlightDeck(controls: Station & { voice?: (cockpit: boolean) => ReactNode }) {
   const { input, seat } = controls;
   const { stack, editor } = useRadioStack(controls, "Use Your call on Radio for typed calls",
     controls.stage === "inbound" ? <StandbyPriority controls={controls} />
@@ -114,7 +114,10 @@ export function FlightDeck(controls: Station) {
       <aside aria-label="Kneeboard" className={"h-full min-h-0 flex-col border-border lg:border-l" + (view ? " hidden lg:flex" : " flex")}>
         {!editing && <div className="hidden shrink-0 gap-1 border-b border-border p-1 lg:flex"
           role="group" aria-label="Kneeboard tabs" onPointerDown={e => e.preventDefault()}>{buttons(false)}</div>}
-        <div className={pane("Radio")}><Radio controls={{ ...controls, editing: editing && selected === "Radio" }} stack={stack} /></div>
+        <div className={pane("Radio")}>
+          {selected === "Radio" && !editing && controls.voice?.(view)}
+          <Radio controls={{ ...controls, editing: editing && selected === "Radio" }} stack={stack} />
+        </div>
         <div className={pane("Chart")}>{controls.stage === "home" ? <SurfaceChart controls={controls} /> : <Route controls={controls} />}</div>
         <div className={pane("Card")}><Card controls={{ ...controls, editing: editing && selected === "Card" }} /></div>
       </aside>

@@ -4,6 +4,10 @@ import { createPlayback, type Airtime, type Caption, type FakePlayer, type stepA
 import type { ComState } from "../com";
 import { services } from "../fixtures/localLesson";
 
+export function controllerChannel(channelKHz: number) {
+  return channelKHz === services.ground.channelKHz || channelKHz === services.tower.channelKHz;
+}
+
 const ground = {
   G1: "Runway 27, taxi via Alpha, Bravo. Cross Runway 18 at Alpha. Hold short of Runway 27.",
   G2: "amended taxi instructions, taxi via Alpha, hold short of Runway 18.",
@@ -25,11 +29,34 @@ const arrival = {
   goAround: "go around.",
   handoff: "contact Ground 121.700.",
 };
+// Only observed, stopped taxi-back exchanges. Two physically different
+// exits share the controller's "route" tag, so verify the words as well.
+const taxi = {
+  delta: ["route", "taxi to West ramp via Delta, Foxtrot."],
+  echo: ["route", "taxi to West ramp via Echo, Foxtrot."],
+  hold: ["hold", "hold position, traffic ahead."],
+  verify: ["verify", "verify taxi route and destination."],
+  position: ["position", "verify position."],
+  request: ["request", "say position and request."],
+  remaining: ["remaining", "taxi to West ramp via Foxtrot."],
+  confirm: ["confirm", "verify remaining route and destination."],
+} as const;
 
 // The host supplies the current controller revision, or the arrival order
 // with its original issue ID. A withdrawal takes effect before reception.
 export type ControllerOrder = keyof typeof ground | keyof typeof departure
-  | Readonly<{ script: keyof typeof arrival; id: number }> | null;
+  | Readonly<{ script: keyof typeof arrival; id: number }>
+  | Readonly<{ taxi: keyof typeof taxi; id: number }> | null;
+
+export function taxiOrder(id: number | undefined, heard: string | null, stop: "D" | "E" | "F"): ControllerOrder {
+  if (!id || !Number.isSafeInteger(id) || id < 1 || !heard || !["D", "E", "F"].includes(stop)) return null;
+  for (const key of Object.keys(taxi) as (keyof typeof taxi)[]) {
+    if ((stop === "F") !== (key === "remaining" || key === "confirm")) continue;
+    if (key === "delta" && stop !== "D" || key === "echo" && stop !== "E") continue;
+    if (heard === "Skyhawk 734KT, " + taxi[key][1]) return { taxi: key, id };
+  }
+  return null;
+}
 
 function script(order: ControllerOrder) {
   if (typeof order === "string") {
@@ -39,6 +66,11 @@ function script(order: ControllerOrder) {
     if (Object.hasOwn(departure, order)) {
       return { source: "tower", id: order, issued: null, words: departure[order as keyof typeof departure] } as const;
     }
+  } else if (order && typeof order === "object" && "taxi" in order) {
+    if (typeof order.taxi !== "string" || !Object.hasOwn(taxi, order.taxi)
+      || !Number.isSafeInteger(order.id) || order.id < 1) return null;
+    const [tag, words] = taxi[order.taxi];
+    return { source: "ground", id: order.taxi, issued: order.id, tag, words } as const;
   } else if (order && typeof order.script === "string" && Object.hasOwn(arrival, order.script)
     && Number.isSafeInteger(order.id) && order.id > 0) {
     return { source: "tower", id: order.script, issued: order.id, words: arrival[order.script] } as const;
@@ -74,7 +106,8 @@ function request(frame: VoiceFrame, cue: Script) {
   const delivered = deliveries.some(({ transmission: tx, end, receipt }) =>
     receipt.status === "received" && end === air.tick + 1 && tx.source === cue.source
     && tx.channelKHz === channelKHz && tx.text === text
-    && (cue.issued === null ? "revision" in tx && tx.revision === cue.id
+    && ("tag" in cue ? tx.id === cue.issued && "script" in tx && tx.script === cue.tag
+      : cue.issued === null ? "revision" in tx && tx.revision === cue.id
       : "issued" in tx && tx.issued === cue.issued));
   return delivered ? requests.find(({ caption: c }) => c.notice === null && c.text === text
     && c.channelKHz === channelKHz && c.tick === air.tick && captions.includes(c)) : undefined;
@@ -89,7 +122,13 @@ export function controllerInterval(initial: VoiceStart, signal: AbortSignal, pla
   let active: { cue: Script; player: ReturnType<typeof createPlayback> } | null = null;
   function change(frame: VoiceFrame, com: ComState, order: ControllerOrder) {
     if (signal.aborted || frame.air.origin !== origin || frame.air.tick < tick) return;
-    const cue = script(order);
+    // Busy is already filtered through the actual receiver paths. SEC-049
+    // handles a new carrier on this channel. Also yield to an audible call
+    // on the other controller channel, even if it later proves clipped.
+    const next = script(order);
+    const competing = next && frame.busy.some(channel => controllerChannel(channel)
+      && channel !== services[next.source].channelKHz);
+    const cue = competing ? null : next;
     if (!cue || active?.cue.id !== cue.id || active.cue.issued !== cue.issued) {
       active?.player.close();
       active = cue && {

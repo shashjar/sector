@@ -32,6 +32,8 @@ The [example entry](example.tsx) renders a sample lesson in `#fixture`. Its [edi
 
 The helper bundles the test entry in memory with the Vite installation used by Vitest. Playwright intercepts one request for the existing Practice page in this tab, retains its styles and fonts, and substitutes an empty document before injecting the bundle. No fixture is served by Next. Exercise real route navigation separately. Keep test inputs synthetic and block service requests.
 
+The [private listening entry](voice.tsx) also requires an explicit synthetic device. It compares the same typed Ground correction with listening on and off. A simulated private reply never reaches the controller or counts as a submission. [The protocol](../../lib/practice/flight/voiceSession/README.md) includes handoff interrupts, overlapping calls, take disposal and the full assisted surface trace. The regular lesson supplies no voice device.
+
 ## Fly the short radio exercise
 
 Enter the paused West ramp session, choose **Your call**, type a taxi request and choose **Send and resume**. Leave out the position. After Ground asks, supply it with the full aircraft identifier. Read back the runway, route and crossing first. Supply the missing stop when prompted. Use the [exact turns](../../docs/product/radio.md#the-same-student-two-openings) to reproduce this test. The airplane stays parked.

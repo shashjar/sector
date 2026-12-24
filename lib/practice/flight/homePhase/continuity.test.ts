@@ -15,6 +15,7 @@ import { checks, type World as Ramp } from "../rampPhase/state";
 import { steer } from "../rampPhase/steering";
 import { stops } from "../runup";
 import { createSession, frame, reset, resume, submit } from "../session";
+import { voiceTrace } from "../voiceSession/trace";
 import { observeHome, reviewHome, startHome, type Exit, type HomeCommand as Command, type Switch } from ".";
 
 type Trace = ReturnType<typeof startHome>;
@@ -85,6 +86,7 @@ const ticks = {
 };
 
 class Flight {
+  voice = voiceTrace();
   session: Trace;
   burn = 0;
   charge = 8 * 72000;
@@ -153,6 +155,7 @@ class Flight {
       if (this.tick !== tick) throw new Error("Interrupted at " + this.tick + " " +
         (this.home?.limitation ?? this.arrival?.limitation ?? this.outbound?.limitation ?? this.ramp.limit ?? this.session.reason));
       this.audit();
+      this.voice.observe(this.session);
     }
   }
   until(test: () => boolean, bound = 9000) {
@@ -524,5 +527,6 @@ it.each([
   f.clear();
   f.park();
   f.secure();
+  f.voice.finish(amended);
   f.restart();
 }, 120_000);
