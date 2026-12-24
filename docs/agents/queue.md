@@ -389,16 +389,16 @@ Own: docs/product/flight/field.md
 - [x] Independently trace a footprint across 18, stopping before 27, and a complete exit and return. Check opposite headings, intersection occupancy, chart scale, blind spots and missing paths. Flag review needs.
 
 ## SEC-035 Define the fictional trainer and its useful limits
-P1 | planning | practice | M | high | ready | SEC-032 SEC-033
+P1 | planning | practice | M | high | done | SEC-032 SEC-033
 
 Choose one original, simplified fixed-gear piston trainer. Existing Controls.tsx illustrations and personal aircraft references cannot supply performance data. Produce a scoped training model specification with no user data.
 
 Give SEC-102 eye, panel and control reference points. Keep the generic trainer independent of [unverified N458SP equipment](https://github.com/shashjar/sector/blob/master/docs/product/cockpit.md#aircraft-reference-and-limits).
 
 Own: docs/product/flight/trainer.md
-- [ ] Diagram dimensions, eye point, sight references, control range and direction, ground contact points, energy sources, dependent equipment, instrument behavior, indication lag and supported configurations.
-- [ ] Give bounded synthetic reference cases with units and tolerances for start, taxi, acceleration, climb, trim, descent, flare and stop. Specify conversion between air-relative and ground velocity under wind. Separate modeled behavior from sourced procedures. Identify unsupported regimes and cues to suspend the exercise.
-- [ ] Check the cold, ready, airborne and secured fixtures for contradictions. Include one impossible configuration and a checklist with unresolved applicability. Require qualified review before teaching any values.
+- [x] Diagram dimensions, eye point, sight references, control range and direction, ground contact points, energy sources, dependent equipment, instrument behavior, indication lag and supported configurations.
+- [x] Give bounded synthetic reference cases with units and tolerances for start, taxi, acceleration, climb, trim, descent, flare and stop. Specify conversion between air-relative and ground velocity under wind. Separate modeled behavior from sourced procedures. Identify unsupported regimes and cues to suspend the exercise.
+- [x] Check the cold, ready, airborne and secured fixtures for contradictions. Include one impossible configuration and a checklist with unresolved applicability. Require qualified review before teaching any values.
 
 ## SEC-036 Validate a versioned fictional flight before opening it
 P1 | feature | practice | M | high | proposed | SEC-033 SEC-034 SEC-035

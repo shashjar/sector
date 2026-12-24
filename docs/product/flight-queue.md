@@ -37,7 +37,7 @@ Start with the learner journey, evidence rules and a paper contract. Once agreed
 
 ## Practice a change on a busy frequency
 
-The field and trainer references can proceed side by side. Use them to verify the route before rehearsing it. SEC-067 adds the copied broadcast, radio selection, timing, a blocked call and a revised restriction to the stationary drill.
+Verify the route against the [Alder Bend plan](flight/field.md) and the [Sector Trainer A specification](flight/trainer.md) before rehearsing it. SEC-067 adds the copied broadcast, radio selection, timing, a blocked call and a revised restriction to the stationary drill.
 
 | Brief | Outcome | Issue |
 | --- | --- | --- |
