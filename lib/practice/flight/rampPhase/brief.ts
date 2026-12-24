@@ -38,7 +38,7 @@ export function lastHeard(ground: GroundWorld) {
     const line = ground.journal[i];
     if (line.source !== "ground" || line.partial) continue;
     const revision = revisions.find(id => groundWords[id] === line.text);
-    if (revision) return { revision, words: line.text };
+    if (revision) return { revision, words: line.text, tick: line.tick };
   }
   return null;
 }

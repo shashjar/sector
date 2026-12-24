@@ -4,7 +4,7 @@ import { lazy, useId, useLayoutEffect, useRef, useState, type RefObject } from "
 import { mhz } from "@/lib/practice/avionics";
 import { MAX_CALL_LENGTH, parseCall } from "@/lib/practice/flight/calls";
 import {
-  observeContact, startContact, type ContactCommand, type ContactEvent, type ContactSeat, type ContactWorld,
+  contactReadbacks, observeContact, startContact, type ContactCommand, type ContactEvent, type ContactSeat, type ContactWorld,
 } from "@/lib/practice/flight/firstContact";
 import { seatedLesson } from "./seat/Lesson";
 import { busyLesson } from "./ParkedLesson";
@@ -205,6 +205,41 @@ function Radio({ seat, editing, edit, cancel, resume, send, review, retry, runni
   );
 }
 
+type Reply = ReturnType<typeof contactReadbacks>[number];
+const detailNames = {
+  runway: "the departure runway", taxiway: "the taxi route",
+  cross: "the crossing and its location", holdShort: "the hold short instruction",
+};
+const detailList = new Intl.ListFormat("en");
+
+function replyNote({ outcome, fields, open, reopened }: Reply) {
+  if (!open) return "You stopped before the reply arrived.";
+  const hold = fields.find(f => f.field === "holdShort");
+  const holdOnly = hold?.status === "equivalent"
+    && fields.every(f => !f.spans.length || ["station", "aircraft", "holdShort"].includes(f.field))
+    ? hold.spans[0]?.value : null;
+  if (outcome === "matched") return holdOnly
+    ? "The script combined this hold with the other details from earlier replies."
+    : "This resolved the remaining details in the script. The airplane stayed parked.";
+  const remaining = detailList.format(open.filter(field => !reopened.includes(field)).map(field => detailNames[field]));
+  const check = [
+    reopened.length ? `Check ${detailList.format(reopened.map(field => detailNames[field]))} again.` : "",
+    remaining && `The script still needs ${remaining}.`,
+  ].filter(Boolean).join(" ");
+  if (outcome === "clarify") return `The script couldn’t interpret this wording. ${check}`;
+  if (fields.some(f => f.field === "order")) return `Review the order of the route, crossing and stop. ${check}`;
+  if (holdOnly) return `The hold alone names Runway ${holdOnly} as your stop. ${check}`;
+  if (reopened.some(name => fields.some(f => f.field === name && f.status === "conflicting"))) {
+    return `This differs from your earlier readback. ${check}`;
+  }
+  if (reopened.length) return check;
+  if (open.length === 1 && hold?.status === "missing" && open[0] === "holdShort") {
+    return "The script heard no complete hold. A runway number alone doesn’t say where you’ll stop.";
+  }
+  if (fields.some(f => f.status === "conflicting")) return `Compare ${remaining} with the instruction you heard.`;
+  return check;
+}
+
 function Comparison({ seat }: { seat: ContactSeat }) {
   const [open, setOpen] = useState(false);
   const first = seat.journal.find(line => {
@@ -213,11 +248,7 @@ function Comparison({ seat }: { seat: ContactSeat }) {
     return call.aircraft === seat.callsign && call.intent === "request";
   });
   if (!first) return null;
-  // Asking for a repeat or giving only an identifier isn't an attempt to
-  // read back the instruction. Keep the worked readback out of that review.
-  const replies = seat.attempts.filter(({ outcome, attempt }) =>
-    ["matched", "repair", "clarify"].includes(outcome) && attempt.call.aircraft === seat.callsign
-    && attempt.call.fields.some(f => !f.superseded && ["runway", "taxiway", "cross", "holdShort"].includes(f.kind)));
+  const replies = contactReadbacks(seat);
   return (
     <div className="space-y-2 border-t border-border py-4">
       <p className="font-medium text-[#edf3f8]">{replies.length
@@ -226,9 +257,26 @@ function Comparison({ seat }: { seat: ContactSeat }) {
         {open ? "Hide comparison" : "Show comparison"}
       </button>
       {open && (
-        <div className="space-y-3 pt-2 text-sm leading-relaxed">
+        <div className="space-y-3 pt-2 text-sm leading-relaxed [overflow-wrap:anywhere]">
           <p className="label">Your taxi request</p>
           <p className="whitespace-pre-wrap">{first.text}</p>
+          {!!replies.length && (
+            <ol aria-label="Your readbacks" className="space-y-4">
+              {replies.map((reply, index) => (
+                <li key={reply.turn} className="space-y-1 border-l-2 border-border-strong pl-3">
+                  <p className="text-xs text-text-dim">Your reply {index + 1} · {clock(reply.tick)}</p>
+                  <p className="whitespace-pre-wrap">{reply.text}</p>
+                  {reply.ground && (
+                    <p className="text-[#b9f4f2]">
+                      <span className="block pt-1 text-xs">Ground · {clock(reply.ground.tick)}</span>
+                      {reply.ground.text}
+                    </p>
+                  )}
+                  <p className="pt-1 text-text-dim">{replyNote(reply)}</p>
+                </li>
+              ))}
+            </ol>
+          )}
           <p className="label">One way to say it</p>
           <p>“Alder Bend Ground, Skyhawk 734KT, West ramp, request taxi.”</p>
           <p className="text-text-dim">Compare the station, aircraft, position and request with your call.</p>
@@ -236,18 +284,6 @@ function Comparison({ seat }: { seat: ContactSeat }) {
             <>
               <p>“Runway 27 via Alpha, cross 18 on Alpha, Bravo, hold short of Runway 27, Skyhawk 734KT.”</p>
               <p className="text-text-dim">The crossing is for 18 at Alpha. The stop is before 27. Naming a runway alone leaves the stop out.</p>
-              {replies.map(({ turn, attempt, outcome }, index) => (
-                <div key={turn} className="border-l-2 border-border-strong pl-3">
-                  <p className="mb-1 text-xs text-text-dim">Your reply {index + 1}</p>
-                  <p className="whitespace-pre-wrap">{attempt.call.text}</p>
-                  <p className="mt-1 text-text-dim">{outcome === "matched" ? "This resolved the remaining details in the script."
-                    : outcome === "clarify" ? "The script couldn’t interpret this reply. Keep the original words for your instructor."
-                    : index === 0 && attempt.fields.every(field => field.status === "equivalent" ||
-                      (field.field === "holdShort" && field.status === "missing"))
-                      ? "The script heard no complete hold in this reply."
-                      : "Compare your words with the received instruction."}</p>
-                </div>
-              ))}
             </>
           )}
           <p>Ask an instructor what would help you notice a changed limit while looking outside.</p>

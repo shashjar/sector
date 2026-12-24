@@ -1,14 +1,13 @@
 import type { RampCommand, RampSeat } from "@/lib/practice/flight/rampPhase";
 import type { FlightControls } from "../FlightRoom";
 import { hold, key, keys, latch, type Binding } from "../cockpit/Handling";
-import { motion } from "./motion";
+import { motion, speed } from "./motion";
 import styles from "./ramp.module.css";
 
 export type Controls = FlightControls<RampSeat, RampCommand>;
 
 const pedals = { b: keys.b, p: keys.p, ArrowLeft: hold("rudder", -1), ArrowRight: hold("rudder") };
 const button = key + " px-1 text-xs sm:text-sm";
-const speed = (n: number) => n > 0 && n < 0.01 ? "<0.01" : n.toFixed(2);
 
 export function TaxiBar({ controls, binding, diagram }: { controls: Controls; binding: Binding; diagram: () => void }) {
   const { seat, input } = controls;

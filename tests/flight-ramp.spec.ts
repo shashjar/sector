@@ -153,10 +153,23 @@ test("repairs a hold, redraws a changed route and tries a new crossing from the 
   await stop();
   await act("Parking brake");
   await expect(taxi).toContainText("18 line · 8.0 m");
+  await hit("Diagram");
+  const pencil = page.getByRole("region", { name: "Pencil route" });
+  await expect(pencil.getByRole("heading", { name: /Incomplete call on Ground/ })).toBeVisible();
+  await expect(pencil).toContainText("Transmission interrupted");
+  const old = pencil.getByText(/Cross Runway 18 at Alpha/i);
+  await expect(old).toBeHidden();
+  await expect(pencil).not.toContainText(/hold short of Runway 18/i);
+  await capture("earlier-words");
+  await pencil.getByText("Earlier instruction · History only").press("Enter");
+  await expect(old).toBeVisible();
+  await hit("Check Radio");
   await call(repeat);
   await expect(log).toContainText("hold short of Runway 18");
   await call(stopped);
   await sketch("hold");
+  await expect(pencil).not.toContainText("Incomplete call on Ground");
+  await expect(pencil).toContainText(/hold short of Runway 18/i);
   await expect(b(page, "Wait here")).toBeEnabled();
   await capture("rebrief");
   await hit("Parking brake");
@@ -238,8 +251,19 @@ test("hand an actual West departure to Tower with its own Ground record", async 
   await act("Resume");
   await taxiToBravo(page, session);
   const departure = await timer.innerText();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(page.getByText(/next exercise adds traffic on 27/)).toBeInViewport({ ratio: .95 });
+  await expect(page.getByText(/next exercise adds traffic on 27/)).toContainText("69.8 m");
+  await expect(b(page, "Continue to Tower")).toBeInViewport({ ratio: .95 });
+  await expect(b(page, "Review taxi")).toBeInViewport({ ratio: .95 });
+  await session.capture("hold-references");
   await hit("Continue to Tower");
-  await expect(page.getByRole("region", { name: "Flight controls", exact: true }).last()).toContainText("69.8");
+  const strip = page.getByRole("region", { name: "Flight controls", exact: true }).last();
+  await expect(strip).toContainText("S of 27 centerline");
+  await expect(strip).toContainText("69.8");
+  await expect(page.getByRole("region", { name: "Trainer A cockpit" }).locator("canvas").first())
+    .toHaveAttribute("aria-busy", "false", { timeout: 45_000 });
+  await session.capture("centerline-reference");
   await expect(timer).toHaveText(departure);
   await expect(b(page, "Resume")).toBeEnabled();
   await hit("Stop");
@@ -338,7 +362,10 @@ test.describe("phone", () => {
     await page.keyboard.up("b");
     await act("Parking brake");
     await expect(taxi).toContainText("18 line · 8.0 m");
-    await hit("Radio");
+    await expect(page.getByRole("heading", { name: /Incomplete call on Ground/ })).toBeVisible();
+    await expect(b(page, "Check Radio")).toBeInViewport();
+    await capture("phone-fragment");
+    await hit("Check Radio");
     await call(repeat);
     await call(stopped);
     await sketch("hold");
@@ -461,6 +488,25 @@ test("carries only a completed preflight into the cold study and drops it on res
   await expect(page.getByRole("region", { name: "Cold study" })).toContainText("Starter idle");
   await expect(page.getByText(cue)).toHaveCount(0);
   await expect(page.getByText(/Your preflight decision/)).toHaveCount(0);
+  await clean();
+});
+
+test("ending practice in motion just short of 27 is not a demonstrated stop", async ({ page, baseURL }) => {
+  const { clean, advance, act, hit, call, copy, sketch, accelerate, capture } = await enter(page, baseURL!, "normal");
+  await act("Resume");
+  await copy();
+  await call(request);
+  await call(initial);
+  await sketch("initial");
+  await accelerate();
+  await advance(360_000);
+  await act("Left to N", 7_900);
+  await advance(44_000);
+  await hit("Stop");
+  await expect(page.getByRole("heading", { name: "Still moving when practice ended" })).toBeVisible();
+  await expect(page.getByText(/27 line · 1.8 m · 4.00 m\/s/)).toBeVisible();
+  await expect(b(page, /Practice from/)).toHaveCount(0);
+  await capture("still-moving");
   await clean();
 });
 

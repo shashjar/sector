@@ -108,6 +108,12 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
     await press("Show comparison");
     await expect(page.locator("main")).toContainText(full);
     await expect(page.getByText(/no complete hold/)).toBeVisible();
+    const replies = page.getByRole("list", { name: "Your readbacks" }).getByRole("listitem");
+    await expect(replies).toHaveCount(2);
+    await expect(replies.last()).toContainText("The script combined this hold");
+    await expect(replies.last()).not.toContainText("Ground");
+    await replies.first().evaluate(el => el.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: test.info().outputPath("repair-keyboard.png") });
     await press("Try again");
     await expect(page.getByRole("heading", { name: "Alder Bend", exact: true })).toBeFocused();
     await expect(page.getByRole("timer")).toHaveText("00:00");
@@ -141,16 +147,39 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
     await expect(exact(taxi)).toHaveCount(2);
     await call("Stand by, N734KT.");
     await expect(page.getByText(/Standing by/)).toBeVisible();
+    await call("Runway 27, Skyhawk 743KT.");
+    await expect(page.getByText(/No reply for N734KT/)).toBeVisible();
     await call("N734KT");
     await expect(button("Your call")).toBeEnabled();
     await press("Stop");
     await press("Show comparison");
+    await expect(page.getByRole("list", { name: "Your readbacks" })).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText(full);
     await press("Restart");
     await press("Start again");
     await expect(log).not.toContainText(/743KT|Stand by|Alpha/);
     await press("Stop");
     await expect(button("Show comparison")).toHaveCount(0);
+    await clean();
+  });
+
+  test("stopping before Ground answers keeps the pending prompt out of the comparison", async ({ page, baseURL }) => {
+    const { call, press, field, button, log, exact, clean } = await enter(page, baseURL!);
+    await call(direct);
+    await expect(exact(taxi)).toBeVisible();
+    await press("Your call");
+    await field.fill(partial);
+    await button("Send and resume").press("Enter");
+    await page.clock.runFor(100);
+    await expect(log).toContainText(partial);
+    await expect(exact(ask)).toHaveCount(0);
+    await press("Stop");
+    await expect(exact("Stopped before the reply.")).toBeVisible();
+    await press("Show comparison");
+    const replies = page.getByRole("list", { name: "Your readbacks" });
+    await expect(replies).toContainText(partial);
+    await expect(replies).not.toContainText(/Ground|no complete hold/);
+    await expect(exact(ask)).toHaveCount(0);
     await clean();
   });
 
@@ -166,6 +195,30 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
     await expect(button("Your call")).toBeEnabled();
     await call("Cross 18 on Alpha, Skyhawk 734KT.");
     await expect(exact("Matches this script · Still parked")).toBeVisible();
+    await clean();
+  });
+
+  test("an incorrect crossing reopens only that detail and keeps both requests for repair", async ({ page, baseURL }) => {
+    const { call, clean, button, press, exact } = await enter(page, baseURL!);
+    const crossing = "Skyhawk 734KT, read back crossing and location.";
+    await call(direct);
+    await call(partial);
+    await call("Cross 19 on Alpha, Skyhawk 734KT.");
+    await expect(exact(crossing)).toHaveCount(1);
+    await call(repair);
+    await expect(exact(crossing)).toHaveCount(2);
+    await expect(button("Review")).toHaveCount(0);
+    await call("Cross 18 on Alpha, Skyhawk 734KT.");
+    await press("Review");
+    await press("Show comparison");
+    const replies = page.getByRole("list", { name: "Your readbacks" }).getByRole("listitem");
+    await expect(replies.nth(1)).toContainText(crossing);
+    await expect(replies.nth(1)).toContainText("This differs from your earlier readback.");
+    await expect(replies.nth(1)).toContainText("Check the crossing and its location again.");
+    await expect(replies.nth(2)).toContainText(crossing);
+    await expect(replies.nth(2)).toContainText("The script still needs the crossing and its location.");
+    await expect(replies.nth(2)).not.toContainText("taxi route");
+    await expect(replies.nth(3)).toContainText("resolved the remaining details");
     await clean();
   });
 
@@ -193,6 +246,53 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
 
   test.describe("phone", () => {
     test.use({ hasTouch: true, viewport: { width: 320, height: 600 } });
+    test("an unfamiliar correction reopens the route before a hold-only repair", async ({ page, baseURL }, info) => {
+      const { press, call, button, exact, clean } = await enter(page, baseURL!, true);
+      const natural = "We’ll stop on Bravo before the paint for 27, Skyhawk 734KT.";
+      const again = "Skyhawk 734KT, say again.";
+      const verify = "Skyhawk 734KT, verify departure runway.";
+      await call(direct);
+      await expect(exact(taxi)).toBeVisible();
+      await call(partial);
+      await expect(exact(ask)).toBeVisible();
+      await call(natural);
+      await expect(exact(again)).toBeVisible();
+      await call(repair);
+      await expect(exact(verify)).toBeVisible();
+      await expect(button("Review")).toHaveCount(0);
+      await expect(button("Show comparison")).toHaveCount(0);
+      await call(full);
+      await press("Review");
+      await expect(exact("One way to say it")).toHaveCount(0);
+      await press("Show comparison");
+      await exact(natural).last().evaluate(el => el.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: info.outputPath("repair.png") });
+      const replies = page.getByRole("list", { name: "Your readbacks" }).getByRole("listitem");
+      await expect(replies).toHaveCount(4);
+      await expect(replies.nth(0)).toContainText(ask);
+      await expect(replies.nth(0)).toContainText("no complete hold");
+      await expect(replies.nth(1)).toContainText(again);
+      await expect(replies.nth(1)).toContainText("Check the departure runway and the taxi route again.");
+      await expect(replies.nth(1)).toContainText("The script still needs the hold short instruction.");
+      await expect(replies.nth(2)).toContainText(verify);
+      await expect(replies.nth(2)).toContainText("The hold alone names Runway 27 as your stop.");
+      await expect(replies.nth(2)).toContainText("The script still needs the departure runway and the taxi route.");
+      await expect(replies.nth(3)).toContainText(full);
+      await expect(replies.nth(3)).not.toContainText("Ground");
+      await replies.nth(2).evaluate(el => el.scrollIntoView({ block: "center" }));
+      await expect(replies.nth(2)).toBeInViewport({ ratio: 0.99 });
+      await page.screenshot({ path: info.outputPath("repair-hold.png") });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await replies.nth(2).getByText("Your reply 3", { exact: false }).evaluate(el => el.scrollIntoView({ block: "center" }));
+      for (const reply of [replies.nth(1), replies.nth(2)]) await expect(reply).toBeInViewport({ ratio: 0.99 });
+      await page.screenshot({ path: info.outputPath("repair-pair.png") });
+      await page.setViewportSize({ width: 320, height: 600 });
+      await page.addStyleTag({ content: "html { font-size: 200%; }" });
+      expect(await replies.evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1))).toBe(true);
+      await press("Hide comparison");
+      await expect(replies).toHaveCount(0);
+      await clean();
+    });
     test("the keyboard fits beside the controls and an unfamiliar repair stays open", async ({ page, baseURL }) => {
       const { press, call, button, field, log, exact, clean } = await enter(page, baseURL!, true);
       async function fits() {
@@ -228,6 +328,14 @@ if (process.env.SECTOR_FLIGHT_PREVIEW === "1") {
       await expect(button("Review")).toHaveCount(0);
       await call(repair);
       await expect(exact("Matches this script · Still parked")).toBeInViewport();
+      await press("Review");
+      await press("Show comparison");
+      const replies = page.getByRole("list", { name: "Your readbacks" }).getByRole("listitem");
+      await expect(replies).toHaveCount(3);
+      await expect(replies.nth(1)).toContainText("We’ll stay this side, N734KT.");
+      await expect(replies.nth(1)).toContainText("The script still needs the hold short instruction.");
+      await expect(replies.nth(1)).not.toContainText("taxi route");
+      await expect(replies.last()).toContainText("The script combined this hold");
       await press("Try again");
       await expect(log).not.toContainText(repair);
       await page.addStyleTag({ content: "html { font-size: 200%; }" });

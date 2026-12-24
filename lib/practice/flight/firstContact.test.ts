@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { G1 } from "./clearances";
-import { observeContact, startContact, type ContactCommand, type ContactSession } from "./firstContact";
+import { contactReadbacks, observeContact, startContact, type ContactCommand, type ContactSession } from "./firstContact";
 import { checkpoint, exit, fork, frame, pause, reset, resume, step, submit } from "./session";
 
 const request = "Alder Bend Ground, Skyhawk 734KT, request taxi.";
@@ -37,6 +37,73 @@ function exchange(session: ContactSession, text: string) {
 }
 
 describe("the parked fixture at West ramp", () => {
+  it("shows what the unfamiliar Bravo reply reopened, retaining the crossing and the later hold", () => {
+    const natural = "We’ll stop on Bravo before the paint for 27, Skyhawk 734KT.";
+    const turns = [direct, partial, natural, repair, full].reduce(exchange, startContact("R"));
+    const replies = contactReadbacks(seat(turns));
+    expect(replies.map(r => [r.tick, r.text, r.ground?.tick, r.ground?.text, r.open, r.reopened])).toEqual([
+      [21, partial, 40, missing, ["holdShort"], []],
+      [41, natural, 60, "Skyhawk 734KT, say again.", ["runway", "taxiway", "holdShort"], ["runway", "taxiway"]],
+      [61, repair, 80, "Skyhawk 734KT, verify departure runway.", ["runway", "taxiway"], []],
+      [81, full, undefined, undefined, [], []],
+    ]);
+    expect(replies.map(r => r.outcome)).toEqual(["repair", "clarify", "repair", "matched"]);
+    expect(JSON.stringify(replies)).not.toMatch(/ledger|receipt|G1|confirmed/);
+  });
+
+  it("binds a disputed detail to the actual reply, never an earlier or pending one", () => {
+    const prior = [direct, partial, repeat].reduce(exchange, startContact("R"));
+    const pending = advance(queue(prior, "Stand by, cross 19 on Charlie, N734KT."), 19);
+    const before = contactReadbacks(seat(pending));
+    expect(before).toHaveLength(2);
+    expect(before[1].ground).toBeUndefined();
+    expect(before[1].open).toBeUndefined();
+    expect(before[1].reopened).toEqual([]);
+    expect(JSON.stringify(before)).not.toContain("Skyhawk 734KT, say again.");
+    const heard = advance(pending, 1);
+    const after = contactReadbacks(seat(exchange(heard, repair)));
+    expect(after[1]).toMatchObject({ ground: { turn: 4, tick: 80 }, reopened: ["cross"] });
+    expect(after[2]).toMatchObject({ open: ["cross"], reopened: [] });
+    expect(contactReadbacks(seat(pending))).toEqual(before);
+  });
+
+  it("distinguishes a clarification that leaves the route intact and withholds non-attempts", () => {
+    const words = "We’ll stay this side, N734KT.";
+    const none = [direct, repeat, "N734KT", "Stand by, N734KT.", "Cross 19 at Bravo, Skyhawk 743KT.", words]
+      .reduce(exchange, startContact("R"));
+    expect(contactReadbacks(seat(none))).toEqual([]);
+    const repaired = [partial, words, repair].reduce(exchange, none);
+    expect(contactReadbacks(seat(repaired))).toMatchObject([
+      { text: partial, outcome: "repair", open: ["holdShort"] },
+      { text: words, outcome: "clarify", open: ["holdShort"], reopened: [] },
+      { text: repair, outcome: "matched", open: [] },
+    ]);
+  });
+
+  it("doesn’t attribute an earlier unidentified dispute to the next pilot reply", () => {
+    const ending = [direct, partial, "Cross 19 on Charlie.", repair].reduce(exchange, startContact("R"));
+    expect(contactReadbacks(seat(ending))).toMatchObject([
+      { text: partial, open: ["holdShort"], reopened: [] },
+      { text: repair, open: ["runway", "taxiway", "cross"], reopened: [] },
+    ]);
+  });
+
+  it("requires a fresh crossing after an explicit contradiction, even once the hold is repaired", () => {
+    const wrong = "Cross 19 on Alpha, Skyhawk 734KT.";
+    const right = "Cross 18 on Alpha, Skyhawk 734KT.";
+    const disputed = [direct, partial, wrong, repair].reduce(exchange, startContact("R"));
+    expect(disputed.world!.ledger[0].acknowledged).toBe(false);
+    const settled = exchange(disputed, right);
+    expect(settled.world!.ledger[0].acknowledged).toBe(true);
+    const replies = contactReadbacks(seat(settled));
+    expect(replies[1].fields).toContainEqual(expect.objectContaining({ field: "cross", status: "conflicting" }));
+    expect(replies.slice(1)).toMatchObject([
+      { text: wrong, outcome: "repair", open: ["cross", "holdShort"], reopened: ["cross"] },
+      { text: repair, outcome: "repair", open: ["cross"], reopened: [] },
+      { text: right, outcome: "matched", open: [] },
+    ]);
+  });
+
   it("keeps the four learner turns, missing hold and repair on the same G1", () => {
     const start = startContact("R");
     expect(start).toMatchObject({ status: "paused", tick: 0, pending: [], history: [] });

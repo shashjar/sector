@@ -12,7 +12,9 @@ const noReply = "No reply for N734KT. Check the station and your identification.
 const standby = "Standing by. Make your next call when ready.";
 
 type Stamp = Readonly<{ tick: number; turn: number }>;
-type Message = Stamp & Readonly<{ source: "pilot" | "ground"; text: string }>;
+type Details = ReadbackProgress["confirmed"];
+const details: Details = ["runway", "taxiway", "cross", "holdShort"];
+type Message = Stamp & Readonly<{ source: "pilot" | "ground"; text: string; unsettled?: Details }>;
 type Attempt = Stamp & Pick<ReadbackResult, "outcome" | "attempt"> & Readonly<{ revision: string }>;
 export type ContactSeat = typeof parked.world & Readonly<{
   turn: number;
@@ -90,6 +92,11 @@ const change: Model<ContactWorld, ContactCommand, ContactEvent>["change"] = (wor
     if (!seat.pending || turn !== seat.turn) return { world };
     const journal: Message[] = [...seat.journal, {
       source: "ground", text: reply.kind === "prompt" ? reply.text : instruction, tick, turn,
+      // Snapshot only field names on receipt. A later repair clears progress,
+      // and omissions on this turn alone cannot describe what carried over.
+      ...(reply.kind === "prompt" && seat.phase === "readback"
+        ? { unsettled: details.filter(field => !world.progress?.confirmed.includes(field)) }
+        : {}),
     }];
     let ledger = world.ledger;
     const evidence: Evidence[] = [];
@@ -159,4 +166,27 @@ export function startContact(id: string): ContactSession {
 
 export function observeContact(world: ContactWorld): ContactSeat {
   return world.seat;
+}
+
+/** Stopped comparison only. The journal is bounded to 24 pairs. A repeat,
+ * standby, unidentified call or another aircraft cannot unlock an example. */
+export function contactReadbacks(seat: ContactSeat) {
+  let prior = details;
+  let attempted = false;
+  return seat.attempts.flatMap(({ turn, tick, outcome, attempt }) => {
+    const ground = seat.journal.find(line => line.turn === turn && line.source === "ground" && line.tick > tick);
+    const open = outcome === "matched" ? [] : ground?.unsettled;
+    const reopened = open?.filter(field => !prior.includes(field)) ?? [];
+    if (open) prior = open;
+    // An unidentified conflicting action can reopen earlier details, even
+    // though it is not itself an identifiable readback for comparison.
+    const { call, fields } = attempt;
+    if (!["matched", "repair", "clarify"].includes(outcome) || call.aircraft !== seat.callsign) return [];
+    const detail = call.fields.some(f => !f.superseded && details.some(field => field === f.kind));
+    // Keep unfamiliar follow-ups after a real attempt, even when none of
+    // their words can safely count toward a repair.
+    if (!detail && !(attempted && outcome === "clarify" && call.issues.length)) return [];
+    attempted = true;
+    return [{ turn, tick, text: call.text, outcome, fields, ground, open, reopened }];
+  });
 }

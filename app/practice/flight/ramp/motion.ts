@@ -1,6 +1,12 @@
 import { field, trainer } from "@/lib/practice/flight/fixtures/localLesson";
 import type { SurfaceState } from "@/lib/practice/flight/surface";
 
+// The last measured motion still matters after the clock stops.
+export function speed(n: number, places: 1 | 2 = 2) {
+  const minimum = places === 1 ? 0.1 : 0.01;
+  return n > 0 && n < minimum ? "<" + minimum : n.toFixed(places);
+}
+
 const { holds, points, runupPad, taxiwayWidthM } = field;
 
 // Chart references are perpendicular distances, not predictions or a

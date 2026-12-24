@@ -36,6 +36,13 @@
   overflow-y: auto;
 }
 
+/* At the paused handoff the two choices and their changed references
+   belong together. Keep the first scroll on the whole control strip. */
+.radio[data-handoff] {
+  max-height: none;
+  overflow: visible;
+}
+
 .view {
   container-type: size;
 }

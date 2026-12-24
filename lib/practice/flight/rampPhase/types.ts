@@ -38,7 +38,7 @@ export type RampSeat = ParkedSeat & Readonly<{
   checklist: Checklist | null;
   preflight: ReturnType<typeof coldHandoff>;
   // Last completely heard instruction. Never an authorization indicator.
-  cue: Readonly<{ revision: Revision; words: string }> | null;
+  cue: Readonly<{ revision: Revision; words: string; tick: number }> | null;
   briefs: readonly Brief[];
   events: readonly (Pick<Movement, "tick" | "kind" | "place"> & Pick<SurfaceState, "eastM" | "northM" | "speedMps">)[];
   omittedEvents: number;

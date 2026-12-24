@@ -50,6 +50,9 @@ function Station(controls: FlightControls<HomeView, HomeCommand>) {
   }
   const next = view.canContinue && !running && !editing && !submitting;
   return <RampSeat {...controls} voice={voice} seat={view.seat} departure={<>
+    {next && <p className="basis-full text-sm leading-5 text-[#ffda99]">
+      The next exercise adds traffic on 27. Your position stays fixed. The hold line gap changes to the seat’s distance from the runway centerline ({Math.abs(view.seat.surface.northM).toFixed(1)} m).
+    </p>}
     <button type="button" disabled={!next}
       className="min-h-11 rounded-md bg-accent-bright px-3 py-2 text-sm font-semibold text-bg disabled:opacity-60"
       onClick={() => send({ kind: "continue", trial }, "step")}>Continue to Tower</button>

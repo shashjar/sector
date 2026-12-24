@@ -6,7 +6,7 @@ import { RadioRecord } from "../ParkedLesson";
 import { finding, SketchReview } from "../ground-route/Review";
 import { Overhead } from "../ground-route/Overhead";
 import { titles } from "../runup/RunupCard";
-import { motion } from "./motion";
+import { motion, speed } from "./motion";
 import { LandingBrief } from "./LandingBrief";
 
 type Attempt = Pick<FlightReview<RampSeat>, "seat" | "tick" | "attemptNumber">;
@@ -18,14 +18,20 @@ function Summary({ seat, tick, attemptNumber }: Attempt) {
   const { location, measure } = motion(surface);
   const issue = events.find(e => ["contact", "incursion", "uncertain", "deviation"].includes(e.kind));
   const incursion = events.find(e => e.kind === "incursion" && e.tick === issue?.tick);
-  const important = incursion ?? issue ?? events.at(-1);
+  const last = events.at(-1);
+  const moving = surface.speedMps > 0;
+  const headline = incursion ?? issue ?? (moving ? null : last);
   return (
     <article className="space-y-4">
       <p className={small}>Try {attemptNumber} · N734KT · {clock(tick)} · {location}</p>
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
         <div>
-          <h2 className="text-lg font-medium text-white">{important ? finding(important) : "No taxi event recorded."}</h2>
-          <p className="mt-2 font-mono text-sm text-text-dim">{measure} · {surface.speedMps.toFixed(2)} m/s</p>
+          <h2 className="text-lg font-medium text-white">{headline ? finding(headline)
+            : moving ? "Still moving when practice ended" : "No taxi event recorded."}</h2>
+          <p className="mt-2 font-mono text-sm text-text-dim">{measure} · {speed(surface.speedMps)} m/s</p>
+          {moving && <p className="mt-2 text-sm text-[#ffda99]">
+            {issue && "Still moving. "}Ending practice freezes the airplane. It doesn’t demonstrate a stop.
+          </p>}
           {seat.limitation && <p className="mt-3 text-sm text-accent-bright">{seat.limitation}</p>}
           {seat.omittedEvents > 0 && <p className="mt-3 text-sm text-accent-bright">Incomplete movement record · {seat.omittedEvents} earlier events omitted.</p>}
           <p className="mt-3 text-sm">Which words set the limit at each runway? Compare the instructions with your line and actual movements.</p>
@@ -38,7 +44,7 @@ function Summary({ seat, tick, attemptNumber }: Attempt) {
         <ol className="space-y-3 text-sm">
           {events.map((e, i) => (
             <li key={i} className="border-l border-border-strong pl-3">
-              <p className={small}>{clock(e.tick)} · E {e.eastM.toFixed(2)} m · N {e.northM.toFixed(2)} m · {e.speedMps.toFixed(2)} m/s</p>
+              <p className={small}>{clock(e.tick)} · E {e.eastM.toFixed(2)} m · N {e.northM.toFixed(2)} m · {speed(e.speedMps)} m/s</p>
               {finding(e)}
             </li>
           ))}

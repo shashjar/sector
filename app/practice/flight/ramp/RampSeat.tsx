@@ -8,6 +8,7 @@ import { ParkedRadio, TaxiCaptions } from "../ParkedLesson";
 import { key } from "../../avionics/styles";
 import { motion } from "./motion";
 import { TaxiBar, type Controls } from "./TaxiBar";
+import { interruptedSince } from "./cue";
 import { Chart } from "./Chart";
 import { Checks } from "./Checks";
 import styles from "./ramp.module.css";
@@ -55,7 +56,8 @@ function Advisory({ controls, open }: { controls: Props; open: (tab: Tab) => voi
       {seat.hold === "west" && (seat.canWait || seat.waiting ?
         <button className={key} disabled={!seat.canWait || !input}
           onClick={() => input?.enqueue({ kind: "wait" })}>{seat.waiting ? "Waiting…" : "Wait here"}</button> :
-        <button className={key} onClick={() => open("Diagram")}>Review route</button>)}
+        interruptedSince(seat) ? <button className={key + " text-[#ffda99]!"} onClick={() => open("Radio")}>Check Radio</button>
+        : <button className={key} onClick={() => open("Diagram")}>Review route</button>)}
     </div>
   );
 }
@@ -128,7 +130,8 @@ export function RampSeat(controls: Props) {
         </div>
       </div>
       {!editing && <div className={styles.tools}>
-        <div className={styles.radio + " border-t border-border bg-surface"}>
+        <div data-handoff={terminal && !controls.running && controls.departure ? "" : undefined}
+          className={styles.radio + " border-t border-border bg-surface"}>
           {seat.parkingNotice && <p role="status" className="px-2 pt-1 text-sm text-accent-bright">{seat.parkingNotice}</p>}
           <Advisory controls={controls} open={open} />
         </div>

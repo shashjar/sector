@@ -5,6 +5,7 @@ import type { Attempt, TraceProps } from "@/lib/practice/taxi";
 import { planningField, type Revision } from "@/lib/practice/flight/rampPhase";
 import { clock } from "../FlightRoom";
 import { Overhead } from "../ground-route/Overhead";
+import { interruptedSince } from "./cue";
 import { HandlingNote, type Controls } from "./TaxiBar";
 
 const empty: Attempt = [];
@@ -16,6 +17,7 @@ const help = "text-sm leading-relaxed text-text-dim";
 
 function Drawing({ controls, revision }: { controls: Controls; revision: Revision }) {
   const { seat, input, send } = controls;
+  const gap = interruptedSince(seat);
   const [drafts, revise] = useState<Partial<Record<Revision, Attempt>>>({});
   const saved = seat.briefs.findLast(b => b.revision === revision);
   const attempt = drafts[revision] ?? saved?.attempt ?? empty;
@@ -38,13 +40,21 @@ function Drawing({ controls, revision }: { controls: Controls; revision: Revisio
   }
   return (
     <section aria-label="Pencil route" className="space-y-3">
-      <div className="border-l-2 border-[#85dbe5] pl-3">
+      {gap ? <div className="space-y-1 border-l-2 border-[#e2b36b] pl-3 text-sm leading-5">
+        <h3 className="font-medium text-[#ffda99]">Incomplete call on Ground · {clock(gap.tick)}</h3>
+        <p>{[gap.notice, gap.text].filter(Boolean).join(" · ")}</p>
+        <p>Treat the earlier route as unconfirmed. Check Radio and ask for a repeat if unsure.</p>
+        <details key={gap.tick}>
+          <summary className="min-h-11 cursor-pointer py-3 text-text-dim">Earlier instruction · History only</summary>
+          <p className="text-text-dim">{seat.cue?.words}</p>
+        </details>
+      </div> : <div className="border-l-2 border-[#85dbe5] pl-3">
         <h3 className="text-sm font-medium text-[#acf2ff]">Last full instruction heard</h3>
         <p className="mt-1">{seat.cue?.words}</p>
         <p className="mt-1 text-xs text-text-dim">Earlier words can be superseded. Check for changes on Radio.</p>
-      </div>
+      </div>}
       {seat.notes.at(-1) && <p className="whitespace-pre-wrap font-mono text-sm">{seat.notes.at(-1)!.text}</p>}
-      <p className={help}>Draw from {start[revision]}. The dot follows your pencil. Mark the stop before you save.</p>
+      <p className={help}>{gap && "Earlier route · "}Draw from {start[revision]}. The dot follows your pencil. Mark the stop before you save.</p>
       <Diagram {...trace} pencil />
       <EditControls key={revision} {...trace} pencil undo={() => set(attempt.slice(0, -1))} reset={() => set([])} />
       <div className="flex flex-wrap items-center gap-2">

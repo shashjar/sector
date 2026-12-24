@@ -1,5 +1,6 @@
 import type { Actuation } from "@/lib/practice/flight/input";
 import { hold, key, keys, latch, type Binding } from "../cockpit/Handling";
+import { speed } from "../ramp/motion";
 import type { Controls } from "./FlightDeck";
 
 const power = (percent: number): Actuation => ({ kind: "set", control: "throttle", value: percent / 100 });
@@ -47,8 +48,8 @@ function Scan({ tick, reading, settings, departure, approach }: Strip) {
     ["ALT", value(r.altitudeFtMsl), "ft"], ["VSI", value(r.verticalFpm), "fpm"],
     ["RPM", value(r.rpm), ""], ["PWR", value(c.throttle * 100), "%"],
     ...(surface ? [
-      ["GND", value(surface.speedMps, 1), "m/s"],
-      phase === "taxi" ? [surface.northM < 0 ? "S of 27" : "N of 27", value(Math.abs(surface.northM), 1), "m"] : ["ROLL", rollAt ? clock(tick - rollAt + 1) : "—", ""],
+      ["GND", speed(surface.speedMps, 1), "m/s"],
+      phase === "taxi" ? [surface.northM < 0 ? "S of 27 centerline" : "N of 27 centerline", value(Math.abs(surface.northM), 1), "m"] : ["ROLL", rollAt ? clock(tick - rollAt + 1) : "—", ""],
     ] : [
       ["PITCH", value(r.pitchDeg, 1), "°"], ["BANK", value(r.bankDeg, 1), "°"],
       ["TRIM", (setting > 0 ? "+" : "") + setting, ""],
