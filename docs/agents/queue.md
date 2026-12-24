@@ -425,7 +425,7 @@ Own: lib/practice/flight/session
 - [x] Replay the same inputs at different frame rates and with a clock jump. Compare snapshots and event order. Test a stalled frame, lost focus, two tabs, a full queue and an obsolete response.
 
 ## SEC-038 Let pilots operate controls without stuck inputs
-P1 | feature | practice | M | medium | proposed | SEC-031 SEC-033 SEC-040
+P1 | feature | practice | M | medium | ready | SEC-031 SEC-033 SEC-040
 
 Provide a shared input adapter and an isolated control fixture using the SEC-040 test mount. Preserve native text editing, radio shortcuts outside practice and browser zoom.
 
