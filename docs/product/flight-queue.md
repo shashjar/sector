@@ -10,7 +10,7 @@ The existing [SEC-012](https://github.com/shashjar/sector/issues/12) covers conv
 
 Consult SEC-014 for maneuver sources, SEC-015 for small screens and SEC-016 for route registration when available. SEC-017 is a prerequisite for the optional save proposal. Keep the separate SEC-024–026 proposals for pattern comparison, the fuel worksheet and passenger briefing independently useful.
 
-The first proposed parallel batch is **SEC-031, SEC-032 and SEC-033**, all paper exercises with separate outputs. Walk one amended taxi exchange through all three before starting implementation. Resolve differences between what the student sees, what the source supports and what the rehearsal records.
+Use the [walkthrough](flight/experience.md), [evidence register](flight/evidence.md) and [event examples](flight/contracts.md) together. Compare the [Ground dialogue](radio.md) and [readback cases](../experiments/readback-cases.md) against the current message revision.
 
 ## Working independently
 

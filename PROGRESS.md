@@ -24,6 +24,7 @@ These checks use fictional inputs unless noted. Follow the issue links for teste
 | [SEC-033](https://github.com/shashjar/sector/issues/36) | [Event contract](docs/product/flight/contracts.md) · Replayed the repaired turn on paper. At 2 m/s the leading point travels 0.20 m over two steps, reaching the line as the replacement takes effect. | A blocked change must suspend progression without revealing the new words. Verify again in the clock and controller. |
 | [SEC-031](https://github.com/shashjar/sector/issues/34) | [Left-seat walkthrough](docs/product/flight/experience.md) · Traced the four radio turns and retry against the event contract and inspected the existing ATIS, avionics and taxi interfaces at 1280 and 320 px. | Paper frames only. Verify cues, keyboard focus and stopping room in the integrated lesson. |
 | [SEC-013](https://github.com/shashjar/sector/issues/13) | [Readback cases](docs/experiments/readback-cases.md) · Reproduced all 14 probes. An explicit crossing matches G1, conflicts with G2 and stays unresolved when G2 was blocked. | A likely replay pair can disagree on actions. Keep live pairing separate from simulation. |
+| [SEC-012](https://github.com/shashjar/sector/issues/12) | [Radio dialogue](docs/product/radio.md) · Matched the four pilot turns and two opening requests to the contract. Checked retune and repeat against the receiver and replay boundaries. | These conversations are design examples pending implementation and instructor review. |
 
 ## Completed assignments
 

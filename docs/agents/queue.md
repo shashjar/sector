@@ -121,16 +121,16 @@ Own: app/practice/taxi app/practice/page.tsx tests/taxi.spec.ts tests/practice-h
 - [x] Run taxi and practice browser suites. Provide screenshots and document data handling. Leave analytics opt-in for a separate decision.
 
 ## SEC-012 Design a scripted radio conversation
-P1 | planning | radio | M | low | ready | -
+P1 | planning | radio | M | low | done | -
 
 Build on the first-call self-review in `app/practice/atis/` and typed exercises in `app/practice/readback/`. Review `components/practice/usePracticeVoice.ts`, `components/shell/ReplyRecorder.tsx` and the avionics trainer. Propose a simulated first-contact exchange with a text fallback. No new microphone access, inference or transmission.
 
 Use [West ramp](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#prove-the-conversation-first) as the shared example for SEC-044. Show what Ground asks when a pilot gives identity and intent but omits position.
 
 Own: docs/product/radio.md
-- [ ] Diagram idle, listening, responding, clarification, blocked audio, retune and exit states. Separate simulated and live capture.
-- [ ] Trace a successful exchange, a similar callsign and an amended instruction. Show how the learner retries without losing context.
-- [ ] Split deterministic behavior from optional speech work. Include acceptance tests, privacy decisions and dependencies.
+- [x] Diagram idle, listening, responding, clarification, blocked audio, retune and exit states. Separate simulated and live capture.
+- [x] Trace a successful exchange, a similar callsign and an amended instruction. Show how the learner retries without losing context.
+- [x] Split deterministic behavior from optional speech work. Include acceptance tests, privacy decisions and dependencies.
 
 ## SEC-013 Define how to compare readbacks
 P1 | research | radio | M | low | done | -

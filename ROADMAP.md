@@ -12,11 +12,11 @@ The [backlog](TODO.md) holds individual outcomes. [Task briefs](docs/agents/queu
 | 4 · Rehearse a flight | Carry an airplane, route and goals through preparation, scenario changes and debrief | Reviewed sources for performance, fuel and maneuvers. A diversion or abnormal event preserves the student's reasoning and exposes gaps |
 | 5 · Learn across lessons | Return to a recurring difficulty or prepare for an oral | Trace a suggestion back to an attempt, a source and an instructor question. Include explicit deletion. Keep proficiency decisions with the instructor |
 
-## Current position · December 23, 2026
+## Current position · December 24, 2026
 
 - **Listening and trust.** Listen first highlights differences against the original transcript. Listeners can search flagged calls by their original words and replay a phrase from a temporary mark. Aircraft details distinguish estimated map positions from reported points. [Source selection](docs/experiments/airport-sources.md), local traffic checks, chart boundaries and interrupted listening checks are complete. Independent listening labels, a successor comparison and hosted traffic evidence remain open.
 - **Airport practice.** [Traffic recall](app/practice/traffic/) is available. The KSQL taxi step is still verbal. The [fictional diagram contract](docs/product/taxi.md) is complete. A local review build connects the validator and diagram. Instructor review of the excerpt, runway markings, stops and feedback is still required before release.
-- **Radio.** Students can copy a fictional broadcast, rehearse first contact and check typed readbacks. Clarification, amendments, similar identifiers and broader equivalence remain design and research work in SEC-012 and SEC-013.
+- **Radio.** Students can copy a fictional broadcast, rehearse first contact and check typed readbacks. The [Alder Bend dialogue](docs/product/radio.md) and [comparison cases](docs/experiments/readback-cases.md) specify how to clarify, repair and handle an amendment. The first test is a parked exchange.
 
 See [delivery history](docs/completed.md) for tested behavior and [the handoff](PROGRESS.md) for next decisions.
 
