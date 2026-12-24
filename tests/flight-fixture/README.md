@@ -135,6 +135,14 @@ Use the [private pattern study](../../lib/practice/flight/pattern/README.md) and
 
 The [browser workflow](../flight-pattern.spec.ts) saves the circuit, contact and phone decision views. A supplied clearance never turns the airplane. The narrow transfer case requires level wings, exact alignment, supported sink rate and clear traffic. This exercise stops at contact or an established climb.
 
+## Exit and secure the trainer
+
+Run `npm run test:browser -- tests/flight-parking.spec.ts --workers=1` for the [private rollout study](../../lib/practice/flight/parking/README.md). Start from a supplied touchdown. Try to report clear after just the nose has passed the line. Check whether the tail still occupies 27. Stop for new instructions before taxiing.
+
+Miss Delta in **Next case**, turn onto Echo and check the exit in the new route. Hold for a repeat on Foxtrot if the call is blocked. At the assigned stand, interrupt the end checks and change a verified switch. Review which observations still hold. A simulated crew flies each chosen movement and handles fixed calls. This mount has no typed assessment or automatic continuation from the pattern.
+
+The [browser checks](../flight-parking.spec.ts) save the end checks, original stand and alternate stand on a 320 px phone. Review the [measured traces](../../lib/practice/flight/parking/README.md) for motion, occupancy, assistance and unresolved outcomes.
+
 ## Check the traffic report
 
 Run `npm run test:browser -- tests/flight-visibility.spec.ts --workers=1` for the [private traffic study](trafficView.tsx). Each observer uses the same [neighbor tracks](../../lib/practice/flight/trafficView/README.md) and a separate frozen seat.

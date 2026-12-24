@@ -737,16 +737,16 @@ Own: lib/practice/flight/pattern app/practice/flight/pattern
 - [x] Model the flare through first contact within declared limits. Test runway bounds, unsupported contact and ground velocity and fuel transfer without a skipped or double-counted tick. Attach approach traces and phone and desktop decision captures.
 
 ## SEC-064 Clear the runway and park the trainer
-P2 | feature | taxi | L | high | ready | SEC-052 SEC-056
+P2 | feature | taxi | L | high | done | SEC-052 SEC-056
 
 Start this drill from a touchdown snapshot. Combine ground movement, authority and checklist components for rollout, runway vacation, taxi to parking and shutdown. Use authored inbound geometry. Preserve the outbound schematic in `lib/practice/taxi`. Leave end-to-end sequencing and saved reviews separate.
 
 After a [missed exit](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#the-continuous-flight), check that the next route starts at the turnoff actually taken, even if the planned exit was shorter.
 
 Own: lib/practice/flight/parking app/practice/flight/parking
-- [ ] Replay synthetic touchdown and braking through a turnoff. Verify a missed exit permits continued rollout and a nose past the hold boundary never counts as the whole aircraft clear.
-- [ ] Test a hold for ground instructions, authorized inbound route, wrong turn and amended parking assignment. Preserve runway protection and previously traveled segments.
-- [ ] Demonstrate parking, interruption and shutdown with engine, electrical and brake states checked individually. Attach phone and desktop completion captures and normal and incomplete event traces.
+- [x] Replay synthetic touchdown and braking through a turnoff. Verify a missed exit permits continued rollout and a nose past the hold boundary never counts as the whole aircraft clear.
+- [x] Test a hold for ground instructions, authorized inbound route, wrong turn and amended parking assignment. Preserve runway protection and previously traveled segments.
+- [x] Demonstrate parking, interruption and shutdown with engine, electrical and brake states checked individually. Attach phone and desktop completion captures and normal and incomplete event traces.
 
 ## SEC-065 Make a traffic call match what is visible outside
 P2 | feature | traffic | M | high | done | SEC-050 SEC-054

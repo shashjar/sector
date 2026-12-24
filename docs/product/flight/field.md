@@ -64,6 +64,8 @@ If traffic occupies 27 on approach, the go-around branch continues in flight. No
 3. On `dF` or `eF` continue south to (X, −120), turn right around (X − 20, −120) and join Foxtrot westbound at (X − 20, −140). From Delta alone take `fDE` west 350 m to the Echo merge (−620, −140). Keep the actual exit in the record.
 4. Follow `fHome` to (−720, −140), left around (−720, −160), south on x = −740 to y = −240, then left around (−720, −240) and east to `park`. Both traces total 1755.664 m from touchdown, with different distances on the runway. Neither crosses 18 again. Removing `eF` strands the missed-exit case and must fail validation.
 
+In the assisted parking exercise both routes pause on Foxtrot at (−640, −140), 20 m west of the Echo merge. An amendment can withdraw the original stand here. Hold through a blocked call. Once received and read back, the alternate route uses the same turns and stops at (−624, −260) on the West apron, 24 m before the original spot. Distance from the nominal touchdown is 1731.664 m. Reaching that spot leaves the full `fHome` link incomplete.
+
 ## Look outside
 
 **Daylight, Runway 27 only.** Left traffic south, pattern 1100 ft MSL. Downwind heads east along y = −1852. Use the midpoint (0, −1852) and abeam 27 (900, −1852) as reporting points. At midpoint the threshold bears 025.92°T, 64.08° left. Base heads north, final west. From (3700, 0) the threshold is 2800 m ahead at 270°T. At the threshold the opposite end remains at 270°T. A go-around requires a fresh entry from actual position. These cues establish no required track or spacing.

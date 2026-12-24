@@ -72,10 +72,31 @@ const onward: readonly ClearanceAction[] = [
 export const G1 = script(ground, "G1", null, [alpha, ...onward]);
 export const G2 = script(ground, "G2", "G1", [{ ...alpha, runway: "18" }, hold18]);
 
+// Private parking exercise. Foxtrot's briefing stop is on the straight,
+// 20 m beyond the Echo merge. A route from Delta includes the link from
+// Delta to that merge. Neither route grants another runway crossing.
+export const foxtrotStop = Object.freeze([field.points.eJoin[0] - 20, field.points.eJoin[1]] as const);
+function inbound(exit: "D" | "E") {
+  const delta = exit === "D";
+  const turn = delta ? "dTurn" : "eTurn";
+  return script(ground, delta ? "inDelta" : "inEcho", null, [
+    { kind: "taxi", runway: "27", at: exit, from: delta ? "dClear" : "eClear", limit: turn },
+    { kind: "taxi", runway: "27", at: "F", from: turn, limit: "fStop" },
+    { kind: "taxi", runway: "27", at: "F", from: "fStop", limit: "park" },
+  ]);
+}
+function alternate(replaces: "inDelta" | "inEcho") {
+  return script(ground, replaces === "inDelta" ? "altDelta" : "altEcho", replaces, [
+    { kind: "taxi", runway: "27", at: "F", from: "fStop", limit: "alternate" },
+  ]);
+}
+
 // Only the scenario can author instructions. The separate restriction and
 // isolated Tower fixtures test scope and substitution without changing the route.
 export const clearances = Object.freeze({
   G1, G2,
+  inDelta: inbound("D"), inEcho: inbound("E"),
+  altDelta: alternate("inDelta"), altEcho: alternate("inEcho"),
   G3: script(ground, "G3", "G2", onward),
   charlieStop: script(ground, "charlieStop", "G1", [
     { kind: "taxi", runway: "27", at: "A", from: "clear", limit: "east" },
@@ -137,6 +158,13 @@ export type GroundPose = Readonly<{
   speedMps: number;
 }>;
 
+// These are measured stops, separate from the runway boundary. Allow
+// 10 cm of stopping error and 0.05° of heading error at these anchors.
+function stoppedAt(pose: GroundPose | undefined, [x, y]: readonly number[], heading: number) {
+  return !!pose && pose.speedMps === 0 && Math.hypot(pose.eastM - x, pose.northM - y) <= 0.1
+    && Math.abs(pose.headingTrueDeg - heading) <= 0.05;
+}
+
 const charlie = instructions.find(script => script.revision === "charlieStop")!.trigger!;
 
 // The crossing cursor alone cannot tell us whether the turn is still ahead.
@@ -169,6 +197,11 @@ export function issue(ledger: ClearanceLedger, candidate: Instruction, pose?: Gr
   // already spent. G3 begins at the new stop with a fresh crossing.
   const next = instruction === G2 && prior ? prior.next : 0;
   if (next > 1) return ledger;
+  if (instruction === clearances.inDelta && !stoppedAt(pose, field.points.dClear, 180)) return ledger;
+  if (instruction === clearances.inEcho && !stoppedAt(pose, field.points.eClear, 180)) return ledger;
+  if (instruction === clearances.altDelta || instruction === clearances.altEcho) {
+    if (!prior?.acknowledged || prior.next !== 2 || !stoppedAt(pose, foxtrotStop, 270)) return ledger;
+  }
   if (instruction === clearances.G3 && (prior?.next !== 1 || !prior.acknowledged)) return ledger;
   if (instruction === clearances.charlieStop && (prior?.next !== 2 || !prior.acknowledged || !beforeCharlie(pose))) return ledger;
   if (instruction === clearances.towerLineUp || instruction === clearances.towerTakeoff) {
