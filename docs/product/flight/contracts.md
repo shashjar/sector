@@ -76,6 +76,10 @@ Bound queued commands, evidence and retries in memory. Refuse overflow explicitl
 
 [Clock tests](../../../lib/practice/flight/session/index.test.ts) exercise boundary order, a blocked transmission, a late reply, lost focus, a stall, history limits and two independent runs. These tests use a probe controller. The flight's authority and reception rules need their own integration checks.
 
+### Held input
+
+Use [the input binding](../../../lib/practice/flight/input/README.md) with the pilot’s control lifetime. A yoke press can claim pitch and roll together. A second contact can keep the brake down while look returns to center. Apply a whole frame in order or reject it and pause. Keep this lifetime distinct from a draft or single-use command ticket. Release all holds when leaving the seat.
+
 ## Follow an instruction through the ledger
 
 [SEC-042](../../../lib/practice/flight/clearances.ts) tracks a small set of controller-authored examples. The model keeps the full ledger and passes only the result of `readClearance` plus the actual heard fragments to the pilot. Keep the transmission and its delivery in the session journal. Only a comparison of a fresh reply with the addressed, delivered instruction may call `acknowledge`. Only verified progress may call `consume`.

@@ -425,16 +425,16 @@ Own: lib/practice/flight/session
 - [x] Replay the same inputs at different frame rates and with a clock jump. Compare snapshots and event order. Test a stalled frame, lost focus, two tabs, a full queue and an obsolete response.
 
 ## SEC-038 Let pilots operate controls without stuck inputs
-P1 | feature | practice | M | medium | ready | SEC-031 SEC-033 SEC-040
+P1 | feature | practice | M | medium | done | SEC-031 SEC-033 SEC-040
 
 Provide a shared input adapter and an isolated control fixture using the SEC-040 test mount. Preserve native text editing, radio shortcuts outside practice and browser zoom.
 
 A pilot may brake while looking sideways. Releasing the [view control](https://github.com/shashjar/sector/blob/master/docs/product/chair-flight.md#the-view-from-the-seat) should leave the other held input alone.
 
 Own: lib/practice/flight/input app/practice/flight/ControlInput.tsx tests/flight-input.spec.ts
-- [ ] Map keyboard, pointer and touch to the same named continuous or discrete actions. Include neutral, release, trim, brake, view reset and a reachable pause. Separate held controls from latched switches.
-- [ ] On blur, capture loss, rotation, pause or device change release held actions. Reject duplicate sources, key repeat on toggles and control changes behind a dialog. Resume with a deliberate handoff.
-- [ ] Check simultaneous steering and braking, typing a callsign, an interrupted drag and a missed key-up in unit and isolated browser tests at 320 px and desktop. Record accessible names and focus order.
+- [x] Map keyboard, pointer and touch to the same named continuous or discrete actions. Include neutral, release, trim, brake, view reset and a reachable pause. Separate held controls from latched switches.
+- [x] On blur, capture loss, rotation, pause or device change release held actions. Reject duplicate sources, key repeat on toggles and control changes behind a dialog. Resume with a deliberate handoff.
+- [x] Check simultaneous steering and braking, typing a callsign, an interrupted drag and a missed key-up in unit and isolated browser tests at 320 px and desktop. Record accessible names and focus order.
 
 ## SEC-039 Keep weather, wind and visual cues in agreement
 P1 | feature | practice | M | high | done | SEC-033 SEC-034
