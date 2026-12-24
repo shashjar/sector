@@ -461,7 +461,7 @@ Own: tests/flight-fixture app/practice/flight/Radio.tsx app/practice/flight/page
 - [ ] Verify gated 404 and opt-in entry with keyboard, touch, 200% text and 320 px. Repeated mount, hide, resume and exit must leave no timer or private response active. Preserve KSQL and taxi routes.
 
 ## SEC-041 Identify who called and what they meant
-P1 | feature | radio | M | medium | proposed | SEC-013 SEC-033
+P1 | feature | radio | M | medium | ready | SEC-013 SEC-033
 
 A student hears a similar registration on Ground. Turn a complete typed transmission into a structured call using SEC-013 examples and `lib/practice/readback.test.ts`. Use a bounded vocabulary and local synthetic text only. Leave live matching untouched.
 
