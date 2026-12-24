@@ -401,7 +401,7 @@ Own: docs/product/flight/trainer.md
 - [x] Check the cold, ready, airborne and secured fixtures for contradictions. Include one impossible configuration and a checklist with unresolved applicability. Require qualified review before teaching any values.
 
 ## SEC-036 Validate a versioned fictional flight before opening it
-P1 | feature | practice | M | high | proposed | SEC-033 SEC-034 SEC-035
+P1 | feature | practice | M | high | ready | SEC-033 SEC-034 SEC-035
 
 Turn the field and trainer references into one local, data-only scenario and strict loader. Follow existing practice validation patterns. Do not import aircraft profiles, live locations or executable content.
 
