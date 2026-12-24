@@ -7,9 +7,13 @@ export async function isolated(page: Page, baseURL: string, fixtureOnly = false)
     if (frame === page.mainFrame() && /[?#]/.test(frame.url())) failures.push("Unexpected URL state");
   });
   await page.route("**/*", route => {
-    const { origin, pathname } = new URL(route.request().url());
-    if (origin === new URL(baseURL).origin && route.request().method() === "GET"
-      && (pathname.startsWith("/_next/") || !fixtureOnly && ["/practice", "/practice/flight", "/favicon.ico", "/icon.png"].includes(pathname))) {
+    const request = route.request();
+    const { origin, pathname } = new URL(request.url());
+    // A same-origin request to the image optimizer can fetch a remote URL.
+    const asset = pathname.startsWith("/_next/static/")
+      && (!fixtureOnly || ["font", "stylesheet"].includes(request.resourceType()));
+    const navigation = !fixtureOnly && ["/practice", "/practice/flight", "/favicon.ico", "/icon.png"].includes(pathname);
+    if (origin === new URL(baseURL).origin && request.method() === "GET" && (asset || navigation)) {
       return route.continue();
     }
     failures.push(pathname);
