@@ -4,6 +4,8 @@
 
 ## Current work
 
+**Settings and Guide** · [Click or tap outside the dialog](tests/settings.spec.ts) to close it and return focus to the menu button. Dragging across the edge leaves the dialog open.
+
 **First outcome** · [Call Ground at West ramp](tests/flight-fixture/README.md#fly-the-short-radio-exercise). Leave out the position, miss the hold, repair the readback and retry. Then [work a busy channel](tests/flight-fixture/README.md#work-a-busy-channel) with two radios. Copy the ATIS, catch the similar callsign, recover a blocked instruction and explain the changed stop before comparison. Follow the [milestone index](docs/product/flight-queue.md) and the [queue](docs/agents/queue.md) for dependencies.
 
 **Scope** · The owner authorized the Ready work and incremental promotion of SEC-031–077, 079–080, 082–086, 088, 090–091 and 101–109 as prerequisites clear. Open only the next assignments being worked. Keep unfinished simulation inaccessible in default builds. No release, deployment, paid inference or new data acquisition. SEC-101 permits read-only N458SP reference research with no redistribution of member material.

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 
 import type { useTranscriptionMode } from "@/components/scope/useTranscriptionMode";
 import type { TunerState } from "@/components/scope/useTuner";
@@ -103,8 +103,16 @@ function Guide() {
   );
 }
 
+// Native dialogs receive backdrop events as if they targeted the dialog itself.
+function onBackdrop(event: MouseEvent<HTMLDialogElement>) {
+  if (event.target !== event.currentTarget) return false;
+  const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+  return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+}
+
 export function Settings({ listening, startGuide, ...props }: SettingsProps & { listening: boolean; startGuide: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const pressedBackdrop = useRef(false);
   const [page, setPage] = useState<"Settings" | "Guide" | null>(null);
   return (
     <>
@@ -117,6 +125,10 @@ export function Settings({ listening, startGuide, ...props }: SettingsProps & { 
         <span className="hidden font-mono text-[0.78rem] font-medium tracking-[0.22em] min-[400px]:inline">SECTOR</span>
       </button>
       <dialog ref={dialog} aria-label="Settings and guide" onClose={() => setPage(null)}
+        onPointerDown={event => { pressedBackdrop.current = onBackdrop(event); }}
+        onClick={event => {
+          if (pressedBackdrop.current && onBackdrop(event)) event.currentTarget.close();
+        }}
         className="m-auto w-[27rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-border-strong bg-surface text-sm text-text shadow-2xl backdrop:bg-black/60">
         <div className="flex max-h-[min(88dvh,42rem)] flex-col">
           <div className="flex shrink-0 items-center gap-1 border-b border-border p-2">

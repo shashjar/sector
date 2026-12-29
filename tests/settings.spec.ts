@@ -1,6 +1,47 @@
 import { expect, test } from "@playwright/test";
 import { normalizeObservation } from "../lib/metar";
 import { simulatedReceiver } from "./clips";
+import { test as mapTest } from "./offlineMap";
+
+mapTest.describe("Settings and guide backdrop", () => {
+  mapTest.use({ hasTouch: true });
+
+  mapTest("dismiss by click or tap without activating the map or closing on a drag", async ({ page }) => {
+    await page.route("**/api/traffic?*", route => route.fulfill({ json: { aircraft: [], fetchedAt: Date.now() } }));
+    await page.route("**/api/wx?*", route => route.fulfill({ json: { observations: [] } }));
+    await page.goto("/");
+    const menu = page.getByRole("button", { name: "Settings and guide" });
+    const dialog = page.getByRole("dialog", { name: "Settings and guide" });
+    await menu.click();
+    await dialog.getByLabel("Larger transcript text").check();
+    await dialog.getByText("Display", { exact: true }).hover();
+    await page.mouse.down();
+    await page.mouse.move(5, 240);
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+
+    await page.mouse.down();
+    await dialog.getByText("Display", { exact: true }).hover();
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+
+    // Click directly over the opener. The same click must not reopen the dialog.
+    const opener = await menu.boundingBox();
+    await page.mouse.click(opener!.x + 8, opener!.y + 8);
+    await expect(dialog).toBeHidden();
+    await expect(menu).toBeFocused();
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    await menu.tap();
+    await expect(dialog.getByLabel("Larger transcript text")).toBeChecked();
+    await dialog.getByRole("button", { name: "Guide", exact: true }).tap();
+    await dialog.getByText("Find a field.", { exact: true }).tap();
+    await expect(dialog).toBeVisible();
+    await page.touchscreen.tap(5, 240);
+    await expect(dialog).toBeHidden();
+    await expect(menu).toBeFocused();
+  });
+});
 
 test("phone settings persist across visits including a replay-only choice before tuning", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
